@@ -147,6 +147,8 @@ let answerConfirmWait = 60_000
 
     private var typed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    public var hasDraft: Bool { typed.isEmpty == false || files.isEmpty == false }
+
     /// Why this cannot be sent as it is, said before it is sent.
     public func blocked(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         // the engine counts UTF-16 units

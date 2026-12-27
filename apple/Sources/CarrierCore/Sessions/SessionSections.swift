@@ -17,20 +17,14 @@ public struct SessionSection: Equatable, Identifiable {
     public var resume: ResumeDescriptor?
     /// What the agent reported when it ended; nil when no result was imported.
     public var result: ResultCard?
-    /// The role of `engine.json` the session ran as (`author`, `reviewer`), which says whose profile it acted as.
-    public var engineRole = ""
     /// The engine's stage (`ship`, `review`, `fix`) and round, to find what the session answers or found.
     public var stage = ""
     public var round: Int?
-    /// The GitHub profile it acted as (an Agent Forge bot); nil when neither the engine nor the config says.
-    public var profile: String?
-    /// The login of the AI tool it ran on (`pro`); nil for the tool's default.
-    public var account: String?
-    public var model: String?
-    public var effort: String?
     /// What shows under the header when it is open: the main rows and the subagents (read-only, the resume above covers the whole
     /// session) in the order the events happened.
     public var body: TranscriptBody = .items([])
+    /// There is nothing to show because the read failed, and it is asked again.
+    public var unreadable = false
 
     /// Whether its transcript has a row that says what went wrong.
     public var showsError: Bool {
@@ -120,7 +114,7 @@ func sessionState(_ status: String) -> SessionSection.State {
 /// (once a second, with the clock) is what made an epic with many sessions slow.
 public func sessionList(
     _ reply: SessionsReply?, transcripts: [String: Transcript] = [:], slices: [EpicReply.Slice] = [],
-    now: Int = Int(Date().timeIntervalSince1970 * 1000), time: TimeFormat = .stored(), resumable: Bool = true,
+    now: Int = Date().epochMilliseconds, time: TimeFormat = .stored(), resumable: Bool = true,
     open: Set<String>? = nil, off: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
 ) -> SessionList {
     let all = reply?.sessions ?? []
@@ -137,18 +131,15 @@ public func sessionList(
             role: stageRole(session.stage, bundle: bundle, locale: locale),
             resume: state == .running || resumable == false ? nil : session.resume,
             result: resultCard(session.result, bundle: bundle, locale: locale),
-            engineRole: session.role,
             stage: session.stage,
             round: session.round,
-            profile: session.profile,
-            account: session.agent.provider,
-            model: session.agent.model,
             body: .items([])
         )
         if open?.contains(section.id) ?? true {
             section.body = transcriptBody(transcript, slices: slices, running: state == .running, now: now, time: time, bundle: bundle, locale: locale)
             // nothing of the cut run in memory: unread, not "not kept"
             if cut, section.body == .items([]) || section.body == .tail([]) { section.body = .loading }
+            section.unreadable = off == false && transcript?.unreadable == true && section.body == .loading
         }
         return section
     }

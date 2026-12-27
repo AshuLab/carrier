@@ -28,6 +28,8 @@ public struct Transcript: Equatable {
     public private(set) var structured = true
     /// The summarised output lines, read only while the harness has no parser yet (`structured` false).
     public internal(set) var tail: [String] = []
+    /// The last read failed; it is asked again.
+    public internal(set) var unreadable = false
     private var seen = Set<Int>()
     private var builder = TranscriptBuilder()
 
@@ -214,9 +216,13 @@ public final class EpicPoller {
                 case .events:
                     let id = focus.transcript ?? ""
                     let after = data[key]?.transcripts[id]?.next ?? 0
-                    if let reply = try client.events(executionId: id, after: after) {
-                        update(key) { $0.transcripts[id, default: Transcript()].apply(reply) }
-                        if reply.structured == false { try tail(id, key, client) }
+                    do {
+                        if let reply = try client.events(executionId: id, after: after) {
+                            took(reply, of: id, key)
+                            if reply.structured == false { try tail(id, key, client) }
+                        }
+                    } catch ControlError.remote, ControlError.badLine, ControlError.timeout {
+                        mark(id, key, unreadable: true)
                     }
                 }
             } catch ControlError.remote, ControlError.badLine, ControlError.timeout {
@@ -260,7 +266,7 @@ public final class EpicPoller {
         do {
             let after = data[key]?.transcripts[id]?.next ?? 0
             guard let reply = try client.events(executionId: id, after: after) else { return false }
-            update(key) { $0.transcripts[id, default: Transcript()].apply(reply) }
+            took(reply, of: id, key)
             if reply.structured == false, try tail(id, key, client) == false {
                 countFailed[id] = moment
                 return true
@@ -269,6 +275,7 @@ public final class EpicPoller {
             if reply.running == false && reply.events.count < 200 { counted.insert(id) }
         } catch ControlError.remote, ControlError.badLine, ControlError.timeout {
             countFailed[id] = moment
+            mark(id, key, unreadable: true)
         }
         return true
     }
@@ -278,10 +285,24 @@ public final class EpicPoller {
         do {
             let lines = try client.tail(executionId: id, lines: 60)
             update(key) { $0.transcripts[id, default: Transcript()].tail = lines }
+            mark(id, key, unreadable: false)
             return true
         } catch ControlError.remote, ControlError.badLine, ControlError.timeout {
+            mark(id, key, unreadable: true)
             return false
         }
+    }
+
+    private func took(_ reply: EventsReply, of id: String, _ key: EpicRef) {
+        update(key) {
+            $0.transcripts[id, default: Transcript()].apply(reply)
+            // with no events of its own it is readable only once its lines are
+            if reply.structured { $0.transcripts[id]?.unreadable = false }
+        }
+    }
+
+    private func mark(_ id: String, _ key: EpicRef, unreadable: Bool) {
+        update(key) { $0.transcripts[id, default: Transcript()].unreadable = unreadable }
     }
 
     private func isDue(_ kind: Kind, _ focus: EpicFocus, _ moment: Date) -> Bool {

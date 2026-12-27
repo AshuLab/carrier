@@ -29210,6 +29210,23 @@
         }
       }
     },
+    "epicsAnswerResumeBlocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send or clear what you wrote before you resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía o borra lo que escribiste antes de reanudar."
+          }
+        }
+      }
+    },
     "epicsAnswerSend": {
       "extractionState": "manual",
       "localizations": {
@@ -29240,6 +29257,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enviando tu respuesta…"
+          }
+        }
+      }
+    },
+    "epicsAnswerSent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer sent."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuesta enviada."
           }
         }
       }
@@ -34609,6 +34643,23 @@
         }
       }
     },
+    "epicsSessionUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read this session. Trying again…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer esta sesión. Se intenta otra vez…"
+          }
+        }
+      }
+    },
     "epicsSince %@": {
       "extractionState": "manual",
       "localizations": {
@@ -35662,23 +35713,6 @@
         }
       }
     },
-    "epicsStepCancelled": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cancelled"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cancelado"
-          }
-        }
-      }
-    },
     "epicsStepCheckoutDone": {
       "extractionState": "manual",
       "localizations": {
@@ -35981,23 +36015,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Creando el proyecto…"
-          }
-        }
-      }
-    },
-    "epicsStepQueued": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Queued"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En cola"
           }
         }
       }
@@ -37247,7 +37264,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unido"
+            "value": "Fusionado"
           }
         }
       }
@@ -37828,7 +37845,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo unes tú en GitHub cuando lo hayas probado."
+            "value": "Lo fusionas tú en GitHub cuando lo hayas probado."
           }
         }
       }
@@ -38110,7 +38127,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo pruebas tú y lo unes en GitHub"
+            "value": "Lo pruebas tú y lo fusionas en GitHub"
           }
         }
       }
@@ -41740,6 +41757,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quedaron a medias"
+          }
+        }
+      }
+    },
+    "fleetOffNeedsYou": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Fleet to answer or resume it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia Fleet para responder o reanudarlo."
           }
         }
       }
@@ -106131,13 +106165,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is stopping when its agents finish, so nothing is launched."
+            "value": "Fleet is stopping when its agents finish, so nothing is launched."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier se detiene cuando sus agentes terminen, así que no se lanza nada."
+            "value": "Fleet se detiene cuando sus agentes terminen, así que no se lanza nada."
           }
         }
       }
@@ -106590,13 +106624,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier is stopping when its agents finish. Restart the epic once it runs again."
+            "value": "Fleet is stopping when its agents finish. Restart the epic once it runs again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier se detiene cuando sus agentes terminen. Reinicia el epic cuando vuelva a estar en marcha."
+            "value": "Fleet se detiene cuando sus agentes terminen. Reinicia el epic cuando vuelva a estar en marcha."
           }
         }
       }

@@ -92,11 +92,7 @@ private func epic(
 
 @Test func thePipelineAndTheStateLabelsAreSpanish() throws {
     let snapshot = try fixture()
-    func names(_ subject: EpicSubject) -> [String] { pipelineSteps(subject, bundle: b, locale: l).map(\.name) }
-    #expect(names(.queued(snapshot.queue[0], position: 1)) == ["En cola", "Construcción", "Revisión / Arreglo", "Listo"])
-    let ended = pipelineSteps(.ended(snapshot.finished[1]), bundle: b, locale: l)
-    #expect(ended.compactMap(\.label) == ["cancelado"])
-    #expect(pipelineSteps(.active(snapshot.epics[2]), bundle: b, locale: l).compactMap(\.label) == ["límite de revisiones alcanzado"])
+    #expect(epicCard(.active(snapshot.epics[2]), now: 0, bundle: b, locale: l).steps.map(\.name) == ["Construcción", "Revisión / Arreglo", "Listo"])
     let states: [EpicMenuState] = [.needsYou, .running, .waiting, .ready, .done, .cancelled]
     #expect(states.map { $0.label(bundle: b, locale: l) } == ["Te necesita", "En marcha", "En cola", "Listo para probar", "Hecho", "Cancelado"])
     #expect(EpicMenuState.ready.glyphLook(bundle: b, locale: l).label == "Listo para probar")

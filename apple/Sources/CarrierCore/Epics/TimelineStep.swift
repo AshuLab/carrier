@@ -24,6 +24,8 @@ public struct TimelineStep: Equatable, Identifiable {
     /// The one-line summary of a done step, what has to happen to reach one to come, or the paragraph of a queued or ready one.
     public var line: String?
     public var time: String?
+    /// The engine's words for an answer it saved and has not restarted the epic on; only the current step has it.
+    public var note: String?
     /// The ones working first, then the newest.
     public var agents: [TimelineAgent] = []
     /// What the person answered in this step, oldest first.

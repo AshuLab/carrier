@@ -44,7 +44,7 @@ struct QuotaPieceView: View {
             // the quiet card below shows the refusal; without it, here
             if resume?.card.showsButton != true, let refusal = resume?.store.resumeRefusals[epic] { ProblemLine(text: refusal, size: 11.5) }
             if let resume, resume.card.showsButton {
-                ResumeCardView(card: resume.card, store: resume.store, epic: epic, quiet: true, quietWords: Copy.epicsQuotaUnchanged())
+                ResumeCardView(card: resume.card, store: resume.store, epic: epic, quietWords: Copy.epicsQuotaUnchanged())
             }
         }
     }

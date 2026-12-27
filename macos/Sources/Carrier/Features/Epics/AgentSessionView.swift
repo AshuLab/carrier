@@ -17,6 +17,7 @@ struct AgentSessionView: View {
     let onContinueInTerminal: (SessionSection, ValidResume) -> Void
     /// What the person answered, each after the run `above` names.
     var answers: [TimelineAnswer] = []
+    var note: String?
     /// The timeline's box, when this session's agent is the one that asks.
     var box: (piece: AnswerPiece, epic: EpicRef, asker: TimelineAgent, resume: (card: ResumeCard, store: EpicStore)?)?
     @State private var flipped: Set<String> = []
@@ -49,7 +50,8 @@ struct AgentSessionView: View {
         .defaultScrollAnchor(end, for: .initialOffset)
         .defaultScrollAnchor(end, for: .sizeChanges)
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            Group {
+            VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+                if let note { AnswerSavedNote(text: note) }
                 if let box {
                     AnswerPieceView(piece: box.piece, epic: box.epic, agents: [box.asker], resume: box.resume).id(box.piece.stop)
                 } else {

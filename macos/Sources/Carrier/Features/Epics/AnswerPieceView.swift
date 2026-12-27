@@ -55,8 +55,7 @@ struct AskFrame<Content: View>: View {
     }
 
     private func mark(side: CGFloat) -> some View {
-        Glyph(icon, size: 12, bold: true).foregroundStyle(.white)
-            .frame(width: side, height: side).background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.attention))
+        Avatar(size: AvatarSize(side), fill: .color(.attention)) { _ in Glyph(icon, size: 12, bold: true) }
             .accessibilityHidden(true)
     }
 }
@@ -103,6 +102,9 @@ private struct AnswerForm: View {
     var body: some View {
         AskFrame(title: piece.title, subtitle: piece.subtitle, icon: .question, minimized: box.minimized, minimize: minimize) { full }
             .onAppear { if EpicAnswers.standard.isAsked(epic) { box.minimized = false } }
+            .onChange(of: box.phase) { _, phase in
+                if case .unconfirmed = phase { AccessibilityNotification.Announcement(Copy.epicsAnswerChecking()).post() }
+            }
     }
 
     @ViewBuilder private var full: some View {
@@ -126,11 +128,15 @@ private struct AnswerForm: View {
         composer
         status
         if let resume, resume.card.showsButton {
+            // resuming drops the draft and its files
+            let blocked = box.hasDraft ? Copy.epicsAnswerResumeBlocked() : ""
             ResumeCardView(
-                card: resume.card, store: resume.store, epic: epic, quiet: true,
+                card: resume.card, store: resume.store, epic: epic,
                 quietWords: piece.sides.isEmpty ? Copy.epicsAnswerAlreadyDid() : Copy.epicsAnswerDecideNothing()
             )
-            .disabled(sending)
+            .disabled(sending || box.hasDraft)
+            .help(blocked)
+            .accessibilityHint(blocked)
         }
     }
 
@@ -211,7 +217,7 @@ private struct AnswerForm: View {
     }
 
     private func send() {
-        guard resuming == false, let answer = EpicAnswers.standard.begin(box, piece: piece, at: Int(Date().timeIntervalSince1970 * 1000)) else { return }
+        guard resuming == false, let answer = EpicAnswers.standard.begin(box, piece: piece, at: Date().epochMilliseconds) else { return }
         // the box's state outlives this view: another epic may be selected before the engine answers
         let (path, box, piece, epic) = (controlSocketPath(), box, piece, epic)
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: Copy.epicsAnswerSending()])

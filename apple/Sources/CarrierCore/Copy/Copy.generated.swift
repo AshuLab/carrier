@@ -958,6 +958,10 @@ public enum Copy {
         String(localized: "fleetOffCut", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func fleetOffNeedsYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetOffNeedsYou", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func fleetOffGoesOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "fleetOffGoesOn", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5889,20 +5893,12 @@ public enum Copy {
         String(localized: "epicsCardPr", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func epicsStepQueued(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsStepQueued", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func epicsStepReviewFix(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsStepReviewFix", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsStepReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsStepReady", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsStepCancelled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsStepCancelled", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum EpicsQueuePlace: Sendable { case one; case two; case few; case other }
@@ -5937,6 +5933,10 @@ public enum Copy {
 
     public static func epicsSessionAgentOf(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsSessionAgentOf \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsSessionUnreadable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsSessionUnreadable", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsSessionNoTranscript(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -6320,6 +6320,14 @@ public enum Copy {
 
     public static func epicsAnswerBadFile(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsAnswerBadFile", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsAnswerResumeBlocked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsAnswerResumeBlocked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsAnswerSent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsAnswerSent", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsAnswerNoFolders(bundle: Bundle? = nil, locale: Locale = .current) -> String {

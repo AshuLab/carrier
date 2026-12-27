@@ -24,6 +24,8 @@ struct SessionContentView: View {
         if answers, let card = findingsCard(reply, stage: section.stage, round: section.round) { findings(card, merged: false) }
         // a run that ended with nothing to show had its transcript purged, or never wrote one
         if off, section.body == .loading {
+        } else if section.unreadable {
+            EmptyLine(Copy.epicsSessionUnreadable()).frame(minHeight: 64).sessionRow()
         } else if section.state != .running, section.body == .items([]) || section.body == .tail([]) {
             EmptyLine(Copy.epicsSessionNoTranscript()).frame(minHeight: 64).sessionRow()
         } else {

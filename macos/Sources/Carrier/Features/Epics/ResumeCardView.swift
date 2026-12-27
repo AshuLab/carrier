@@ -9,9 +9,8 @@ struct ResumeCardView: View {
     let card: ResumeCard
     let store: EpicStore
     let epic: EpicRef
-    /// A line and a small button, under a box that answers: the agent's words are already there.
-    var quiet = false
-    var quietWords = ""
+    /// With words: a line and a small button, under a box that answers, where the agent's words are already there.
+    var quietWords: String?
     @State private var confirming = false
 
     private var resuming: Bool { store.resuming.contains(epic) }
@@ -21,7 +20,7 @@ struct ResumeCardView: View {
     }
 
     @ViewBuilder private var notice: some View {
-        if quiet {
+        if let quietWords {
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 HStack(spacing: Tokens.Space.s10) {
                     Text(quietWords).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

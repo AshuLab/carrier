@@ -46,7 +46,8 @@ private func control(
     #expect(starting.kind == .starting && starting.title == "Starting" && starting.buttons == [.cancel])
     let failed = control(.stoppedReady, .stopped, failure: "It exited.")
     #expect(failed.kind == .failed && failed.line == "It exited. Nothing was lost." && failed.buttons == [.retry] && failed.canStart)
-    #expect(control(.stoppedMissing([.repos]), .stopped, failure: "It exited.").canStart == false)
+    let missing = control(.stoppedMissing([.repos]), .stopped, failure: "It exited.", missing: "Choose a repository.")
+    #expect(missing.canStart == false && missing.line == "Choose a repository." && missing.buttons == [.settings, .retry])
     #expect(control(.stoppedReady, nil).buttons == [])
 }
 

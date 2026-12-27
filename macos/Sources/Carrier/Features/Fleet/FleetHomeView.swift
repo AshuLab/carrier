@@ -89,7 +89,7 @@ extension PanelSnapshot {
     /// A kept snapshot's ages count from now, not from when it was read.
     var asOfNow: PanelSnapshot {
         var snapshot = self
-        snapshot.now = Int(Date().timeIntervalSince1970 * 1000)
+        snapshot.now = Date().epochMilliseconds
         return snapshot
     }
 }
@@ -147,6 +147,9 @@ struct FleetControlBlock: View {
         }
         .padding(Tokens.Space.s18)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.secondary.opacity(0.08)))
+        .onChange(of: control.kind) { _, kind in
+            if kind == .failed { AccessibilityNotification.Announcement("\(control.title). \(control.line)").post() }
+        }
     }
 
     private var icon: AppIcon {

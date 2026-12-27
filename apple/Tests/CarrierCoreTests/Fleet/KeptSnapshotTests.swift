@@ -97,3 +97,13 @@ private func heard(_ home: Home, _ snapshot: PanelSnapshot) -> SnapshotKeeper {
     keeper.hear(.running(snapshot))
     #expect(try String(contentsOfFile: home.places.fleetSnapshot, encoding: .utf8) == saved)
 }
+
+@Test func whatAnAgentWroteAboutAStopIsNotWrittenToDisk() throws {
+    let home = Home()
+    var snapshot = try fixture("snapshot.json")
+    snapshot.epics[0].needsHumanOptions = [.init(title: "a", detail: "secret")]
+    snapshot.epics[0].positions = .init(reviewer: .init(slot: "reviewer", name: nil, blockers: ["secret"]), author: nil, more: nil)
+    _ = heard(home, snapshot)
+    let read = try #require(SnapshotKeeper(places: home.places).kept)
+    #expect(read.epics[0].needsHumanOptions == nil && read.epics[0].positions == nil)
+}

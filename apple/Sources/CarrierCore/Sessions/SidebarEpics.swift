@@ -42,7 +42,7 @@ public struct SidebarRow: Equatable {
     public func spoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         let said = halfway ? Copy.sidebarStopped(bundle: bundle, locale: locale) : state.label(bundle: bundle, locale: locale)
         let kind = single ? Copy.sidebarSingleIssue(bundle: bundle, locale: locale) : ""
-        return ([title ?? name, said, kind, subtitle, detail, providers.map(agentName).joined(separator: " "), age]).filter { $0.isEmpty == false }.joined(separator: ", ")
+        return ([title ?? name, said, kind, subtitle, detail == said ? "" : detail, providers.map(agentName).joined(separator: " "), age]).filter { $0.isEmpty == false }.joined(separator: ", ")
     }
 
     public var selection: Selection { .epic(repo: repo, issue: issue) }
@@ -141,7 +141,8 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
         row(.queued($1, position: $0 + 1), .waiting, age: queueOrdinal($0 + 1, bundle: bundle, locale: locale), single: $1.single == true)
     }
     let ready = snapshot.done.map {
-        row(.finished($0), .ready, age: ago($0.finishedAt), single: $0.single == true, title: $0.title, bar: SidebarBar(done: SidebarBar.stages))
+        // grouped by repository no header says it, and colour alone would
+        row(.finished($0), .ready, groupBy == .repo ? EpicMenuState.ready.label(bundle: bundle, locale: locale) : "", age: ago($0.finishedAt), single: $0.single == true, title: $0.title, bar: SidebarBar(done: SidebarBar.stages))
     }
 
     switch groupBy {

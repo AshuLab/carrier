@@ -68,8 +68,9 @@ public func fleetControl(
     let ready = fleet.canStart
     if let failure {
         return FleetControl(
-            kind: .failed, title: Copy.fleetControlFailed(bundle: bundle, locale: locale), line: Copy.fleetControlFailedLine(reason: failure, bundle: bundle, locale: locale),
-            buttons: [.retry], canStart: ready)
+            kind: .failed, title: Copy.fleetControlFailed(bundle: bundle, locale: locale),
+            line: ready ? Copy.fleetControlFailedLine(reason: failure, bundle: bundle, locale: locale) : missing ?? Copy.lifecycleStoppedHint(bundle: bundle, locale: locale),
+            buttons: ready ? [.retry] : [.settings, .retry], canStart: ready)
     }
     if ready == false {
         return FleetControl(kind: .stopped, title: title, line: missing ?? Copy.lifecycleStoppedHint(bundle: bundle, locale: locale), buttons: [.settings, .start], canStart: false)

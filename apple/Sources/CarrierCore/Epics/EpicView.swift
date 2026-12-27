@@ -60,49 +60,6 @@ public enum StepState: Equatable {
     case done, current, waiting, input, error, cancelled
 }
 
-public struct PipelineStep: Equatable {
-    public var name: String
-    public var state: StepState
-    /// Only the words of a stuck or cancelled step; never a time or a count.
-    public var label: String?
-}
-
-/// Queued, Ship, Review / Fix and Ready, each with its state; a stuck or cancelled step carries its words.
-public func pipelineSteps(_ subject: EpicSubject, reply: EpicReply? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> [PipelineStep] {
-    let names = [
-        Copy.epicsStepQueued(bundle: bundle, locale: locale), Copy.epicsTimelineNoun(kind: .build, bundle: bundle, locale: locale),
-        Copy.epicsStepReviewFix(bundle: bundle, locale: locale), Copy.epicsStepReady(bundle: bundle, locale: locale),
-    ]
-    func steps(_ states: [StepState], words: String? = nil) -> [PipelineStep] {
-        (0..<4).map {
-            PipelineStep(
-                name: names[$0], state: states[$0], label: [.input, .error, .cancelled].contains(states[$0]) ? words : nil
-            )
-        }
-    }
-
-    switch subject {
-    case .queued:
-        return steps([.current, .waiting, .waiting, .waiting])
-    case .finished:
-        return steps([.done, .done, .done, .done])
-    case .ended(let epic):
-        // a merged epic went through every step; a cancelled one stopped at the first step it had not reached
-        if epic.status == .merged { return steps([.done, .done, .done, .done]) }
-        let shipped = reply?.stages.contains { $0.stage == "ship" && $0.endedAt != nil } ?? false
-        let reached = [true, shipped, reply.map { $0.rounds.isEmpty == false } ?? false, false]
-        var states = reached.map { $0 ? StepState.done : .waiting }
-        states[reached.firstIndex(of: false) ?? 3] = .cancelled
-        return steps(states, words: Copy.epicsStepCancelled(bundle: bundle, locale: locale))
-    case .active(let epic):
-        let at = epic.stage == .review || epic.stage == .fix ? 2 : 1
-        let stuck: StepState = Attention(kind: epic.needsHumanKind) == .error ? .error : .input
-        var states = [StepState.done, .waiting, .waiting, .waiting]
-        for i in 1...3 { states[i] = i < at ? .done : i == at ? (epic.status == .needsHuman ? stuck : .current) : .waiting }
-        return steps(states, words: interventionLine(epic, bundle: bundle, locale: locale))
-    }
-}
-
 /// "1st in queue", "2nd in queue", "11th in queue": English tells its ordinals apart by the last digits, so the place says which kind it is and the
 /// words of each language follow.
 public func queuePlaceLine(_ position: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -140,6 +97,8 @@ public struct EpicHeader: Equatable {
     public var status: String
     /// The engine's own reason of a quota stop, whose `status` gives only the kind.
     public var reason: String? = nil
+    /// An issue Fleet took alone, with no tickets.
+    public var single = false
 }
 
 public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Bool = false, now: Int? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> EpicHeader {
@@ -187,11 +146,21 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Boo
         state: state,
         attention: attention,
         status: status,
-        reason: state == .needsYou && subject.quotaStop != nil ? subject.quotaStop?.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
+        reason: state == .needsYou && subject.quotaStop != nil ? subject.quotaStop?.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil,
+        single: subject.single
     )
 }
 
 private extension EpicSubject {
+    var single: Bool {
+        switch self {
+        case .queued(let epic, _): epic.single == true
+        case .active(let epic): epic.single == true
+        case .finished(let epic): epic.single == true
+        case .ended(let epic): epic.single == true
+        }
+    }
+
     var quotaStop: PanelEpic? { if case .active(let epic) = self, epic.needsHumanKind == "usage_limit" { epic } else { nil } }
 }
 

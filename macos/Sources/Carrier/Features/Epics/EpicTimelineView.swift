@@ -84,6 +84,7 @@ struct EpicTimelineView: View {
                 if let detail = step.detail { Text(detail).scaledFont(13).foregroundStyle(.secondary) }
             }
             if let line = step.line { Text(line).scaledFont(14).fixedSize(horizontal: false, vertical: true) }
+            if let note = step.note { AnswerSavedNote(text: note) }
             if step.state == .ready, let url = epicHeader(subject, reply: reply).prURL.flatMap(browserURL) {
                 Button { NSWorkspace.shared.open(url) } label: { Label(Copy.epicsTimelineOpenPr(), icon: .gitPullRequest) }
                     .buttonStyle(CarrierButtonStyle(.primary)).labelStyle(.titleAndIcon)
@@ -96,7 +97,7 @@ struct EpicTimelineView: View {
             if case .stopped = step.state { stop(step) }
             // waiting for its quota it asks nothing; Resume stays for whoever does not want to wait
             if step.state == .waiting, let resume, resume.card.showsButton {
-                ResumeCardView(card: resume.card, store: resume.store, epic: EpicRef(repo: subject.repo, issue: subject.issue), quiet: true, quietWords: Copy.epicsQuotaWaitingLine())
+                ResumeCardView(card: resume.card, store: resume.store, epic: EpicRef(repo: subject.repo, issue: subject.issue), quietWords: Copy.epicsQuotaWaitingLine())
             }
         }
     }
@@ -104,13 +105,11 @@ struct EpicTimelineView: View {
     /// A stopped step ends in the question and its box, the quota piece, or the resume card.
     @ViewBuilder private func stop(_ step: TimelineStep) -> some View {
         let epic = EpicRef(repo: subject.repo, issue: subject.issue)
-        if let answer, EpicAnswers.standard.answered(epic, stop: answer.stop) == false {
+        if let answer {
             AnswerPieceView(piece: answer, epic: epic, agents: step.agents, resume: resume).id("\(epic.repo)#\(epic.issue) \(answer.stop)")
-        } else if let answer, let note = EpicAnswers.standard.note(epic, stop: answer.stop) {
-            Text(note).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         } else if let quota {
             QuotaPieceView(piece: quota, epic: epic, agents: step.agents, resume: resume).id("\(epic.repo)#\(epic.issue) \(quota.stop)")
-        } else if answer == nil, let resume {
+        } else if let resume {
             ResumeCardView(card: resume.card, store: resume.store, epic: epic)
         }
     }
@@ -126,6 +125,12 @@ struct EpicTimelineView: View {
             }
         }
     }
+}
+
+struct AnswerSavedNote: View {
+    let text: String
+
+    var body: some View { Text(text).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
 }
 
 /// The avatar of an agent: its account's mark, or its tool's.
@@ -278,6 +283,7 @@ private struct TimelineAgentView: View {
             },
             content: { EmptyView() }
         )
+        .foldOpens(Copy.sessionHintOpen())
         .foldTrailing { if let ms = agent.action?.ms { Text(formatCallDuration(ms)).foregroundStyle(.tertiary) } }
     }
 
@@ -298,7 +304,7 @@ struct TimelineAnswerView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
-            Glyph(.user, size: 15).foregroundStyle(.white).frame(width: 28, height: 28).background(Circle().fill(theme.accent))
+            Avatar(size: AvatarSize(28), shape: .circle, fill: .color(theme.accent)) { _ in Glyph(.user, size: 15) }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 Text(Copy.epicsAnswerYou()).scaledFont(13.5, weight: .semibold)

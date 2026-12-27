@@ -5,10 +5,10 @@ import Foundation
 
 public func epicTimeline(
     _ subject: EpicSubject, sessions: SessionsReply?, reply: EpicReply?, live: [PanelSnapshot.Session] = [], slots: PanelSnapshot.Slots? = nil,
-    roles: RoleIdentities = .none, answers: [EpicReply.Answer] = [], answering: Bool = false, choosing: Bool = false, answered: Bool = false, off: Bool = false, stopping: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
+    roles: RoleIdentities = .none, answers: [EpicReply.Answer] = [], answering: Bool = false, choosing: Bool = false, answered: Bool = false, note: String? = nil, off: Bool = false, stopping: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [TimelineStep] {
     TimelineBuilder(
-        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, answers: answers, answering: answering, choosing: choosing, answered: answered, off: off, stopping: stopping, now: now, time: time, bundle: bundle, locale: locale
+        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, answers: answers, answering: answering, choosing: choosing, answered: answered, note: note, off: off, stopping: stopping, now: now, time: time, bundle: bundle, locale: locale
     ).steps()
 }
 
@@ -27,6 +27,7 @@ struct TimelineBuilder {
     var choosing = false
     /// The stop has its answer, and the snapshot does not say the epic runs again yet.
     let answered: Bool
+    var note: String?
     let off: Bool
     /// Fleet stops when the agents finish: no step after this one is promised.
     let stopping: Bool
@@ -197,7 +198,7 @@ struct TimelineBuilder {
         detail += [time].compactMap { $0 }
         return TimelineStep(
             id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : off ? .halfway : epic.isWaiting ? .waiting : .current, title: title,
-            detail: detail.isEmpty ? nil : detail.joined(separator: " · "), agents: agents
+            detail: detail.isEmpty ? nil : detail.joined(separator: " · "), note: note, agents: agents
         )
     }
 
@@ -283,6 +284,7 @@ struct TimelineBuilder {
         if stopping, stopped == false || answering {
             then = stopped ? Copy.fleetStoppingAnswer(bundle: bundle, locale: locale) : Copy.fleetStoppingStep(bundle: bundle, locale: locale)
         }
+        if off, stopped { then = Copy.fleetOffNeedsYou(bundle: bundle, locale: locale) }
         var steps = kinds.enumerated().map { coming($0.element, id: from + $0.offset) }
         steps[0].line = then
         return steps

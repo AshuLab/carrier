@@ -48,6 +48,9 @@ struct EpicView: View {
     var body: some View {
         let work = subagents.last.flatMap { subagentWork(lane: $0, in: sessions, epic: epicHeader(subject, reply: reply).title) }
         scroll
+            .onChange(of: sentWords) { _, words in
+                if let words { AccessibilityNotification.Announcement(words).post() }
+            }
             .onChange(of: tab, initial: true) { fileDiffs?.shown.wrappedValue = tab == .filesChanged }
             // the tab stays mounted under the subagent view, so Back finds it as it was, but it is not drawn: the subagent view replaces it;
             // nothing under it takes keys or taps
@@ -80,13 +83,21 @@ struct EpicView: View {
             }
     }
 
+    /// What is said aloud once the engine has the answer of this stop.
+    private var sentWords: String? {
+        guard case .active(let epic) = subject else { return nil }
+        let ref = EpicRef(repo: epic.repo, issue: epic.issue), stop = answerStop(epic)
+        return EpicAnswers.standard.answered(ref, stop: stop) ? EpicAnswers.standard.note(ref, stop: stop) ?? Copy.epicsAnswerSent() : nil
+    }
+
     private func agentPage(_ agent: String) -> some View {
         let session = agentSession(agent, subject, sessions: sessionsReply, reply: reply, roles: roles, off: fleetOff, now: now)
         let (ref, piece, _, steps) = built
         let asker: TimelineAgent? = if case .active(let epic) = subject { session?.asker(of: epic, in: steps) } else { nil }
+        let note = steps.first { step in step.agents.contains { agent in session?.runs.contains { $0.id == agent.id } == true } }?.note
         return AgentSessionView(
             session: session, sessions: sessions, reply: reply, off: fleetOff, back: back, escapes: escapes, onContinueInTerminal: onContinueInTerminal,
-            answers: steps.flatMap(\.answers), box: piece.flatMap { piece in asker.map { (piece, ref, $0, resume) } }
+            answers: steps.flatMap(\.answers), note: note, box: piece.flatMap { piece in asker.map { (piece, ref, $0, resume) } }
         )
     }
 
@@ -121,13 +132,15 @@ struct EpicView: View {
     private var built: (ref: EpicRef, piece: AnswerPiece?, quota: QuotaPiece?, steps: [TimelineStep]) {
         let ref = EpicRef(repo: subject.repo, issue: subject.issue)
         let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: fleetOff == false) } else { nil }
-        let answered = piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) } ?? false
+        // not from the piece: there is none with Fleet stopped, and the saved answer is still saved
+        let stop: String? = if case .active(let epic) = subject, epic.status == .needsHuman { answerStop(epic) } else { nil }
+        let answered = stop.map { EpicAnswers.standard.answered(ref, stop: $0) } ?? false
         let quota: QuotaPiece? = if case .active(let epic) = subject {
             quotaPiece(epic, can: quotaCan, running: fleetOff == false && fleetStopping == false, now: now, name: { agentName(ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id)) })
         } else { nil }
         let steps = epicTimeline(
             subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),
-            answering: piece != nil && answered == false, choosing: quota != nil, answered: answered, off: fleetOff, stopping: fleetStopping, now: now
+            answering: piece != nil && answered == false, choosing: quota != nil, answered: answered, note: stop.flatMap { EpicAnswers.standard.note(ref, stop: $0) }, off: fleetOff, stopping: fleetStopping, now: now
         )
         return (ref, piece, quota, steps)
     }
@@ -179,6 +192,7 @@ private struct EpicHeaderView: View {
                         Button { NSWorkspace.shared.open(url) } label: { Chip(text: "#\(header.issue)", mark: nil, opens: true) }
                             .buttonStyle(.plain).help(Copy.epicsOpenIssueHelp())
                     }
+                    if header.single { Badge(Copy.sidebarSingleIssue()) }
                     ForEach(header.labels, id: \.self) { label in
                         Badge(label)
                     }

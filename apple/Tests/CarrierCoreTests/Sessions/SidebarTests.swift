@@ -186,6 +186,9 @@ func theSidebarsShownWidthKeepsTheDetailItsRoomAndStaysInItsRange(wanted: Double
     let byRepo = sidebarGroups(all, by: .repo, bundle: english.bundle, locale: english.locale)
     #expect(byRepo.map(\.title) == ["b", "d"])
     #expect(byRepo.map(\.count) == [3, 2])
+    // grouped by repository no header says an epic is ready, so its row does
+    let ready = byRepo.flatMap(\.rows).first { $0.issue == 7 }
+    #expect(ready?.detail == "Ready for test" && ready?.spoken(bundle: english.bundle, locale: english.locale).components(separatedBy: "Ready for test").count == 2)
 }
 
 @Test func theOpenSectionSurvivesARelaunchAndANonsenseValueGivesSessions() {

@@ -77,7 +77,7 @@ private func rowAction(_ epic: PanelEpic, quota: QuotaCan, stopping: Bool, now: 
 /// An error, a disagreement and a quota stop give only their kind: the rest is on the epic's page, and here it would cut the age.
 private func needsYouLine(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> String {
     let kind = interventionLine(epic, bundle: bundle, locale: locale)
-    var line = kind.prefix(1).uppercased() + kind.dropFirst()
+    var line = sentenceCased(kind)
     if epic.needsHumanKind == "review_limit", let round = epic.round { line += " (\(round)/\(epic.maxReviews))" }
     if Attention(kind: epic.needsHumanKind) != .error, ["review_limit", "lead_limit", "usage_limit"].contains(epic.needsHumanKind) == false, epic.needsHumanKind != nil, let reason = epic.shownNeedsHumanReason(bundle: bundle, locale: locale), reason.isEmpty == false, reason.lowercased() != kind.lowercased(), spaced(reason) != spaced(epic.needsHumanKind ?? "") {
         line += " · \(reason)"

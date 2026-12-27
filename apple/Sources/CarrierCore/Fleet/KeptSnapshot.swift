@@ -45,6 +45,7 @@ public struct SnapshotKeeper {
         (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, nil)
         for index in snapshot.epics.indices {
             (snapshot.epics[index].lastError, snapshot.epics[index].blockerTitles) = (nil, nil)
+            (snapshot.epics[index].positions, snapshot.epics[index].needsHumanOptions) = (nil, nil)
             // Your turn orders the ones that wait by their last activity; a running one's moves all the time
             if snapshot.epics[index].status == .running { snapshot.epics[index].lastActivityAt = nil }
         }

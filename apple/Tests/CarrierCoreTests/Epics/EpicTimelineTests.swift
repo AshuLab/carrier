@@ -297,3 +297,21 @@ func anAnsweredStopIsNotWaitingAnyMoreAlthoughTheSnapshotStillSaysStopped(name: 
     let header = epicHeader(fixture.subject, off: true, bundle: english.bundle, locale: english.locale)
     #expect(header.state == .waiting && header.status.hasPrefix("Stopped at: "))
 }
+
+@Test func anAnswerSavedAndNotRestartedSaysSoOnTheCurrentStepOnly() {
+    let stopped = state("stopped")
+    let steps = epicTimeline(
+        stopped.subject, sessions: stopped.sessions.map { SessionsReply(sessions: $0) }, reply: stopped.reply, answered: true, note: "Saved.", now: file.now,
+        bundle: english.bundle, locale: english.locale
+    )
+    #expect(steps.compactMap(\.note) == ["Saved."] && current(steps).note == "Saved." && current(steps).state == .current)
+}
+
+@Test func withFleetStoppedAStopThatNeedsThePersonSaysToStartIt() {
+    let stopped = state("stopped")
+    let steps = epicTimeline(
+        stopped.subject, sessions: stopped.sessions.map { SessionsReply(sessions: $0) }, reply: stopped.reply, off: true, now: file.now,
+        bundle: english.bundle, locale: english.locale
+    )
+    #expect(next(steps) == "Start Fleet to answer or resume it.")
+}

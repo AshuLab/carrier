@@ -36,7 +36,7 @@ public func resumeCard(_ epic: PanelEpic, canResume: Bool, stopping: Bool = fals
     default: words = errorWords(epic, bundle: bundle, locale: locale) ?? Copy.epicsResumeWordsOther(bundle: bundle, locale: locale)
     }
     return ResumeCard(
-        title: line.prefix(1).uppercased() + line.dropFirst(), words: stopping ? words + " " + Copy.fleetStoppingResume(bundle: bundle, locale: locale) : words, attention: attention,
+        title: sentenceCased(line), words: stopping ? words + " " + Copy.fleetStoppingResume(bundle: bundle, locale: locale) : words, attention: attention,
         sheet: [
             Copy.epicsResumeSheetLabel(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetStart(bundle: bundle, locale: locale),

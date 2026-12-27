@@ -29,7 +29,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     @ObservationIgnored private var loadBegan: [CallVoice.Choice: Date] = [:]
     private var states: [CallVoice.Choice: State] = [:]
 
-    func state(_ model: CallVoiceModel, _ language: String) -> State {
+    func state(_ model: CallVoiceModel, _ language: CallLanguage) -> State {
         _ = deleted
         let choice = Self.choice(model, language)
         return states[choice] ?? (Self.exists(Self.mark(choice)) ? .onDisk : .absent)
@@ -49,6 +49,13 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     func canDelete(_ model: CallVoiceModel) -> Bool {
         _ = deleted
         return model.exists()
+    }
+
+    /// Whether it has loaded once, in any language, which a download left halfway has not.
+    func hasLoaded(_ model: CallVoiceModel) -> Bool {
+        _ = deleted
+        let languages: [CallLanguage?] = [nil] + CallLanguage.allCases.map { $0 }
+        return languages.contains { Self.exists(Self.mark(.init(model: model, language: $0))) }
     }
 
     /// Frees what a voice takes; the call that needs it again downloads it.
@@ -77,17 +84,17 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     @ObservationIgnored private var idle: Task<Void, Never>?
 
     /// How much of what a call still lacks is downloaded, by the one that has the most left; nil when nothing is being downloaded.
-    func downloading(_ language: String) -> Double? {
-        let voice: Double? = if case .downloading(let part) = state(Self.chosen, language) { part } else { nil }
+    func downloading(_ language: CallLanguage, of model: CallVoiceModel? = nil) -> Double? {
+        let voice: Double? = if case .downloading(let part) = state(model ?? Self.chosen, language) { part } else { nil }
         let ears: Double? = if case .downloading(let part) = store.state(of: Self.ear) { part } else { nil }
         return [voice, ears].compactMap(\.self).min()
     }
 
     /// Whether a call can start with nothing to download.
-    func onDisk(_ language: String) -> Bool { hears && Self.exists(Self.mark(Self.choice(Self.chosen, language))) }
+    func onDisk(_ language: CallLanguage, of model: CallVoiceModel? = nil) -> Bool { hears && Self.exists(Self.mark(Self.choice(model ?? Self.chosen, language))) }
 
     /// About how much a call would start to download now: not what is on its way, whoever asked for it.
-    func missingMegabytes(_ language: String) -> Int {
+    func missingMegabytes(_ language: CallLanguage) -> Int {
         let voice = switch state(Self.chosen, language) {
         case .absent: true
         case .failed: Self.exists(Self.mark(Self.choice(Self.chosen, language))) == false
@@ -101,7 +108,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     /// Why the last download or load of what a call uses failed.
-    func failure(_ language: String) -> String? {
+    func failure(_ language: CallLanguage) -> String? {
         if case .failed(let cause) = state(Self.chosen, language) { return cause }
         if case .failed(let cause) = store.state(of: Self.ear) { return cause }
         return earFailure(Self.ear.id)
@@ -112,7 +119,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     private var unloaded: (model: String, cause: String)?
 
     /// Loads what a call needs before it is asked for, never downloading it.
-    func warm(_ language: String) async {
+    func warm(_ language: CallLanguage) async {
         guard onDisk(language) else { return }
         async let ears = try? ears()
         async let mouth = try? mouth(language)
@@ -120,7 +127,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     /// Downloads and loads the chosen voice and the ears, so the first call does not wait for them.
-    func fetch(_ language: String) async {
+    func fetch(_ language: CallLanguage) async {
         async let ears = try? ears()
         async let mouth = try? mouth(language)
         _ = await (ears, mouth)
@@ -174,7 +181,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     /// The voice that Settings says: another model, or another language for Kokoro, takes its place. `model` gets another one ready, as its Download does.
-    func mouth(_ language: String, of model: CallVoiceModel? = nil) async throws -> CallVoice {
+    func mouth(_ language: CallLanguage, of model: CallVoiceModel? = nil) async throws -> CallVoice {
         used()
         loading += 1
         defer { loading -= 1 }
@@ -217,7 +224,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     static var chosen: CallVoiceModel { CallVoiceModel(rawValue: AppPreferences().value(Preference.callVoiceModel)) ?? .kokoro }
-    private static func choice(_ model: CallVoiceModel, _ language: String) -> CallVoice.Choice { .init(model: model, language: model == .qwen ? "" : language) }
+    private static func choice(_ model: CallVoiceModel, _ language: CallLanguage) -> CallVoice.Choice { .init(model: model, language: model == .qwen ? nil : language) }
 
     private static func loading(_ choice: CallVoice.Choice) -> Loading {
         let last = (try? String(contentsOf: mark(choice), encoding: .utf8)).flatMap(Double.init) ?? 0
@@ -227,5 +234,5 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     private static func exists(_ file: URL) -> Bool { FileManager.default.fileExists(atPath: file.path) }
 
     /// Written when a model has loaded, with the seconds it took, so one half downloaded is not taken for a whole one.
-    private static func mark(_ choice: CallVoice.Choice) -> URL { callModelsFolder.appending(path: "ready-\(choice.model.rawValue)\(choice.language)") }
+    private static func mark(_ choice: CallVoice.Choice) -> URL { callModelsFolder.appending(path: "ready-\(choice.model.rawValue)\(choice.language?.rawValue ?? "")") }
 }

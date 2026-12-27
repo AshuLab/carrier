@@ -39,7 +39,7 @@
 - **Fleet.** Label an epic on GitHub and one agent builds it while others review it, with nobody watching ([below](#fleet-from-a-ready-epic-to-a-tested-one)).
 - **iPhone and iPad.** A native app that reaches your machines over Tailscale: see which session needs you, answer its permissions and keep the conversation going ([below](#iphone-and-ipad)).
 - **Terminal and files.** Carrier's own [terminal](docs/macos/terminal.md), where each command is a block, with tabs and splits, and a read-only [file explorer](docs/macos/files.md) with each session's changes.
-- **Calls.** Press Call and talk to an operator that looks after your sessions, in English or Spanish.
+- **Calls.** Press Call and talk to an operator that looks after your sessions, in English, Spanish or French, and with one of its two voices also in German, Italian, Portuguese or Russian.
   Ask how they are going, have it start one or pass your answer to another, and hear when one ends, fails or needs you ([calls](docs/macos/calls.md)).
   Your voice stays on your Mac: only the text goes to the Claude or Codex account that answers.
 - **Dictation.** Speak instead of typing, in Carrier or in any app with a shortcut.

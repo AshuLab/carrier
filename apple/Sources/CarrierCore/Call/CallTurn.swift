@@ -35,64 +35,49 @@ public struct SteadyPhase: Sendable {
     }
 }
 
-/// The languages a call is held in: the ones Carrier's own phrases are written in.
-public let callLanguages = ["es", "en"]
-
-/// The language of a call: the chosen one, or the Mac's when it is one of them, or English.
-public func callLanguage(saved: String, preferred: [String] = Locale.preferredLanguages) -> String {
-    if callLanguages.contains(saved) { return saved }
-    return preferred.first.map { String($0.prefix(2)) }.flatMap { callLanguages.contains($0) ? $0 : nil } ?? "en"
-}
-
 func plainWords(_ heard: String) -> [String] {
     heard.lowercased().folding(options: .diacriticInsensitive, locale: nil).split { $0.isLetter == false }.map(String.init)
 }
 
-// the last ones are how the recognizer writes "ajá" and "okey, dale" when it takes them for another language
-private let backchannels: Set = ["ach", "ja", "okej", "okey", "dalej", "da", "aja", "aha", "mm", "mmm", "mhm", "hm", "hmm", "uh", "huh", "ah", "eh", "oh", "um", "ok", "okay", "dale", "bien", "claro", "si", "ya", "yes", "yeah", "yep", "right", "sure"]
-private let murmurs: Set = ["mm", "mmm", "mhm", "hm", "hmm", "uh", "huh", "ah", "eh", "oh", "um"]
-private let calls: Set = ["no", "pero", "espera", "esperar", "esperame", "para", "stop", "basta", "escucha", "escuchame", "perdon", "disculpa", "momento", "carrier", "wait", "but", "listen", "sorry", "hold"]
-
 /// Whether what was heard over the voice only says "I am following", which does not take the word from it.
-public func isBackchannel(_ heard: String) -> Bool {
+public func isBackchannel(_ heard: String, in language: CallLanguage) -> Bool {
     let words = plainWords(heard)
-    return words.isEmpty == false && words.allSatisfy(backchannels.contains)
+    return words.isEmpty == false && words.allSatisfy(language.words.backchannels.contains)
 }
 
 /// Whether what was heard is no word at all: what a cough or a chair is written as.
-public func isMurmur(_ heard: String) -> Bool { plainWords(heard).allSatisfy(murmurs.contains) }
+public func isMurmur(_ heard: String, in language: CallLanguage) -> Bool { plainWords(heard).allSatisfy(language.words.murmurs.contains) }
 
 /// Whether what was heard over the voice takes the word from it: two words that say something, or one of the ones used to cut in. A noise is written as nothing or as a lone word, and the voice's own echo as words it is saying.
-public func takesTheWord(_ heard: String, over saying: [String]) -> Bool {
-    if isStopOrder(heard) { return true }
+public func takesTheWord(_ heard: String, over saying: [String], in language: CallLanguage) -> Bool {
+    if isStopOrder(heard, in: language) { return true }
+    let list = language.words
     let words = plainWords(heard)
     let said = Set(saying.flatMap(plainWords))
-    let own = words.filter { backchannels.contains($0) == false && said.contains($0) == false }
+    let own = words.filter { list.backchannels.contains($0) == false && said.contains($0) == false }
     if own.isEmpty { return false }
     // most of it is what the voice is saying
     if words.count > 2, own.count * 3 < words.count { return false }
-    return words.count >= 2 || calls.contains(words[0])
+    return words.count >= 2 || list.cutIns.contains(words[0])
 }
 
 /// Follows what is understood of the person while they talk over the voice. Half a second of sound is often written wrong ("ajá" as "I had"), so it takes two readings in a row that share a word; one of the words used to cut in is enough by itself.
 public struct CuttingIn: Sendable {
     private var before: Set<String> = []
+    private let language: CallLanguage
 
-    public init() {}
+    public init(in language: CallLanguage) { self.language = language }
 
     public mutating func takes(_ heard: String, over saying: [String]) -> Bool {
         let words = plainWords(heard)
         defer { before = Set(words) }
-        guard takesTheWord(heard, over: saying) else { return false }
-        return isStopOrder(heard) || calls.contains(words[0]) || before.isDisjoint(with: words) == false
+        guard takesTheWord(heard, over: saying, in: language) else { return false }
+        return isStopOrder(heard, in: language) || language.words.cutIns.contains(words[0]) || before.isDisjoint(with: words) == false
     }
 }
 
 /// Whether what was heard stops in the middle of a sentence: the person is thinking, and the rest is worth a wait.
-public func isUnfinished(_ heard: String) -> Bool {
+public func isUnfinished(_ heard: String, in language: CallLanguage) -> Bool {
     if heard.hasSuffix("?") || heard.hasSuffix("!") { return false }
-    // "si" is not here: without its accent it is also "sí"
-    return plainWords(heard).last.map {
-        ["y", "o", "pero", "que", "porque", "de", "del", "la", "el", "los", "las", "un", "una", "con", "en", "al", "cuando", "por", "and", "or", "but", "that", "because", "of", "the", "an", "with", "if", "to"].contains($0)
-    } ?? false
+    return plainWords(heard).last.map(language.words.unfinished.contains) ?? false
 }

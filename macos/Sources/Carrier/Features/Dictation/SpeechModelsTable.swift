@@ -131,7 +131,8 @@ private struct SpeechModelRowView: View {
     private var radio: some View {
         RadioButton(name: Copy.dictationUseModel(model: row.name), on: row.radio == true) { choose(row.id) }
         .disabled(row.radio == nil).opacity(row.radio == nil ? 0.35 : 1)
-        .accessibilityValue(row.radio == true ? Copy.dictationStatusInUse() : "")
+        // a chosen voice still to download is selected, not in use
+        .accessibilityValue(row.radio == true && [.none, .delete, .activating].contains(row.action) ? Copy.dictationStatusInUse() : "")
         // a model that is not on disk has nothing to choose yet: its row says so ("not downloaded") and its action is Download
         .accessibilityHidden(row.radio == nil)
     }

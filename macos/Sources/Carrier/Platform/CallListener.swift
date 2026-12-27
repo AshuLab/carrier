@@ -2,7 +2,7 @@ import CarrierCore
 import FluidAudio
 import Foundation
 
-/// The models of dictation that can hear a call: they know Spanish and English and write a whole sentence at once. The first is the default.
+/// The models of dictation that can hear a call: they know every language of a call and write a whole sentence at once. The first is the default.
 let hearingModels = ["fluidaudio.parakeet-ultra", "fluidaudio.parakeet-tdt-v3"].compactMap { id in FluidAudioRecognizer.entries.first { $0.model.id == id }?.model }
 
 /// Hears a call: finds where the person starts and stops talking (Silero) and writes what they said (one of `hearingModels`), all on this Mac.
@@ -22,7 +22,7 @@ actor CallListener {
     private var before: [Float] = []
     private var turn: [Float]?
     private var voiced = 0
-    var language = "es"
+    var language = CallLanguage.es
     /// Moves when what was heard is forgotten, so a block that was being read then does not bring it back.
     private var age = 0
     // shortcut: a fixed silence ends the turn, so a long pause to think cuts it; Smart Turn (intonation) if people are cut
@@ -47,7 +47,7 @@ actor CallListener {
 
     func write(_ samples: [Float]) async throws -> String {
         var decoder = try TdtDecoderState(decoderLayers: await writer.decoderLayerCount)
-        return try await writer.transcribe(samples, decoderState: &decoder, language: language == "es" ? .spanish : .english).text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await writer.transcribe(samples, decoderState: &decoder, language: Language(rawValue: language.rawValue)).text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// `follows`: the voice sounds, so what the person says is written as they say it, to know whether they take the word.
@@ -76,13 +76,13 @@ actor CallListener {
                 (turn, state) = (nil, result.event?.isEnd == true ? state : .initial())
                 let words = try await write(said)
                 guard mine == age else { return [] }
-                events.append(isMurmur(words) ? .nothing : .said(words))
+                events.append(isMurmur(words, in: language) ? .nothing : .said(words))
             }
         }
         return events
     }
 
-    func listen(in language: String) { self.language = language }
+    func listen(in language: CallLanguage) { self.language = language }
 
     /// Forgets a turn that was open: the microphone was muted, or another call begins.
     func reset() { (state, pending, before, turn, age) = (.initial(), [], [], nil, age + 1) }

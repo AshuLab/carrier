@@ -92,17 +92,13 @@ struct EpicView: View {
         }
     }
 
-    @ViewBuilder private var timeline: some View {
-        // a queued epic has no sessions to wait for
-        if sessions.loaded == false, subject.isQueued == false, fleetOff == false {
-            EmptyStateView(loading: Copy.epicsLoadingTitle(), line: Copy.epicsLoadingLine()).frame(minHeight: 260)
-        } else {
-            EpicTimelineView(
-                subject: subject,
-                steps: epicTimeline(subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, off: fleetOff, now: now),
-                sessions: sessions, reply: reply, folds: $folds, resume: resume, onContinueInTerminal: onContinueInTerminal
-            )
-        }
+    // never waits for `sessions`: a stopped epic's reason and Resume come from the snapshot
+    private var timeline: some View {
+        EpicTimelineView(
+            subject: subject,
+            steps: epicTimeline(subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, off: fleetOff, now: now),
+            sessions: sessions, reply: reply, folds: $folds, resume: resume, onContinueInTerminal: onContinueInTerminal
+        )
     }
 }
 

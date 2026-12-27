@@ -14,7 +14,8 @@ extension FixtureServer {
         data["snapshot"] = try write(snapshot)
         for state in states {
             guard let row = ["active", "queued", "done", "finished"].compactMap({ state[$0] as? [String: Any] }).first, let issue = row["issue"] as? Int else { continue }
-            data["sessions:\(issue)"] = try write(["sessions": state["sessions"] ?? []])
+            // a state with no `sessions` is a request that fails
+            data["sessions:\(issue)"] = try state["sessions"].map { try write(["sessions": $0]) } ?? Data()
             if let reply = state["reply"] { data["epic:\(issue)"] = try write(reply) }
         }
     }

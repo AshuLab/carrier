@@ -59,7 +59,7 @@ struct EpicTimelineView: View {
     private func done(_ step: TimelineStep) -> some View {
         let open = opened.contains(step.id)
         return FoldCard(
-            label: [step.title, step.line, step.time].compactMap { $0 }.joined(separator: ", "), open: open, foldable: step.agents.isEmpty == false,
+            label: step.spoken, open: open, foldable: step.agents.isEmpty == false,
             toggle: { opened.formSymmetricDifference([step.id]) }, summary: step.line, title: step.title
         ) {
             agents(step)

@@ -26,7 +26,7 @@ beforeEach(async () => {
     epic: () => null,
     events: () => null,
     files: () => null, fileDiff: () => null,
-    availableRepos: () => Promise.resolve({ repos: [], hasMore: false }), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {},
+    availableRepos: () => Promise.resolve({ repos: [], hasMore: false }), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), waitForQuota: () => Promise.resolve(), stopWhenFinished: () => false, keepRunning: () => {}, dismissEpic: () => {}, reload: () => {},
   };
   close = (await startControlServer({ stateDir: dir, snapshot: () => ({}), startedAt: 1, controls, stop: async () => {} })).close;
 });
@@ -103,6 +103,15 @@ const sha = 'a'.repeat(40);
 const imported = (n: number, result: object) =>
   db.insert(callerResults).values({ executionId: `00000000-0000-4000-8000-00000000000${n}`, outcome: (result as { outcome: string }).outcome, result: JSON.stringify(result) }).run();
 const common = { repo: 'AshuLab/a', epic: 6, summary: 'Did the work.' };
+
+test('a review set aside because the head moved says so', async () => {
+  const id = epic(6, 'ready_for_test');
+  execution(id, 1, { ...ran, stage: 'review', status: 'finished', finishedAt: 1500 });
+  execution(id, 2, { ...ran, stage: 'review', status: 'finished', finishedAt: 2500 });
+  imported(1, { ...common, executionId: '00000000-0000-4000-8000-000000000001', stage: 'review', outcome: 'changes_requested', pr: { number: 7, headSha: sha }, blockers: [{ title: 'x' }] });
+  db.update(callerResults).set({ outcome: 'superseded' }).run();
+  expect((await ask(6)).reply.data.sessions.map((s: { setAside?: true }) => s.setAside)).toEqual([undefined, true]);
+});
 
 test('each outcome returns its result; a running session and one with no imported result have none', async () => {
   const id = epic(6, 'ready_for_test');

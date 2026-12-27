@@ -11,7 +11,7 @@ private struct State: Decodable {
     var queued: PanelSnapshot.QueuedEpic?
     var done: PanelSnapshot.DoneEpic?
     var finished: PanelSnapshot.FinishedEpic?
-    var sessions: [SessionsReply.Session]
+    var sessions: [SessionsReply.Session]?
     var live: [PanelSnapshot.Session]?
     var reply: EpicReply?
 
@@ -32,10 +32,10 @@ private let file = try! JSONDecoder().decode(StatesFile.self, from: Data(content
 
 private func state(_ name: String) -> State { file.epics.first { $0.name == name }! }
 
-private func timeline(_ name: String, _ language: (bundle: Bundle, locale: Locale) = (english.bundle, english.locale), slots: PanelSnapshot.Slots? = nil) -> [TimelineStep] {
+private func timeline(_ name: String, _ language: (bundle: Bundle, locale: Locale) = (english.bundle, english.locale), slots: PanelSnapshot.Slots? = nil, roles: RoleIdentities = .none) -> [TimelineStep] {
     let state = state(name)
     return epicTimeline(
-        state.subject, sessions: SessionsReply(sessions: state.sessions), reply: state.reply, live: state.live ?? [], slots: slots, now: file.now,
+        state.subject, sessions: state.sessions.map { SessionsReply(sessions: $0) }, reply: state.reply, live: state.live ?? [], slots: slots, roles: roles, now: file.now,
         bundle: language.bundle, locale: language.locale
     )
 }
@@ -121,9 +121,9 @@ private func next(_ steps: [TimelineStep]) -> String? { steps.first { $0.state =
     let ready = timeline("ready")
     #expect(names(ready) == ["Build", "Review 1", "Review 2", "Final review", "Ready for test", "Merged"])
     #expect(ready[4].detail == "30s ago")
-    #expect(ready[4].line == "4 slices, 2 reviews, CI passed, in 1h 29m. 1 suggestion was left unanswered.")
+    #expect(ready[4].line == "4 slices, 2 reviews, CI passed, in 1h 16m. 1 suggestion was left unanswered.")
     let merged = timeline("merged")
-    #expect(merged.last?.title == "Merged" && merged.last?.line == "1h 29m of work" && merged.last?.time == "2h 00m ago")
+    #expect(merged.last?.title == "Merged" && merged.last?.line == "1h 16m of work" && merged.last?.time == "2h 00m ago")
     let cancelled = timeline("cancelled")
     #expect(cancelled.last?.state == .cancelled && cancelled.last?.line == "you closed the issue on GitHub")
 }
@@ -154,10 +154,89 @@ private func next(_ steps: [TimelineStep]) -> String? { steps.first { $0.state =
     }
 }
 
+@Test func aRestartedEpicReadsEachReviewFromItsOwnAttempt() {
+    let steps = timeline("attempts")
+    #expect(names(steps) == ["Build", "Review 1", "Build", "Review 1", "Final review", "Ready for test"])
+    #expect(steps[1].line == "2 changes, fixed" && steps[3].line == "approved")
+    #expect(steps[1].agents.last?.badge?.text == "2 changes")
+}
+
+@Test func aReviewSetAsideNeitherDecidesTheLineNorShowsAVerdict() throws {
+    let review = timeline("moved")[1]
+    #expect(review.line == "approved")
+    #expect(review.agents.map { $0.badge?.text } == ["approved", nil])
+    // run again by a resume, with nothing that marks the first run
+    var state = state("moved")
+    state.sessions![2].setAside = nil
+    let resumed = epicTimeline(state.subject, sessions: SessionsReply(sessions: state.sessions!), reply: state.reply, now: file.now, bundle: english.bundle, locale: english.locale)[1]
+    #expect(resumed.line == "approved" && resumed.agents.map { $0.badge?.text } == ["approved", nil])
+    // set aside and not run again yet
+    state.sessions![1] = state.sessions![2]
+    state.sessions![1].setAside = true
+    state.sessions!.remove(at: 2)
+    let waiting = epicTimeline(state.subject, sessions: SessionsReply(sessions: state.sessions!), reply: state.reply, now: file.now, bundle: english.bundle, locale: english.locale)[1]
+    #expect(waiting.line == nil && waiting.agents.first?.badge == nil)
+}
+
+@Test func thePassAfterAnApprovalAttendsItsSuggestions() {
+    #expect(current(timeline("obs")).agents.first?.says == "Working on the 2 suggestions")
+    #expect(current(timeline("obs", (spanish.bundle, spanish.locale))).agents.first?.says == "Atiende las 2 sugerencias")
+    #expect(timeline("attended")[1].line == "approved, 2 suggestions")
+    var one = state("obs")
+    one.reply!.rounds[1].observations.removeLast()
+    func says(_ language: (Bundle, Locale)) -> String? {
+        current(epicTimeline(one.subject, sessions: SessionsReply(sessions: one.sessions!), reply: one.reply, now: file.now, bundle: language.0, locale: language.1)).agents.first?.says
+    }
+    #expect(says((english.bundle, english.locale)) == "Working on the suggestion")
+    #expect(says((spanish.bundle, spanish.locale)) == "Atiende la sugerencia")
+}
+
+@Test func theTimeOfAStepIsTheTimeWorked() {
+    #expect(current(timeline("resumed")).detail == "1h 04m")
+    // parallel reviewers count once
+    #expect(current(timeline("three")).detail == "review 2 of 5 · 4m")
+}
+
+@Test func aStoppedEpicStandsWithNoSessions() {
+    let step = current(timeline("deaf"))
+    if case .stopped = step.state {} else { Issue.record("not stopped") }
+    #expect(step.title == "Build" && step.detail == nil)
+    #expect(next(timeline("deaf")) == "It goes on when you resume it.")
+}
+
+@Test func theCountsGoToTheReviewerThatStoodForTheRound() {
+    let steps = timeline("silent")
+    #expect(steps[1].agents.map { $0.badge?.text } == ["CI passed", "2 changes", "failed"])
+    #expect(current(steps).agents.first?.says == "Checking the fixes")
+}
+
+@Test func anAgentSaysItsAccountModelEffortAndIdentity() throws {
+    let roles = RoleIdentities(config: settings("""
+    {"profiles": {"acme-author": {"kind": "forge", "agent": "acme-bot"}},
+     "agents": {"author": {"profile": "acme-author", "provider": "claude", "model": "claude-sonnet-5-6", "effort": "high"}}}
+    """))
+    let agent = try #require(current(timeline("con", roles: roles)).agents.first)
+    #expect(agent.account == "claude" && agent.model == "sonnet 5.6" && agent.effort == "high" && agent.identity == "acme-bot")
+}
+
+@Test func aFoldedStepSaysWhoWorkedOnIt() {
+    #expect(timeline("lead")[1].spoken == "Review 1, 2 changes, fixed, Reviewer (Codex), Builder (Claude), 20m")
+}
+
+/// The engine's own goldens: what the timeline reads of them decodes.
+@Test func theEnginesRepliesSayWhichSessionsARoundHad() throws {
+    func golden<T: Decodable>(_ name: String) throws -> T { try JSONDecoder().decode(T.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent(name))) }
+    let epic: EpicReply = try golden("reply-epic.json")
+    #expect(epic.rounds[0].executionIds?.count == 1 && epic.rounds.last?.slot == "seguridad-api")
+    #expect(epic.rounds[2].otherReviewers?.first?.observations?.count == 1)
+    let sessions: SessionsReply = try golden("reply-sessions.json")
+    #expect(sessions.sessions.filter { $0.setAside == true }.count == 1)
+}
+
 @Test func aStoppedFleetLeavesTheWorkingStepHalfwayWithItsAgentCut() {
     let fixture = state("r2")
     let steps = epicTimeline(
-        fixture.subject, sessions: SessionsReply(sessions: fixture.sessions), reply: fixture.reply, live: fixture.live ?? [], off: true, now: file.now,
+        fixture.subject, sessions: SessionsReply(sessions: fixture.sessions!), reply: fixture.reply, live: fixture.live ?? [], off: true, now: file.now,
         bundle: english.bundle, locale: english.locale
     )
     let step = steps.first { $0.state == .halfway }!

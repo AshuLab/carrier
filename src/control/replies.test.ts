@@ -50,6 +50,7 @@ test('the sessions reply equals reply-sessions.json', () => {
         resume: { harness: 'codex', sessionId: 'a1b2c3d4-0001-4000-8000-000000000001', cwd: '/work/acme/web-epic' },
         result: { outcome: 'changes_requested', summary: 'Round 1 review of PR #12: two blockers.', verification: null, reason: null },
         failure: null,
+        setAside: true,
       },
       {
         executionId: '5c0e8a14-7d2b-4a93-b6f1-2d8c4e6a0b97', stage: 'ship', role: 'author', round: null, agent: claude, profile: null, status: 'failed', startedAt: 1_000, finishedAt: 39_000,
@@ -118,7 +119,7 @@ test('the epic reply equals reply-epic.json', () => {
     ],
     rounds: [
       {
-        round: 1, reviewer: codex, verdict: 'changes_requested', reviewMs: 21_000, fixMs: 30_000, reviewedSha: '1111111aaaaaaa', fixedSha: '2222222bbbbbbb',
+        round: 1, reviewer: codex, executionIds: ['7e2a9d14-6b0c-4f83-9c5e-3a1d8b4f6c20'], verdict: 'changes_requested', reviewMs: 21_000, fixMs: 30_000, reviewedSha: '1111111aaaaaaa', fixedSha: '2222222bbbbbbb',
         blockers: [blocker('b1', 'Token expiry is not checked', 'new'), blocker('b2', 'Missing test for refresh', 'new')],
         // a suggestion next to blockers, for the findings card (the engine lists observations only on an approved review)
         observations: [{ id: 'o0', title: 'Name the expiry constant', url: 'https://github.com/acme/web/pull/50#discussion_o0' }],
@@ -140,11 +141,15 @@ test('the epic reply equals reply-epic.json', () => {
         otherReviewers: [{ slot: 'seguridad-api', agent: claude, verdict: 'changes_requested', blockers: [blocker('B1', 'Use the shared helper', 'new')], observations: [{ id: null, title: 'Prefer a const here', url: null }] }],
       },
       {
-        round: 5, reviewer: codex, verdict: 'limit_reached', reviewMs: 20_000, fixMs: null, reviewedSha: '6666666fffffff', fixedSha: null,
+        round: 5, reviewer: codex, slot: 'seguridad-api', verdict: 'limit_reached', reviewMs: 20_000, fixMs: null, reviewedSha: '6666666fffffff', fixedSha: null,
         blockers: [blocker('b3', 'Log line leaks the subject', 'carried')],
         observations: [],
         commits: [],
       },
+    ],
+    answers: [
+      { at: 38_000, stage: 'ship', round: null, slot: null, text: 'Keep the old route for a month.\nThen delete it.', option: 'Keep both', files: ['routes.png'], side: null },
+      { at: 61_000, stage: 'review', round: 2, slot: 'seguridad-api', text: null, option: 'Accept the risk', files: [], side: 'author' },
     ],
     slices: [
       { number: 121, title: 'Request schemas', state: 'closed', blockedBy: [], prNumber: 130, prState: 'merged', prMergedAt: 49_000, closedAt: 50_000, readAt: 99_000 },

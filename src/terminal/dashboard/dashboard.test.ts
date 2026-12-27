@@ -496,3 +496,8 @@ test('the help lists the keys that need a newer Carrier first, where a short scr
   expect(help).toContain('dismiss the selected closed epic');
   expect(help).not.toMatch(/\b1 more lines\b/);
 });
+
+test('a stop waiting for the agents is a banner in the header', () => {
+  expect(renderDashboard(snap({ stopping: true }), { color: false }).join('\n')).toContain('▲ STOPPING: Carrier stops when the agents that are working finish');
+  expect(renderDashboard(snap(), { color: false }).join('\n')).not.toContain('STOPPING');
+});

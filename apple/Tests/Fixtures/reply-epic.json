@@ -38,6 +38,9 @@
         "model": "gpt-5",
         "provider": "ollama"
       },
+      "executionIds": [
+        "7e2a9d14-6b0c-4f83-9c5e-3a1d8b4f6c20"
+      ],
       "verdict": "changes_requested",
       "reviewMs": 21000,
       "fixMs": 30000,
@@ -176,6 +179,7 @@
         "model": "gpt-5",
         "provider": "ollama"
       },
+      "slot": "seguridad-api",
       "verdict": "limit_reached",
       "reviewMs": 20000,
       "fixMs": null,
@@ -192,6 +196,30 @@
       ],
       "observations": [],
       "commits": []
+    }
+  ],
+  "answers": [
+    {
+      "at": 38000,
+      "stage": "ship",
+      "round": null,
+      "slot": null,
+      "text": "Keep the old route for a month.\nThen delete it.",
+      "option": "Keep both",
+      "files": [
+        "routes.png"
+      ],
+      "side": null
+    },
+    {
+      "at": 61000,
+      "stage": "review",
+      "round": 2,
+      "slot": "seguridad-api",
+      "text": null,
+      "option": "Accept the risk",
+      "files": [],
+      "side": "author"
     }
   ],
   "slices": [

@@ -31200,40 +31200,6 @@
         }
       }
     },
-    "epicsLoadingLine": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reading what the agents did on this epic."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leyendo lo que hicieron los agentes en este epic."
-          }
-        }
-      }
-    },
-    "epicsLoadingTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loading activity"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cargando la actividad"
-          }
-        }
-      }
-    },
     "epicsMarkCarried": {
       "extractionState": "manual",
       "localizations": {
@@ -34819,6 +34785,67 @@
         }
       }
     },
+    "epicsTimelineApprovedSuggestions %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "approved, %arg suggestion"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "approved, %arg suggestions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "aprobado, %arg sugerencia"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "aprobado, %arg sugerencias"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "epicsTimelineAsked": {
       "extractionState": "manual",
       "localizations": {
@@ -34883,6 +34910,67 @@
           "stringUnit": {
             "state": "translated",
             "value": "3.er intento"
+          }
+        }
+      }
+    },
+    "epicsTimelineAttending %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Working on the suggestion"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Working on the %arg suggestions"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Atiende la sugerencia"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Atiende las %arg sugerencias"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -101529,6 +101617,23 @@
         }
       }
     },
+    "text.engine.shuttingDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is already shutting down."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier ya se está apagando."
+          }
+        }
+      }
+    },
     "text.epic.stop.agentNeedsHuman %@": {
       "extractionState": "manual",
       "localizations": {
@@ -103566,6 +103671,23 @@
         }
       }
     },
+    "text.recover.stopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is stopping when its agents finish, so nothing is launched."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier se detiene cuando sus agentes terminen, así que no se lanza nada."
+          }
+        }
+      }
+    },
     "text.request.extraRounds": {
       "extractionState": "manual",
       "localizations": {
@@ -103647,6 +103769,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "línea demasiado larga"
+          }
+        }
+      }
+    },
+    "text.resume.answerFileRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of the files attached to the answer cannot be used, so nothing was changed. Attach it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede usar uno de los archivos adjuntos a la respuesta, así que no se cambió nada. Vuelve a adjuntarlo."
+          }
+        }
+      }
+    },
+    "text.resume.answerFileTooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file attached to the answer is larger than 25 MB, so nothing was changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un archivo adjunto a la respuesta supera los 25 MB, así que no se cambió nada."
           }
         }
       }
@@ -103736,6 +103892,23 @@
         }
       }
     },
+    "text.resume.notOnQuota": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The epic is not stopped on its quota, so there is no window to wait for."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El epic no está detenido por cuota, así que no hay ventana que esperar."
+          }
+        }
+      }
+    },
     "text.resume.notShippedYet": {
       "extractionState": "manual",
       "localizations": {
@@ -103821,6 +103994,23 @@
         }
       }
     },
+    "text.resume.quotaTimeUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider did not say when the window comes back, so there is nothing to wait for."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El proveedor no dijo cuándo vuelve la ventana, así que no hay nada que esperar."
+          }
+        }
+      }
+    },
     "text.resume.reviewersWithoutKey": {
       "extractionState": "manual",
       "localizations": {
@@ -103851,6 +104041,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "El epic no tiene ese revisor ni ese líder. Nombra solo los roles que tiene su configuración."
+          }
+        }
+      }
+    },
+    "text.resume.savedWhileStopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. Fleet is stopping, and this goes on when it runs again. There is nothing to send again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado. Fleet se está deteniendo y esto sigue cuando vuelva a estar en marcha. No hace falta enviarlo de nuevo."
+          }
+        }
+      }
+    },
+    "text.resume.sideNeedsDisagreement": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only an epic stopped on a disagreement takes a side, and this one stopped for another reason."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un epic detenido por un desacuerdo admite tomar partido, y este se detuvo por otro motivo."
+          }
+        }
+      }
+    },
+    "text.resume.sideTakesNoStage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A side already says where the epic goes on: send it without a stage."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomar partido ya dice por dónde sigue el epic: envíalo sin etapa."
+          }
+        }
+      }
+    },
+    "text.resume.stopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is stopping when its agents finish. Restart the epic once it runs again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier se detiene cuando sus agentes terminen. Reinicia el epic cuando vuelva a estar en marcha."
           }
         }
       }

@@ -7,12 +7,15 @@ public func epicTimeline(
     _ subject: EpicSubject, sessions: SessionsReply?, reply: EpicReply?, live: [PanelSnapshot.Session] = [], slots: PanelSnapshot.Slots? = nil,
     roles: RoleIdentities = .none, off: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [TimelineStep] {
-    TimelineBuilder(subject: subject, reply: reply, live: live, slots: slots, roles: roles, off: off, now: now, time: time, bundle: bundle, locale: locale)
-        .steps((sessions?.sessions ?? []).reversed())
+    TimelineBuilder(
+        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, off: off, now: now, time: time, bundle: bundle, locale: locale
+    ).steps()
 }
 
-private struct TimelineBuilder {
+struct TimelineBuilder {
     let subject: EpicSubject
+    /// Oldest first.
+    let history: [SessionsReply.Session]
     let reply: EpicReply?
     let live: [PanelSnapshot.Session]
     let slots: PanelSnapshot.Slots?
@@ -23,18 +26,18 @@ private struct TimelineBuilder {
     let bundle: Bundle?
     let locale: Locale
 
-    private struct Group {
+    struct Group {
         var kind: TimelineStep.Kind
         var sessions: [SessionsReply.Session] = []
     }
 
-    private var epic: PanelEpic? { if case .active(let epic) = subject { epic } else { nil } }
+    var epic: PanelEpic? { if case .active(let epic) = subject { epic } else { nil } }
     private var maxReviews: Int { epic?.maxReviews ?? 0 }
     private var hasLead: Bool { reply?.lead != nil || epic?.lead == true }
 
-    func steps(_ oldestFirst: [SessionsReply.Session]) -> [TimelineStep] {
+    func steps() -> [TimelineStep] {
         if case .queued(_, let position) = subject { return queued(position) }
-        var groups = grouped(oldestFirst)
+        var groups = grouped(history)
         var current: Int?
         if let epic {
             let kind = currentKind(epic, groups)
@@ -49,7 +52,7 @@ private struct TimelineBuilder {
         case .queued: break
         case .active(let epic): steps += toCome(after: groups.last!, stopped: epic.status == .needsHuman, from: steps.count)
         case .finished(let done): steps += ready(done, after: steps, from: steps.count)
-        case .ended(let ended): steps.append(end(ended, groups: groups, id: steps.count))
+        case .ended(let ended): steps.append(end(ended, id: steps.count))
         }
         return steps
     }
@@ -57,7 +60,7 @@ private struct TimelineBuilder {
     // MARK: grouping
 
     /// Sessions of one step are contiguous; a review and the fixes it asked for are one.
-    private func grouped(_ sessions: [SessionsReply.Session]) -> [Group] {
+    func grouped(_ sessions: [SessionsReply.Session]) -> [Group] {
         var groups: [Group] = []
         for session in sessions {
             let kind: TimelineStep.Kind = switch session.stage {
@@ -93,115 +96,6 @@ private struct TimelineBuilder {
         }
     }
 
-    // MARK: agents
-
-    private func agents(_ group: Group, stopped: Bool) -> [TimelineAgent] {
-        var lost: [String: Int] = [:]
-        var made = group.sessions.enumerated().map { index, session in
-            let slot = "\(session.stage) \(session.reviewer ?? "")"
-            let before = lost[slot, default: 0]
-            if session.status != "running", session.status != "finished" { lost[slot] = before + 1 }
-            return agent(session, in: group, attempt: before + 1, asking: stopped && index == group.sessions.count - 1)
-        }
-        made.reverse()
-        return made.filter(\.working).reversed() + made.filter { $0.working == false }
-    }
-
-    private func agent(_ session: SessionsReply.Session, in group: Group, attempt: Int, asking: Bool) -> TimelineAgent {
-        // a session the engine left marked as running in an epic that is stopped is not working
-        let working = session.status == "running" && epic?.status == .running && off == false
-        let cut = session.status == "running" && epic?.status == .running && off
-        let identity = roles.identity(profile: session.profile, role: session.role, model: session.agent.model)
-        var made = TimelineAgent(
-            id: session.executionId, role: role(session), harness: session.agent.harness, account: session.agent.provider.flatMap { $0.isEmpty ? nil : $0 },
-            model: TurnSummary(model: session.agent.model.isEmpty ? nil : session.agent.model).shortModel, effort: identity.effort, identity: identity.profile, working: working,
-            attempt: attempt > 1 ? Copy.epicsTimelineAttempt(kind: attempt == 2 ? .second : attempt == 3 ? .third : .other, bundle: bundle, locale: locale) : nil
-        )
-        if working {
-            made.says = sentence(session, in: group)
-            made.action = live.first { $0.executionId == session.executionId }?.last.map(action)
-        } else if cut {
-            made.says = Copy.fleetOffGoesOn(bundle: bundle, locale: locale)
-            made.badge = .init(text: Copy.fleetOffCut(bundle: bundle, locale: locale), tone: .neutral)
-            made.time = formatDuration(max(0, now - session.startedAt))
-        } else {
-            let result = session.result
-            made.says = result.map { $0.outcome == "needs_human" ? $0.reason ?? $0.summary : $0.summary } ?? session.failure.map { $0.detail.isEmpty ? $0.kind : $0.detail }
-            made.badge = badge(session, in: group, asking: asking)
-            made.time = session.finishedAt.map { formatDuration($0 - session.startedAt) }
-        }
-        return made
-    }
-
-    private func role(_ session: SessionsReply.Session) -> String {
-        switch session.stage {
-        case "triage", "refine": return Copy.epicsTimelineNoun(kind: .triage, bundle: bundle, locale: locale)
-        case "lead": return Copy.epicsTimelineLeadReviewer(bundle: bundle, locale: locale)
-        case "review":
-            guard let slot = session.reviewer, slot != "reviewer" else { return Copy.sessionRoleReview(bundle: bundle, locale: locale) }
-            return capitalizingFirst(slot.replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " "))
-        default: return Copy.sessionRoleShip(bundle: bundle, locale: locale)
-        }
-    }
-
-    private func sentence(_ session: SessionsReply.Session, in group: Group) -> String {
-        switch session.stage {
-        case "triage": return Copy.epicsTimelineDeciding(bundle: bundle, locale: locale)
-        case "refine": return Copy.epicsTimelineSettling(bundle: bundle, locale: locale)
-        case "fix": return Copy.epicsTimelineFixing(count: changes(group, slot: nil), bundle: bundle, locale: locale)
-        case "lead": return Copy.epicsTimelineLookingWhole(bundle: bundle, locale: locale)
-        case "review":
-            if case .review(let round) = group.kind, round > 1 {
-                return Copy.epicsTimelineCheckingFixes(count: changes(Group(kind: .review(round - 1)), slot: session.reviewer ?? "reviewer"), bundle: bundle, locale: locale)
-            }
-            return Copy.epicsTimelineLooking(bundle: bundle, locale: locale)
-        default:
-            if let slices = epic?.slices, slices.total > 0 { return Copy.epicsTimelineBuildingSlices(done: slices.done, total: slices.total, bundle: bundle, locale: locale) }
-            return Copy.epicsTimelineMaking(bundle: bundle, locale: locale)
-        }
-    }
-
-    private func badge(_ session: SessionsReply.Session, in group: Group, asking: Bool) -> TimelineAgent.Badge? {
-        if session.failure != nil || (session.result == nil && session.status != "finished" && session.status != "running") {
-            return .init(text: Copy.epicsTimelineFailed(bundle: bundle, locale: locale), tone: .bad)
-        }
-        switch session.result?.outcome {
-        case "needs_human":
-            return .init(text: asking ? Copy.epicsTimelineWaitingForYou(bundle: bundle, locale: locale) : Copy.epicsTimelineAsked(bundle: bundle, locale: locale), tone: asking ? .warning : .neutral)
-        case "changes_requested":
-            let count = changes(group, slot: session.reviewer)
-            return .init(text: count > 0 ? Copy.epicsTimelineChanges(count: count, bundle: bundle, locale: locale) : Copy.epicsTimelineChangesAsked(bundle: bundle, locale: locale), tone: .warning)
-        case "completed":
-            if session.stage == "review" || session.stage == "lead" { return .init(text: Copy.epicsTimelineApproved(bundle: bundle, locale: locale), tone: .good) }
-            return session.result?.verification.map { .init(text: ciVerdictText($0.ci, bundle: bundle, locale: locale), tone: .good) }
-        default: return nil
-        }
-    }
-
-    /// The blockers a review step was left with: of one reviewer's slot, or of all of them. 0 when the engine has not said.
-    private func changes(_ group: Group, slot: String?) -> Int {
-        guard case .review(let number) = group.kind, let round = reply?.rounds.last(where: { $0.round == number }) else { return 0 }
-        func open(_ blockers: [EpicReply.Blocker]) -> Int { blockers.filter { $0.mark != "fixed" }.count }
-        let others = round.otherReviewers ?? []
-        if let slot, slot != "reviewer" { return others.first { $0.slot == slot }.map { open($0.blockers) } ?? 0 }
-        return open(round.blockers) + (slot == nil ? others.reduce(0) { $0 + open($1.blockers) } : 0)
-    }
-
-    private func action(_ last: PanelSnapshot.Session.Last) -> TimelineAgent.Action {
-        let ms = max(0, now - last.at)
-        guard last.kind == "tool_start" || last.kind == "tool_end" else { return .init(chip: nil, text: last.text, ms: ms) }
-        let parts = last.text.split(separator: " ", maxSplits: 1).map(String.init)
-        let chip: KindChip? = switch ToolKind(tool: parts.first) {
-        case .read: .read
-        case .search: .search
-        case .edit: .edit
-        case .shell: .shell
-        case .mcp(let server, _): .mcp(server: server)
-        case .other: nil
-        }
-        return .init(chip: chip, text: chip == nil ? last.text : parts.dropFirst().first ?? "", ms: ms)
-    }
-
     // MARK: steps
 
     private func noun(_ kind: TimelineStep.Kind) -> String {
@@ -219,9 +113,19 @@ private struct TimelineBuilder {
         return Copy.epicsTimelineNoun(kind: noun, bundle: bundle, locale: locale)
     }
 
-    private func span(_ group: Group, until: Int? = nil) -> String? {
-        guard let start = group.sessions.map(\.startedAt).min(), let end = until ?? group.sessions.compactMap(\.finishedAt).max() else { return nil }
-        return formatDuration(end - start)
+    /// Time worked: the sessions' own spans, the parallel ones once, the hours stopped or waiting left out. `now` ends the ones still running.
+    private func worked(_ sessions: [SessionsReply.Session], now: Int? = nil) -> String? {
+        let spans = sessions.compactMap { session in
+            (session.finishedAt ?? (session.status == "running" ? now : nil)).map { (start: session.startedAt, end: $0) }
+        }.sorted { $0.start < $1.start }
+        guard spans.isEmpty == false else { return nil }
+        var total = 0
+        var reached = Int.min
+        for span in spans {
+            total += max(0, span.end - max(span.start, reached))
+            reached = max(reached, span.end)
+        }
+        return formatDuration(total)
     }
 
     private func currentStep(_ group: Group, id: Int) -> TimelineStep {
@@ -251,7 +155,7 @@ private struct TimelineBuilder {
             if let verb { title = Copy.epicsTimelineVerb(kind: verb, bundle: bundle, locale: locale) }
         }
         // a step the engine has just entered has no session yet: its time is the stage's
-        let time = group.sessions.isEmpty ? formatDuration(max(0, now - epic.stageSince)) : span(group, until: stopped ? nil : now)
+        let time = group.sessions.isEmpty ? (stopped ? nil : formatDuration(max(0, now - epic.stageSince))) : worked(group.sessions, now: stopped ? nil : now)
         detail += [time].compactMap { $0 }
         return TimelineStep(
             id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : off ? .halfway : .current, title: title,
@@ -268,14 +172,16 @@ private struct TimelineBuilder {
         case .review, .final: reviewLine(group)
         default: nil
         }
-        return TimelineStep(id: id, kind: group.kind, state: .done, title: noun(group.kind), line: line, time: span(group), agents: agents(group, stopped: false))
+        return TimelineStep(id: id, kind: group.kind, state: .done, title: noun(group.kind), line: line, time: worked(group.sessions), agents: agents(group, stopped: false))
     }
 
     private func reviewLine(_ group: Group) -> String? {
-        let outcomes = group.sessions.filter { $0.stage != "fix" }.compactMap { $0.result?.outcome }
+        let outcomes = standing(group).compactMap { $0.result?.outcome }
         let count = changes(group, slot: nil)
         if group.kind != .final, group.sessions.contains(where: { $0.stage == "fix" && $0.result?.outcome == "completed" }) {
             if outcomes.contains("changes_requested"), count > 0 { return Copy.epicsTimelineChangesFixed(count: count, bundle: bundle, locale: locale) }
+            let attended = attended(group)
+            if attended > 0 { return Copy.epicsTimelineApprovedSuggestions(count: attended, bundle: bundle, locale: locale) }
         }
         if outcomes.contains("changes_requested") {
             return count > 0 ? Copy.epicsTimelineChanges(count: count, bundle: bundle, locale: locale) : Copy.epicsTimelineChangesAsked(bundle: bundle, locale: locale)
@@ -314,7 +220,7 @@ private struct TimelineBuilder {
                 ?? Copy.epicsTimelineThenBuilt(bundle: bundle, locale: locale)
         case .review(let number):
             let fixing = group.sessions.contains { $0.status == "running" && $0.stage == "fix" } || epic?.stage == .fix
-            let asked = group.sessions.contains { $0.result?.outcome == "changes_requested" }
+            let asked = standing(group).contains { $0.result?.outcome == "changes_requested" }
             if fixing, asked, number < maxReviews {
                 kinds = [.review(number + 1)] + end
                 then = Copy.epicsTimelineThenFixed(bundle: bundle, locale: locale)
@@ -365,7 +271,7 @@ private struct TimelineBuilder {
         let reviews = steps.filter { if case .review = $0.kind { true } else { false } }.count
         if reviews > 0 { parts.append(Copy.epicsTimelineReviews(count: reviews, bundle: bundle, locale: locale)) }
         if let checks = reply?.pr?.checks, checks.failing == 0, checks.pending == 0 { parts.append(Copy.sessionCiPassed(bundle: bundle, locale: locale)) }
-        if let worked = worked(until: done.finishedAt) { parts.append(Copy.epicsTimelineIn(duration: worked, bundle: bundle, locale: locale)) }
+        if let worked = worked(history) { parts.append(Copy.epicsTimelineIn(duration: worked, bundle: bundle, locale: locale)) }
         var line = parts.isEmpty ? nil : parts.joined(separator: ", ") + "."
         if let left = done.unansweredObservations?.count ?? reply?.unansweredObservations?.count, left > 0 {
             line = [line, Copy.epicsTimelineUnanswered(count: left, bundle: bundle, locale: locale)].compactMap { $0 }.joined(separator: " ")
@@ -378,17 +284,11 @@ private struct TimelineBuilder {
         return [ready, merged]
     }
 
-    /// From the first stage that is not the wait in the queue to `until`.
-    private func worked(until: Int?) -> String? {
-        guard let until, let start = reply?.stages.first(where: { $0.stage != "queued" })?.startedAt, until > start else { return nil }
-        return formatDuration(until - start)
-    }
-
-    private func end(_ epic: PanelSnapshot.FinishedEpic, groups: [Group], id: Int) -> TimelineStep {
+    private func end(_ epic: PanelSnapshot.FinishedEpic, id: Int) -> TimelineStep {
         let merged = epic.status == .merged
         let kind: TimelineStep.Kind = merged ? .merged : .cancelled
         let line = merged
-            ? worked(until: groups.flatMap { $0.sessions.compactMap(\.finishedAt) }.max()).map { Copy.epicsTimelineWork(duration: $0, bundle: bundle, locale: locale) }
+            ? worked(history).map { Copy.epicsTimelineWork(duration: $0, bundle: bundle, locale: locale) }
             : epic.cancelReason.flatMap { $0.isEmpty ? nil : $0 }
         return TimelineStep(
             id: id, kind: kind, state: merged ? .done : .cancelled, title: noun(kind), line: line,

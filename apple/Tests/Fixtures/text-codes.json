@@ -171,6 +171,9 @@
   "dismiss.notClosed": {
     "params": {}
   },
+  "engine.shuttingDown": {
+    "params": {}
+  },
   "epic.stop.agentNeedsHuman": {
     "params": {
       "reason": "example"
@@ -638,6 +641,9 @@
   "recover.nothingToRecover": {
     "params": {}
   },
+  "recover.stopping": {
+    "params": {}
+  },
   "request.extraRounds": {
     "params": {}
   },
@@ -651,6 +657,12 @@
     "params": {}
   },
   "request.tooLong": {
+    "params": {}
+  },
+  "resume.answerFileRefused": {
+    "params": {}
+  },
+  "resume.answerFileTooLarge": {
     "params": {}
   },
   "resume.didNotRestart": {
@@ -670,6 +682,9 @@
   "resume.noPullRequest": {
     "params": {}
   },
+  "resume.notOnQuota": {
+    "params": {}
+  },
   "resume.notShippedYet": {
     "params": {}
   },
@@ -685,10 +700,25 @@
   "resume.pullRequestNotOpen": {
     "params": {}
   },
+  "resume.quotaTimeUnknown": {
+    "params": {}
+  },
   "resume.reviewersWithoutKey": {
     "params": {}
   },
   "resume.roleUnknown": {
+    "params": {}
+  },
+  "resume.savedWhileStopping": {
+    "params": {}
+  },
+  "resume.sideNeedsDisagreement": {
+    "params": {}
+  },
+  "resume.sideTakesNoStage": {
+    "params": {}
+  },
+  "resume.stopping": {
     "params": {}
   },
   "session.action.failed": {

@@ -10,6 +10,7 @@ export const refusals: Record<string, (target: string) => string> = {
   'recover.agentAlive': (target) => `An agent of ${target} is alive or about to start, so nothing was changed. If the epic does not move, try again in a moment.`,
   'recover.notStarted': (target) => `${target} has not started its first stage yet: the next check launches it.`,
   'recover.nothingToRecover': (target) => `${target} is in a state a recovery does not move (a retry or the next check takes it from here), so nothing was changed.`,
+  'recover.stopping': () => 'Carrier is stopping when its agents finish, so nothing is launched. Its next start continues the epic.',
   'recover.engineUnavailable': () => 'Carrier is stopping, still recovering its epics at start, or cannot act now (its agent profile was rejected), so nothing changed.',
   'github.unavailable': () => 'GitHub did not answer, so nothing changed. Try again in a moment.',
 };

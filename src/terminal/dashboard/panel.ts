@@ -49,10 +49,10 @@ export function startPanel(
 
   const emitChanges = (s: PanelSnapshot) => {
     const at = new Date(s.now).toISOString();
-    const queue = `${s.slots.busy}/${s.slots.total}|${s.queue.map((q) => `${q.repo}#${q.issue}`).join(',')}`;
+    const queue = `${s.stopping}|${s.slots.busy}/${s.slots.total}|${s.queue.map((q) => `${q.repo}#${q.issue}`).join(',')}`;
     if (queue !== queueSeen) {
       queueSeen = queue;
-      out.write(`${at} slots ${s.slots.busy}/${s.slots.total} queue ${s.queue.length}${s.queue.length > 0 ? `: ${s.queue.map((q) => `${q.repo}#${q.issue}`).join(', ')}` : ''}\n`);
+      out.write(`${at} slots ${s.slots.busy}/${s.slots.total} queue ${s.queue.length}${s.queue.length > 0 ? `: ${s.queue.map((q) => `${q.repo}#${q.issue}`).join(', ')}` : ''}${s.stopping ? '  stopping when the agents finish' : ''}\n`);
     }
     for (const e of s.epics) {
       const key = `${e.repo}#${e.issue}`;

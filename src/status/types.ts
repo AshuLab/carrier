@@ -44,6 +44,8 @@ export type PanelEpic = {
   /** The text code of the reason and its parameters; absent when the epic has none, and on a reason stored before the codes, which has its words only. */
   needsHumanCode?: string;
   needsHumanParams?: TextParams;
+  /** The choices the agent offered with its question; only on an epic that waits for a person. */
+  needsHumanOptions?: { title: string; detail?: string }[];
   /** Slices closed out of the total as GitHub reports them; null until the first read or when GitHub sends none. */
   slices: { done: number; total: number } | null;
   /** The latest execution of the epic: where its agent's output is. */
@@ -52,6 +54,10 @@ export type PanelEpic = {
   options?: EpicOptions;
   /** Only an epic with several reviewers that has a decided round has it: the latest one's count. */
   reviewers?: PanelReviewers;
+  /** The two sides of an epic stopped on the review limit or the lead's: the reviewer's open blockers (another reviewer's carry its name) and the author's last summary. */
+  positions?: { reviewer: { slot: Slot; name?: string; blockers: string[] }; author: { summary: string } | null };
+  /** ms since epoch: when the provider says the quota of an epic stopped on it comes back, scheduled or not; absent when unknown. */
+  quotaBackAt?: number;
   /** ms since epoch: when an epic stopped on its quota resumes by itself; absent when it does not. */
   resumeAt?: number;
   /** ms since epoch: when the retry of a running epic's `api_error` starts; absent when none waits. */
@@ -74,6 +80,8 @@ export type PanelSnapshot = {
   problem: string | null;
   /** Intake is paused by the person at the terminal. */
   paused: boolean;
+  /** Carrier stops when the agents that are working finish, and launches nothing more; absent otherwise. */
+  stopping?: true;
   /** The labels by role as the engine runs on them now; absent from an engine that does not send it (then they are the defaults). */
   labels?: Labels;
   /** Each watched repo's last check; absent from an engine that does not send it (the control snapshot always has it). */

@@ -25,6 +25,16 @@ public struct TimelineStep: Equatable, Identifiable {
     /// The ones working first, then the newest.
     public var agents: [TimelineAgent] = []
 
+    /// What a folded step says aloud: it, what it left, who worked on it and how long.
+    public var spoken: String {
+        var who: [String] = []
+        for agent in agents.reversed() {
+            let one = "\(agent.role) (\(agentName(agent.harness)))"
+            if who.contains(one) == false { who.append(one) }
+        }
+        return ([title, line] + who + [time]).compactMap { $0 }.joined(separator: ", ")
+    }
+
     /// The tools that worked in the step, each once, in the order they came.
     public var harnesses: [String] {
         var found: [String] = []

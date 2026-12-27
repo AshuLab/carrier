@@ -140,7 +140,7 @@ The page (`KeybindingsTab.swift`) lists the actions of one table, `ShortcutComma
 A click on a shortcut records the next keys; Esc cancels, Delete removes the shortcut, Default puts one back and the page's Reset puts back all.
 Only what the person changed is kept, in the `keybindings` preference, and it works at once.
 A shortcut needs ⌘, ⌃ or ⌥.
-Tab, alone or with ⇧, is taken only by the two keys of the [`/` and `@` list](../components/suggestion-list.md#keys), in Conversation, because anywhere else it moves the keyboard between controls (`ShortcutCommand.takes`).
+Tab, with or without other keys, is taken only by the two keys of the [`/` and `@` list](../components/suggestion-list.md#keys), in Conversation, because anywhere else it moves the keyboard between controls (`ShortcutCommand.takes`).
 Those two act in the message box while the list is open: the box reads them (`pressedListKey` in `CommandTextView.swift`), not the window.
 A combination another action has is flagged with that action's name and kept; the window's action runs before the list's.
 One the system keeps for editing or the app (⌘C, ⌘Q) is refused.

@@ -54,7 +54,7 @@ An agent picked there runs with its own model and reasoning: the tag has no pane
 | ↵ (the send key), click | Take the row; with no row, ↵ sends |
 | esc | Close until the word changes |
 
-⇥ and ⇧⇥ are the defaults of two rows of [Settings › Keybindings](../macos/settings-app.md#keybindings), "Take the marked command, skill or agent" and "Next tab of the / and @ list" (`ShortcutCommand.takeSuggestion` and `nextSuggestionTab`).
+⇥ and ⇧⇥ are the defaults of two rows of [Settings › Keybindings](../macos/settings-app.md#keybindings), "Take the marked row of the / and @ list" and "Next tab of the / and @ list" (`ShortcutCommand.takeSuggestion` and `nextSuggestionTab`).
 They act only while the list is open; with it closed, or once moved to other keys, ⇥ goes to the next control as anywhere.
 The send key always takes the row as well, and is chosen in Settings › Chat.
-The hints under the list name the keys as they are set and leave out a tab key that was removed (`suggestionKeys`).
+The hints under the list name the keys as they are set and leave out a tab key that was removed, and with no rows the keys that need one (`suggestionKeys`).

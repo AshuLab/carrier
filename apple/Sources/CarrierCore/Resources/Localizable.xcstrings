@@ -15788,36 +15788,70 @@
         }
       }
     },
-    "chatSuggestionsKeys %@ %@": {
+    "chatSuggestionsKeyClose": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ take · ↑↓ move · %2$@ next tab · esc close"
+            "value": "esc close"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ elegir · ↑↓ mover · %2$@ otra pestaña · esc cerrar"
+            "value": "esc cerrar"
           }
         }
       }
     },
-    "chatSuggestionsKeysNoTab %@": {
+    "chatSuggestionsKeyMove": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ take · ↑↓ move · esc close"
+            "value": "↑↓ move"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ elegir · ↑↓ mover · esc cerrar"
+            "value": "↑↓ mover"
+          }
+        }
+      }
+    },
+    "chatSuggestionsKeyTab %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ next tab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ otra pestaña"
+          }
+        }
+      }
+    },
+    "chatSuggestionsKeyTake %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ take"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ elegir"
           }
         }
       }
@@ -84802,13 +84836,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Take the marked command, skill or agent"
+            "value": "Take the marked row of the / and @ list"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elegir el comando, skill o agente marcado"
+            "value": "Elegir la fila marcada de la lista de / y @"
           }
         }
       }

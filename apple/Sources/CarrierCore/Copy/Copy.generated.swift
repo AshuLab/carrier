@@ -4438,12 +4438,20 @@ public enum Copy {
         String(localized: "chatSuggestionsNoReference", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatSuggestionsKeys(take: String, tab: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatSuggestionsKeys \(take) \(tab)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSuggestionsKeyTake(keys: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeyTake \(keys)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatSuggestionsKeysNoTab(take: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatSuggestionsKeysNoTab \(take)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSuggestionsKeyMove(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeyMove", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsKeyTab(keys: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeyTab \(keys)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsKeyClose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeyClose", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReferenceNoEffort(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -346,6 +346,8 @@ struct CommandTextView: NSViewRepresentable {
                 if block.code.isEmpty { view.unwrap(block) }
                 return true
             case #selector(NSResponder.insertTab(_:)):
+                // the Tab that took a row of the list and is still down does not go on to leave the box
+                if let event = NSApp.currentEvent, event.type == .keyDown, event.isARepeat { return true }
                 textView.window?.selectNextKeyView(textView)
                 return true
             case #selector(NSResponder.insertBacktab(_:)):

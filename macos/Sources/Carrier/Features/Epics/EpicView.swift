@@ -98,7 +98,7 @@ struct EpicView: View {
         let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: true) } else { nil }
         let steps = epicTimeline(
             subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),
-            answering: piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) == false } ?? false, now: now
+            answering: piece != nil, now: now
         )
         return EpicTimelineView(
             subject: subject, steps: steps, sessions: sessions, reply: reply, folds: $folds, resume: resume, answer: piece, onContinueInTerminal: onContinueInTerminal

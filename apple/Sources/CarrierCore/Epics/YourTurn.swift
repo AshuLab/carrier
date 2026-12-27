@@ -40,7 +40,7 @@ public func yourTurn(_ snapshot: PanelSnapshot, canAnswer: Bool = false, quota: 
         var parts = [name(epic.repo, epic.issue), needsYouLine(epic, bundle: bundle, locale: locale)]
         if epic.blockers > 0 { parts.append(Copy.epicsBlockersOpen(count: epic.blockers, bundle: bundle, locale: locale)) }
         parts.append(agoLine(stoppedAt(epic), now: snapshot.now, bundle: bundle, locale: locale))
-        let action = canAnswer ? rowAction(epic, quota: quota, now: snapshot.now, bundle: bundle, locale: locale) : nil
+        let action = canAnswer ? rowAction(epic, quota: quota, stopping: snapshot.isStopping, now: snapshot.now, bundle: bundle, locale: locale) : nil
         return YourTurnItem(
             kind: .needsYou, title: title(.active(epic)), detail: parts.joined(separator: " · "),
             selection: .epic(repo: epic.repo, issue: epic.issue), action: action,
@@ -62,12 +62,12 @@ public func yourTurn(_ snapshot: PanelSnapshot, canAnswer: Bool = false, quota: 
 }
 
 /// Answer, Decide or Choose when the epic's page has that piece, See otherwise.
-private func rowAction(_ epic: PanelEpic, quota: QuotaCan, now: Int, bundle: Bundle?, locale: Locale) -> String {
+private func rowAction(_ epic: PanelEpic, quota: QuotaCan, stopping: Bool, now: Int, bundle: Bundle?, locale: Locale) -> String {
     switch epic.needsHumanKind {
     case "agent_needs_human", "triage_human": Copy.epicsYourTurnAnswer(bundle: bundle, locale: locale)
     case "review_limit" where epic.positions?.reviewer.blockers.isEmpty == false, "lead_limit" where epic.positions?.reviewer.blockers.isEmpty == false:
         Copy.epicsYourTurnDecide(bundle: bundle, locale: locale)
-    case "usage_limit" where quotaPiece(epic, can: quota, running: true, now: now, name: { $0 }, bundle: bundle, locale: locale) != nil:
+    case "usage_limit" where quotaPiece(epic, can: quota, running: stopping == false, now: now, name: { $0 }, bundle: bundle, locale: locale) != nil:
         Copy.epicsYourTurnChoose(bundle: bundle, locale: locale)
     default: Copy.epicsYourTurnSee(bundle: bundle, locale: locale)
     }

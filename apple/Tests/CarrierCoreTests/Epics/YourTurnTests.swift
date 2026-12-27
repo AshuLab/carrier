@@ -45,8 +45,9 @@ private let four = Selection.epic(repo: "acme/api", issue: 4)
 
 
 @Test func theButtonOfARowSaysWhatTheEpicsPageHasAndAnOlderEngineKeepsOpenIssue() throws {
-    func row(_ kind: String, canAnswer: Bool = true, quota: QuotaCan = QuotaCan(wait: true)) throws -> YourTurnItem {
+    func row(_ kind: String, canAnswer: Bool = true, quota: QuotaCan = QuotaCan(wait: true), stopping: Bool? = nil) throws -> YourTurnItem {
         let snapshot = try small([4]) {
+            $0.stopping = stopping
             $0.epics[2].needsHumanKind = kind
             $0.epics[2].quotaBackAt = $0.now + 3_600_000
             $0.epics[2].needsHumanParams = ["cause": "quota"]
@@ -60,6 +61,7 @@ private let four = Selection.epic(repo: "acme/api", issue: 4)
         #expect(item.focuses == ["Answer", "Decide"].contains(word), "\(kind)")
     }
     #expect(try row("usage_limit", quota: QuotaCan()).action == "See")
+    #expect(try row("usage_limit", stopping: true).action == "See")
     let older = try row("agent_needs_human", canAnswer: false)
     #expect(older.action == nil && older.issueLink != nil)
 }

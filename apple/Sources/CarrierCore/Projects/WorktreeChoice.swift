@@ -135,12 +135,11 @@ public func startPoint(picked: String?, in info: WorkspaceInfo, choice: Worktree
 /// Every worktree branch is `carrier/<name>`: the person edits the name, the prefix is fixed.
 public let worktreeBranchPrefix = "carrier/"
 
-/// The branch to start from when the person has not picked one: the checked-out branch, else the repository's default branch (when
-/// HEAD is detached) as the host lists it (local, else `origin/…`), else nil and the person is asked.
+/// The branch a worktree starts from when the person has not picked one: the repository's default branch as the host lists it (local, else
+/// `origin/…`), else the checked-out branch, else nil and the person is asked.
 public func defaultStartBranch(_ info: WorkspaceInfo) -> String? {
-    if let branch = info.branch { return branch }
-    guard let fallback = info.defaultBranch else { return nil }
-    return [fallback, "origin/\(fallback)"].first { name in info.branches.contains { $0.name == name } }
+    let listed = info.defaultBranch.flatMap { main in [main, "origin/\(main)"].first { name in info.branches.contains { $0.name == name } } }
+    return listed ?? info.branch
 }
 
 /// What the sentence says: "Work in web on the base folder (main)", or in a new worktree, or why it cannot be one. `workspace` is nil

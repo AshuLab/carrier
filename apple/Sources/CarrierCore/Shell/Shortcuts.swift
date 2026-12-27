@@ -3,17 +3,17 @@ import Foundation
 // The app's shortcuts as one table (docs/specs/settings-app-group.md, Keybindings): the menu and the key monitor both read it, and the
 // person's own combinations are kept in the preferences.
 
-/// A key with the modifiers pressed with it. A shortcut needs ⌘, ⌃ or ⌥: a bare key or ⇧ and a key is typing, not a shortcut.
+/// A key with the modifiers pressed with it. A shortcut needs ⌘, ⌃ or ⌥: a bare key or ⇧ and a key is typing, not a shortcut. Tab needs none, and only some actions take it (`ShortcutCommand.takes`).
 public struct KeyCombo: Equatable {
     /// The character without modifiers, lowercased.
     public let key: String
     public let modifiers: ShortcutModifiers
 
     public init?(key: String, modifiers: ShortcutModifiers) {
-        let key = key.lowercased()
+        let key = key == Self.backTab ? Self.tab : key.lowercased()
         // the left and right arrows and the function keys come as private characters with no glyph: only the up and down arrows are kept
-        guard key.count == 1, key == Self.downArrow || key == Self.upArrow || key.unicodeScalars.allSatisfy({ ![.control, .privateUse].contains($0.properties.generalCategory) }),
-            modifiers.isDisjoint(with: [.command, .control, .option]) == false
+        guard key.count == 1, Self.glyphs[key] != nil || key.unicodeScalars.allSatisfy({ ![.control, .privateUse].contains($0.properties.generalCategory) }),
+            key == Self.tab || modifiers.isDisjoint(with: [.command, .control, .option]) == false
         else { return nil }
         self.key = key
         self.modifiers = modifiers
@@ -28,13 +28,16 @@ public struct KeyCombo: Equatable {
     /// As the menus write it: ⌃⌥⇧⌘ and the key.
     public var text: String {
         let symbols = [(ShortcutModifiers.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
-        return symbols.filter { modifiers.contains($0.0) }.map(\.1).joined() + (Self.arrows[key] ?? key.uppercased())
+        return symbols.filter { modifiers.contains($0.0) }.map(\.1).joined() + (Self.glyphs[key] ?? key.uppercased())
     }
 
     /// The up and down arrows as the keyboard reports them (NSUpArrowFunctionKey, NSDownArrowFunctionKey), and how they are written.
     static let upArrow = "\u{F700}"
     static let downArrow = "\u{F701}"
-    private static let arrows = [upArrow: "↑", downArrow: "↓"]
+    /// Tab, and what the keyboard reports for it with ⇧ (NSBackTabCharacter).
+    static let tab = "\t"
+    private static let backTab = "\u{19}"
+    private static let glyphs = [upArrow: "↑", downArrow: "↓", tab: "⇥"]
 
     /// The form kept in the preferences: the modifiers, a colon, the key.
     var stored: String { "\(modifiers.rawValue):\(key)" }
@@ -63,7 +66,7 @@ public enum ShortcutGroup: String, CaseIterable {
 /// An action that has a shortcut; the raw value is its id.
 public enum ShortcutCommand: String, CaseIterable {
     case sessions, terminal, carrier, archive, back, forward, palette, quickOpen, newSession, newScratch, search, nextSession, previousSession, archiveSession
-    case focusBox, stopAgent, latestMessage, foldTools, copyAnswer
+    case focusBox, stopAgent, latestMessage, foldTools, copyAnswer, takeSuggestion, nextSuggestionTab
     case startOrStop, pauseOrResume, checkNow
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -87,6 +90,8 @@ public enum ShortcutCommand: String, CaseIterable {
         case .latestMessage: Copy.shortcutLatestMessage(bundle: bundle, locale: locale)
         case .foldTools: Copy.shortcutFoldTools(bundle: bundle, locale: locale)
         case .copyAnswer: Copy.shortcutCopyAnswer(bundle: bundle, locale: locale)
+        case .takeSuggestion: Copy.shortcutTakeSuggestion(bundle: bundle, locale: locale)
+        case .nextSuggestionTab: Copy.shortcutNextSuggestionTab(bundle: bundle, locale: locale)
         case .startOrStop: Copy.shortcutStartOrStop(bundle: bundle, locale: locale)
         case .pauseOrResume: Copy.shortcutPauseOrResume(bundle: bundle, locale: locale)
         case .checkNow: Copy.shortcutCheckNow(bundle: bundle, locale: locale)
@@ -97,12 +102,15 @@ public enum ShortcutCommand: String, CaseIterable {
         switch self {
         case .sessions, .terminal, .carrier, .archive, .back, .forward, .palette, .quickOpen: .goTo
         case .newSession, .newScratch, .search, .nextSession, .previousSession, .archiveSession: .sessions
-        case .focusBox, .stopAgent, .latestMessage, .foldTools, .copyAnswer: .conversation
+        case .focusBox, .stopAgent, .latestMessage, .foldTools, .copyAnswer, .takeSuggestion, .nextSuggestionTab: .conversation
         case .startOrStop, .pauseOrResume, .checkNow: .carrier
         }
     }
 
-    /// What the window does when it runs; nil for the Carrier controls, which the menu runs.
+    /// Whether the action can have `combo`: Tab moves the keyboard between controls everywhere but in the message box's list, whose keys act only while it is open.
+    public func takes(_ combo: KeyCombo) -> Bool { combo.key != KeyCombo.tab || self == .takeSuggestion || self == .nextSuggestionTab }
+
+    /// What the window does when it runs; nil for the Carrier controls, which the menu runs, and for the keys of the message box's list, which the box reads.
     public var action: ShortcutAction? {
         switch self {
         case .sessions: .select(.sessions)
@@ -124,7 +132,7 @@ public enum ShortcutCommand: String, CaseIterable {
         case .latestMessage: .conversation(.jumpToLatest)
         case .foldTools: .conversation(.toggleToolFolds)
         case .copyAnswer: .conversation(.copyLastAnswer)
-        case .startOrStop, .pauseOrResume, .checkNow: nil
+        case .takeSuggestion, .nextSuggestionTab, .startOrStop, .pauseOrResume, .checkNow: nil
         }
     }
 
@@ -150,6 +158,8 @@ public enum ShortcutCommand: String, CaseIterable {
         case .latestMessage: KeyCombo(key: KeyCombo.downArrow, modifiers: .command)
         case .foldTools: KeyCombo(key: "e", modifiers: [.command, .option])
         case .copyAnswer: KeyCombo(key: "c", modifiers: [.command, .shift])
+        case .takeSuggestion: KeyCombo(key: KeyCombo.tab, modifiers: [])
+        case .nextSuggestionTab: KeyCombo(key: KeyCombo.tab, modifiers: .shift)
         case .startOrStop, .pauseOrResume, .checkNow: nil
         }
     }

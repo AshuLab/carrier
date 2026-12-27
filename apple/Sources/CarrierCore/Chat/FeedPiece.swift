@@ -15,6 +15,8 @@ struct FeedPiece {
     var mentions: [String: RowMention] = [:]
     /// When each message, cut and notice happened, by the id of its row.
     var times: [String: Int] = [:]
+    /// When the turn that is open at the end of the stretch began; nil when none is.
+    var turnStart: Int?
     /// The processes that ended, the last to end first, each once.
     var ended: [EndedProcess] = []
     var taskIds: Set<String> = []
@@ -38,6 +40,7 @@ struct FeedPiece {
             default: nil
             }
         }) { $1 }
+        turnStart = events.reduce(nil) { CarrierCore.turnStart($0, after: $1) }
         ended = endedProcesses(in: events)
         taskIds = Set(events.compactMap { $0.kind == "task" ? $0.taskId : nil })
         launched = launchedSubagents(in: events, rows: rows, working: working)
@@ -51,6 +54,8 @@ struct FeedPiece {
         forkPoints.merge(next.forkPoints) { $1 }
         mentions.merge(next.mentions) { $1 }
         times.merge(next.times) { $1 }
+        // a stretch starts at a message after a turn that ended, so nothing of the one before is open in it
+        turnStart = next.turnStart
         let newer = Set(next.ended.map(\.id))
         ended = next.ended + ended.filter { newer.contains($0.id) == false }
         taskIds.formUnion(next.taskIds)

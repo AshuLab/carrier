@@ -68,6 +68,7 @@ extension ConversationModel {
         if made.changes.contains(.taskIds) { subagentTasks = made.piece.taskIds }
         launched = made.piece.launched
         if made.changes.contains(.times) { times = made.piece.times }
+        assign(\.turnStart, made.piece.turnStart)
         if made.changes.contains(.mentions) { mentions = made.piece.mentions }
         if streamed.text != made.streamed { streamed.text = made.streamed }
         rebuildSubagents()

@@ -38,7 +38,7 @@ struct ChatFeed: View {
 
     var body: some View {
         let items = feedItems(
-            rows: model.rows, groups: model.groups, times: model.times, agent: model.agent, busy: model.busy, preparing: model.preparing,
+            rows: model.rows, groups: model.groups, times: model.times, turnStart: model.turnStart, agent: model.agent, busy: model.busy, preparing: model.preparing,
             waiting: pendingApprovals(model.rows).isEmpty == false, takesMessages: model.takesMessages, refused: model.refusedText != nil,
             showsReasoning: showsReasoning)
         // what the rows' heights depend on: a change of it measures them again

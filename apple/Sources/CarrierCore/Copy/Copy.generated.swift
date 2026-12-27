@@ -4406,8 +4406,20 @@ public enum Copy {
         String(localized: "chatSuggestionsNoReference", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatSuggestionsKeys(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatSuggestionsKeys", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSuggestionsKeyTake(keys: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeyTake \(keys)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsKeyMove(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeyMove", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsKeyTab(keys: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeyTab \(keys)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsKeyClose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsKeyClose", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReferenceNoEffort(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -18265,6 +18277,14 @@ public enum Copy {
 
     public static func shortcutCopyAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutCopyAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func shortcutTakeSuggestion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "shortcutTakeSuggestion", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func shortcutNextSuggestionTab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "shortcutNextSuggestionTab", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func shortcutStartOrStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {

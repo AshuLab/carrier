@@ -214,6 +214,7 @@ final class PillTextView: NSTextView {
     /// ⌘↓ is the menu's "Jump to the Latest Message" as well, and the menu would take it before the text sees it. In the box it first takes the
     /// caret to the end of the text, as any text field does; with the caret already there (or the box empty) it is the menu's again.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.firstResponder === self, takesListKey(event) { return true }
         guard takesCommandDown(event) else { return super.performKeyEquivalent(with: event) }
         moveToEndOfDocument(nil)
         return true
@@ -227,8 +228,14 @@ final class PillTextView: NSTextView {
         return commandDown && atEnd == false && window?.firstResponder === self
     }
 
+    /// Whether the open list of the box took `event`; never while an input method composes, whose keys are its own.
+    private func takesListKey(_ event: NSEvent) -> Bool {
+        hasMarkedText() == false && (delegate as? CommandTextView.Coordinator)?.pressedListKey(event) == true
+    }
+
     /// ⌘Return does not reach `insertNewline` on its own (the system reads it as a shortcut), so the box asks the coordinator itself.
     override func keyDown(with event: NSEvent) {
+        if takesListKey(event) { return }
         let isReturn = event.keyCode == 36 || event.keyCode == 76
         guard isReturn, event.modifierFlags.contains(.command), let coordinator = delegate as? CommandTextView.Coordinator else {
             return super.keyDown(with: event)
@@ -318,16 +325,21 @@ final class PillTextView: NSTextView {
     /// How wide the air at each end of a code box is, in points.
     private static let codeAir: CGFloat = 3
 
-    /// The colour of text still being guessed: the normal one with a touch of the accent, so it keeps the contrast the secondary colour loses
-    /// over the box's glass; the dotted underline of `drawTentative` says it too, for whoever does not tell the colours apart. Read when drawn,
-    /// so it follows the appearance and the accent.
+    /// The colour of text still being guessed: the normal one, fainter and with a touch of the accent. Over the plain background it is told from the normal one with any
+    /// accent (a yellow one alone is not, on dark) and keeps about 4.5:1; with Increase contrast on it is not fainter, and the underline tells it apart. Read when drawn, so it follows the appearance and the accent.
     static let tentativeColor = NSColor(name: nil) { appearance in
         var color = NSColor.labelColor
-        appearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.blended(withFraction: 0.4, of: NSColor(AppTheme.shared.accent)) ?? .labelColor }
+        let alpha = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 1 : 0.65
+        appearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.blended(withFraction: 0.2, of: NSColor(AppTheme.shared.accent))?.withAlphaComponent(alpha) ?? .labelColor }
         return color
     }
 
-    /// Draws the text of `range` (plain offsets) in the provisional colour and a dotted underline, and the rest in the normal colour with none.
+    /// Whether that text has a dotted underline too: only for who asked macOS to differentiate without colour or for more contrast, since it reads as a spelling mark.
+    static var underlinesTentative: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor || NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+    }
+
+    /// Draws the text of `range` (plain offsets) in the provisional colour, and the rest in the normal one.
     func drawTentative(_ range: Range<Int>?) {
         guard let storage = textStorage else { return }
         let whole = NSRange(location: 0, length: storage.length)
@@ -337,7 +349,7 @@ final class PillTextView: NSTextView {
         let from = location(ofPlainOffset: range.lowerBound), to = location(ofPlainOffset: range.upperBound)
         let drawn = NSRange(location: from, length: max(0, to - from))
         storage.addAttribute(.foregroundColor, value: Self.tentativeColor, range: drawn)
-        storage.addAttribute(.underlineStyle, value: NSUnderlineStyle.patternDot.union(.single).rawValue, range: drawn)
+        if Self.underlinesTentative { storage.addAttribute(.underlineStyle, value: NSUnderlineStyle.patternDot.union(.single).rawValue, range: drawn) }
     }
 
     /// The position in the plain text of a position in the text.

@@ -16,7 +16,7 @@ Where the pages are: [Settings](settings.md) (the Fleet group: Watching, Roles, 
 
 Only a ready, stopped Fleet can be started (`canStart`).
 While the host does not answer, the app keeps what it knew about the file (`configExisted`), so a host that is only starting does not turn into "not set up".
-The capsule says one word, the same as the Carrier card's: Running, Idle or Paused, Stopped, Problem, or Connecting in grey before the engine has answered; a host with no file says Stopped.
+The sidebar's row says one word, the [Fleet badge](../glossary/orchestration.md); a host with no file says Stopped.
 
 ## Not set up
 
@@ -63,9 +63,10 @@ A host that is not This Mac's is never set up from here: the Fleet pages are Thi
 
 ## Where it stands, stopped
 
-A stopped Fleet with a file shows "Ready to start" (and how many issues are marked ready) or "Can't start yet" with "Before you start": no GitHub identity yet (Open Identities), no repository to watch yet (Choose repositories…), or what `carrier` lacks (and `node`, for a script); a row of the repositories and one of the identity ("Both sign as…" or "Author … · Reviewer …"); the Start button; and the line "Identities, roles and pace: Settings › Fleet."
+A stopped Fleet with a file shows the [block of controls](lifecycle.md#the-fleet-home-while-the-engine-starts-stops-and-is-off) with Start, and under it what the kept snapshot left halfway and what waits for the person.
+While something is missing (a program, a GitHub identity, a repository) the block says what, its button opens the Settings page that fixes it and Start is off.
 A file the engine cannot load says "Fleet can't read its settings" and that it keeps the last good ones.
-An engine with a problem says what GitHub refused (the Reviewer's identity, with Open Identities) or that review rounds ran out.
+An engine with a problem says it in the block.
 
 ## Where it lives in the code
 

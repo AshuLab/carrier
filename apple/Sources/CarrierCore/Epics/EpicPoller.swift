@@ -30,7 +30,6 @@ public struct Transcript: Equatable {
     public internal(set) var tail: [String] = []
     private var seen = Set<Int>()
     private var builder = TranscriptBuilder()
-    public var hasSubagents: Bool { lanes.isEmpty == false }
 
     public init() {}
 

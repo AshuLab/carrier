@@ -826,10 +826,6 @@ public enum Copy {
         String(localized: "lifecycleSlotsInUse \(busy) \(total)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleConnecting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleConnecting", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func lifecycleLooking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "lifecycleLooking", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5452,6 +5448,10 @@ public enum Copy {
         String(localized: "epicsResumeWordsAgentNeedsHuman", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsResumeWordsTriageHuman(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsResumeWordsTriageHuman", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsResumeWordsOther(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsResumeWordsOther", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5945,6 +5945,10 @@ public enum Copy {
 
     public static func epicsSessionFleetOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsSessionFleetOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsSessionBack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsSessionBack", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsSessionReadOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -7125,10 +7129,6 @@ public enum Copy {
 
     public static func epicsToolbarCheckNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsToolbarCheckNow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsToolbarChecking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsToolbarChecking", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsToolbarCheckGithub(bundle: Bundle? = nil, locale: Locale = .current) -> String {

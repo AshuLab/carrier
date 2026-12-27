@@ -53,14 +53,14 @@ private func details(_ subject: EpicSubject?, _ reply: EpicReply? = nil, session
 // MARK: details
 
 @Test func theDetailsTabSaysTheStageOfEachKindOfEpicInSpanish() throws {
-    #expect(rows(details(active(stage: .ship, slices: nil), reply()))["Etapa"]?.note == "Entregando")
-    #expect(rows(details(active(stage: .fix), reply()))["Etapa"]?.note == "Corrigiendo")
+    #expect(rows(details(active(stage: .ship, slices: nil), reply()))["Etapa"]?.note == "Construyendo")
+    #expect(rows(details(active(stage: .fix), reply()))["Etapa"]?.note == "Arreglando")
     let stuck = rows(details(active(.needsHuman, stage: .review, kind: "review_limit"), reply()))
     #expect(stuck["Etapa"]?.note == "En revisión · te necesita" && stuck["Última actividad"]?.note == "sin movimiento desde")
-    #expect(stuck["Ronda de revisión"]?.note == "límite alcanzado")
+    #expect(stuck["Revisión"]?.note == "límite alcanzado")
     #expect(rows(details(active(lastActivity: nil), reply()))["Última actividad"]?.value == "Aún no hay actividad")
     let shipping = rows(details(active(stage: .ship, slices: .init(done: 1, total: 3)), reply()))
-    #expect(shipping["Ronda de revisión"]?.note == "empieza después de ship" && shipping["Slices"]?.note == "2 restantes")
+    #expect(shipping["Revisión"]?.note == "empieza después de la construcción" && shipping["Slices"]?.note == "2 restantes")
     #expect(rows(details(active(stage: .ship, slices: .init(done: 2, total: 3)), reply()))["Slices"]?.note == "1 restante")
     #expect(shipping["Pull request"]?.note == "se abre cuando todos los slices estén fusionados" && shipping["Pull request"]?.value == "todavía no")
     #expect(rows(details(active(blockers: 1), reply()))["Bloqueantes"]?.note == "abierto" && rows(details(active(blockers: 2), reply()))["Bloqueantes"]?.note == "abiertos")
@@ -69,10 +69,10 @@ private func details(_ subject: EpicSubject?, _ reply: EpicReply? = nil, session
     let done = PanelSnapshot.DoneEpic(repo: "acme/web", issue: 30, prNumber: 77, finishedAt: now - 60_000, executionId: nil)
     let approved = EpicReply.Round(round: 2, reviewer: codex, verdict: "approved", blockers: [], reviewMs: nil, fixMs: nil, reviewedSha: nil, fixedSha: nil, commits: [])
     let finished = rows(details(.finished(done), reply(rounds: [approved])))
-    #expect(finished["Etapa"]?.note == "Terminado" && finished["Ronda de revisión"]?.note == "aprobada")
+    #expect(finished["Etapa"]?.note == "Terminado" && finished["Revisión"]?.note == "aprobada")
     let ended = PanelSnapshot.FinishedEpic(repo: "acme/web", issue: 31, title: nil, labels: [], prNumber: nil, finishedAt: now - 60_000, status: .cancelled, cancelReason: nil, executionId: nil)
     let cancelled = rows(details(.ended(ended), reply(rounds: [approved])))
-    #expect(cancelled["Etapa"]?.note == "Cancelado" && cancelled["Ronda de revisión"]?.note == "cancelada")
+    #expect(cancelled["Etapa"]?.note == "Cancelado" && cancelled["Revisión"]?.note == "cancelada")
 }
 
 @Test func theDetailsTabNamesWhoBuiltAndWhoReviewedInSpanish() {
@@ -120,9 +120,9 @@ private func repliesWith(_ rounds: [EpicReply.Round], stage: String? = nil, thre
 @Test func theRoundBeingReviewedIsSpanish() throws {
     let model = reviewTab(review(round: 1), reply: repliesWith([]), bundle: b, locale: l)
     let card = try #require(model.card)
-    #expect(card.heading == "Ahora · Ronda 1" && model.headline == "ronda 1 de 5" && card.view.chip.text == "revisando")
-    #expect(card.view.steps.map(\.title) == ["Codex está revisando", "Corrección", "Veredicto"])
-    #expect(card.view.steps.map(\.subtitle) == ["ronda 1", "si encuentra bloqueantes", "después de la revisión"])
+    #expect(card.heading == "Ahora · Revisión 1" && model.headline == "revisión 1 de 5" && card.view.chip.text == "revisando")
+    #expect(card.view.steps.map(\.title) == ["Codex está revisando", "Arreglo", "Veredicto"])
+    #expect(card.view.steps.map(\.subtitle) == ["revisión 1", "si encuentra bloqueantes", "después de la revisión"])
     // no agents known yet: the words stand in for them
     let bare = reviewTab(review(round: 1), reply: repliesWith([]), bundle: b, locale: l)
     #expect(bare.card?.view.steps[0].title == "Codex está revisando")
@@ -142,7 +142,7 @@ private func repliesWith(_ rounds: [EpicReply.Round], stage: String? = nil, thre
     let model = reviewTab(review(round: 2), reply: repliesWith([first, second]), bundle: b, locale: l)
     let history = try #require(model.history.first)
     #expect(history.steps.map(\.title) == ["Codex revisó", "Claude subió 3 commits", "Revisado de nuevo"])
-    #expect(history.steps.map(\.subtitle) == ["2 bloqueantes · 20s", "30s", "en la ronda 2"])
+    #expect(history.steps.map(\.subtitle) == ["2 bloqueantes · 20s", "30s", "en la revisión 2"])
     #expect(history.chip.text == "1 arrastrado" && history.blockerCount == 1)
     #expect(history.steps[0].blockers.map { $0.mark.text(bundle: b, locale: l) } == ["arrastrado", "corregido"])
     #expect(reviewTab(review(round: 2), reply: repliesWith([round(1, "changes_requested", [blocker("b1", "Expiry"), blocker("b2", "Refresh")], fixed: true, commits: 1), round(2, "changes_requested", [blocker("b1", "Expiry", "carried"), blocker("b2", "Refresh", "carried")], fixed: true, commits: 1), round(3, "changes_requested", [blocker("b1", "Expiry", "carried")])]), bundle: b, locale: l).history.map(\.chip.text).contains("2 arrastrados"))
@@ -151,18 +151,18 @@ private func repliesWith(_ rounds: [EpicReply.Round], stage: String? = nil, thre
     #expect(noCommits.history.first?.steps[1].title == "Claude subió una corrección" && noCommits.history.first?.chip.text == "cambios solicitados")
     let waiting = reviewTab(review(stage: .ship, round: 1), reply: repliesWith([round(1, "changes_requested", open)]), bundle: b, locale: l)
     #expect(waiting.history.first?.steps.map(\.subtitle).suffix(2) == ["esperando al autor", "Codex vuelve a comprobar cuando estén las correcciones"])
-    #expect(waiting.history.first?.steps.map(\.title).suffix(2) == ["Corrección", "Nueva revisión"])
+    #expect(waiting.history.first?.steps.map(\.title).suffix(2) == ["Arreglo", "Nueva revisión"])
     let fixing = reviewTab(review(stage: .fix, round: 1), reply: repliesWith([round(1, "changes_requested", open)]), bundle: b, locale: l)
     #expect(fixing.card?.view.steps[1].title == "Claude está corrigiendo" && fixing.card?.view.chip.text == "corrigiendo ahora")
     let allFixed = reviewTab(review(round: 2), reply: repliesWith([round(1, "changes_requested", [blocker("b1", "Expiry")], fixed: true, commits: 1), round(2, "approved", [blocker("b1", "Expiry", "fixed")])]), bundle: b, locale: l)
-    #expect(allFixed.card?.heading == "Resultado · Ronda 2" && allFixed.card?.view.chip.text == "aprobado")
+    #expect(allFixed.card?.heading == "Resultado · Revisión 2" && allFixed.card?.view.chip.text == "aprobado")
     #expect(allFixed.card?.view.steps.last.map { [$0.title, $0.subtitle] } == ["Aprobado", "Listo para probar"])
     #expect(allFixed.card?.view.steps[0].subtitle == "sin bloqueantes · 20s")
     #expect(allFixed.history.first?.chip.text == "todo corregido")
     let limit = reviewTab(review(.needsHuman, round: 5), reply: repliesWith([round(5, "limit_reached", [blocker("b1", "Expiry")])]), bundle: b, locale: l)
     #expect(limit.card?.view.chip.text == "sigue abierto")
     #expect(limit.card?.view.steps.last.map { [$0.title, $0.subtitle] } == ["Límite alcanzado", "Fleet se detuvo y te espera"])
-    #expect(ReviewMark.since(2).text(bundle: b, locale: l) == "desde R2" && ReviewMark.new.text(bundle: b, locale: l) == "nuevo")
+    #expect(ReviewMark.since(2).text(bundle: b, locale: l) == "desde la revisión 2" && ReviewMark.new.text(bundle: b, locale: l) == "nuevo")
 }
 
 // MARK: preparation, files and plan

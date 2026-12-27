@@ -3576,7 +3576,7 @@ test('a resumed review_limit stop runs the rounds it was granted and stops again
   await engine.idle();
   expect(runner.tasks.map((t) => [t.stage, t.context.round])).toEqual([['fix', 2], ['review', 3], ['fix', 3], ['review', 4]]);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'review_limit', round: 4, roundLimit: 4 });
-  expect(rows(engine.db)[0]!.needsHumanReason).toBe('review limit: round 4 of 4 still has requested changes');
+  expect(rows(engine.db)[0]!.needsHumanReason).toBe('review limit: review 4 of 4 still has requested changes');
   expect(rows(engine.db)[0]).toMatchObject({ needsHumanCode: 'epic.stop.reviewLimit', needsHumanParams: { round: 4, cap: 4 } });
   expect(buildSnapshot(engine.db, { now: clock.now(), maxConcurrentEpics: 1, maxReviews: 2, finishedWindowDays: 15, startedAt: 0, repos: 1, nextCheckAt: null, problem: null, paused: false, slices: engine.slices, version: 'x', pollIntervalMs: 1, labels: defaultLabels }).epics[0]).toMatchObject({ round: 4, maxReviews: 4 });
 });
@@ -4241,7 +4241,7 @@ test('with no verdict at all the epic stops in needs-human with reviewers_failed
 
   const row = rows(engine.db)[0]!;
   expect(row).toMatchObject({ status: 'needs_human', needsHumanKind: 'reviewers_failed', resumeAt: null });
-  expect(row.needsHumanReason).toContain('no reviewer gave a verdict in round 1');
+  expect(row.needsHumanReason).toContain('no reviewer gave a verdict in review 1');
   expect(row).toMatchObject({ needsHumanCode: 'epic.stop.reviewersFailed', needsHumanParams: { round: 1 } });
   expect(row.needsHumanParams!.detail).toContain('reviewer: cannot verify · ');
   expect(row.needsHumanReason).toContain('reviewer: cannot verify');
@@ -4526,7 +4526,7 @@ test('a lowered maxLeadRounds stops the epic at the next decision', async () => 
   }, { fix: lower.fix });
   expect(leadTasks()).toHaveLength(2);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'lead_limit', leadRound: 2 });
-  expect(rows(engine.db)[0]!.needsHumanReason).toContain('2 rounds');
+  expect(rows(engine.db)[0]!.needsHumanReason).toContain('2 reviews');
   expect(rows(engine.db)[0]).toMatchObject({ needsHumanCode: 'epic.stop.leadLimit', needsHumanParams: { limit: 2 } });
 });
 

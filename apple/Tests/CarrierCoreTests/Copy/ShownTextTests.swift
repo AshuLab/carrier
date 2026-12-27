@@ -97,3 +97,10 @@ private let engineStops: [String: [String: TextParam]] = [
     #expect(try quota("").shownMessage(bundle: es.bundle, locale: es.locale) == "words")
 }
 
+
+@Test func aStopReasonNamesTheStageAsTheTimelineDoes() throws {
+    var epic = try #require(try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot-old-engine.json"))).epics.first)
+    (epic.needsHumanKind, epic.needsHumanReason, epic.needsHumanCode) = ("retries_exhausted", "ran out of ship retries", "epic.stop.retriesExhausted")
+    epic.needsHumanParams = ["stage": "ship", "attempts": 3, "failure": "f", "idle": 0]
+    #expect(epic.shownNeedsHumanReason(bundle: es.bundle, locale: es.locale) == "se agotaron los reintentos de construcción (3 intentos): f")
+}

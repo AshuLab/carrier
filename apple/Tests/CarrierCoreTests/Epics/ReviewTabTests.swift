@@ -76,7 +76,7 @@ private func marks(_ round: ReviewRoundView) -> [String] { (round.steps.first?.b
     ]
     let model = reviewTab(epic(stage: .fix, round: 3), reply: reply(rounds, stage: "fix"), bundle: english.bundle, locale: english.locale)
     let card = try #require(model.card).view
-    #expect(marks(card) == ["since R1"])
+    #expect(marks(card) == ["since review 1"])
     #expect(card.approximate == false)
     // the earlier rounds say what became of theirs
     #expect(model.history.map(marks) == [["carried over", "fixed"], ["carried over"]])
@@ -92,7 +92,7 @@ private func marks(_ round: ReviewRoundView) -> [String] { (round.steps.first?.b
     ]
     let model = reviewTab(epic(stage: .fix, round: 3), reply: reply(rounds, stage: "fix"), bundle: english.bundle, locale: english.locale)
     let card = try #require(model.card).view
-    #expect(marks(card) == ["since R1"])
+    #expect(marks(card) == ["since review 1"])
     #expect(card.approximate)
     #expect(model.history.map(marks) == [["carried over", "fixed"], ["carried over"]])
     // round 1 has nothing before it: new is certain there, but what became of it is not
@@ -105,7 +105,7 @@ private func marks(_ round: ReviewRoundView) -> [String] { (round.steps.first?.b
         round(2, "changes_requested", [b(" token expiry is not  checked ")]),
     ]
     let model = reviewTab(epic(stage: .fix, round: 2), reply: reply(rounds, stage: "fix"), bundle: english.bundle, locale: english.locale)
-    #expect(marks(try #require(model.card).view) == ["since R1"])
+    #expect(marks(try #require(model.card).view) == ["since review 1"])
     #expect(marks(model.history[0]) == ["carried over"])
 }
 

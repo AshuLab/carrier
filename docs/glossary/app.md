@@ -44,14 +44,14 @@ _Avoid_: slot tile, agent list.
 **Sidebar group** - A section of the Carrier section's list in the app's sidebar that collects epics by state (Needs you, Ready for test, Working, Up next, Finished) or, when asked, by repository. Every group collapses; Finished starts collapsed.
 _Avoid_: category, folder.
 
-**Carrier home** - (The Fleet home on screen.) The page of the Carrier world, opened by selecting the Carrier section: what the Overview was (Your turn, Ready for test, the running epic cards, up next, the watched repositories) and the engine's controls (Check now, Pause, Stop). The Sessions world has its own, the Sessions home.
+**Carrier home** - (The Fleet home on screen.) The page of the Carrier world, opened by selecting the Carrier section: what the Overview was (Your turn, Ready for test, the running epic cards, up next, the watched repositories) and, first, the block of controls (Check now, Pause or Resume, Stop, Start), which it has in every state. The Sessions world has its own, the Sessions home.
 _Avoid_: Overview (its old name), dashboard.
 
 **Sessions home** - The page of the Sessions world, opened by selecting the Sessions row. An empty state ("No sessions yet") until user sessions exist. The Carrier world has its own, the Carrier home.
 
 **Archive page** - The page opened by the sidebar's Archive row, which stands on its own outside Sessions and shows the count of archived user sessions. An empty state until user sessions can be archived.
 
-**Carrier section** - The sidebar section for the automation, drawn like every other: an icon, the title Fleet, the engine's state (Running, Paused, Stopped or Problem, or Connecting in grey while it has not answered yet), the search and group-by actions, and its slots as bars at full width, grey while nothing runs. It shows no counters: the groups under it carry their own counts. Selected, it unfolds into the sidebar groups and the Carrier home shows in the centre. Only one of the Sessions, Carrier and Archive sections is open at a time.
+**Carrier section** - The sidebar section for the automation, drawn like every other: an icon, the title Fleet, the [Fleet badge](orchestration.md), a play or pause button, the search and group-by actions, and its slots as bars at full width, grey while nothing runs. It shows no counters: the groups under it carry their own counts. Selected, it unfolds into the sidebar groups and the Carrier home shows in the centre. Only one of the Sessions, Carrier and Archive sections is open at a time.
 _Avoid_: Carrier card (its old name, when it was a filled card with counters), status bar, footer, pill (the pill is the engine's state inside the section).
 
 **Sidebar section** - A destination of the sidebar that is drawn as an icon, a title and its actions, with no fill at rest and a light grey fill, never the system blue, only on that row when it is selected. Sessions, Carrier, Archive and Settings are sidebar sections; Sessions, Carrier and Archive unfold a list under the row that has no fill of its own, a search field under the row, and an empty state when there is nothing to list or nothing matches.

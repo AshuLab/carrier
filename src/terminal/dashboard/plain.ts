@@ -13,7 +13,7 @@ export function renderPanel(s: PanelSnapshot): string[] {
     const parts = [
       `${e.repo}#${e.issue}`,
       e.status === 'needs_human' ? 'NEEDS HUMAN' : (activeOf(e) ?? 'starting'),
-      ...(e.round === null ? [] : [`round ${e.round}/${e.maxReviews}`]),
+      ...(e.round === null ? [] : [`review ${e.round}/${e.maxReviews}`]),
       ...(e.slices && e.slices.total > 0 ? [`slices ${e.slices.done}/${e.slices.total}`] : []),
       `blockers ${e.blockers}`,
       `in stage ${formatDuration(now - e.stageSince)}`,

@@ -59,7 +59,7 @@ private func ran(_ role: String, _ agent: PanelSnapshot.Agent) -> SessionsReply.
     let groups = detailsTab(active(), reply: nil, now: now, time: utc, bundle: english.bundle, locale: english.locale).groups
     #expect(groups.map(\.title) == ["Timing", "Progress", "Pull request", "Run"])
     #expect(groups.map { $0.rows.map(\.label) } == [
-        ["Stage", "Last activity", "Started", "Total time"], ["Slices", "Review round", "Blockers"],
+        ["Stage", "Last activity", "Started", "Total time"], ["Slices", "Review", "Blockers"],
         ["Pull request", "Checks", "Branch"], ["Agent", "Lanes", "Repository"],
     ])
     #expect(detailsTab(nil, reply: nil, now: now, bundle: english.bundle, locale: english.locale).groups.isEmpty)
@@ -73,7 +73,7 @@ private func ran(_ role: String, _ agent: PanelSnapshot.Agent) -> SessionsReply.
     #expect(r["Stage"] == DetailsRow(field: .stage, label: "Stage", note: "Finished", value: "23h 00m ago"))
     #expect(r["Total time"]?.value == "1h 00m")
     #expect(r["Started"]?.value == "Yesterday 15:00")
-    #expect(r["Review round"] == DetailsRow(field: .reviewRound, label: "Review round", note: "approved", value: "2", tone: .good, style: .badge))
+    #expect(r["Review"] == DetailsRow(field: .reviewRound, label: "Review", note: "approved", value: "2", tone: .good, style: .badge))
     #expect(r["Blockers"]?.value == "none")
     #expect(r["Pull request"]?.value == "PR #50")
     #expect(r["Last activity"] == nil)
@@ -100,7 +100,7 @@ private func ran(_ role: String, _ agent: PanelSnapshot.Agent) -> SessionsReply.
         #expect(r[label] == nil, "\(label)")
     }
     #expect(r["Pull request"]?.value == "not yet")
-    #expect(r["Review round"]?.note == "starts after ship")
+    #expect(r["Review"]?.note == "starts after the build")
     #expect(r["Repository"]?.value == "acme/web")
 }
 
@@ -110,7 +110,7 @@ private func ran(_ role: String, _ agent: PanelSnapshot.Agent) -> SessionsReply.
     #expect(r["Started"]?.value == "—")
     #expect(r["Total time"]?.value == "—")
     #expect(r["Slices"]?.value == "—")
-    #expect(r["Review round"]?.value == "—")
+    #expect(r["Review"]?.value == "—")
     #expect(r["Pull request"]?.value == "—")
     #expect(r["Checks"]?.value == "—")
     #expect(r["Branch"]?.value == "—")

@@ -14,7 +14,7 @@ private func events(from previous: PanelSnapshot?, to new: PanelSnapshot, langua
 @Test func theSourceSeedsOnTheFirstSnapshotAndSaysWhatChangesAfter() {
     let engine = source()
     #expect(engine.observe(Note.running(Note.snapshot([Note.epic(1, .needsHuman)], done: [Note.ready(3)]))).events.isEmpty)
-    #expect(engine.observe(Note.running(Note.snapshot([Note.epic(1, .needsHuman), Note.epic(2, .needsHuman)], done: [Note.ready(3)]))).events.map(\.title) == ["a/b #2 needs your attention"])
+    #expect(engine.observe(Note.running(Note.snapshot([Note.epic(1, .needsHuman), Note.epic(2, .needsHuman)], done: [Note.ready(3)]))).events.map(\.title) == ["a/b #2 needs you"])
     #expect(engine.observe(Note.running(Note.snapshot([Note.epic(1, .needsHuman), Note.epic(2, .needsHuman)], done: [Note.ready(3)]))).events.isEmpty)
 }
 
@@ -52,9 +52,9 @@ private let inSpanish = (bundle: spanish.bundle, locale: spanish.locale)
 @Test func anEpicThatNeedsAPersonNotifiesInSpanishWithItsIssueNumberUngrouped() {
     // 1234 stays 1234: an issue number is not grouped by the locale (`es_AR` would write 1.234)
     let withReason = events(from: Note.snapshot([Note.epic(1234)]), to: Note.snapshot([Note.epic(1234, .needsHuman, reason: "review limit")]), language: inSpanish)
-    #expect(withReason == [AppNotification(.epicNeedsYou, title: "a/b #1234 necesita tu atención", body: "review limit", subject: .epic(EpicRef(repo: "a/b", issue: 1234)))])
+    #expect(withReason == [AppNotification(.epicNeedsYou, title: "a/b #1234 te necesita", body: "review limit", subject: .epic(EpicRef(repo: "a/b", issue: 1234)))])
     let withoutReason = events(from: Note.snapshot(), to: Note.snapshot([Note.epic(7, .needsHuman)]), language: inSpanish)
-    #expect(withoutReason == [AppNotification(.epicNeedsYou, title: "a/b #7 necesita tu atención", body: "Se detuvo y te está esperando", subject: .epic(EpicRef(repo: "a/b", issue: 7)))])
+    #expect(withoutReason == [AppNotification(.epicNeedsYou, title: "a/b #7 te necesita", body: "Se detuvo y te está esperando", subject: .epic(EpicRef(repo: "a/b", issue: 7)))])
 }
 
 @Test func anEpicReadyForTestNotifiesInSpanishWithAndWithoutItsPullRequest() {

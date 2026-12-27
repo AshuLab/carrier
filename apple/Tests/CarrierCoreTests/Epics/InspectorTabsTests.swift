@@ -56,8 +56,8 @@ private let readyEpic = EpicSubject.finished(.init(repo: "acme/web", issue: 3, p
 }
 
 @Test func reviewCountsTheRoundAndIsOrangeWhenAPersonIsNeeded() {
-    #expect(inspectorCount(.review, active(stage: .review, round: 2)) == InspectorCount(text: "R2", needsYou: false))
-    #expect(inspectorCount(.review, active(.needsHuman, stage: .review, round: 5)) == InspectorCount(text: "R5", needsYou: true))
+    #expect(inspectorCount(.review, active(stage: .review, round: 2)) == InspectorCount(text: "2", needsYou: false))
+    #expect(inspectorCount(.review, active(.needsHuman, stage: .review, round: 5)) == InspectorCount(text: "5", needsYou: true))
     #expect(inspectorCount(.review, active(stage: .ship)).text == nil)
     #expect(inspectorCount(.review, queuedEpic).text == nil)
 }

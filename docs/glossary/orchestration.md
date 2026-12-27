@@ -5,7 +5,7 @@
 **Fleet** - What a person reads on screen for Carrier's epic automation: the engine, its `engine.json`, its pages in Settings, its section of the sidebar and the setup that makes the file. The product stays Carrier; nothing in code, on the sockets or in the CLI is renamed (`engine`, `engine.json`, `carrier start`), so older records and docs that say "the engine" or "the Carrier switch" mean Fleet. See [0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md).
 _Avoid_: engine (in text a person reads; fine for the process and the code), automation (the old name of its Settings group), Carrier (the product, the app and the CLI).
 
-**Fleet badge** - The one word of a capsule that says where Fleet stands, in the sidebar row, the Fleet home and the Start Fleet item: Running, Idle or Paused (the engine answers with no problem), Problem (it answers with one, or the file is one it would not load), Stopped (it is not running, whatever is in the way of starting it) or Connecting, in grey, while the app has not heard from it. A host with no `engine.json` has no badge of its own: it is Stopped, and the page says Fleet is not set up. The app computes it from `FleetState`.
+**Fleet badge** - The one word of a capsule that says where Fleet stands, in the sidebar row, the Fleet home and the Start Fleet item: Running, Idle or Paused (the engine answers with no problem), Stopping (it stops when its agents finish), Problem (it answers with one, or the file is one it would not load), Stopped (it is not running, whatever is in the way of starting it), Starting or Could not start (a start under way or failed) or Connecting, in grey, while the app has not heard from it. A host with no `engine.json` has no badge of its own: it is Stopped, and the page says Fleet is not set up. The app computes it from `FleetState`.
 _Avoid_: status, pill (that is its shape).
 
 **Ready for test** - The final PR has a conclusive review with no blockers and repo checks confirmed by the agents on the same commit. In a repo without CI, the review and the test evidence reported by the skills are enough, and that absence is recorded. Diego still has to test it and decide the merge.
@@ -62,6 +62,7 @@ _Avoid_: daemon, service (a launchd service is the alternative that was not chos
 
 **Resume (an epic)** - Putting an epic that stopped in needs-human back in the queue once a person has dealt with the cause.
 It does what the person did by hand before: `solve:ready` goes back on the issue, the `needs-human` mirror comes off, and the epic starts again from ship, reusing its worktree and its pull request, with the review rounds starting over (a resume that names a stage keeps them: see Resume from a stage).
+A resume that carries an answer goes on at the stage that stopped instead (see Answer).
 Nothing checks that the cause is really fixed: if it is not, the epic stops again with the new error.
 The macOS app asks the engine to do it, with a confirmation first; in a terminal it is `carrier restart`, which can also change the option of each role.
 _Avoid_: retry (an execution retry is the automatic one after a technical failure), continue (continue in terminal is about a session).

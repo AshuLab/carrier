@@ -31,6 +31,7 @@ private let allKinds = ["review_limit", "agent_needs_human"] + failures
     #expect(Attention(kind: "triage_human") == .input)
     let card = resumeCard(epic, canResume: true, bundle: english.bundle, locale: english.locale)
     #expect((card?.title, card?.attention) == ("The agent needs you", .input))
+    #expect(card?.words == "Answer on the issue first, then resume.")
     #expect(resumeCard(epic, canResume: true, bundle: spanish.bundle, locale: spanish.locale)?.title == "El agente te necesita")
     #expect(epic.shownNeedsHumanReason(bundle: spanish.bundle, locale: spanish.locale) == "El triaje dejó una decisión para ti.")
 }

@@ -153,3 +153,45 @@ private func expectWords(forCodes codes: [String]) throws {
     #expect(keys(of: "session.busy", in: catalog).isEmpty == false)
     #expect(keys(of: "session.bus", in: catalog).isEmpty)
 }
+
+/// Story 19: an engine without the capabilities of the redesign, run through the models the app draws with.
+struct OlderEngineTests {
+    private func snapshot() throws -> PanelSnapshot {
+        try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot-old-engine.json")))
+    }
+
+    @Test func theTimelineShowsAndResumeAndStopAreTodays() throws {
+        let snapshot = try snapshot()
+        for epic in snapshot.epics {
+            let steps = epicTimeline(.active(epic), sessions: nil, reply: nil, now: snapshot.now, bundle: english.bundle, locale: english.locale)
+            #expect(steps.isEmpty == false && steps.allSatisfy { $0.title.isEmpty == false })
+            #expect(answerPiece(epic, sessions: nil, canAnswer: false, running: true, bundle: english.bundle, locale: english.locale) == nil)
+        }
+        var stuck = try #require(snapshot.epics.first { $0.status == .needsHuman })
+        stuck.needsHumanKind = "usage_limit"
+        #expect(quotaPiece(stuck, can: QuotaCan(), running: true, now: snapshot.now, name: { $0 }, bundle: english.bundle, locale: english.locale) == nil)
+        let card = try #require(resumeCard(stuck, canResume: true, bundle: english.bundle, locale: english.locale))
+        #expect(card.showsButton)
+        #expect(snapshot.canStopWhenFinished == nil && snapshot.isStopping == false)
+    }
+
+    @Test func theSidebarHasNoUnnamedGroupNoEmptyBarNoMissingIconAndNoSpark() throws {
+        let groups = sidebarGroups(try snapshot(), by: .status, bundle: english.bundle, locale: english.locale)
+        #expect(groups.isEmpty == false)
+        for group in groups {
+            #expect(group.title.isEmpty == false && group.rows.isEmpty == false)
+            for row in group.rows {
+                #expect(row.single == false && row.providers.isEmpty)
+                #expect(row.subtitle.isEmpty == false)
+                #expect((row.bar != nil) == (group.id != "upNext" && group.id != "finished"))
+            }
+        }
+    }
+}
+
+@Test func theFixtureOlderEngineAnnouncesNoneOfTheNewCapabilities() throws {
+    let server = try FixtureServer(fixtures: fixtures.path, oldEngine: true)
+    defer { server.stop() }
+    let names = try #require(JSONSerialization.jsonObject(with: server.hello) as? [String: Any])["capabilities"] as? [String] ?? []
+    #expect(names.contains("resumeEpic") && Set(names).isDisjoint(with: ["resumeWithAnswer", "waitForQuota", "stopWhenFinished"]))
+}

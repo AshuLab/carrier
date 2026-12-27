@@ -326,15 +326,18 @@ final class PillTextView: NSTextView {
     private static let codeAir: CGFloat = 3
 
     /// The colour of text still being guessed: the normal one, fainter and with a touch of the accent. Over the plain background it is told from the normal one with any
-    /// accent (a yellow one alone is not, on dark) and keeps about 4.5:1. Read when drawn, so it follows the appearance and the accent.
+    /// accent (a yellow one alone is not, on dark) and keeps about 4.5:1; with Increase contrast on it is not fainter, and the underline tells it apart. Read when drawn, so it follows the appearance and the accent.
     static let tentativeColor = NSColor(name: nil) { appearance in
         var color = NSColor.labelColor
-        appearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.blended(withFraction: 0.2, of: NSColor(AppTheme.shared.accent))?.withAlphaComponent(0.65) ?? .labelColor }
+        let alpha = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 1 : 0.65
+        appearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.blended(withFraction: 0.2, of: NSColor(AppTheme.shared.accent))?.withAlphaComponent(alpha) ?? .labelColor }
         return color
     }
 
-    /// Whether that text has a dotted underline too: only for who asked macOS to differentiate without colour, since it reads as a spelling mark.
-    static var underlinesTentative: Bool { NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor }
+    /// Whether that text has a dotted underline too: only for who asked macOS to differentiate without colour or for more contrast, since it reads as a spelling mark.
+    static var underlinesTentative: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldDifferentiateWithoutColor || NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+    }
 
     /// Draws the text of `range` (plain offsets) in the provisional colour, and the rest in the normal one.
     func drawTentative(_ range: Range<Int>?) {

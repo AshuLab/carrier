@@ -424,6 +424,7 @@ private func steeredMidTurnConversation() throws -> [ChatEvent] {
             let whole = derived(prefix, working: working, pending: pending, streaming: "in progr")
             let expected = whole.rows.map { row -> FeedRow in if case .agent("streaming", _, true) = row { .agent(id: "streaming", text: "", inProgress: true) } else { row } }
             #expect(made.rows == expected && made.streamed == "in progr", "steered at \(prefix.count) working \(working)")
+            #expect(made.piece.turnStart == FeedPiece(prefix, contextBefore: nil).turnStart)
             #expect(made.piece.forkPoints == whole.forks && made.piece.mentions == whole.mentions && made.piece.ended == whole.ended)
         }
     }
@@ -433,9 +434,7 @@ private func steeredMidTurnConversation() throws -> [ChatEvent] {
     let events = try steeredMidTurnConversation()
     func working(_ count: Int) -> FeedWorking {
         let piece = FeedPiece(Array(events.prefix(count)), contextBefore: nil, working: true)
-        // as both apps draw it: the end of a turn is folded into its answer
-        let (feed, closing) = foldingClosingLines(piece.rows)
-        return FeedWorking(feed: feed, closing: closing, times: piece.times, waiting: false, busy: true, preparing: false)
+        return FeedWorking(feed: piece.rows, began: piece.turnStart, waiting: false, busy: true, preparing: false)
     }
     let steered = working(3)
     #expect(steered.run == "e2" && steered.thinking == false && steered.began == events[0].at)
@@ -448,14 +447,17 @@ private func steeredMidTurnConversation() throws -> [ChatEvent] {
 }
 
 @Test func aTurnAfterOneWhoseEndWasNeverRecordedCountsFromItsOwnMessage() throws {
-    let rows = chatFeed(
-        try conversation([
-            "\"kind\":\"user\",\"text\":\"first\"",
-            "\"kind\":\"tool_start\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arg\":\"pnpm test\"",
-            "\"kind\":\"user\",\"text\":\"are you there?\"",
-            "\"kind\":\"assistant\",\"text\":\"yes\"",
-            "\"kind\":\"turn_end\",\"outcome\":\"ok\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"output_tokens\":42}",
-        ]), working: false, bundle: english.bundle, locale: english.locale)
+    let events = try conversation([
+        "\"kind\":\"user\",\"text\":\"first\"",
+        "\"kind\":\"tool_start\",\"callId\":\"c1\",\"tool\":\"Bash\",\"arg\":\"pnpm test\"",
+        "\"kind\":\"user\",\"text\":\"are you there?\"",
+        "\"kind\":\"assistant\",\"text\":\"yes\"",
+        "\"kind\":\"turn_end\",\"outcome\":\"ok\",\"model\":\"claude-sonnet-5-5\",\"usage\":{\"output_tokens\":42}",
+    ])
+    let rows = chatFeed(events, working: false, bundle: english.bundle, locale: english.locale)
     guard case .turnEnd(_, let summary)? = rows.last else { Issue.record("no end: \(rows)"); return }
     #expect(summary.duration == "2s")
+    // the clock of the turn while it ran counted from the same message
+    #expect(FeedPiece(Array(events.prefix(4)), contextBefore: nil).turnStart == events[2].at)
+    #expect(FeedPiece(events, contextBefore: nil).turnStart == nil)
 }

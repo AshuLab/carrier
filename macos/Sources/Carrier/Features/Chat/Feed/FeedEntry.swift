@@ -61,7 +61,7 @@ extension ConversationModel {
     func feedEntries(_ shown: (rows: [FeedRow], lines: [String: TurnSummary])) -> [FeedEntry] {
         let (feed, closing) = shown
         let open = openOutcome(rows)
-        let working = FeedWorking(feed: feed, closing: closing, times: times, waiting: pendingApprovals(rows).isEmpty == false, busy: busy, preparing: preparing)
+        let working = FeedWorking(feed: feed, began: turnStart, waiting: pendingApprovals(rows).isEmpty == false, busy: busy, preparing: preparing)
         let agents = rowAgents(feed, now: agent)
         let forks = offeredForks
         let commands = shownCommands

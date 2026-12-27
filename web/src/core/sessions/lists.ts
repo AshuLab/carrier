@@ -54,6 +54,9 @@ export function archivePage(rows: SessionRow[], hosts: ListHost[], sort: 'dateAr
   return [...group('lastMonth', archived.filter(isRecent), lastActiveFirst), ...group('older', archived.filter((row) => isRecent(row) === false), lastActiveFirst)];
 }
 
+/** The archived ones in the sidebar, which has an order of its own. */
+export const archiveList = (rows: SessionRow[], hosts: ListHost[], sort: SessionSort, now: number): SessionGroup[] => ordered(rows.filter(({ session }) => session.archived), sort, hosts, now);
+
 /** The ones put off, by the day they come back, soonest first. */
 export function snoozedPage(rows: SessionRow[], hosts: ListHost[], { query = '', now }: Search): SessionGroup[] {
   const until = ({ session }: SessionRow) => session.snoozedUntil ?? Infinity;

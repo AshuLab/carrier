@@ -38,7 +38,7 @@ What `core` has, a folder for each part of the app:
   `link.ts` is a connection to a service that connects again by itself, and `fake.ts` the service the tests play.
 - `app/`: what puts the rest together. `hosts.ts` has every host the client uses, this machine first, each with a connection, a sessions list and stores of its own; which one a new session starts on; and which is the same server twice.
   `from-session.ts` begins a new session from another: on its branch, or to ask about something it said.
-  `all-sessions.ts` is the sessions of every host as one list, `host-choices.ts` the hosts that are muted, folded or hidden, `person-sidebar.ts` the sidebar as the person left it, and `navigation.ts` where the person is and was.
+  `all-sessions.ts` is the sessions of every host as one list, `host-choices.ts` the hosts that are muted, folded or hidden and the color of each, `person-sidebar.ts` the sidebar as the person left it, and `navigation.ts` where the person is and was.
   `commands.ts` is what a shortcut and the palette run, for the actions that need no screen.
 - `host/`: `host.ts` is the connection to a host's sessions service.
   The service answers a connection one request at a time, so only what it answers at once goes on the one that is kept (`quick`); any other request has a connection of its own while it lasts, as in the Mac app, with at most `MOST_APART` at once.
@@ -59,9 +59,9 @@ What `core` has, a folder for each part of the app:
 - `chat/feed/`: a transcript as the rows a chat shows, the same as the apps'. Rows (`rows.ts`) say what happened and never words.
   `feed.ts` makes them, with the calls and subagents (`calls.ts`) and what was handed to other sessions (`handed.ts`); `launched.ts` has the subagents at every depth and the work of one; `preparations.ts` and `around.ts` are what is shown around them.
 - `files/`: the folder of a session, the rules of [the Mac app's](../docs/macos/files.md). `readings.ts` is what the host answers and `explorer.ts` the tree with the file that is shown, kept by session (`kept.ts`); its panel starts it.
-  `tree.ts` has the rows and the keys, `visits.ts` the way back, `search.ts` the files found by name, `lines.ts` the lines picked and the words found in a file, `mentions.ts` the names in what an agent wrote that can be files, and `links.ts` which of them the host has.
+  `tree.ts` has the rows and the keys, `visits.ts` the way back, `search.ts` the files found by name, `lines.ts` the lines picked and the words found in a file, `diff-pairs.ts` a change as two columns, `mentions.ts` the names in what an agent wrote that can be files, and `links.ts` which of them the host has.
 - `palette/`: the command palette, the rules of [the Mac app's](../docs/macos/palette.md). `entries.ts` is what it lists, `match.ts` how what is typed finds it and `recent.ts` what an empty box shows.
-- `projects/`: `icon-images.ts` has their pictures; `projects.ts` adds, clones, creates, changes and deletes projects, and has the space they take; `workspace.ts` has the rules of branches and worktrees.
+- `projects/`: `icon-images.ts` has their pictures and `tile.ts` the letters and the color of one with no picture, the same as in the apps; `projects.ts` adds, clones, creates, changes and deletes projects, and has the space they take; `workspace.ts` has the rules of branches and worktrees.
   `project-refs.ts` has the branches and worktrees of one, and removes them. A removal carries what the person saw, so the host refuses it if that changed.
 - `settings/`: `settings.ts` is what a host's settings hold and the one way to change them, `roles.ts` who does each part of Fleet's work and what is missing.
 - `usage/`: what was used and what is left. `usage.ts` reads it with its filter, `quotas.ts` puts the limits of the accounts together, `figures.ts` has the numbers of what was used, `price.ts` checks the price that is given to a model and `limits.ts` tells when a quota ran out.

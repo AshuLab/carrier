@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { archiveNote, processesStopped } from './archive.ts';
 import { filterChoices, filtered, noFilter, withHostsOf, withPlaceOf } from './filter.ts';
 import { sortInUse, type SessionGroup } from './groups.ts';
-import { archivePage, counts, sessionsPage, sidebar, snoozedPage } from './lists.ts';
+import { archiveList, archivePage, counts, sessionsPage, sidebar, snoozedPage } from './lists.ts';
 import { seenToSend } from './owed.ts';
 import { sessionRows, type RowsHost } from './rows.ts';
 import type { ListedSession } from './sessions.ts';
@@ -97,4 +97,12 @@ test('what was seen is owed when the turn ends, when it is left, and once', () =
   const owed = (over: Partial<ListedSession>, where: Parameters<typeof seenToSend>[1], sent = new Map<string, number>()) => seenToSend([session('a', { lastActiveAt: 9, ...over })], where, sent).length;
   expect([owed({}, { looking: 'a' }), owed({ seenAt: 9 }, { looking: 'a' }), owed(working, { looking: 'a' }), owed({ ...working, seenAt: 5 }, { looking: 'a' })]).toEqual([1, 0, 0, 0]);
   expect([owed({ ...working, seenAt: 5 }, { leaving: 'a' }), owed(working, {}), owed({}, {}), owed({}, { looking: 'a' }, new Map([['a', 9]]))]).toEqual([1, 1, 0, 0]);
+});
+
+test('the archive of the sidebar has its own order, and a row knows its project', () => {
+  const gone = { archived: true };
+  const rows = rowsOf(hostOf([session('api', { ...gone, folder: '/me/api', lastActiveAt: at(22) }), session('app', gone), session('open')], { projects: [{ path: '~/api', name: 'The API' }] as never }));
+  expect(shape(archiveList(rows, hosts, 'age', now))).toEqual([['today', 'app'], ['yesterday', 'api']]);
+  expect(shape(archiveList(rows, hosts, 'workspace', now))).toEqual([['app', 'app'], ['The API', 'api']]);
+  expect(rows.map(({ listed }) => listed?.name)).toEqual(['The API', undefined, undefined]);
 });

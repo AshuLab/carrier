@@ -1,6 +1,7 @@
 import { useId, useSyncExternalStore, type ReactNode } from 'react';
 import { ChoiceSelect, type Choice } from '@/components/ChoiceSelect';
 import { Row } from '@/components/Rows';
+import { Segmented } from '@/components/Segmented';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import type { Preferences, PreferencesStore } from '../../core/preferences/preferences.ts';
@@ -20,6 +21,11 @@ export function SwitchRow({ preferences, name, title, detail, disabled }: Common
 export function SelectRow<Name extends NameOf<string | number>>({ preferences, name, title, detail, disabled, choices }: Common<Name> & { choices: Choice<NonNullable<Preferences[Name]> & (string | number)>[] }) {
   const value = usePreferences(preferences)[name] as (NonNullable<Preferences[Name]> & (string | number)) | undefined;
   return <Row title={title} detail={detail}><ChoiceSelect label={title} value={value} choices={choices} disabled={disabled} choose={(next) => preferences.set(name, next as Preferences[Name])} /></Row>;
+}
+
+/** A `SelectRow` of a few short choices, all in sight. */
+export function SegmentedRow<Name extends NameOf<string>>({ preferences, name, title, detail, choices }: Common<Name> & { choices: Choice<NonNullable<Preferences[Name]> & string>[] }) {
+  return <Row title={title} detail={detail}><Segmented label={title} value={usePreferences(preferences)[name] as NonNullable<Preferences[Name]> & string} choices={choices} choose={(next) => preferences.set(name, next as Preferences[Name])} /></Row>;
 }
 
 export function SliderRow({ preferences, name, title, detail, disabled, min, max, step = 1, words }: Common<NameOf<number>> & { min: number; max: number; step?: number; words(value: number): string }) {

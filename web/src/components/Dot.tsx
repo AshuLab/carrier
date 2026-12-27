@@ -3,8 +3,8 @@ import { useContext } from 'react';
 import { BadgeCheckIcon, OctagonAlertIcon, TriangleAlertIcon, type Icon } from './icons.tsx';
 import { PieceLook } from './look.ts';
 
-export type Tone = 'attention' | 'good' | 'bad' | 'news' | 'quiet' | 'asleep';
-const colors: Record<Tone, string> = { attention: 'bg-amber-500', good: 'bg-green-500', bad: 'bg-destructive', news: 'bg-blue-500', quiet: 'bg-muted-foreground/50', asleep: 'border border-muted-foreground/50' };
+export type Tone = 'attention' | 'good' | 'bad' | 'news' | 'merged' | 'quiet' | 'asleep';
+const colors: Record<Tone, string> = { attention: 'bg-amber-500', good: 'bg-green-500', bad: 'bg-destructive', news: 'bg-blue-500', merged: 'bg-purple-500', quiet: 'bg-muted-foreground/50', asleep: 'border border-muted-foreground/50' };
 /** The ones only their color would tell apart. */
 const shapes: Partial<Record<Tone, { Shape: Icon; color: string }>> = {
   attention: { Shape: TriangleAlertIcon, color: 'text-amber-600 dark:text-amber-500' },

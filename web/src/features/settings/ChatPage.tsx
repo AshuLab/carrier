@@ -1,6 +1,7 @@
 import { RowGroup } from '@/components/Rows';
 import * as copy from '../../core/copy/copy.generated.ts';
-import { choicesOf, SelectRow, SliderRow, SwitchRow, usePreferences } from './preference-rows.tsx';
+import { diffWords } from '../files/diff-words.ts';
+import { choicesOf, SegmentedRow, SelectRow, SliderRow, SwitchRow, usePreferences } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';
 
 const locale = navigator.language;
@@ -19,6 +20,7 @@ export function ChatPage({ preferences, platform }: SettingsProps) {
         <SwitchRow preferences={preferences} name="chat.followOutput" title={copy.chatSettingsFollowOutput(locale)} detail={copy.chatSettingsFollowOutputDetail(locale)} />
         <SelectRow preferences={preferences} name="chat.toolOutput" title={copy.chatSettingsToolOutput(locale)} detail={copy.chatSettingsToolOutputDetail(locale)} choices={choicesOf({ hidden: copy.choiceToolsHidden(locale), collapsed: copy.choiceToolsCollapsed(locale), expanded: copy.choiceToolsExpanded(locale) })} />
         <SwitchRow preferences={preferences} name="chat.opensFailedCalls" disabled={tools !== 'collapsed'} title={copy.chatSettingsOpenFailed(locale)} detail={tools === 'collapsed' ? copy.chatSettingsOpenFailedDetail(locale) : copy.chatSettingsOpenFailedOff(locale)} />
+        <SegmentedRow preferences={preferences} name="chat.diffStyle" title={copy.chatSettingsDiffStyle(locale)} detail={copy.chatSettingsDiffStyleDetail(locale)} choices={choicesOf(diffWords)} />
         <SelectRow preferences={preferences} name="chat.outputLength" title={copy.chatSettingsOutputLength(locale)} detail={copy.chatSettingsOutputLengthDetail(locale)} choices={[20, 50, 100].map((lines) => ({ value: lines, words: copy.choiceOutputLines(locale, { lines }) }))} />
         <SwitchRow preferences={preferences} name="chat.showReasoning" title={copy.chatSettingsShowReasoning(locale)} detail={copy.chatSettingsShowReasoningDetail(locale)} />
       </RowGroup>

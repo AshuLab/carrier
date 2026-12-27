@@ -1,8 +1,9 @@
 import { PlusIcon, ServerIcon } from '@/components/icons';
-import { useState, useSyncExternalStore } from 'react';
+import { createElement, useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';
 import { LinkRow } from '@/components/LinkRow';
+import { markOf } from '@/components/marks';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,7 +42,7 @@ export function HostsPage(props: SettingsProps) {
   );
 }
 
-const HostRow = ({ host, open }: { host: Host; open(): void }) => <LinkRow icon={<ServerIcon />} title={host.record?.name} detail={host.record?.url} value={useHostStatus(host)} open={open} />;
+const HostRow = ({ host, open }: { host: Host; open(): void }) => <LinkRow icon={createElement(markOf(host.record?.icon) ?? ServerIcon)} title={host.record?.name} detail={host.record?.url} value={useHostStatus(host)} open={open} />;
 
 function AddHost({ hosts, close }: { hosts: SettingsProps['hosts']; close(): void }) {
   const { saving, problems } = useSyncExternalStore(hosts.changes.subscribe, hosts.changes.state);

@@ -86,7 +86,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
         {menus}
         <Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderTreeIcon /></Button>
       </PageHeader>}
-      <WithPanel label={copy.explorerResize(navigator.language)} size={420} panel={explorer.isOpen && <FilesPanel explorer={files} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
+      <WithPanel label={copy.explorerResize(navigator.language)} size={420} panel={explorer.isOpen && <FilesPanel explorer={files} preferences={preferences} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
         {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} feed={{ events, chosen, actions: { ...actions, quote: undefined, fork: undefined, send: undefined } }} /> : (
           <>
             <Feed key="feed" rows={rows} {...feed} />

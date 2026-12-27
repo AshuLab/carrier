@@ -11,7 +11,7 @@ type Props = App & { listed: AllSessionsState; groups: SessionGroup[]; /** The g
 
 /** Sessions in the sidebar, under the name of each group. */
 export function SidebarGroups({ listed, groups, showsProject = false, filterBy, ...app }: Props) {
-  const { where, preferences } = app;
+  const { hosts, where, preferences } = app;
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const { hostId, session: open } = useSyncExternalStore(where.subscribe, where.state);
   const deedsOf = useSessionDeeds(app);
@@ -20,9 +20,10 @@ export function SidebarGroups({ listed, groups, showsProject = false, filterBy, 
       <SidebarGroupLabel>{groupTitle(group)}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
-          {group.rows.map((row) => (
-            <SidebarRow key={keyOf(row)} row={row} showsProject={showsProject} deeds={deedsOf(row, filterBy && (() => filterBy(row)))} looking={row.hostId === hostId && row.session.id === open?.sessionId} chosen={chosen} now={listed.now} />
-          ))}
+          {group.rows.map((row) => {
+            const host = hosts.find(row.hostId);
+            return host && <SidebarRow key={keyOf(row)} row={row} host={host} showsProject={showsProject} deeds={deedsOf(row, filterBy && (() => filterBy(row)))} looking={row.hostId === hostId && row.session.id === open?.sessionId} chosen={chosen} now={listed.now} />;
+          })}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

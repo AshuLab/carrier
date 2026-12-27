@@ -20,6 +20,8 @@ export type SessionRow = {
   /** The folder it is grouped under, and its name; the name is empty for a scratch session, which has no project. */
   base: string;
   project: string;
+  /** The project itself, when its folder is one. */
+  listed?: ListedProject;
   /** What it is ordered by. */
   sortedAt: number;
 };
@@ -39,9 +41,8 @@ const folderName = (path: string) => path.split('/').filter(Boolean).at(-1) ?? p
 export const baseOf = ({ workspace, folder }: ListedSession) => (workspace.kind === 'worktree' ? workspace.base : folder);
 
 /** The name of each folder: its project's, or its own, with the folder above when two would have the same. */
-function projectNames(bases: Set<string>, { projects, home = '' }: RowsHost): Map<string, string> {
-  const named = new Map(projects.map((project) => [expand(project.path, home), project.name]));
-  const nameOf = (base: string) => named.get(base) ?? folderName(base);
+function projectNames(bases: Set<string>, listed: Map<string, ListedProject>): Map<string, string> {
+  const nameOf = (base: string) => listed.get(base)?.name ?? folderName(base);
   const names = [...bases].map(nameOf);
   const repeats = (name: string) => names.filter((other) => other === name).length > 1;
   return new Map([...bases].map((base) => [base, repeats(nameOf(base)) ? `${folderName(base.split('/').slice(0, -1).join('/'))}/${nameOf(base)}` : nameOf(base)]));
@@ -64,11 +65,12 @@ export function sessionRows() {
       return at;
     };
     const rows = hosts.flatMap((host) => {
-      const names = projectNames(new Set(host.sessions.filter(({ scratch }) => scratch === false).map(baseOf)), host);
+      const projects = new Map(host.projects.map((project) => [expand(project.path, host.home ?? ''), project]));
+      const names = projectNames(new Set(host.sessions.filter(({ scratch }) => scratch === false).map(baseOf)), projects);
       return host.sessions.map((session): SessionRow => {
         const status = statusOf(session);
         const base = baseOf(session);
-        return { hostId: host.id, answers: host.answers, session, status, snoozed: isSnoozed(session, now), base, project: session.scratch ? '' : names.get(base)!, sortedAt: placeOf(host.id, session, status) };
+        return { hostId: host.id, answers: host.answers, session, status, snoozed: isSnoozed(session, now), base, project: session.scratch ? '' : names.get(base)!, listed: session.scratch ? undefined : projects.get(base), sortedAt: placeOf(host.id, session, status) };
       });
     });
     began = next;

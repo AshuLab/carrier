@@ -6,6 +6,14 @@ import type { CheckedRef } from '../../../core/projects/project-refs.ts';
 const locale = navigator.language;
 export const projectName = ({ name, path }: Pick<ListedProject, 'name' | 'path'>) => name ?? path.split('/').at(-1) ?? path;
 
+/** The marks a project can have in place of its letters. */
+export const markWords = {
+  code: copy.choiceProjectMarkCode(locale), terminal: copy.choiceProjectMarkTerminal(locale), cube: copy.choiceProjectMarkCube(locale), book: copy.choiceProjectMarkBook(locale), home: copy.choiceProjectMarkHome(locale), bolt: copy.choiceProjectMarkBolt(locale),
+  brain: copy.choiceProjectMarkBrain(locale), star: copy.choiceProjectMarkStar(locale), server: copy.choiceProjectMarkServer(locale), cpu: copy.choiceProjectMarkCpu(locale), harddrive: copy.choiceProjectMarkDrive(locale), cloud: copy.choiceProjectMarkCloud(locale),
+  world: copy.choiceProjectMarkWorld(locale), package: copy.choiceProjectMarkPackage(locale), tool: copy.choiceProjectMarkTool(locale), flag: copy.choiceProjectMarkFlag(locale), robot: copy.choiceProjectMarkRobot(locale), sparkles: copy.choiceProjectMarkSparkles(locale),
+  gitBranch: copy.choiceProjectMarkBranch(locale), bell: copy.choiceProjectMarkBell(locale), chartBar: copy.choiceProjectMarkChart(locale), shieldCheck: copy.choiceProjectMarkShield(locale), message: copy.choiceProjectMarkMessage(locale), user: copy.choiceProjectMarkUser(locale),
+};
+
 export function problemOf(error: Error): string {
   if (error instanceof NotAProject === false) return error.message;
   return error.why === 'worktree' ? copy.projectsFolderIsWorktree(locale) : error.why === 'taken' ? copy.projectsFolderAlreadyProject(locale) : copy.projectsFolderClash(locale, { project: error.other ?? '' });

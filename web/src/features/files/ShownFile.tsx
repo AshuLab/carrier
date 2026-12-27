@@ -1,21 +1,26 @@
 import { CopyIcon, MessageSquarePlusIcon, XIcon } from '@/components/icons';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { LineCounts } from '@/components/LineCounts';
+import { PieceLook } from '@/components/look';
 import { Notice, Problem } from '@/components/Notice';
+import { Segmented } from '@/components/Segmented';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { changeOfShown, shownPlace, shownTab, type ExplorerState, type FileExplorer, type FileTab } from '../../core/files/explorer.ts';
 import { fitted, lineReference, linesText, matchesIn, type Lines } from '../../core/files/lines.ts';
+import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import { ChangeList } from './ChangeList.tsx';
+import { diffWords } from './diff-words.ts';
 import { FileNote } from './FileNote.tsx';
 import { LineList } from './LineList.tsx';
 
 const locale = navigator.language;
-type Props = { state: ExplorerState; explorer: FileExplorer; mention?(name: string): void };
+type Props = { state: ExplorerState; explorer: FileExplorer; preferences: PreferencesStore; mention?(name: string): void };
 
 /** The file that is looked at, or what changed in it. */
-export function ShownFile({ state, explorer, mention }: Props) {
+export function ShownFile({ state, explorer, preferences, mention }: Props) {
   const { path, folder, line } = shownPlace(state)!;
   const [picked, setLines] = useState<Lines | undefined>(line === undefined ? undefined : { anchor: line, head: line });
   const [words, setWords] = useState('');
@@ -25,6 +30,8 @@ export function ShownFile({ state, explorer, mention }: Props) {
   const rows = text?.split('\n') ?? [];
   const lines = text === undefined ? picked : fitted(picked, rows.length); // it can be shorter now
   const tab = shownTab(state);
+  const { diffs } = useContext(PieceLook);
+  const signed = (sign: '+' | '-') => diff!.rows.filter((row) => row.sign === sign).length;
   const matches = text === undefined ? [] : matchesIn(text, words);
   const match = matches[at % Math.max(1, matches.length)];
   return (
@@ -41,6 +48,12 @@ export function ShownFile({ state, explorer, mention }: Props) {
             <Tabs value={tab} onValueChange={(next) => void explorer.chooseTab(next as FileTab)}>
               <TabsList aria-label={copy.explorerTabs(locale)}><TabsTrigger value="file">{copy.explorerTabFile(locale)}</TabsTrigger><TabsTrigger value="changes">{copy.explorerTabChanges(locale)}</TabsTrigger></TabsList>
             </Tabs>
+          )}
+          {tab === 'changes' && diff !== undefined && diff.rows.length > 0 && (
+            <>
+              <LineCounts added={signed('+')} removed={signed('-')} />
+              <div className="ml-auto"><Segmented label={copy.chatSettingsDiffStyle(locale)} value={diffs} choices={(['unified', 'split'] as const).map((value) => ({ value, words: diffWords[value] }))} choose={(next) => preferences.set('chat.diffStyle', next)} /></div>
+            </>
           )}
           {tab === 'file' && text !== undefined && (
             <>

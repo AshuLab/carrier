@@ -1,5 +1,5 @@
-import { FolderIcon, FolderGitIcon, PinIcon, PlusIcon, XIcon } from '@/components/icons';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { FolderIcon, PinIcon, PlusIcon, XIcon } from '@/components/icons';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
@@ -14,6 +14,7 @@ import { fold } from '../../../core/base/fold.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { projectsStore, type Projects } from '../../../core/projects/projects.ts';
 import { FolderList, GitHubList, NewProject } from '../../new-session/place-lists.tsx';
+import { ProjectIcon } from '../../projects/ProjectIcon.tsx';
 import { useResource } from '../../useResource.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { ProjectScreen } from './ProjectScreen.tsx';
@@ -54,9 +55,6 @@ function HostProjects({ host, isOnly, words, startsAdding, open }: SettingsProps
   const store = useProjects(host);
   const { clones } = store.state();
   const { projects, info, projectsRefused } = useSyncExternalStore(host.catalog.subscribe, host.catalog.state);
-  const { images } = host;
-  useSyncExternalStore(images.subscribe, images.state);
-  useEffect(() => void images.ask(projects), [images, projects]);
   const { problems } = useSyncExternalStore(store.changes.subscribe, store.changes.state);
   const [asking, setAsking] = useState<'project' | 'folder' | undefined>(startsAdding ? 'project' : undefined);
   const shown = projects
@@ -73,9 +71,8 @@ function HostProjects({ host, isOnly, words, startsAdding, open }: SettingsProps
         </Row>
       ))}
       {shown.map((project) => {
-        const image = images.find(project);
         const chips = [...(project.tags ?? []).slice(0, 3).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>), project.hidden && <Badge key="hidden" variant="outline">{copy.projectsHidden(locale)}</Badge>, project.status === 'notFound' && <Badge key="gone" variant="destructive">{copy.projectsFolderNotFound(locale)}</Badge>, project.pinned && <PinIcon key="pin" aria-label={copy.projectsPinned(locale)} className="size-3.5" />];
-        return <LinkRow key={project.path} icon={image ? <img src={image} alt="" className="size-8 rounded-lg" /> : <FolderGitIcon />} title={projectName(project)} detail={project.repo ? `${project.repo} · ${project.path}` : project.path} value={<>{chips}</>} open={() => open(place(project.path))} />;
+        return <LinkRow key={project.path} icon={<ProjectIcon host={host} project={project} path={project.path} name={projectName(project)} />} title={projectName(project)} detail={project.repo ? `${project.repo} · ${project.path}` : project.path} value={<>{chips}</>} open={() => open(place(project.path))} />;
       })}
       {shown.length === 0 && clones.length === 0 && <EmptyState icon={<FolderIcon />} title={projects.length === 0 ? copy.projectsNoneYet(locale) : copy.projectsNothingMatches(locale)} line={projects.length === 0 ? copy.projectsNoneYetLine(locale) : copy.projectsNothingMatchesLine(locale)} />}
       <Row title={copy.projectsClonesGoTo(locale)} detail={info?.projectsFolder} problem={problems.folder?.message}><Button size="sm" variant="outline" title={copy.projectsChangeHelp(locale)} onClick={() => setAsking('folder')}>{copy.projectsChange(locale)}</Button></Row>

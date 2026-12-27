@@ -1,3 +1,4 @@
+import type { Tone } from '@/components/Dot';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { Losses } from '../../core/sessions/actions.ts';
 import type { SessionGroup, SessionSort } from '../../core/sessions/groups.ts';
@@ -22,6 +23,21 @@ export const sortWords: Record<SessionSort, string> = { host: copy.sessionSortBy
 export const snoozeWords: Record<SnoozeOption, string> = {
   thisEvening: copy.snoozeThisEvening(locale), inOneHour: copy.snoozeInOneHour(locale), inThreeHours: copy.snoozeInThreeHours(locale), tomorrow: copy.snoozeTomorrow(locale), nextWeek: copy.snoozeNextWeek(locale),
 };
+
+export type PullRequest = NonNullable<ListedSession['pr']>;
+/** A pull request in a few words: its state, or how the checks of an open one go. */
+export function pullRequestLook({ number: count, state, checks }: PullRequest): { tone: Tone; words: string; spoken: string } {
+  const number = String(count);
+  const spoken = copy.sessionPrSpoken(locale, { state, number });
+  if (state !== 'open') {
+    const said = { merged: copy.sessionPrMerged, closed: copy.sessionPrClosed, draft: copy.sessionPrDraft }[state];
+    return { tone: state === 'merged' ? 'merged' : 'quiet', words: said(locale, { number }), spoken };
+  }
+  if (checks === null) return { tone: 'good', words: `#${number}`, spoken };
+  const said = { passing: [copy.sessionPrPassing, copy.sessionPrChecksPassing], failing: [copy.sessionPrFailing, copy.sessionPrChecksFailing], pending: [copy.sessionPrPending, copy.sessionPrChecksPending] } as const;
+  const [words, how] = said[checks];
+  return { tone: checks === 'failing' ? 'bad' : 'good', words: words(locale, { number }), spoken: `${spoken}, ${how(locale)}` };
+}
 
 /** Where it works: its worktree's branch, or the project's own folder. */
 export const placeWords = ({ session: { scratch, workspace } }: SessionRow) =>

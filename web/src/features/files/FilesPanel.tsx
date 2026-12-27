@@ -10,6 +10,7 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import { explorerRows, shownPlace, type FileExplorer } from '../../core/files/explorer.ts';
 import { fileSearch } from '../../core/files/search.ts';
 import { flatRows, type TreeKey } from '../../core/files/tree.ts';
+import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import { useResource } from '../useResource.ts';
 import { ShownFile } from './ShownFile.tsx';
 import { TreeLine } from './TreeLine.tsx';
@@ -19,7 +20,7 @@ const keys: Record<string, TreeKey> = { ArrowUp: 'up', ArrowDown: 'down', ArrowL
 const Small = ({ words, off, onClick, children }: { words: string; off?: boolean; onClick(): void; children: ReactNode }) => <Button variant="ghost" size="icon-xs" aria-label={words} title={words} disabled={off} onClick={onClick}>{children}</Button>;
 
 /** The tree of a session's folder, what changed in it, and under it the file that is looked at. `mention` puts a name in the message. */
-export function FilesPanel({ explorer, mention }: { explorer: FileExplorer; mention?(name: string): void }) {
+export function FilesPanel({ explorer, preferences, mention }: { explorer: FileExplorer; preferences: PreferencesStore; mention?(name: string): void }) {
   const search = useMemo(() => fileSearch(explorer.files), [explorer]);
   const state = useResource(explorer);
   const found = useSyncExternalStore(search.subscribe, search.state);
@@ -62,7 +63,7 @@ export function FilesPanel({ explorer, mention }: { explorer: FileExplorer; ment
             </ul>
           </ResizablePanel>
           {shown && <ResizableHandle aria-label={copy.explorerTreeResize(locale)} />}
-          {shown && <ResizablePanel id="file" minSize={120} defaultSize="65" className="flex min-w-0 flex-col"><ShownFile key={`${shown.path}:${shown.line ?? ''}`} state={state} explorer={explorer} mention={mention} /></ResizablePanel>}
+          {shown && <ResizablePanel id="file" minSize={120} defaultSize="65" className="flex min-w-0 flex-col"><ShownFile key={`${shown.path}:${shown.line ?? ''}`} state={state} explorer={explorer} preferences={preferences} mention={mention} /></ResizablePanel>}
         </ResizablePanelGroup>
       </div>
     </aside>

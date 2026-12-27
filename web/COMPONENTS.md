@@ -31,6 +31,10 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `Dot` | A state as a color, with its words beside it or in `label`; for who asked for it in Settings, as a shape too | |
 | `icons.tsx` | Every icon of the interface, in the set and the weight the person chose | The icon of a file (`FileMark`) |
 | `FileMark` | The icon of a file or a folder by its name, in the set the person chose | A place that is no path |
+| `ProjectTile` | A project: its picture, or its mark or letters on its color; `ProjectIcon` (`features/projects`) finds the picture its host keeps | |
+| `AccountMark` | An account: the icon the person gave it, or the mark of its agent | |
+| `LineCounts` | The lines that came and went | |
+| `tones.ts`, `marks.ts` | The colors and the marks a project, a host or an account can be given | The state of something (`Dot`) |
 | `Tile` | The icon at the left of a row | An icon in a line of text |
 | `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken | |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |

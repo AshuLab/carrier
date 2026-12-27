@@ -1,6 +1,6 @@
 import { useAsk } from '@/components/Ask';
 import { toast } from '@/components/ui/toast';
-import type { Hosts } from '../../core/app/hosts.ts';
+import { LOCAL, type Hosts } from '../../core/app/hosts.ts';
 import { beginFrom } from '../../core/app/from-session.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -54,7 +54,7 @@ export function useSessionDeeds({ hosts, where, preferences }: App) {
       restore: () => told(actions.restore(id)),
       delete: () => told(remove()),
       newSession: () => beginFrom({ hosts, where }, row),
-      projectSettings: () => where.show('settings'),
+      projectSettings: () => where.show('settings', row.listed && `projects/${[row.listed.path, ...(row.hostId === LOCAL ? [] : [row.hostId])].map(encodeURIComponent).join('/')}`),
       filterBy,
     };
   };

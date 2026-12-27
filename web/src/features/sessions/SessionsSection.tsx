@@ -1,18 +1,20 @@
-import { ChevronRightIcon, MessagesSquareIcon, PlusIcon } from '@/components/icons';
+import { cn } from 'cn';
+import { MessagesSquareIcon, PlusIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
-import { Dot } from '@/components/Dot';
 import { EmptyLine } from '@/components/EmptyState';
 import { SidebarSection } from '@/components/SidebarSection';
+import { isColor, tintOf } from '@/components/tones';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
-import { setHostChoice } from '../../core/app/host-choices.ts';
+import { hostColors } from '../../core/app/host-choices.ts';
 import { LOCAL } from '../../core/app/hosts.ts';
 import { chosenSort, personSidebar } from '../../core/app/person-sidebar.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
 import { counts, type HostSection } from '../../core/sessions/lists.ts';
 import { DraftsList } from './DraftsList.tsx';
+import { HostHeader } from './HostHeader.tsx';
 import { SidebarGroups } from './SidebarGroups.tsx';
 import { SortMenu } from './SortMenu.tsx';
 import type { App } from './useSessionDeeds.ts';
@@ -23,7 +25,7 @@ const locale = navigator.language;
 export function SessionsSection({ all, isOpen, press, ...app }: App & { all: AllSessions; isOpen: boolean; press(): void }) {
   const { hosts, where, preferences } = app;
   const listed = useSyncExternalStore(all.subscribe, all.state);
-  useSyncExternalStore(preferences.subscribe, preferences.state);
+  const { 'sidebar.hostColors': colors, 'sidebar.hostStyle': hostStyle } = useSyncExternalStore(preferences.subscribe, preferences.state);
   const { view } = useSyncExternalStore(where.subscribe, where.state);
   const [query, setQuery] = useState<string>();
   const [ticked, setFilter] = useState(noFilter);
@@ -34,16 +36,18 @@ export function SessionsSection({ all, isOpen, press, ...app }: App & { all: All
   const sort = chosenSort(preferences, listed.hosts.length);
   const list = { ...app, listed, filterBy: (row: Parameters<typeof withPlaceOf>[1]) => setFilter(withPlaceOf(filter, row)) };
 
-  const section = ({ host, groups: mine, folded, attention }: HostSection) => (
-    <section key={host.id} aria-label={host.name}>
-      <Button variant="ghost" size="sm" className="mx-2 mt-2" aria-expanded={folded === false} onClick={() => setHostChoice(preferences, 'sidebar.foldedHosts', hosts.state().hosts, host.id, folded === false)}>
-        <ChevronRightIcon className={folded ? '' : 'rotate-90'} />{host.name}
-        {attention && <Dot tone="attention" label={copy.sessionStatusNeedsYou(locale)} />}
-      </Button>
-      {host.answers === false && <p className="px-4 text-xs text-muted-foreground">{copy.explorerHostDownTitle(locale)}</p>}
-      <SidebarGroups {...list} groups={mine} />
-    </section>
-  );
+  const colorOf = hostColors(colors);
+  const section = (one: HostSection) => {
+    const { host } = one;
+    const color = colorOf.get(host.id);
+    return (
+      <section key={host.id} aria-label={host.name} style={isColor(color) ? tintOf(color) : undefined} className={cn('mx-2 mt-2 rounded-md', hostStyle === 'box' && isColor(color) && 'bg-(--tint)/10 dark:bg-(--tint-dark)/10')}>
+        <HostHeader {...app} section={one} color={color} />
+        {host.answers === false && <p className="px-2 pt-1 text-xs text-muted-foreground">{copy.explorerHostDownTitle(locale)}</p>}
+        <div className="-mx-2"><SidebarGroups {...list} groups={one.groups} /></div>
+      </section>
+    );
+  };
 
   return (
     <SidebarSection

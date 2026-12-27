@@ -15,6 +15,7 @@ import * as copy from '../../../core/copy/copy.generated.ts';
 import { canDeleteFolder, openSessionsOf, type Projects } from '../../../core/projects/projects.ts';
 import { iconOf } from '../../../platform/project-icon.ts';
 import { FolderList } from '../../new-session/place-lists.tsx';
+import { ProjectIcon } from '../../projects/ProjectIcon.tsx';
 import { titleOf } from '../../sessions/session-words.ts';
 import { useResource } from '../../useResource.ts';
 import { ModelChoice } from '../ModelChoice.tsx';
@@ -22,7 +23,7 @@ import type { SettingsProps } from '../settings-props.ts';
 import { useAgentOptions } from '../useAgentOptions.ts';
 import { ProjectActions } from './ProjectActions.tsx';
 import { ProjectRefs } from './ProjectRefs.tsx';
-import { problemOf, projectName } from './project-words.ts';
+import { markWords, problemOf, projectName } from './project-words.ts';
 
 const locale = navigator.language;
 const colors = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'] as const;
@@ -73,6 +74,8 @@ export function ProjectScreen(props: Props) {
       <RowGroup title={name} action={<Button size="sm" variant="outline" aria-pressed={project.pinned === true} onClick={() => void store.change('pin', 'updateProject', { path, pinned: project.pinned !== true })}><PinIcon />{project.pinned ? copy.projectsUnpinHelp(locale) : copy.projectsPinHelp(locale)}</Button>}>
         <Row title={copy.projectsName(locale)} problem={problem('name')}><SaveField label={copy.projectsName(locale)} className="w-56" value={project.name ?? ''} placeholder={name} save={(next) => void store.change('name', 'updateProject', { path, name: next.trim() || null })} /></Row>
         <Row title={copy.projectsMark(locale)} detail={icon?.image ? copy.projectsIconCustom(locale) : undefined} problem={iconProblem ?? problem('icon')}>
+          <ProjectIcon host={host} project={project} path={path} name={name} />
+          <ChoiceSelect label={copy.projectsMark(locale)} value={icon?.mark ?? ''} choices={[{ value: '', words: copy.rolesInitials(locale) }, ...Object.entries(markWords).map(([value, words]) => ({ value, words }))]} choose={(mark) => void store.change('icon', 'updateProjectIcon', { path, changes: { mark: mark || null } })} />
           <ChoiceSelect label={copy.projectsColor(locale)} value={icon?.color ?? ''} choices={[{ value: '', words: copy.projectsIconAutoColor(locale) }, ...colors.map((which) => ({ value: which as string, words: copy.providersColorName(locale, { which }) }))]} choose={(color) => void store.change('icon', 'updateProjectIcon', { path, changes: { color: color || null } })} />
           <input ref={picture} type="file" accept="image/*" hidden onChange={({ target }) => {
             void choosePicture(target.files?.[0]);

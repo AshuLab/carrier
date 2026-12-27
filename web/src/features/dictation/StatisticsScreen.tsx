@@ -1,4 +1,4 @@
-import { BarChart3Icon } from 'lucide-react';
+import { BarChart3Icon } from '@/components/icons';
 import { useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { useAsk } from '@/components/Ask';

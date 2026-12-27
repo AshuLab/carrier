@@ -1,4 +1,4 @@
-import { BotIcon, FolderIcon, InboxIcon, PencilIcon, TerminalIcon } from 'lucide-react';
+import { BotIcon, FolderIcon, InboxIcon, PencilIcon, TerminalIcon } from '@/components/icons';
 import { useState } from 'react';
 import { Bars, Figure } from '@/components/Bars';
 import { ChoiceSelect } from '@/components/ChoiceSelect';

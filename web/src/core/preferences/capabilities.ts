@@ -14,15 +14,17 @@ export type Platform = {
   menuBar: boolean;
   /** Every combination of keys: a browser keeps some for itself. */
   allKeys: boolean;
+  /** A window that lets what is behind it through. */
+  translucency: boolean;
   /** Updating itself. */
   updates: boolean;
 };
 
 /** A browser's tab. */
-export const browserPlatform = (mac: boolean): Platform => ({ mac, globalDictation: false, globalKeys: false, keepAwake: false, startAtLogin: false, menuBar: false, allKeys: false, updates: false });
+export const browserPlatform = (mac: boolean): Platform => ({ mac, globalDictation: false, globalKeys: false, keepAwake: false, startAtLogin: false, menuBar: false, allKeys: false, translucency: false, updates: false });
 
 /** The desktop app. One run from a clone cannot be what the system opens at login, nor be replaced by a release; on a Mac the native app is the one that updates itself. */
-export const desktopPlatform = (mac: boolean, installed: boolean): Platform => ({ ...browserPlatform(mac), globalKeys: true, keepAwake: true, startAtLogin: installed, menuBar: true, allKeys: true, updates: installed && mac === false });
+export const desktopPlatform = (mac: boolean, installed: boolean): Platform => ({ ...browserPlatform(mac), globalKeys: true, keepAwake: true, startAtLogin: installed, menuBar: true, allKeys: true, translucency: mac, updates: installed && mac === false });
 
 export type SettingsPage =
   | 'server' | 'hosts' | 'general' | 'appearance' | 'chat' | 'sidebar' | 'notifications' | 'keybindings' | 'audio' | 'dictation' | 'calls' | 'keepAwake'

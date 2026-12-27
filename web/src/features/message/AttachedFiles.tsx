@@ -1,4 +1,5 @@
-import { FileIcon, FolderIcon, RotateCwIcon, XIcon } from 'lucide-react';
+import { FileMark } from '@/components/FileMark';
+import { RotateCwIcon, XIcon } from '@/components/icons';
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from '@/components/ui/attachment';
 import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -16,7 +17,7 @@ export function AttachedFiles({ files, box }: { files: AttachedFile[]; box: Atta
         const state = file.problem ? 'error' : isUploading ? 'uploading' : 'done';
         return (
           <Attachment key={file.id} size="xs" state={state} data-name={file.name}>
-            <AttachmentMedia>{isUploading ? <Spinner /> : file.folder ? <FolderIcon /> : <FileIcon />}</AttachmentMedia>
+            <AttachmentMedia>{isUploading ? <Spinner /> : <FileMark path={file.name} folder={file.folder} />}</AttachmentMedia>
             <AttachmentContent>
               <AttachmentTitle>{file.name}{file.folder && '/'}</AttachmentTitle>
               {state !== 'done' && <AttachmentDescription>{file.problem?.message ?? copy.chatAttachmentUploading(locale, { percent: uploaded(file) })}</AttachmentDescription>}

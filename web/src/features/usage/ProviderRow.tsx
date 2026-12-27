@@ -1,4 +1,4 @@
-import { BotIcon, ChevronRightIcon, CircleAlertIcon, CircleCheckIcon, CircleXIcon, ServerIcon } from 'lucide-react';
+import { BotIcon, ChevronRightIcon, CircleAlertIcon, CircleCheckIcon, CircleXIcon, ServerIcon } from '@/components/icons';
 import { Dot } from '@/components/Dot';
 import { Meter } from '@/components/Meter';
 import { Tile } from '@/components/Tile';

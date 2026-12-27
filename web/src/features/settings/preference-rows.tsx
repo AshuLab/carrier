@@ -23,11 +23,13 @@ export function SelectRow<Name extends NameOf<string | number>>({ preferences, n
 }
 
 export function SliderRow({ preferences, name, title, detail, disabled, min, max, step = 1, words }: Common<NameOf<number>> & { min: number; max: number; step?: number; words(value: number): string }) {
-  const value = usePreferences(preferences)[name] as number;
+  const value = Math.min(Math.max(usePreferences(preferences)[name] as number, min), max);
   return (
     <Row title={title} detail={detail}>
-      <Slider className="data-horizontal:w-40" aria-label={title} disabled={disabled} min={min} max={max} step={step} value={[value]} onValueChange={(next) => preferences.set(name, Array.isArray(next) ? next[0] : next)} />
-      <span className="w-14 text-right text-xs text-muted-foreground tabular-nums">{words(value)}</span>
+      <div className="flex items-center gap-2">
+        <Slider className="data-horizontal:w-24 sm:data-horizontal:w-40" aria-label={title} disabled={disabled} min={min} max={max} step={step} value={[value]} onValueChange={(next) => preferences.set(name, Array.isArray(next) ? next[0] : next)} />
+        <span className="w-12 text-right text-xs text-muted-foreground tabular-nums">{words(value)}</span>
+      </div>
     </Row>
   );
 }

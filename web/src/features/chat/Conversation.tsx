@@ -1,4 +1,4 @@
-import { FolderTreeIcon } from 'lucide-react';
+import { FolderTreeIcon } from '@/components/icons';
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { WithPanel } from '@/components/WithPanel';
 import { Button } from '@/components/ui/button';

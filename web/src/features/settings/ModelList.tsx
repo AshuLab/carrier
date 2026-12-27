@@ -1,4 +1,4 @@
-import { DownloadIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { DownloadIcon, Trash2Icon, XIcon } from '@/components/icons';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { useAsk } from '@/components/Ask';
 import { RowGroup } from '@/components/Rows';

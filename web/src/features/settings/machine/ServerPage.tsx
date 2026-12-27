@@ -1,4 +1,4 @@
-import { KeyRoundIcon, MonitorSmartphoneIcon, SmartphoneIcon } from 'lucide-react';
+import { KeyRoundIcon, MonitorSmartphoneIcon, SmartphoneIcon } from '@/components/icons';
 import { useMemo, useSyncExternalStore } from 'react';
 import { CopyLine } from '@/components/CopyLine';
 import { LinkRow } from '@/components/LinkRow';

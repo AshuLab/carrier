@@ -1,4 +1,4 @@
-import { BotIcon, TriangleAlertIcon } from 'lucide-react';
+import { BotIcon, TriangleAlertIcon } from '@/components/icons';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';

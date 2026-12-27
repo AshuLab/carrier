@@ -1,6 +1,7 @@
 import { store } from '../core/base/store.ts';
 import type { Power } from '../core/keep-awake/rules.ts';
 import type { PermissionName, Permissions } from '../core/onboarding/onboarding.ts';
+import type { PreferencesStore } from '../core/preferences/preferences.ts';
 import type { TrayFace } from '../core/tray/icon.ts';
 import type { TrayItem } from '../core/tray/item.ts';
 import type { DesktopBridge, DesktopItem, GlobalKey } from './desktop-bridge.ts';
@@ -95,3 +96,19 @@ export const desktopPermissions = ({ mac, ask, send }: DesktopBridge): Permissio
   ask: askToNotify,
   ...(mac && { openSettings: (pane: PermissionName) => send({ do: 'openSettings', pane }) }),
 });
+
+/** The window lets what is behind it through as the person chose, or as the system says while they have not. */
+export function followTranslucency({ send }: Pick<DesktopBridge, 'send'>, preferences: PreferencesStore) {
+  const less = matchMedia('(prefers-reduced-transparency: reduce)');
+  let said: boolean | undefined;
+  const follow = () => {
+    const on = preferences.state()['appearance.translucent'] ?? less.matches === false;
+    if (on === said) return;
+    said = on;
+    document.documentElement.toggleAttribute('data-translucent', on);
+    send({ do: 'translucent', on });
+  };
+  preferences.subscribe(follow);
+  less.addEventListener('change', follow);
+  follow();
+}

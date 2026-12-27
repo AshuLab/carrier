@@ -1,4 +1,4 @@
-import { Trash2Icon } from 'lucide-react';
+import { Trash2Icon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { SidebarGroup, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';

@@ -12,6 +12,7 @@ import type { EpicActions } from '../../core/fleet/epics/actions.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
 import type { Checks } from '../../core/machine/checks.ts';
 import type { Onboarding } from '../../core/onboarding/onboarding.ts';
+import type { Background } from '../../core/preferences/background-store.ts';
 import type { Platform } from '../../core/preferences/capabilities.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import type { Settings } from '../../core/settings/settings.ts';
@@ -22,6 +23,7 @@ export type SettingsParts = {
   hosts: Hosts;
   where: Navigation;
   preferences: PreferencesStore;
+  background: Background;
   platform: Platform;
   permission: { mayNotify(): boolean; askToNotify(): Promise<boolean>; /** Shows one, to see how it looks. */ test(): void };
   /** Only in the desktop app. */

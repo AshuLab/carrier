@@ -1,4 +1,4 @@
-import { EllipsisIcon } from 'lucide-react';
+import { EllipsisIcon } from '@/components/icons';
 import { RowButton } from '@/components/RowButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

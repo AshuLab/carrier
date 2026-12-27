@@ -1,4 +1,4 @@
-import { BotIcon, HardDriveIcon, PlusIcon, RefreshCwIcon } from 'lucide-react';
+import { BotIcon, HardDriveIcon, PlusIcon, RefreshCwIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';

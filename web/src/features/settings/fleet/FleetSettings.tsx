@@ -1,4 +1,4 @@
-import { WorkflowIcon } from 'lucide-react';
+import { WorkflowIcon } from '@/components/icons';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';

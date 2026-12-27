@@ -1,4 +1,4 @@
-import { CheckIcon, CircleCheckIcon, CircleDashedIcon, CircleIcon, FolderGit2Icon, PlusIcon, TriangleAlertIcon, WorkflowIcon } from 'lucide-react';
+import { CheckIcon, CircleCheckIcon, CircleDashedIcon, CircleIcon, FolderGit2Icon, PlusIcon, TriangleAlertIcon, WorkflowIcon } from '@/components/icons';
 import { EmptyState } from '@/components/EmptyState';
 import { Row, RowGroup } from '@/components/Rows';
 import { LinkRow } from '@/components/LinkRow';

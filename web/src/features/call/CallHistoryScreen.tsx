@@ -1,4 +1,4 @@
-import { PhoneIcon, SearchIcon, Trash2Icon } from 'lucide-react';
+import { PhoneIcon, SearchIcon, Trash2Icon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';

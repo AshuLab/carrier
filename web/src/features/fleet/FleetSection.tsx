@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { ChevronRightIcon, EllipsisIcon, WorkflowIcon } from 'lucide-react';
+import { ChevronRightIcon, EllipsisIcon, WorkflowIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
 import { SidebarSection } from '@/components/SidebarSection';

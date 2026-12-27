@@ -1,4 +1,4 @@
-import { AlarmClockIcon, AlarmClockOffIcon, ArchiveIcon, PinIcon, PinOffIcon } from 'lucide-react';
+import { AlarmClockIcon, AlarmClockOffIcon, ArchiveIcon, PinIcon, PinOffIcon } from '@/components/icons';
 import type { ComponentProps, ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';

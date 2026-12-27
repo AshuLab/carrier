@@ -1,4 +1,4 @@
-import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Navigation } from '../../core/app/navigation.ts';

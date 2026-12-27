@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { SettingsPage } from '../../core/preferences/capabilities.ts';
 import { DictationPage } from '../dictation/DictationPage.tsx';
 import { AboutPage } from './AboutPage.tsx';
-import { AppearancePage } from './AppearancePage.tsx';
+import { AppearancePage } from './appearance/AppearancePage.tsx';
 import { AudioPage } from './AudioPage.tsx';
 import { CallsPage } from './CallsPage.tsx';
 import { ChatPage } from './ChatPage.tsx';

@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { HourglassIcon, TerminalIcon } from 'lucide-react';
+import { HourglassIcon, TerminalIcon } from '@/components/icons';
 import { EmptyState } from '@/components/EmptyState';
 import { FoldCard } from '@/components/FoldCard';
 import { Problem } from '@/components/Notice';

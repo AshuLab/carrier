@@ -1,4 +1,4 @@
-import { CopyIcon, MessageSquarePlusIcon, XIcon } from 'lucide-react';
+import { CopyIcon, MessageSquarePlusIcon, XIcon } from '@/components/icons';
 import { useState } from 'react';
 import { Notice, Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';

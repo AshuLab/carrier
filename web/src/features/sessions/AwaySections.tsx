@@ -1,4 +1,4 @@
-import { AlarmClockIcon, ArchiveIcon } from 'lucide-react';
+import { AlarmClockIcon, ArchiveIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
 import { SidebarSection } from '@/components/SidebarSection';

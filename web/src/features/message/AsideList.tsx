@@ -1,4 +1,4 @@
-import { BookmarkIcon, Trash2Icon } from 'lucide-react';
+import { BookmarkIcon, Trash2Icon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { PickLine } from '@/components/PickLine';
 import { InputGroupButton } from '@/components/ui/input-group';

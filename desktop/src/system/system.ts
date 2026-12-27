@@ -10,10 +10,10 @@ import { agentPermissions, openPane } from './permissions.ts';
 import { hasTray } from './tray-host.ts';
 import { trayItem } from './tray.ts';
 
-type Outside = { show: () => void; floating: FloatingWindow; pick: (id: string) => void; /** With nobody looking, nothing is put on the screen. */ hidden: boolean };
+type Outside = { show: () => void; setTranslucent: (on: boolean) => void; floating: FloatingWindow; pick: (id: string) => void; /** With nobody looking, nothing is put on the screen. */ hidden: boolean };
 
 /** What the page's requests do to the system. */
-export async function systemParts({ show, floating, pick, hidden }: Outside) {
+export async function systemParts({ show, setTranslucent, floating, pick, hidden }: Outside) {
   const mac = process.platform === 'darwin';
   const canDraw = hidden === false && (await hasTray());
   const file = autostart(process.env.APPIMAGE ?? process.execPath);
@@ -26,6 +26,7 @@ export async function systemParts({ show, floating, pick, hidden }: Outside) {
     copy: ({ text }) => clipboard.writeText(text),
     badge: ({ count }) => void app.setBadgeCount(count),
     hold,
+    translucent: ({ on }) => setTranslucent(on),
     tray: ({ face, items }) => {
       if (canDraw === false) return;
       draw ??= trayItem(join(app.getAppPath(), 'assets'), { open: show, pick });

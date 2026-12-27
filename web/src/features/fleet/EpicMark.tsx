@@ -1,4 +1,4 @@
-import { CheckIcon, CircleXIcon } from 'lucide-react';
+import { CheckIcon, CircleXIcon } from '@/components/icons';
 import { Dot } from '@/components/Dot';
 import { Spinner } from '@/components/ui/spinner';
 import type { EpicRow } from '../../core/fleet/epics/rows.ts';

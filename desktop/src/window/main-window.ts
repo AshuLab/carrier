@@ -78,6 +78,12 @@ export function mainWindow({ url, preload, floating, hidden, ready, staysOpen, q
     if (isMainFrame && code !== ABORTED) loadAgain(why).catch(failed);
   });
   window.loadURL(url).catch(() => {}); // `did-fail-load` tells
-  return { contents: webContents, show, reload: () => webContents.reload() };
+  /** Only a Mac has it. */
+  const setTranslucent = (on: boolean) => {
+    if (process.platform !== 'darwin' || window.isDestroyed()) return;
+    window.setVibrancy(on ? 'under-window' : null);
+    window.setBackgroundColor(on ? '#00000000' : '#ffffff');
+  };
+  return { contents: webContents, setTranslucent, show, reload: () => webContents.reload() };
 }
 export type MainWindow = ReturnType<typeof mainWindow>;

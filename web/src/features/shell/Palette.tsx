@@ -17,7 +17,7 @@ import { comboWords } from '../../core/preferences/global-keys.ts';
 import { EmptyLine } from '@/components/EmptyState';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { groupTitle } from '../sessions/session-words.ts';
-import { FolderIcon } from 'lucide-react';
+import { FolderIcon } from '@/components/icons';
 import { LOCAL } from '../../core/app/hosts.ts';
 import { lookOf, projectName } from './palette-looks.tsx';
 import { PaletteBox, type PaletteRow } from './PaletteBox.tsx';

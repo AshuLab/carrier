@@ -1,5 +1,5 @@
-import { ChartNoAxesColumnIcon, SettingsIcon } from 'lucide-react';
-import { useEffect, useSyncExternalStore } from 'react';
+import { ChartNoAxesColumnIcon, SettingsIcon } from '@/components/icons';
+import { useEffect, useSyncExternalStore, type ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sidebar } from '@/components/ui/sidebar';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
@@ -17,10 +17,10 @@ import { CarrierMark } from './CarrierMark.tsx';
 import { SidebarResizer } from './SidebarResizer.tsx';
 
 const locale = navigator.language;
-type Props = App & { all: AllSessions; fleet: Fleet; calls: Calls };
+type Props = App & { all: AllSessions; fleet: Fleet; calls: Calls } & Pick<ComponentProps<typeof Sidebar>, 'variant' | 'className'>;
 
 /** Beside everything: the sessions and Fleet, one of them open, and at its foot Settings, the call and Usage. */
-export function AppSidebar({ all, fleet, calls, ...app }: Props) {
+export function AppSidebar({ all, fleet, calls, variant, className, ...app }: Props) {
   const { where, preferences } = app;
   useSyncExternalStore(preferences.subscribe, preferences.state);
   const { view } = useSyncExternalStore(where.subscribe, where.state);
@@ -33,8 +33,8 @@ export function AppSidebar({ all, fleet, calls, ...app }: Props) {
   };
   const isUsage = view === 'usage';
   return (
-    <Sidebar>
-      <div className="window-bar flex h-13 shrink-0 items-center justify-center"><CarrierMark className="h-4" /></div>
+    <Sidebar variant={variant} className={className}>
+      <div className="window-bar flex h-(--bar,3.25rem) shrink-0 items-center justify-center"><CarrierMark className="h-4" /></div>
       <SessionsSection {...app} all={all} isOpen={open !== 'carrier'} press={go('sessions')} />
       {open !== 'carrier' && <AwaySections {...app} all={all} open={open} setOpen={setOpen} />}
       <FleetSection {...app} fleet={fleet} isOpen={open === 'carrier'} press={go('fleet')} />

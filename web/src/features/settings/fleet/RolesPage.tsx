@@ -1,4 +1,4 @@
-import { BotIcon, PlusIcon } from 'lucide-react';
+import { BotIcon, PlusIcon } from '@/components/icons';
 import { Notice, Problem } from '@/components/Notice';
 import { LinkRow } from '@/components/LinkRow';
 import { RowGroup } from '@/components/Rows';

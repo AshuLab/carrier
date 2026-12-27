@@ -35,6 +35,7 @@ export const desktopCommand: z.ZodType<DesktopCommand> = z.discriminatedUnion('d
   z.strictObject({ do: z.literal('openAtLogin'), on: z.boolean() }),
   z.strictObject({ do: z.literal('openSettings'), pane: z.enum(['notifications', 'fullDiskAccess', 'screenRecording']) }),
   z.strictObject({ do: z.literal('float'), at: z.enum(['top', 'bottom', 'topLeft', 'topRight', 'bottomLeft', 'bottomRight']), spot: z.string().max(100).optional(), width: z.int().min(1).max(2000), height: z.int().min(1).max(2000) }),
+  z.strictObject({ do: z.literal('translucent'), on: z.boolean() }),
   z.strictObject({ do: z.literal('update'), step: z.enum(['check', 'download', 'install']) }),
 ]);
 export const desktopQuestion = z.enum(['openAtLogin', 'refusedKeys', 'agentPermissions', 'floatingSpot', 'update']);

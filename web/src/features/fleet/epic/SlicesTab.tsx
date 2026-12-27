@@ -1,4 +1,4 @@
-import { CheckIcon, CircleIcon, ListTreeIcon } from 'lucide-react';
+import { CheckIcon, CircleIcon, ListTreeIcon } from '@/components/icons';
 import { useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Meter } from '@/components/Meter';

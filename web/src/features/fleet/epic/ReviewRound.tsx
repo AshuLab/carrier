@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon } from '@/components/icons';
 import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { RoundView } from '../../../core/fleet/epics/rounds.ts';

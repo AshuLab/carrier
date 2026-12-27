@@ -117,6 +117,8 @@ Anthropic, OpenAI and Google. The pinned release and its integrity hash are in
 
 ## Tabler Icons
 
+The page of `carrier web` draws its icons with the npm packages `@tabler/icons-react` and `lucide-react`, under the same licences, and has the file icons of the Mac app.
+
 One of the icon sets of the app's own interface in `Carrier.app` is a subset of [Tabler Icons](https://github.com/tabler/tabler-icons).
 It is in `apple/Sources/CarrierCore/Resources/TablerIcons` (the icons `AppIcon` names) and copied unchanged from the npm package `@tabler/icons` 3.34.1.
 Copyright (c) 2020-2024 Paweł Kuna, under the MIT licence; the text ships inside the app, next to the icons.

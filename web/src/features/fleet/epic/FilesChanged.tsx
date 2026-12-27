@@ -1,4 +1,5 @@
-import { FileIcon, FilesIcon } from 'lucide-react';
+import { FileMark } from '@/components/FileMark';
+import { FilesIcon } from '@/components/icons';
 import { useMemo } from 'react';
 import { EmptyLine, EmptyState } from '@/components/EmptyState';
 import { FoldCard, FoldRow } from '@/components/FoldCard';
@@ -40,7 +41,7 @@ export function FilesChanged({ fleet, epic, files, refused }: { fleet: Fleet; ep
 
 function ChangedFile({ fleet, epic, section, file: { path, added, removed, clashes } }: { fleet: Fleet; epic: EpicKey; section: string; file: FileSection['files'][number] }) {
   return (
-    <FoldRow icon={<FileIcon />} title={<span className="font-mono text-xs">{path}</span>} summary={clashes.length > 0 && <span className="text-amber-600 dark:text-amber-500">{copy.epicsFileAlsoIn(locale, { sessions: clashes.join(', ') })}</span>} time={<Lines added={added} removed={removed} />}>
+    <FoldRow icon={<FileMark path={path} />} title={<span className="font-mono text-xs">{path}</span>} summary={clashes.length > 0 && <span className="text-amber-600 dark:text-amber-500">{copy.epicsFileAlsoIn(locale, { sessions: clashes.join(', ') })}</span>} time={<Lines added={added} removed={removed} />}>
       <Change {...{ fleet, epic, section, path }} />
     </FoldRow>
   );

@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowRightIcon, EllipsisIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, EllipsisIcon, XIcon } from '@/components/icons';
 import { useId, useMemo, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';

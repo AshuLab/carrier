@@ -1,4 +1,4 @@
-import { FileIcon, FolderIcon } from 'lucide-react';
+import { FileMark } from '@/components/FileMark';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -33,7 +33,7 @@ function OneFile({ host, file: { name, folder, kept } }: { host: HostConnection;
     setProblem('');
     readSent(host, kept!, name, secret).then(setFile, (error: Error) => setProblem(error.message));
   };
-  const face = <>{folder ? <FolderIcon /> : <FileIcon />}<span className="truncate">{name}</span></>;
+  const face = <><FileMark path={name} folder={folder} /><span className="truncate">{name}</span></>;
   const chip = <Button variant="outline" size="xs" className="max-w-60 text-foreground" disabled={kept === undefined} />;
   if (kept === undefined) return <Button variant="outline" size="xs" className="max-w-60 text-foreground" disabled>{face}</Button>;
   return (

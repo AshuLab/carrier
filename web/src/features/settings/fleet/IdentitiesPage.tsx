@@ -1,4 +1,4 @@
-import { BotIcon, UserIcon } from 'lucide-react';
+import { BotIcon, UserIcon } from '@/components/icons';
 import { useState } from 'react';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { CopyLine } from '@/components/CopyLine';

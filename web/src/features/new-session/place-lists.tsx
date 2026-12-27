@@ -1,4 +1,5 @@
-import { CornerLeftUpIcon, FlaskConicalIcon, FolderGitIcon, FolderIcon } from 'lucide-react';
+import { FileMark } from '@/components/FileMark';
+import { CornerLeftUpIcon, FlaskConicalIcon, FolderGitIcon } from '@/components/icons';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { Problem } from '@/components/Notice';
 import { PickLine } from '@/components/PickLine';
@@ -55,7 +56,7 @@ export function FolderList({ host: { connection }, pick, words = copy.projectsSh
       {problem && <Problem>{problem.message}</Problem>}
       <List>
         {listing?.parent && <Choice icon={<CornerLeftUpIcon />} words=".." pick={() => void folders.open(listing.parent!)} />}
-        {listing?.entries.filter(({ hidden }) => hidden === false).map(({ path, name, git }) => <Choice key={path} icon={git ? <FolderGitIcon /> : <FolderIcon />} words={name} pick={() => void folders.open(path)} />)}
+        {listing?.entries.filter(({ hidden }) => hidden === false).map(({ path, name, git }) => <Choice key={path} icon={git ? <FolderGitIcon /> : <FileMark path={name} folder />} words={name} pick={() => void folders.open(path)} />)}
       </List>
     </>
   );

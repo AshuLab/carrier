@@ -1,4 +1,4 @@
-import { MessagesSquareIcon } from 'lucide-react';
+import { MessagesSquareIcon } from '@/components/icons';
 import { EmptyLine, EmptyState } from '@/components/EmptyState';
 import { FoldCard } from '@/components/FoldCard';
 import { RowGroup } from '@/components/Rows';

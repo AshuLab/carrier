@@ -1,4 +1,4 @@
-import { FolderGit2Icon } from 'lucide-react';
+import { FolderGit2Icon } from '@/components/icons';
 import { useState } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
 import { Row, RowGroup } from '@/components/Rows';

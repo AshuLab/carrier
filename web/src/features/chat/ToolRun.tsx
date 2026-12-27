@@ -1,4 +1,4 @@
-import { BotIcon, BrainIcon, CircleSlashIcon, FileTextIcon, PencilIcon, PlugIcon, SearchIcon, TerminalIcon, WrenchIcon } from 'lucide-react';
+import { BotIcon, BrainIcon, CircleSlashIcon, FileTextIcon, PencilIcon, PlugIcon, SearchIcon, TerminalIcon, WrenchIcon } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { CodeText } from '@/components/CodeText';
 import { CodeBlock, CodeBlockCopyButton, CodeBlockActions, CodeBlockLine } from '@/components/ui/code-block';

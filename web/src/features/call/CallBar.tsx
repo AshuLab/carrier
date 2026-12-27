@@ -1,4 +1,4 @@
-import { PhoneIcon } from 'lucide-react';
+import { PhoneIcon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { Button } from '@/components/ui/button';

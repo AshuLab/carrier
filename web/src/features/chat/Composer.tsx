@@ -1,4 +1,4 @@
-import { ArrowUpIcon, SquareIcon } from 'lucide-react';
+import { ArrowUpIcon, SquareIcon } from '@/components/icons';
 import { useEffect, useSyncExternalStore } from 'react';
 import { InputGroupButton } from '@/components/ui/input-group';
 import type { OpenConversation } from '../../core/chat/conversations.ts';

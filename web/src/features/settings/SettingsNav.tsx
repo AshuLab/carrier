@@ -1,4 +1,4 @@
-import { SearchIcon } from 'lucide-react';
+import { SearchIcon } from '@/components/icons';
 import { useState } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';

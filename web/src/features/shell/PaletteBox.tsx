@@ -1,5 +1,5 @@
 import { Autocomplete } from '@base-ui/react/autocomplete';
-import { SearchIcon } from 'lucide-react';
+import { SearchIcon } from '@/components/icons';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList } from '@/components/ui/combobox';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';

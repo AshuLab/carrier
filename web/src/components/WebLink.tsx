@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon } from 'lucide-react';
+import { ArrowUpRightIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';

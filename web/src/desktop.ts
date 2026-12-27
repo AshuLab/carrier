@@ -20,7 +20,7 @@ import type { TrayActions, TrayFacts } from './core/tray/facts.ts';
 import { trayFace } from './core/tray/icon.ts';
 import { trayMenu } from './core/tray/menu.ts';
 import { updatesStore } from './core/updates/updates.ts';
-import { desktopKeys, desktopTray, pageSight, watchPower } from './platform/desktop.ts';
+import { desktopKeys, desktopTray, followTranslucency, pageSight, watchPower } from './platform/desktop.ts';
 import type { DesktopBridge, GlobalKey } from './platform/desktop-bridge.ts';
 import { showNotice } from './platform/notifications.ts';
 
@@ -107,6 +107,8 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
 
   const over = floating({ calls, dictation, preferences, sight: pageSight(bridge.mac) });
   bridge.onPick((id) => id === 'floating' && void bridge.ask('floatingSpot').then(over.dragged));
+
+  if (bridge.mac) followTranslucency(bridge, preferences);
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const draw = desktopTray(bridge);

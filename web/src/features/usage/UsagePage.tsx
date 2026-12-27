@@ -1,4 +1,4 @@
-import { ChartNoAxesColumnIcon, RefreshCwIcon } from 'lucide-react';
+import { ChartNoAxesColumnIcon, RefreshCwIcon } from '@/components/icons';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';
 import { RowGroup } from '@/components/Rows';

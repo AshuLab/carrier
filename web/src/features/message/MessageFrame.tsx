@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { PaperclipIcon, XIcon } from 'lucide-react';
+import { PaperclipIcon, XIcon } from '@/components/icons';
 import { useRef, useState, type ReactNode } from 'react';
 import { InputGroup, InputGroupAddon, InputGroupButton } from '@/components/ui/input-group';
 import * as copy from '../../core/copy/copy.generated.ts';

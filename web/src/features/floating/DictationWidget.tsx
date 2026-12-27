@@ -1,4 +1,4 @@
-import { CheckIcon, MicIcon, SparklesIcon, SquareIcon, XIcon } from 'lucide-react';
+import { CheckIcon, MicIcon, SparklesIcon, SquareIcon, XIcon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';

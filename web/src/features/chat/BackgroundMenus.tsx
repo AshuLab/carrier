@@ -1,4 +1,4 @@
-import { BotIcon, SquareTerminalIcon, MessagesSquareIcon, WorkflowIcon, type LucideIcon } from 'lucide-react';
+import { BotIcon, SquareTerminalIcon, MessagesSquareIcon, WorkflowIcon, type Icon } from '@/components/icons';
 import type { ReactNode } from 'react';
 import { PickLine } from '@/components/PickLine';
 import { Button } from '@/components/ui/button';
@@ -51,7 +51,7 @@ export function BackgroundMenus({ work, cleared, stop, openSubagent, open }: Pro
   );
 }
 
-function Menu({ Icon, title, running, finished, failed, stopAll, clear }: { Icon: LucideIcon; title: string; running: Line[]; finished: Line[]; failed: boolean; stopAll?(): void; clear?(): void }) {
+function Menu({ Icon, title, running, finished, failed, stopAll, clear }: { Icon: Icon; title: string; running: Line[]; finished: Line[]; failed: boolean; stopAll?(): void; clear?(): void }) {
   if (running.length + finished.length === 0) return null;
   return (
     <Popover>

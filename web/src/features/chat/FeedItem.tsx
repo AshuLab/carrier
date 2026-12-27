@@ -1,4 +1,4 @@
-import { CircleAlertIcon, EraserIcon, InfoIcon, OctagonPauseIcon, ShieldCheckIcon, ShieldXIcon, ShrinkIcon, ArrowLeftRightIcon, GitForkIcon } from 'lucide-react';
+import { CircleAlertIcon, EraserIcon, InfoIcon, OctagonPauseIcon, ShieldCheckIcon, ShieldXIcon, ShrinkIcon, ArrowLeftRightIcon, GitForkIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
 import { Problem } from '@/components/Notice';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';

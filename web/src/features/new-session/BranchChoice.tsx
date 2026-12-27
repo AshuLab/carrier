@@ -1,4 +1,4 @@
-import { DicesIcon, RefreshCwIcon } from 'lucide-react';
+import { DicesIcon, RefreshCwIcon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox';

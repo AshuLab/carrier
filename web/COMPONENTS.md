@@ -28,7 +28,9 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `Segmented` | One of a few short ones, all in sight: a range, a metric | More than five, or long words (`ChoiceSelect`) |
 | `SaveField` | A text that is saved when it is left | A form with its own Save |
 | `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |
-| `Dot` | A state as a color, with its words beside it or in `label` | |
+| `Dot` | A state as a color, with its words beside it or in `label`; for who asked for it in Settings, as a shape too | |
+| `icons.tsx` | Every icon of the interface, in the set and the weight the person chose | The icon of a file (`FileMark`) |
+| `FileMark` | The icon of a file or a folder by its name, in the set the person chose | A place that is no path |
 | `Tile` | The icon at the left of a row | An icon in a line of text |
 | `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken | |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |
@@ -40,5 +42,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 - A `LinkRow` with an `action` has no chevron: its button is at the end of the row, and the row opens the screen.
 - `WebLink` opens only `http` and `https`: with any other address the button is not drawn and the tag is only words.
 - With nothing inside yet, a `FoldCard` keeps the place of its chevron, so nothing moves when the first step comes.
+- An icon is one line of `icons.tsx` with its drawing in Tabler and in Lucide; a component shadcn just wrote imports `lucide-react` and is changed to import from there.
+- `look.ts` is what the pieces are drawn with; `features/look/Look.tsx` gives it.
 - `web/src/structure.test.ts` checks that a screen draws no empty state and no notice of its own, and that no piece and no screen writes a raw `<button>`, `<input>`, `<table>` or the like.
 - A `RowGroup` gives its rows the color of their line: an `Item` has a border with no color, that would hide it.

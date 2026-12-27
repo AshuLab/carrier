@@ -1,4 +1,4 @@
-import { FolderIcon, FolderGitIcon, PinIcon, PlusIcon, XIcon } from 'lucide-react';
+import { FolderIcon, FolderGitIcon, PinIcon, PlusIcon, XIcon } from '@/components/icons';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkRow } from '@/components/LinkRow';

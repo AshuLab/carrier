@@ -1,4 +1,4 @@
-import { ChevronDownIcon, HistoryIcon, CopyIcon, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-react';
+import { ChevronDownIcon, HistoryIcon, CopyIcon, PauseIcon, PlayIcon, Trash2Icon } from '@/components/icons';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';

@@ -1,4 +1,4 @@
-import { BotIcon, SparklesIcon } from 'lucide-react';
+import { BotIcon, SparklesIcon } from '@/components/icons';
 import { FoldCard } from '@/components/FoldCard';
 import { EmptyLine } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';

@@ -1,9 +1,11 @@
+import { store } from '../core/base/store.ts';
 import type { PreferencesStore } from '../core/preferences/preferences.ts';
-import { lookVariables, sizeVariables } from '../core/preferences/themes.ts';
+import { lookVariables, sizeVariables, type Scheme } from '../core/preferences/themes.ts';
 
-/** Light or dark, as the person chose or as the system is, in the theme, the accent and the sizes they chose. */
+/** Puts the page in what the person chose: light or dark, or as the system is, the theme, the accent and the sizes. It gives which of the two it is in. */
 export function followColorScheme(preferences: PreferencesStore) {
   const system = matchMedia('(prefers-color-scheme: dark)');
+  const now = store<{ scheme: Scheme }>({ scheme: 'light' });
   let set: string[] = [];
   const follow = () => {
     const chosen = preferences.state()['appearance.colorScheme'];
@@ -15,8 +17,12 @@ export function followColorScheme(preferences: PreferencesStore) {
     for (const name of set) style.removeProperty(name);
     for (const [name, value] of Object.entries(variables)) style.setProperty(name, value);
     set = Object.keys(variables);
+    document.documentElement.toggleAttribute('data-glass', preferences.state()['appearance.glass']);
+    const scheme = isDark ? 'dark' : 'light';
+    if (now.state().scheme !== scheme) now.set({ scheme });
   };
   preferences.subscribe(follow);
   system.addEventListener('change', follow);
   follow();
+  return now;
 }

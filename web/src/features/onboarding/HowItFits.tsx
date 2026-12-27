@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { ArrowRightIcon } from 'lucide-react';
+import { ArrowRightIcon } from '@/components/icons';
 import { Row, RowGroup } from '@/components/Rows';
 import * as copy from '../../core/copy/copy.generated.ts';
 

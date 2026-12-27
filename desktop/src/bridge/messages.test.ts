@@ -11,6 +11,7 @@ test('the page can ask only for what is on the list', () => {
   expect([{}, { keepAwake: 'mod+alt+k' }, { keepAwake: 'ctrl+shift+arrowup' }, { dictate: 'alt+shift+space', mute: 'alt+shift+m' }].map((keys) => isTaken({ do: 'globalKeys', keys }))).toEqual([true, true, true, true]);
   expect(isTaken({ do: 'float', at: 'topLeft', spot: '0.5,top,3', width: 300, height: 80 })).toBe(true);
   expect(isTaken({ do: 'globalKeys', keys: { cancelDictation: 'escape' } })).toBe(true);
+  expect(isTaken({ do: 'translucent', on: true })).toBe(true);
   for (const wrong of [
     { do: 'float', at: 'middle', width: 300, height: 80 }, { do: 'float', at: 'top', width: 0, height: 80 }, { do: 'globalKeys', keys: { cancelDictation: 'mod+k' } },
     ...['k', 'shift+k', 'mod', 'mod+escape', 'mod+k+j'].map((keepAwake) => ({ do: 'globalKeys', keys: { keepAwake } })), { do: 'globalKeys', keys: { other: 'mod+k' } },

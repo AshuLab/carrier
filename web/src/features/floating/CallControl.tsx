@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { EyeOffIcon } from 'lucide-react';
+import { EyeOffIcon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Calls } from '../../core/call/call.ts';

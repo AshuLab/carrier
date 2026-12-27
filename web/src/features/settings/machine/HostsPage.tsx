@@ -1,4 +1,4 @@
-import { PlusIcon, ServerIcon } from 'lucide-react';
+import { PlusIcon, ServerIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';

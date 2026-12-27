@@ -1,4 +1,4 @@
-import { AudioLinesIcon, BarChart3Icon, GlobeIcon, HistoryIcon, SparklesIcon, Volume2Icon } from 'lucide-react';
+import { AudioLinesIcon, BarChart3Icon, GlobeIcon, HistoryIcon, SparklesIcon, Volume2Icon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';

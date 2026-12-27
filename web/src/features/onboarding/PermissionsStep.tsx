@@ -1,4 +1,4 @@
-import { BellIcon, HardDriveIcon, MonitorIcon } from 'lucide-react';
+import { BellIcon, HardDriveIcon, MonitorIcon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';

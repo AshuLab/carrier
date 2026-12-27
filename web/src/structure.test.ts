@@ -21,6 +21,10 @@ test('a screen draws nothing again that shadcn has', () => {
   expect(again).toEqual([]);
 });
 
+test('every icon comes in the two sets the person can choose', () => {
+  expect(files.filter((path) => path !== 'components/icons.tsx' && /from ["'](lucide-react|@tabler\/icons-react)["']/.test(textOf(path)))).toEqual([]);
+});
+
 test('core knows nothing of the screens, of React or of the browser', () => {
   const wrong = files.filter((path) => path.startsWith('core/') && /from '(react|[^']*\/features\/[^']*|[^']*\/connection\/browser\.ts)'|\b(window|document|localStorage)\./.test(textOf(path)));
   expect(wrong).toEqual([]);

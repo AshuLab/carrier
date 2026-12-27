@@ -1,4 +1,4 @@
-import { CheckIcon, FileCodeIcon, GitBranchIcon, TerminalIcon, XIcon } from 'lucide-react';
+import { CheckIcon, FileCodeIcon, GitBranchIcon, TerminalIcon, XIcon } from '@/components/icons';
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from '@/components/ui/attachment';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockHeader, CodeBlockLine, CodeBlockTitle } from '@/components/ui/code-block';

@@ -1,4 +1,4 @@
-import { PinIcon, XIcon } from 'lucide-react';
+import { PinIcon, XIcon } from '@/components/icons';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';

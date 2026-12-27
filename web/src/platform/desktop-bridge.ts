@@ -25,6 +25,8 @@ export type DesktopCommand =
   | { do: 'openSettings'; pane: SettingsPane }
   /** Shows the floating window, so big and in its place; `spot` is where the person left it. */
   | { do: 'float'; at: FloatingPlace; spot?: string; width: number; height: number }
+  /** Lets what is behind the window through it, on a Mac. */
+  | { do: 'translucent'; on: boolean }
   /** One step of the app's own update. */
   | { do: 'update'; step: 'check' | 'download' | 'install' };
 

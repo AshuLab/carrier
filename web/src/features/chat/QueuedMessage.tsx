@@ -1,4 +1,4 @@
-import { PencilIcon, XIcon } from 'lucide-react';
+import { PencilIcon, XIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Item } from '@/components/ui/item';
 import type { MessageBox } from '../../core/chat/message-box.ts';

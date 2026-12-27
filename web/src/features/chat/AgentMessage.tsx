@@ -1,4 +1,4 @@
-import { CheckIcon, CopyIcon, GitForkIcon, ReplyIcon } from 'lucide-react';
+import { CheckIcon, CopyIcon, GitForkIcon, ReplyIcon } from '@/components/icons';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Message, MessageContent, MessageFooter } from '@/components/ui/message';

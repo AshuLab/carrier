@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useCallback, useMemo, useSyncExternalStore, type CSSProperties } from 'react';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
@@ -5,6 +6,9 @@ import { LOCAL, type Host } from '../../core/app/hosts.ts';
 import type { OpenSession } from '../../core/app/navigation.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import { ConversationPage } from '../chat/ConversationPage.tsx';
+import { BackgroundPicture } from '../look/BackgroundPicture.tsx';
+import { useBackground } from '../look/useBackground.ts';
+import { windowLayout } from './window-layout.ts';
 import { FloatingWindow } from '../floating/FloatingWindow.tsx';
 import { FleetPage } from '../fleet/FleetPage.tsx';
 import { NewSessionPage } from '../new-session/NewSessionPage.tsx';
@@ -38,7 +42,10 @@ function Window(props: Props) {
   const { hosts, all, fleet, epics, preferences, platform, startServer, where } = props;
   const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
-  const { 'sidebar.width': width, 'appearance.mono.wrap': wrap, 'appearance.mono.lineNumbers': lineNumbers } = useSyncExternalStore(preferences.subscribe, preferences.state);
+  const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
+  const { 'sidebar.width': width, 'appearance.mono.wrap': wrap, 'appearance.mono.lineNumbers': lineNumbers } = chosen;
+  const picture = useBackground(props.background, preferences);
+  const layout = windowLayout(chosen, picture.isDrawn);
   const goTo = useCallback((place: string) => {
     const element = document.getElementById(place);
     if (place === 'search' || place === 'message') return element instanceof HTMLButtonElement ? element.click() : element?.focus(); // a closed search is its button
@@ -48,10 +55,11 @@ function Window(props: Props) {
   const reading = useMemo(() => ({ wrap, lineNumbers }), [wrap, lineNumbers]);
   const host = every.find(({ id }) => id === hostId) ?? every[0]!;
   return (
-    <SidebarProvider className="h-svh" style={{ '--sidebar-width': `${sidebarWidth(width)}px` } as CSSProperties}>
+    <SidebarProvider className={cn(layout.window)} style={{ '--sidebar-width': `${sidebarWidth(width)}px` } as CSSProperties}>
+      {picture.isDrawn && <BackgroundPicture {...picture} />}
       <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo }} />
-      <AppSidebar {...{ all, fleet, calls: props.calls, hosts, where, preferences }} />
-      <SidebarInset className="h-svh min-w-0 overflow-hidden">
+      <AppSidebar {...{ all, fleet, calls: props.calls, hosts, where, preferences }} variant={layout.variant} className={cn(layout.sidebar)} />
+      <SidebarInset className={cn(layout.page)}>
         <HostNotice host={host} startServer={startServer} />
         <CodeReading value={reading}><Page key={host.id} {...props} host={host} /></CodeReading>
       </SidebarInset>

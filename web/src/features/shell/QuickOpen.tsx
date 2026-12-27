@@ -1,4 +1,5 @@
-import { FileIcon, SearchIcon } from 'lucide-react';
+import { FileMark } from '@/components/FileMark';
+import { SearchIcon } from '@/components/icons';
 import { useMemo, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -24,7 +25,7 @@ export function QuickOpen({ files, close }: { files: FileExplorer; close(): void
   };
   const rows = paths.map((path) => {
     const change = changeOf(path);
-    return { id: path, icon: <FileIcon />, title: nameOf(path), aside: path.slice(0, -nameOf(path).length - 1), kind: change && <ChangeMark change={change} />, pick: () => pick(path) };
+    return { id: path, icon: <FileMark path={path} />, title: nameOf(path), aside: path.slice(0, -nameOf(path).length - 1), kind: change && <ChangeMark change={change} />, pick: () => pick(path) };
   });
   const empty = query === '' ? <EmptyState icon={<SearchIcon />} title={copy.quickOpenHintTitle(locale)} line={copy.quickOpenHintLine(locale)} />
     : problem ? <EmptyState icon={<SearchIcon />} title={copy.explorerSearchFailedTitle(locale)} line={problem.message} />

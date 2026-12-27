@@ -1,4 +1,4 @@
-import { BotIcon, GitBranchIcon, GitPullRequestIcon, RefreshCwIcon } from 'lucide-react';
+import { BotIcon, GitBranchIcon, GitPullRequestIcon, RefreshCwIcon } from '@/components/icons';
 import { useState } from 'react';
 import { CopyLine } from '@/components/CopyLine';
 import { Row, RowGroup } from '@/components/Rows';

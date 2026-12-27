@@ -1,4 +1,4 @@
-import { RefreshCwIcon } from 'lucide-react';
+import { RefreshCwIcon } from '@/components/icons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';

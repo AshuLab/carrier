@@ -23,15 +23,18 @@ import { ASIDE_KEY, asideMessages } from './core/message/aside.ts';
 import type { Notice } from './core/notifications/notices.ts';
 import { notifications } from './core/notifications/notifications.ts';
 import { browserPlatform, desktopPlatform } from './core/preferences/capabilities.ts';
+import { backgroundStore } from './core/preferences/background-store.ts';
 import { PREFERENCES_KEY, preferencesStore } from './core/preferences/preferences.ts';
 import { epicLimitWatch } from './core/usage/limits.ts';
 import { startDesktop } from './desktop.ts';
+import { Look } from './features/look/Look.tsx';
 import { App } from './features/shell/App.tsx';
 import * as copy from './core/copy/copy.generated.ts';
 import { noticeWords } from './features/notice-words.ts';
 import { audioHardware } from './platform/audio-hardware.ts';
 import { followColorScheme } from './platform/color-scheme.ts';
 import { browserFiles } from './platform/kept-files.ts';
+import { browserPictures } from './platform/pictures.ts';
 import { desktopPermissions } from './platform/desktop.ts';
 import { keepPage } from './platform/local-file.ts';
 import { openMicrophone } from './platform/microphone.ts';
@@ -40,7 +43,9 @@ import { askToNotify, browserPermissions, mayNotify, sharedTabs, showNotice } fr
 
 await takeAccess().catch(() => {}); // with no access the connection says so
 const preferences = preferencesStore(localStorage);
-followColorScheme(preferences);
+const scheme = followColorScheme(preferences);
+const kept = browserFiles();
+const background = backgroundStore({ preferences, scheme, pictures: browserPictures(kept) });
 /** The person asked for the sessions service in this page. */
 let isServerAsked = false;
 const openWebSocket = openLocal(() => isServerAsked || preferences.state()['server.startOnOpen']);
@@ -60,7 +65,7 @@ const devices = deviceList({ hardware: audioHardware, preferences });
 void devices.start();
 const platform = bridge ? desktopPlatform(bridge.mac, bridge.installed) : browserPlatform(navigator.platform.startsWith('Mac'));
 const where = navigation(hosts, localStorage, sessionStorage);
-const aside = asideMessages(localStorage, browserFiles());
+const aside = asideMessages(localStorage, kept);
 const all = allSessions(hosts, 'This machine');
 const { inFront, badge } = sharedTabs(() => notices.start());
 const openerOf = (notice: Notice) => {
@@ -120,7 +125,7 @@ firstRun.start();
 const desktop = bridge && startDesktop(bridge, { hosts, all, fleet, epics, preferences, where, calls, dictation: dictated });
 const testNotice = { title: 'Carrier', body: copy.notificationsTest(navigator.language) };
 createRoot(document.getElementById('root')!).render(
-  <Providers>
+  <Look preferences={preferences}><Providers>
     <App
       hosts={hosts}
       all={all}
@@ -129,6 +134,7 @@ createRoot(document.getElementById('root')!).render(
       epics={epics}
       ask={askMachine}
       preferences={preferences}
+      background={background}
       platform={platform}
       dictation={dictated}
       recording={recording}
@@ -146,5 +152,5 @@ createRoot(document.getElementById('root')!).render(
       desktop={desktop}
       permission={{ mayNotify, askToNotify, test: () => showNotice(testNotice, { sound: preferences.state()['notify.sound'] }) }}
     />
-  </Providers>,
+  </Providers></Look>,
 );

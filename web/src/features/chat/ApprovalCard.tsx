@@ -1,4 +1,4 @@
-import { ShieldQuestionIcon } from 'lucide-react';
+import { ShieldQuestionIcon } from '@/components/icons';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';

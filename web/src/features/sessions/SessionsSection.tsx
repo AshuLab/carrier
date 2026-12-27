@@ -1,4 +1,4 @@
-import { ChevronRightIcon, MessagesSquareIcon, PlusIcon } from 'lucide-react';
+import { ChevronRightIcon, MessagesSquareIcon, PlusIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { Dot } from '@/components/Dot';
 import { EmptyLine } from '@/components/EmptyState';

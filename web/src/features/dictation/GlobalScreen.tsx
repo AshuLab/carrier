@@ -1,4 +1,4 @@
-import { PlayIcon } from 'lucide-react';
+import { PlayIcon } from '@/components/icons';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';

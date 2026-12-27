@@ -1,4 +1,4 @@
-import { ArchiveIcon, CopyIcon, PlusIcon, SettingsIcon } from 'lucide-react';
+import { ArchiveIcon, CopyIcon, PlusIcon, SettingsIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';

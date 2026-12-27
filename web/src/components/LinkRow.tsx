@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { ChevronRightIcon } from 'lucide-react';
+import { ChevronRightIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
 import { Item, ItemActions } from '@/components/ui/item';
 import { RowWords } from './Rows.tsx';

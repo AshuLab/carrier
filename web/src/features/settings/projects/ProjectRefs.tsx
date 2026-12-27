@@ -1,4 +1,4 @@
-import { FolderIcon, GitBranchIcon, RefreshCwIcon } from 'lucide-react';
+import { FolderIcon, GitBranchIcon, RefreshCwIcon } from '@/components/icons';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';

@@ -1,4 +1,4 @@
-import { ArchiveIcon, ChartBarIcon, CircleStopIcon, CopyIcon, FolderIcon, ListChevronsDownUpIcon, MessageCircleIcon, MessagesSquareIcon, MicIcon, PaintbrushIcon, PauseIcon, PlayIcon, PlusIcon, RefreshCwIcon, SearchIcon, SettingsIcon, SquareIcon, WorkflowIcon, type LucideIcon } from 'lucide-react';
+import { ArchiveIcon, ChartBarIcon, CircleStopIcon, CopyIcon, FolderIcon, ListChevronsDownUpIcon, MessageCircleIcon, MessagesSquareIcon, MicIcon, PaintbrushIcon, PauseIcon, PlayIcon, PlusIcon, RefreshCwIcon, SearchIcon, SettingsIcon, SquareIcon, WorkflowIcon, type Icon } from '@/components/icons';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { FleetWork } from '../../core/fleet/standing.ts';
 import type { PaletteEntry, PaletteProject } from '../../core/palette/entries.ts';
@@ -8,7 +8,7 @@ import { pageNames } from '../settings/page-names.ts';
 import { commandNames } from './command-names.ts';
 
 const locale = navigator.language;
-type Look = { icon: LucideIcon; title: string; aside?: string; detail?: string; kind?: string; /** The action whose keys it shows. */ command?: ShortcutCommand };
+type Look = { icon: Icon; title: string; aside?: string; detail?: string; kind?: string; /** The action whose keys it shows. */ command?: ShortcutCommand };
 
 const views: Record<Extract<PaletteEntry, { does: 'view' }>['view'], Look> = {
   sessions: { icon: MessagesSquareIcon, title: commandNames.sessions, command: 'sessions' },

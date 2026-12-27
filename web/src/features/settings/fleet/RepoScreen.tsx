@@ -1,4 +1,4 @@
-import { BotIcon } from 'lucide-react';
+import { BotIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { LinkRow } from '@/components/LinkRow';

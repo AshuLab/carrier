@@ -1,4 +1,4 @@
-import { ArrowUpIcon, FileClockIcon } from 'lucide-react';
+import { ArrowUpIcon, FileClockIcon } from '@/components/icons';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';

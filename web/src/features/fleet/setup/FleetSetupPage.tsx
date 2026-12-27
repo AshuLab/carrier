@@ -1,4 +1,4 @@
-import { CircleCheckIcon, CircleIcon, RefreshCwIcon } from 'lucide-react';
+import { CircleCheckIcon, CircleIcon, RefreshCwIcon } from '@/components/icons';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { InfoTip } from '@/components/InfoTip';

@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { CheckIcon, XIcon } from 'lucide-react';
+import { CheckIcon, XIcon } from '@/components/icons';
 import { Fragment } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../../core/copy/copy.generated.ts';

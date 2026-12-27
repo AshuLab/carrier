@@ -1,4 +1,4 @@
-import { PauseIcon, PlayIcon, PowerIcon, RefreshCwIcon, SquareIcon, TriangleAlertIcon, WorkflowIcon } from 'lucide-react';
+import { PauseIcon, PlayIcon, PowerIcon, RefreshCwIcon, SquareIcon, TriangleAlertIcon, WorkflowIcon } from '@/components/icons';
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useAsk } from '@/components/Ask';
 import { EmptyState } from '@/components/EmptyState';

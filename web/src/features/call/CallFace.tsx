@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { MicIcon, MicOffIcon, PhoneOffIcon, XIcon } from 'lucide-react';
+import { MicIcon, MicOffIcon, PhoneOffIcon, XIcon } from '@/components/icons';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { phaseWords, type Calls } from '../../core/call/call.ts';

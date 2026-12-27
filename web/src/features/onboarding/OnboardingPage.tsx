@@ -1,4 +1,4 @@
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon } from '@/components/icons';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { StepPage } from '@/components/StepPage';
 import { Button } from '@/components/ui/button';

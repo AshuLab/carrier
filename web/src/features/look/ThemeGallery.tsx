@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';

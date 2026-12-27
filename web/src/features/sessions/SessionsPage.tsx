@@ -1,4 +1,4 @@
-import { InboxIcon, PlusIcon } from 'lucide-react';
+import { InboxIcon, PlusIcon } from '@/components/icons';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { useAsk } from '@/components/Ask';

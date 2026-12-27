@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ArrowUpRightIcon, CornerDownLeftIcon } from 'lucide-react';
+import { ArrowRightIcon, ArrowUpRightIcon, CornerDownLeftIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FoldCard } from '@/components/FoldCard';

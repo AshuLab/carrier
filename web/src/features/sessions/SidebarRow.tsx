@@ -1,4 +1,4 @@
-import { GitBranchIcon, FolderIcon, PinIcon } from 'lucide-react';
+import { GitBranchIcon, FolderIcon, PinIcon } from '@/components/icons';
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 import { timeWords } from '../../core/preferences/time.ts';

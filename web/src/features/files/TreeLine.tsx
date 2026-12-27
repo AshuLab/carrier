@@ -1,5 +1,6 @@
 import { cn } from 'cn';
-import { ChevronRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from 'lucide-react';
+import { FileMark } from '@/components/FileMark';
+import { ChevronRightIcon } from '@/components/icons';
 import { useEffect, useRef } from 'react';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -15,7 +16,6 @@ export function TreeLine({ id, row, isSelected, explorer, mention }: { id: strin
   if (row.row !== 'entry') return <li role="none" className="px-2 py-1 text-xs text-muted-foreground">{row.row === 'loading' ? copy.explorerRowReading(locale) : 'There are more'}</li>;
   const { path, name, depth, within, change, holdsChanges } = row;
   const isFolder = row.kind === 'folder';
-  const Icon = isFolder ? (row.open ? FolderOpenIcon : FolderIcon) : FileIcon;
   return (
     <ContextMenu>
       <ContextMenuTrigger
@@ -34,7 +34,7 @@ export function TreeLine({ id, row, isSelected, explorer, mention }: { id: strin
         }
       >
         <ChevronRightIcon className={cn('size-3 shrink-0 text-muted-foreground', isFolder ? row.open && 'rotate-90' : 'invisible')} />
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
+        <FileMark path={path} folder={isFolder} className="text-muted-foreground" />
         <span className={cn('truncate', changeColor(change))}>{name}</span>
         {within && <span className="truncate text-xs text-muted-foreground">{within}</span>}
         {change && <ChangeMark change={change} />}

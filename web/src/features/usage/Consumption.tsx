@@ -1,4 +1,4 @@
-import { ChartNoAxesColumnIcon } from 'lucide-react';
+import { ChartNoAxesColumnIcon } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { Bars, Figure } from '@/components/Bars';
 import { ChoiceSelect } from '@/components/ChoiceSelect';

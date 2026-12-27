@@ -1,4 +1,4 @@
-import { PanelRightIcon } from 'lucide-react';
+import { PanelRightIcon } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { WithPanel } from '@/components/WithPanel';
 import { WebLink } from '@/components/WebLink';

@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let apple = await AppleRecognizer.make() { RecognizerRegistry.shared.register(apple) }
                 RecognizerRegistry.shared.register(FluidAudioRecognizer(modelsRoot: dictationModelsRoot()))
                 RecognizerRegistry.shared.register(WhisperKitRecognizer(modelsRoot: dictationModelsRoot()))
+                RecognizerRegistry.shared.register(CarrierRecognizer(connect: connectAudioCore))
                 // the chosen model loads in the background once the window is drawn, so the first dictation does not wait for it; a self-test or a smoke run loads nothing
                 if Self.selfTestPath() == nil, CommandLine.arguments.contains("--smoke-window") == false {
                     LaunchPhases.shared.afterFirstFrame { DictationController.shared.warmUp() }

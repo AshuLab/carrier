@@ -29,7 +29,7 @@ import Observation
 
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private(set) var audio: CallAudio?
-    @ObservationIgnored private var listener: CallListener?
+    @ObservationIgnored private var listener: (any CallEars)?
     @ObservationIgnored private var voice: CallVoice?
     /// What waits to be said. A turn over the voice empties it and moves `round`, which cuts the sentence being made.
     @ObservationIgnored private var queue: [Line] = []

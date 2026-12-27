@@ -56,7 +56,7 @@ struct CallModelGroups: View {
     private func delete(_ one: Deleting) {
         problem = nil
         switch one {
-        case .voice(let model): do { try models.delete(model) } catch { problem = error.localizedDescription }
+        case .voice(let model): Task { do { try await models.delete(model) } catch { problem = error.localizedDescription } }
         case .ear(let model): models.delete(model)
         }
     }
@@ -65,7 +65,7 @@ struct CallModelGroups: View {
 /// A voice model as a row of the table.
 @MainActor func callVoiceRow(_ model: CallVoiceModel, state: CallModels.State, chosen: Bool, deletes: Bool, language: String) -> SpeechModelRow {
     let (size, voices) = (formatModelSize(model.download), Copy.callsVoiceCount(count: model.voices(language).count))
-    let best = Copy.callsBestFor(what: model == .kokoro ? .speed : .natural)
+    let best = Copy.callsBestFor(what: model == .qwen ? .natural : .speed)
     let (action, status): (SpeechModelRow.Action, String) = switch state {
     case .absent: (.download, Copy.dictationStatusNotDownloaded())
     case .downloading(let part): (.downloading(percent: Int(part * 100)), Copy.dictationStatusDownloading(percent: Int(part * 10) * 10))
@@ -75,7 +75,7 @@ struct CallModelGroups: View {
     }
     let there = switch state { case .ready, .onDisk, .activating: true; default: false }
     return SpeechModelRow(
-        id: model.rawValue, name: model.name, recognizer: model.maker, licence: "Apache-2.0", card: model.card, size: size, languages: voices, detectsLanguage: false, text: best, live: model == .kokoro,
+        id: model.rawValue, name: model.name, recognizer: model.maker, licence: model.licence, card: model.card, size: size, languages: voices, detectsLanguage: false, text: best, live: model != .qwen,
         radio: there ? chosen : nil, action: action,
         label: Copy.dictationRowLabel(model: model.name, recognizer: model.maker, size: size, languages: voices, text: best, status: status))
 }
@@ -84,8 +84,10 @@ struct CallModelGroups: View {
 @MainActor func callEarRows(state: (SpeechModel) -> ModelState, chosen: String, dictations: String?, busy: Bool, failure: (String) -> String? = { _ in nil }) -> [SpeechModelRow] {
     speechModelRows(models: hearingModels, filter: nil, state: state, inUse: chosen).map { row in
         var row = row
-        let first = row.id == hearingModels[0].id
-        (row.text, row.live) = (Copy.callsBestFor(what: first ? .noise : .other), first)
+        let first = row.id.hasSuffix(".parakeet-ultra")
+        // the core's two take the same space
+        let second: Copy.CallsBestFor = row.id.hasPrefix("carrier.") ? .alternative : .other
+        (row.text, row.live) = (Copy.callsBestFor(what: first ? .noise : second), first)
         if row.radio != nil { row.action = busy || row.id == dictations ? .none : .delete }
         if row.id == chosen, let cause = failure(row.id) { row.action = .failed(cause: cause) }
         return row

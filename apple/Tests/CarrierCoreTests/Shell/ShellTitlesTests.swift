@@ -25,8 +25,8 @@ private let el = english.locale
 @Test func theIconSetsTheRecognizersAndTheCleanupServersAreInBothLanguages() {
     #expect(IconSet.allCases.map { $0.title(bundle: en, locale: el) } == ["Tabler", "Lucide", "SF Symbols"])
     #expect(IconSet.allCases.map { $0.title(bundle: b, locale: l) } == ["Tabler", "Lucide", "SF Symbols"])
-    #expect(RecognizerID.allCases.map { $0.title(bundle: en, locale: el) } == ["Apple", "FluidAudio", "Whisper"])
-    #expect(RecognizerID.allCases.map { $0.title(bundle: b, locale: l) } == ["Apple", "FluidAudio", "Whisper"])
+    #expect(RecognizerID.allCases.map { $0.title(bundle: en, locale: el) } == ["Apple", "FluidAudio", "Whisper", "Carrier"])
+    #expect(RecognizerID.allCases.map { $0.title(bundle: b, locale: l) } == ["Apple", "FluidAudio", "Whisper", "Carrier"])
     #expect(CleanupServer.allCases.map { $0.title(bundle: en, locale: el) } == ["LM Studio", "Ollama"])
     #expect(CleanupServer.allCases.map { $0.title(bundle: b, locale: l) } == ["LM Studio", "Ollama"])
     #expect(IconSet.allCases.map(\.rawValue) == ["tabler", "lucide", "sfSymbols"])

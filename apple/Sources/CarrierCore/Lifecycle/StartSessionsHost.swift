@@ -6,16 +6,27 @@ import Foundation
 /// `carrier sessions-host` (`node <carrier> sessions-host` for a script) with `CARRIER_HOME` set to the Carrier folder, its log in `<folder>/sessions/logs/app-start.log`.
 /// nil when `startMissing` is not empty.
 public func startSessionsHostCommand(settings: SetupSettings, carrier: String?, environment: [String: String], home: String = NSHomeDirectory()) -> StartCommand? {
+    serviceCommand("sessions-host", settings: settings, carrier: carrier, environment: environment, home: home) { ($0.sessions, $0.sessionsStartLog, $0.sessionsSocket) }
+}
+
+/// The same for `carrier audio-host`, the audio core.
+public func startAudioHostCommand(settings: SetupSettings, carrier: String?, environment: [String: String], home: String = NSHomeDirectory()) -> StartCommand? {
+    serviceCommand("audio-host", settings: settings, carrier: carrier, environment: environment, home: home) { ($0.audio, $0.audioStartLog, $0.audioSocket) }
+}
+
+private func serviceCommand(
+    _ service: String, settings: SetupSettings, carrier: String?, environment: [String: String], home: String, places: (CarrierPlaces) -> (dir: String, log: String, socket: String)
+) -> StartCommand? {
     guard let carrier, startMissing(settings, carrier: carrier).isEmpty else { return nil }
     let folder = carrierFolder(environment: environment, home: home)
     var environment = environment
     environment["PATH"] = enginePath(detected: settings.path, node: settings.node)
     environment["CARRIER_HOME"] = folder
-    let places = CarrierPlaces(folder: folder)
-    let run = carrierProgram(carrier: carrier, node: settings.node, arguments: ["sessions-host"])
+    let at = places(CarrierPlaces(folder: folder))
+    let run = carrierProgram(carrier: carrier, node: settings.node, arguments: [service])
     return StartCommand(
         program: run.program, arguments: run.arguments, environment: environment,
-        processDir: places.sessions, logPath: places.sessionsStartLog, socketPath: places.sessionsSocket, node: carrierNeedsNode(carrier) ? settings.node : nil
+        processDir: at.dir, logPath: at.log, socketPath: at.socket, node: carrierNeedsNode(carrier) ? settings.node : nil
     )
 }
 

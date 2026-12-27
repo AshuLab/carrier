@@ -25,6 +25,7 @@ public actor ServiceConnection {
     private var ended: Error?
     private var onNotice: (@Sendable (HostNotice) -> Void)?
     private var onEnd: (@Sendable () -> Void)?
+    private var onLine: (@Sendable (Data) -> Void)?
     public private(set) var hello = Hello(protocolVersion: 0, version: nil)
 
     /// Whether the service can still be asked.
@@ -64,6 +65,13 @@ public actor ServiceConnection {
     /// on a connection that already ended, `ended` is called at once.
     func observe(notice: @escaping @Sendable (HostNotice) -> Void, ended: @escaping @Sendable () -> Void) {
         onNotice = notice
+        onEnd = ended
+        if self.ended != nil { ended() }
+    }
+
+    /// The same for a service whose notices are its own: each line with an `event` and no `id`, as it is.
+    func observe(lines: @escaping @Sendable (Data) -> Void, ended: @escaping @Sendable () -> Void) {
+        onLine = lines
         onEnd = ended
         if self.ended != nil { ended() }
     }
@@ -137,6 +145,7 @@ public actor ServiceConnection {
         // a notice is the service speaking first: it has an `event` and no `id`, so it is never the reply of a request
         if envelope.id == nil, envelope.event != nil {
             if let notice = HostNotice(line: line) { onNotice?(notice) }
+            onLine?(line)
             return
         }
         // an error with no id (a line the service could not read) can only be about a request that waits: the oldest

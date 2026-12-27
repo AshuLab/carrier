@@ -106,9 +106,14 @@ The receiver is told that the person asked for it aloud, in the operator's words
 | Writes what they said, in less space | Parakeet TDT v3 | 483 MB |
 | Speaks, by default | Kokoro: 3 voices in Spanish, 4 in English | about 90 MB |
 | Speaks, more natural | Qwen3-TTS 0.6B: 9 voices | about 1 GB |
+| Writes what they said, with Carrier | Parakeet Ultra or TDT v3 on the audio core | 672 MB |
+| Speaks, with Carrier | Supertonic 3 on the audio core: 10 voices | 145 MB |
+
+The models of Carrier are the audio core's ([dictation](dictation.md#speech-models)): they run on the processor and work the same on Mac, Linux and the web.
+With them the core finds where the person talks, and echo cancellation, what counts as a murmur and who takes the word stay the app's.
 
 The models that hear are dictation's, with the same files (`<Carrier folder>/app/cache/models`, `ModelStore`), so one is never downloaded twice.
-Only these two are offered (`hearingModels`): the others know only English, or were not tried in a call.
+Only these two, and the audio core's two Parakeet, are offered (`hearingModels`): the others know only English, or were not tried in a call.
 On 31 sentences read by the system's voices, clean and with noise, both wrote each in about 55 ms.
 They got the same words wrong in English (4%); in Spanish with noise Ultra got 19% wrong and TDT v3 23%.
 That is a small sample of made voices, so it says which is safer with noise and not how well either hears a person.
@@ -127,7 +132,7 @@ The Parakeet Ultra that 0.42.0 kept there is moved to dictation's folder when th
 - `Carrier/Features/Call/`: the call (`CallController`), its session (`CallController+Connect`), the models in memory (`CallModels`), the bar, the floating control (`CallWidget`), what it asks for (`CallRequestView`), the window (`CallWindow`), the history (`CallHistoryGroup`), the shortcuts, the Calls page (`CallsTab`) and its Voice and models screen (`CallVoiceGroups`).
 - `SessionRow.call` marks the operator: `AllSessions`, `PanelModel`, `SessionsList` and `sessionChoices` leave it out.
 - `Carrier/Features/Audio/`: the Audio page.
-- `Carrier/Platform/`: `CallAudio` (microphone and speaker, with Apple's echo cancellation), `CallListener`, `CallVoices` and `AudioHardware`.
+- `Carrier/Platform/`: `CallAudio` (microphone and speaker, with Apple's echo cancellation), `CallListener`, `CallVoices` and `AudioHardware`; over the audio core, `CarrierCallEars` and `CarrierMouth`.
 - `CarrierCore/Call/` and `CarrierCore/Audio/`: the rules, with no audio in them: who takes the word, unfinished sentences, what is said aloud, the past calls (`CallLog`), which device is used.
 - `src/sessions/`: `tellCall`, `steerFromCall`, `endCall` and the age (`agesOf`) in `sessions.ts`, `callDeleteAfterDays` in `config.ts` and `CALL` in `instructions.ts`.
 

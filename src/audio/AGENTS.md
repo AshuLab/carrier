@@ -3,6 +3,7 @@
 The audio core ([0118](../../docs/adr/audio/0118-speech-runs-in-an-audio-core-of-carrier-that-every-front-end-can-use.md)): `carrier audio-host`, which hears and speaks with the models of this machine.
 The words are in [the glossary](../../docs/glossary/audio.md).
 Clients are the web page (`web/`, and the desktop app around it) through `carrier web`, and the macOS app through the socket; never another machine.
+The macOS app keeps its own list of the models and reads the replies in Swift (`apple/Sources/CarrierCore/Audio`): `app-contract.test.ts` writes the fixture that holds both to these files (`UPDATE_FIXTURES=1`).
 
 - `requests.ts`, `replies.ts`: the whole protocol. `refused.ts`: every reason to say no, each with its words in `design/copy` (`text.audio.*`).
 - `host.ts`: its lifecycle (lock, socket, idle exit, `audio/logs/audio-host.log`); `server.ts`: the socket. Replies leave as they are ready, matched by `id`, so `hear` never waits behind a load or a `speak`.

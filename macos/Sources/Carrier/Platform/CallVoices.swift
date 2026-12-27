@@ -9,13 +9,26 @@ let callModelsFolder = FileManager.default.urls(for: .cachesDirectory, in: .user
 /// What a voice model has on disk, each deleted by itself: the names are the ones the libraries give their folders.
 extension CallVoiceModel {
     /// Kokoro is one for all its languages: they share most of its files.
-    private var folders: [String] { self == .kokoro ? ["kokoro", "kokoro-82m-coreml"] : ["models"] }
+    private var folders: [String] {
+        switch self {
+        case .kokoro: ["kokoro", "kokoro-82m-coreml"]
+        case .qwen: ["models"]
+        case .supertonic: [AudioCatalog.speakingID]
+        }
+    }
+
+    /// Supertonic is the audio core's, in its folder; the core deletes it.
+    private var root: URL { self == .supertonic ? audioModelsRoot() : callModelsFolder }
 
     /// Whether anything of it is on disk, a download left halfway too.
-    func exists(in root: URL = callModelsFolder) -> Bool { folders.contains { FileManager.default.fileExists(atPath: root.appending(path: $0).path) } }
+    func exists(in root: URL? = nil) -> Bool {
+        let root = root ?? self.root
+        return folders.contains { FileManager.default.fileExists(atPath: root.appending(path: $0).path) }
+    }
 
     /// What it takes on disk.
-    func bytes(in root: URL = callModelsFolder) -> Int64 {
+    func bytes(in root: URL? = nil) -> Int64 {
+        let root = root ?? self.root
         let files = folders.flatMap { FileManager.default.enumerator(at: root.appending(path: $0), includingPropertiesForKeys: [.totalFileAllocatedSizeKey])?.compactMap { $0 as? URL } ?? [] }
         return files.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.totalFileAllocatedSizeKey]))?.totalFileAllocatedSize ?? 0) }
     }
@@ -52,6 +65,8 @@ func shareOldEars(from old: URL = callModelsFolder, to root: URL = dictationMode
 enum CallVoiceModel: String, CaseIterable, Sendable {
     // the first one is the default: it loads and answers much faster
     case kokoro, qwen
+    /// Run by the audio core, on the processor.
+    case supertonic = "carrier.supertonic-3"
 
     struct Voice: Identifiable, Equatable, Sendable {
         let id: String
@@ -64,18 +79,40 @@ enum CallVoiceModel: String, CaseIterable, Sendable {
         switch self {
         case .qwen: "Qwen3"
         case .kokoro: "Kokoro"
+        case .supertonic: AudioCatalog.speakingName
         }
     }
 
     /// About what it downloads.
-    var download: Int64 { self == .kokoro ? 90_000_000 : 1_000_000_000 }
-    /// Who converted it for the Mac.
-    var maker: String { self == .kokoro ? "FluidAudio" : "Argmax" }
-    var card: URL { URL(string: "https://huggingface.co/" + (self == .kokoro ? "FluidInference/kokoro-82m-coreml" : "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"))! }
+    var download: Int64 {
+        switch self {
+        case .kokoro: 90_000_000
+        case .qwen: 1_000_000_000
+        case .supertonic: AudioCatalog.speakingBytes
+        }
+    }
+    /// Who converted it for the Mac, or who runs it.
+    var maker: String {
+        switch self {
+        case .kokoro: "FluidAudio"
+        case .qwen: "Argmax"
+        case .supertonic: RecognizerID.carrier.title()
+        }
+    }
+    var licence: String { self == .supertonic ? AudioCatalog.speakingLicence : "Apache-2.0" }
+    var card: URL {
+        switch self {
+        case .kokoro: URL(string: "https://huggingface.co/FluidInference/kokoro-82m-coreml")!
+        case .qwen: URL(string: "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice")!
+        case .supertonic: AudioCatalog.speakingCard
+        }
+    }
 
     /// The voices to choose from in a language; the first is the one used when none of these is chosen.
     func voices(_ language: String) -> [Voice] {
         switch self {
+        case .supertonic:
+            return AudioCatalog.voices.map { Voice(id: $0.id, name: $0.name, female: $0.female, trait: .other) }
         case .qwen:
             func voice(_ speaker: Qwen3Speaker, _ female: Bool, _ trait: Copy.CallsVoiceTrait) -> Voice { Voice(id: speaker.rawValue, name: speaker.displayName, female: female, trait: trait) }
             return [
@@ -110,6 +147,7 @@ struct CallVoice: @unchecked Sendable {
     private enum Engine {
         case qwen(TTSKit)
         case kokoro(KokoroAneManager)
+        case carrier(CarrierMouth)
     }
 
     let choice: Choice
@@ -123,6 +161,8 @@ struct CallVoice: @unchecked Sendable {
         self.choice = choice
         let spanish = choice.language == "es"
         switch choice.model {
+        case .supertonic:
+            engine = .carrier(try await CarrierMouth(connect: connectAudioCore, downloaded: downloaded))
         case .qwen:
             // the library alone would leave the tokenizer in the person's Documents
             let tokenizer = Qwen3TTSConstants.defaultTokenizerRepo
@@ -144,17 +184,19 @@ struct CallVoice: @unchecked Sendable {
             engine = .kokoro(manager)
         }
         // the first sentence is much slower than the rest
-        for try await _ in try await say(speaks == "es" ? "Hola." : "Hello.", voice: choice.model == .qwen ? speaker : "", language: speaks) {}
+        for try await _ in try await say(speaks == "es" ? "Hola." : "Hello.", voice: choice.model == .kokoro ? "" : speaker, language: speaks) {}
     }
 
-    /// `language` is only for Qwen, which takes it with each sentence.
+    /// `language` is only for Qwen and Supertonic, which take it with each sentence.
     func say(_ text: String, voice: String, language: String? = nil) async throws -> AsyncThrowingStream<[Float], Error> {
         let (stream, out) = AsyncThrowingStream<[Float], Error>.makeStream()
-        let language = choice.model == .qwen ? language ?? choice.language : choice.language
+        let language = choice.model == .kokoro ? choice.language : language ?? choice.language
         let voice = choice.model.voice(voice, language: language).id
         let work = Task {
             do {
                 switch engine {
+                case .carrier(let mouth):
+                    try await mouth.say(text, voice: voice, language: language, into: out)
                 case .qwen(let kit):
                     // one worker: with more, the audio comes only when all of it is made
                     _ = try await kit.generate(text: text, voice: voice, language: (language == "es" ? Qwen3Language.spanish : .english).rawValue, options: GenerationOptions(concurrentWorkerCount: 1)) { progress in

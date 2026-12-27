@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Its pages have no design yet, the ones of Projects and most of Settings are still to be drawn, and it has no terminals.
 - Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.
+- The Mac app can use those models too: Carrier is one more recognizer in Dictation and one more choice to hear and to speak in Calls; FluidAudio, WhisperKit and Apple stay the defaults.
 
 ## [0.43.0] - 2026-12-26
 

@@ -1230,6 +1230,13 @@ export function lifecycleSessionsServiceMissingNode(locale: string, args: { name
   }
 }
 
+export function lifecycleAudioCoreName(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The audio core";
+    case 'es': return "El núcleo de audio";
+  }
+}
+
 export function lifecycleNodeTooOld(locale: string, args: { minimum: number; version: string; path: string }): string {
   switch (languageOf(locale)) {
     case 'en': return "Carrier needs Node.js " + formatNumber(locale, args.minimum) + " or newer, and the node the app found is " + args.version + " (" + args.path + "). Install a newer one, then press Detect on the Server page in Settings.";
@@ -2525,10 +2532,10 @@ export function callsColumnBest(locale: string): string {
   }
 }
 
-export function callsBestFor(locale: string, args: { what: 'speed' | 'natural' | 'noise' | 'other' }): string {
+export function callsBestFor(locale: string, args: { what: 'speed' | 'natural' | 'noise' | 'alternative' | 'other' }): string {
   switch (languageOf(locale)) {
-    case 'en': return ({ "speed": "Speed", "natural": "Naturalness", "noise": "Noisy places", "other": "Less space" })[args.what];
-    case 'es': return ({ "speed": "Rapidez", "natural": "Naturalidad", "noise": "Con ruido", "other": "Menos espacio" })[args.what];
+    case 'en': return ({ "speed": "Speed", "natural": "Naturalness", "noise": "Noisy places", "alternative": "Alternative", "other": "Less space" })[args.what];
+    case 'es': return ({ "speed": "Rapidez", "natural": "Naturalidad", "noise": "Con ruido", "alternative": "Alternativa", "other": "Menos espacio" })[args.what];
   }
 }
 
@@ -2541,15 +2548,15 @@ export function callsVoiceCount(locale: string, args: { count: number }): string
 
 export function callsVoiceModelFooter(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider.";
-    case 'es': return "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor.";
+    case 'en': return "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider. Carrier's run on the processor and work the same on Mac, Linux and the web.";
+    case 'es': return "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web.";
   }
 }
 
 export function callsListeningModelFooter(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Dictation and calls share these files. The one dictation uses cannot be deleted here.";
-    case 'es': return "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí.";
+    case 'en': return "Dictation and calls share these files. The one dictation uses cannot be deleted here. Carrier's run on the processor and work the same on Mac, Linux and the web.";
+    case 'es': return "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web.";
   }
 }
 
@@ -20307,8 +20314,8 @@ export function dictationGroupModels(locale: string): string {
 
 export function dictationModelsFooter(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "The selected model is the one dictation uses. Download a model to select it.";
-    case 'es': return "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo.";
+    case 'en': return "The selected model is the one dictation uses. Download a model to select it. Carrier's run on the processor and work the same on Mac, Linux and the web.";
+    case 'es': return "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web.";
   }
 }
 
@@ -31285,6 +31292,13 @@ export function choiceRecognizerWhisper(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Whisper";
     case 'es': return "Whisper";
+  }
+}
+
+export function choiceRecognizerCarrier(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Carrier";
+    case 'es': return "Carrier";
   }
 }
 

@@ -746,6 +746,10 @@ public enum Copy {
         String(localized: "lifecycleSessionsServiceMissingNode \(names) \(minimum)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func lifecycleAudioCoreName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleAudioCoreName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func lifecycleNodeTooOld(minimum: Int, version: String, path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "lifecycleNodeTooOld \(minimum) \(version) \(path)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -1522,12 +1526,13 @@ public enum Copy {
         String(localized: "callsColumnBest", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum CallsBestFor: Sendable { case speed; case natural; case noise; case other }
+    public enum CallsBestFor: Sendable { case speed; case natural; case noise; case alternative; case other }
     public static func callsBestFor(what: CallsBestFor, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch what {
         case .speed: return String(localized: "callsBestFor.speed", bundle: bundle ?? carrierResources, locale: locale)
         case .natural: return String(localized: "callsBestFor.natural", bundle: bundle ?? carrierResources, locale: locale)
         case .noise: return String(localized: "callsBestFor.noise", bundle: bundle ?? carrierResources, locale: locale)
+        case .alternative: return String(localized: "callsBestFor.alternative", bundle: bundle ?? carrierResources, locale: locale)
         case .other: return String(localized: "callsBestFor.other", bundle: bundle ?? carrierResources, locale: locale)
         }
     }
@@ -18605,6 +18610,10 @@ public enum Copy {
 
     public static func choiceRecognizerWhisper(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "choiceRecognizerWhisper", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceRecognizerCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceRecognizerCarrier", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func choiceCleanupLmStudio(bundle: Bundle? = nil, locale: Locale = .current) -> String {

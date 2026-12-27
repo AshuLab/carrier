@@ -55,7 +55,7 @@ function Search({ given, search }: { given: string; search(words: string): void 
 }
 
 const mixes = {
-  freshInput: { words: copy.usageMixFresh(locale), color: 'bg-chart-1' }, cacheRead: { words: copy.usageMixCacheRead(locale), color: 'bg-chart-2' }, cacheWrite: { words: copy.usageMixCacheWrite(locale), color: 'bg-chart-3' }, output: { words: copy.usageMixOutput(locale), color: 'bg-chart-5' },
+  freshInput: { words: copy.usageMixFresh(locale), color: 'bg-chart-1' }, cacheRead: { words: copy.usageMixCacheRead(locale), color: 'bg-chart-2' }, cacheWrite: { words: copy.usageMixCacheWrite(locale), color: 'bg-chart-3' }, output: { words: copy.usageMixOutput(locale), color: 'bg-sky-500' },
 };
 function TokenMix({ value }: { value: Value }) {
   const { parts, reasoning } = tokenMix(value);

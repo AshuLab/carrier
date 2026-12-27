@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Calls } from '../../core/call/call.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
@@ -8,23 +8,32 @@ import { FLOATING, type DesktopBridge } from '../../platform/desktop-bridge.ts';
 import { CallControl } from './CallControl.tsx';
 import { DictationWidget } from './DictationWidget.tsx';
 
-type Props = { floating: Floating; calls: Calls; dictation: Dictation; preferences: PreferencesStore; locale: string; send: DesktopBridge['send']; openCall: () => void };
+type Props = { floating: Floating; calls: Calls; dictation: Dictation; preferences: PreferencesStore; send: DesktopBridge['send']; openCall: () => void };
 
 /** What is seen over the other apps while the page is not. */
-export function FloatingWindow({ floating, calls, dictation, preferences, locale, send, openCall }: Props) {
+export function FloatingWindow({ floating, calls, dictation, preferences, send, openCall }: Props) {
   const { shows } = useSyncExternalStore(floating.subscribe, floating.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   if (shows === undefined) return null;
   const place = (size: { width: number; height: number }) => send({ do: 'float', ...floating.place(chosen), ...size });
   return (
     <Apart key={shows} place={place}>
-      {shows === 'call' ? <CallControl {...{ calls, locale, openCall }} showsWords={chosen['call.widget.text']} hide={floating.hideCall} /> : <DictationWidget {...{ dictation, locale }} showsText={chosen['dictation.widget.preview']} dismiss={floating.dismiss} />}
+      {shows === 'call' ? <CallControl {...{ calls, openCall }} showsWords={chosen['call.widget.text']} hide={floating.hideCall} /> : <DictationWidget dictation={dictation} showsText={chosen['dictation.widget.preview']} dismiss={floating.dismiss} />}
     </Apart>
   );
 }
 
-// the app moves the window by what drags it, and the buttons are not that
-const box = { width: 'max-content', maxWidth: 540, background: 'Canvas', WebkitAppRegion: 'drag' } as CSSProperties;
+/** The page's own looks in the window it opened: its theme, and its styles before anything is measured. */
+async function dress({ document: opened }: Window) {
+  const { documentElement: root, body, head } = opened;
+  root.className = document.documentElement.className;
+  root.style.cssText = document.documentElement.style.cssText;
+  root.style.background = body.style.background = 'transparent';
+  await Promise.all([...document.querySelectorAll<HTMLLinkElement>('link[rel=stylesheet]')].map(({ href }) => new Promise((loaded) => {
+    const link = Object.assign(opened.createElement('link'), { rel: 'stylesheet', href, onload: loaded, onerror: loaded });
+    head.append(link);
+  })));
+}
 
 /** Its own window, drawn from here and as big as what is in it. */
 function Apart({ place, children }: { place: (size: { width: number; height: number }) => void; children: ReactNode }) {
@@ -34,9 +43,12 @@ function Apart({ place, children }: { place: (size: { width: number; height: num
   useEffect(() => {
     const opened = window.open('about:blank', FLOATING);
     if (opened === null) return;
-    opened.document.body.style.margin = '0';
-    setBody(opened.document.body);
-    return () => opened.close();
+    let isClosed = false;
+    void dress(opened).then(() => isClosed || setBody(opened.document.body));
+    return () => {
+      isClosed = true;
+      opened.close();
+    };
   }, []);
   const measure = useRef(() => {});
   measure.current = () => {
@@ -54,5 +66,5 @@ function Apart({ place, children }: { place: (size: { width: number; height: num
     changes.observe(body, { subtree: true, childList: true, characterData: true });
     return () => changes.disconnect();
   }, [body]);
-  return body && createPortal(<div ref={content} style={box}>{children}</div>, body);
+  return body && createPortal(<div ref={content} className="floating w-max max-w-[540px] overflow-hidden rounded-[20px] border bg-popover text-popover-foreground">{children}</div>, body);
 }

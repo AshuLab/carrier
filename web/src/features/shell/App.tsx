@@ -30,7 +30,7 @@ export function App(props: Props) {
   return (
     <>
       {showing ? <OnboardingPage flow={firstRun} checks={checks} preferences={preferences} /> : <Window {...props} />}
-      {desktop && <FloatingWindow {...{ calls, dictation, preferences }} {...desktop.floating} locale={navigator.language} />}
+      {desktop && <FloatingWindow {...{ calls, dictation, preferences }} {...desktop.floating} />}
     </>
   );
 }

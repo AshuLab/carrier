@@ -9,10 +9,19 @@ import { fleetWork } from '../../core/fleet/standing.ts';
 import { browsedSessions, paletteEntries, paletteProjects, projectsToStart, type PaletteEntry, type PaletteProject } from '../../core/palette/entries.ts';
 import { narrowed } from '../../core/palette/match.ts';
 import { emptyBox, picked } from '../../core/palette/recent.ts';
+import { settingsPath } from '../../core/settings/place.ts';
 import { settingsPages, type Platform } from '../../core/preferences/capabilities.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import { shortcutTable } from '../../core/preferences/shortcuts.ts';
-import { PaletteBox } from './PaletteBox.tsx';
+import { comboWords } from '../../core/preferences/global-keys.ts';
+import { EmptyLine } from '@/components/EmptyState';
+import * as copy from '../../core/copy/copy.generated.ts';
+import { groupTitle } from '../sessions/session-words.ts';
+import { FolderIcon } from 'lucide-react';
+import { LOCAL } from '../../core/app/hosts.ts';
+import { lookOf, projectName } from './palette-looks.tsx';
+import { PaletteBox, type PaletteRow } from './PaletteBox.tsx';
+import { PaletteMessage } from './PaletteMessage.tsx';
 
 export type PaletteProps = {
   hosts: Hosts;
@@ -26,11 +35,12 @@ export type PaletteProps = {
   goTo(place: string): void;
   close(): void;
 };
+const locale = navigator.language;
 type Step = { is: 'browse' } | { is: 'projects' } | { is: 'message'; of: PaletteProject };
 
-/** With no design yet: goes to places and runs actions from the keyboard. */
+/** Goes to places and runs actions from the keyboard. */
 export function Palette({ hosts, all, fleet, where, preferences, platform, commands, goTo, close }: Omit<PaletteProps, 'epics'>) {
-  const { rows, now } = useSyncExternalStore(all.subscribe, all.state);
+  const { rows: every, hosts: named, now } = useSyncExternalStore(all.subscribe, all.state);
   const link = useSyncExternalStore(fleet.subscribe, fleet.state);
   const { value: snapshot } = useSyncExternalStore(fleet.snapshot.subscribe, fleet.snapshot.state);
   const [typed, type] = useState('');
@@ -38,13 +48,16 @@ export function Palette({ hosts, all, fleet, where, preferences, platform, comma
   const [problem, setProblem] = useState('');
   const [starting, setStarting] = useState(false);
   const table = shortcutTable(preferences, platform);
-  const ofHosts = shownHosts(hosts.state().hosts).map(({ id, catalog }) => ({ id, home: catalog.state().info?.home, projects: catalog.state().projects }));
-  const projects = paletteProjects(ofHosts, rows);
+  const listed = shownHosts(hosts.state().hosts);
+  const hostName = (hostId: string) => (named.length > 1 ? named.find(({ id }) => id === hostId)?.name : undefined);
+  const ofHosts = listed.map(({ id, catalog }) => ({ id, home: catalog.state().info?.home, projects: catalog.state().projects }));
+  const projects = paletteProjects(ofHosts, every);
+  const work = fleetWork(link, snapshot).is;
   const entries = paletteEntries({
-    sessions: rows,
+    sessions: every,
     projects,
     pages: settingsPages(platform),
-    fleet: fleetWork(link, snapshot).is,
+    fleet: work,
     runs: new Set(Object.keys(commands)),
     inSession: where.state().session !== undefined,
   });
@@ -60,15 +73,19 @@ export function Palette({ hosts, all, fleet, where, preferences, platform, comma
     if (entry.does === 'session') where.open(entry.row.hostId, { sessionId: entry.row.session.id });
     else if (entry.does === 'command') commands[entry.command]?.();
     else if (entry.does === 'switchTheme') preferences.set('appearance.colorScheme', isDark(preferences) ? 'light' : 'dark');
-    else goTo(entry.does === 'view' ? entry.view : 'settings');
+    else if (entry.does === 'settings') where.show('settings', settingsPath(entry.page));
+    else if (entry.does === 'project') where.show('settings', settingsPath('projects', entry.of.project.path, ...(entry.of.hostId === LOCAL ? [] : [entry.of.hostId])));
+    else if (entry.does === 'view') goTo(entry.view);
   };
-  const start = async ({ hostId, project }: PaletteProject) => {
+  const openDraft = ({ hostId, project }: PaletteProject) => {
+    close();
+    where.chooseHost(hostId);
+    void hosts.find(hostId)!.newSession.chooseFolder(project.path);
+  };
+  const start = async (of: PaletteProject) => {
+    if (typed.trim() === '') return openDraft(of);
+    const { hostId, project } = of;
     const host = hosts.find(hostId)!;
-    if (typed.trim() === '') {
-      close();
-      where.chooseHost(hostId);
-      return host.newSession.chooseFolder(project.path);
-    }
     setStarting(true);
     setProblem('');
     try {
@@ -80,48 +97,56 @@ export function Palette({ hosts, all, fleet, where, preferences, platform, comma
       setStarting(false);
     }
   };
-  const itemOf = (entry: PaletteEntry) => ({
-    id: entry.id,
-    words: <>{titleOf(entry)} {entry.does === 'command' && <kbd>{table.comboFor(entry.command)}</kbd>}</>,
-    pick: () => run(entry),
-  });
-  const textsOf = (entry: PaletteEntry) => [titleOf(entry), ...(entry.does === 'session' ? [entry.row.project] : [])];
-  const box = { typed, type, close, ...(step && { back: () => go(step.is === 'message' ? { is: 'projects' } : undefined) }) };
+  const rowOf = (entry: PaletteEntry, group?: string): PaletteRow => {
+    const { icon: Icon, command, ...look } = lookOf(entry, work, hostName);
+    const combo = command && table.comboFor(command);
+    return {
+      ...look, id: entry.id, icon: <Icon />, group, pick: () => run(entry),
+      ...(combo && { keys: comboWords(combo, platform.mac) }),
+      ...(entry.id === 'view.sessions' && { into: () => go({ is: 'browse' }) }),
+      ...(entry.does === 'project' && entry.of.project.hidden !== true && { also: () => go({ is: 'message', of: entry.of }) }),
+    };
+  };
+  const textsOf = (entry: PaletteEntry) => [lookOf(entry, work, hostName).title, ...(entry.does === 'session' ? [entry.row.project] : [])];
+  const back = step && (() => go(step.is === 'message' ? { is: 'projects' } : undefined));
+  const box = { typed, type, close, back, label: copy.shortcutPalette(locale) };
+  const nothing = <EmptyLine>{typed.trim() === '' ? copy.paletteEmptyList(locale) : copy.paletteNoMatch(locale, { query: typed.trim() })}</EmptyLine>;
 
   if (step?.is === 'message') {
-    const { project } = step.of;
-    const does = typed.trim() === '' ? 'Write it in the new session page' : starting ? 'Starting…' : 'Start';
-    const items = [{ id: 'start', words: `${does} · ${project.name ?? project.path}`, pick: () => void start(step.of) }];
-    return <PaletteBox {...box} label="First message" busy={starting} problem={problem} items={items} />;
+    const { of } = step;
+    const rows = [{ id: 'start', icon: null, title: '', pick: () => void start(of), also: () => openDraft(of) }];
+    return (
+      <PaletteBox {...box} field={copy.paletteMessageField(locale)} rows={rows} busy={starting} footer={() => copy.paletteMessageHint(locale)}>
+        <PaletteMessage of={of} settings={hosts.find(of.hostId)?.catalog.state().settings} hasText={typed.trim() !== ''} isStarting={starting} problem={problem} />
+      </PaletteBox>
+    );
   }
   if (step?.is === 'projects') {
-    const items = narrowed(projectsToStart(projects), typed, ({ project }) => [project.name ?? project.path]).map((of) => ({
+    const offered = projectsToStart(projects);
+    const rows = narrowed(offered, typed, (of) => [projectName(of)]).map((of): PaletteRow => ({
       id: `${of.hostId}|${of.project.path}`,
-      words: `${of.project.name ?? ''} ${of.project.path}`,
+      icon: <FolderIcon />,
+      title: projectName(of),
+      aside: [hostName(of.hostId), of.project.path].filter(Boolean).join(' · '),
+      kind: of === offered[0] && of.lastActiveAt !== undefined ? copy.paletteLastUsed(locale) : undefined,
       pick: () => go({ is: 'message', of }),
     }));
-    return <PaletteBox {...box} label="Which project?" items={items} />;
+    return <PaletteBox {...box} field={copy.paletteProjectField(locale)} rows={rows} footer={() => copy.paletteBackHint(locale)}>{rows.length === 0 && nothing}</PaletteBox>;
   }
   if (step?.is === 'browse') {
-    const items = browsedSessions(rows, now).flatMap((group) => narrowed(group.entries, typed, textsOf)).map(itemOf);
-    return <PaletteBox {...box} label="Filter sessions" items={items} />;
+    const rows = browsedSessions(every, now).flatMap((group) => narrowed(group.entries, typed, textsOf).map((entry) => ({ ...rowOf(entry, groupTitle({ of: group.of, rows: [] })), kind: undefined })));
+    return <PaletteBox {...box} field={copy.paletteBrowseSessionsField(locale)} rows={rows} footer={() => copy.paletteBrowseBackHint(locale)}>{rows.length === 0 && nothing}</PaletteBox>;
   }
   const empty = emptyBox(entries, localStorage);
-  const offered = new Set([...empty.recent, ...empty.suggested, ...entries.filter(({ does }) => does === 'view')]);
-  const shown = typed.trim() === '' ? [...offered] : narrowed(entries, typed, textsOf);
-  return <PaletteBox {...box} label="Go to something or run an action" items={shown.map(itemOf)} into={(id) => id === 'view.sessions' && go({ is: 'browse' })} />;
+  const offered = [...empty.recent, ...empty.suggested];
+  const rows = typed.trim() === ''
+    ? [...empty.recent.map((entry) => rowOf(entry, copy.paletteGroupRecent(locale))), ...[...empty.suggested, ...entries.filter((entry) => entry.does === 'view' && offered.includes(entry) === false)].map((entry) => rowOf(entry, copy.paletteGroupSuggested(locale)))]
+    : narrowed(entries, typed, textsOf).map((entry) => rowOf(entry));
+  const footer = (row?: PaletteRow) => (row?.into ? copy.paletteBrowseHint(locale) : row?.also ? copy.paletteCreateHint(locale) : copy.paletteCloseHint(locale));
+  return <PaletteBox {...box} field={copy.paletteField(locale)} rows={rows} footer={footer}>{rows.length === 0 && nothing}</PaletteBox>;
 }
 
 const isDark = (preferences: PreferencesStore) => {
   const chosen = preferences.state()['appearance.colorScheme'];
   return chosen === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : chosen === 'dark';
 };
-
-function titleOf(entry: PaletteEntry): string {
-  if (entry.does === 'view') return entry.view;
-  if (entry.does === 'session') return entry.row.session.title ?? 'Untitled';
-  if (entry.does === 'settings') return entry.page;
-  if (entry.does === 'project') return entry.of.project.name ?? entry.of.project.path;
-  if (entry.does === 'command') return entry.command;
-  return { newSession: 'New session', dictate: 'Dictate now', switchTheme: 'Switch light and dark theme' }[entry.does];
-}

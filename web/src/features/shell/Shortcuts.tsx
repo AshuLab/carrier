@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { appCommands, type Commands, type Confirm } from '../../core/app/commands.ts';
 import { shortcutTable } from '../../core/preferences/shortcuts.ts';
 import { useAsk } from '@/components/Ask';
@@ -13,6 +13,16 @@ export function Shortcuts(props: Omit<PaletteProps, 'commands' | 'close'>) {
   const { hosts, all, fleet, epics, where, preferences, platform, goTo } = props;
   const ask = useAsk();
   const [open, setOpen] = useState<'palette' | 'quickOpen'>();
+  const before = useRef<Element>(null);
+  const show = useCallback((box: 'palette' | 'quickOpen') => {
+    before.current = document.activeElement;
+    setOpen(box);
+  }, []);
+  // the box is gone, and the keyboard where it was, before what was picked runs
+  const close = useCallback(() => {
+    flushSync(() => setOpen(undefined));
+    if (before.current instanceof HTMLElement) before.current.focus();
+  }, []);
   const { hostId, session } = useSyncExternalStore(where.subscribe, where.state);
   const commands = useMemo<Commands>(() => {
     const confirmed: Confirm = async (what) => {
@@ -31,22 +41,22 @@ export function Shortcuts(props: Omit<PaletteProps, 'commands' | 'close'>) {
       archive: () => goTo('archive'),
       search: () => goTo('search'),
       focusBox: () => goTo('message'),
-      palette: () => setOpen((now) => (now === 'palette' ? undefined : 'palette')),
-      quickOpen: () => where.state().session && setOpen('quickOpen'),
+      palette: () => show('palette'),
+      quickOpen: () => where.state().session && show('quickOpen'),
     };
-  }, [hosts, all, fleet, epics, where, preferences, goTo, ask]);
+  }, [hosts, all, fleet, epics, where, preferences, goTo, ask, show]);
   useEffect(() => {
     const table = shortcutTable(preferences, platform);
     const press = (event: KeyboardEvent) => {
       const command = table.commandOf(event);
       if (command === undefined || commands[command] === undefined) return;
       event.preventDefault();
-      if (open === undefined || command === 'palette') commands[command]();
+      if (open === undefined) commands[command]();
+      else if (command === 'palette') close();
     };
     addEventListener('keydown', press);
     return () => removeEventListener('keydown', press);
-  }, [commands, open, preferences, platform]);
-  const close = () => flushSync(() => setOpen(undefined)); // the box is gone, and the keyboard back, before what was picked runs
+  }, [commands, open, close, preferences, platform]);
   if (open === 'palette') return <Palette {...props} commands={commands} close={close} />;
   const files = session && hosts.find(hostId)?.conversations.find(session.sessionId)?.files;
   return open === 'quickOpen' && files ? <QuickOpen files={files} close={close} /> : null;

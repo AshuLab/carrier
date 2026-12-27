@@ -27,7 +27,7 @@ export function AppSidebar(props: App & { all: AllSessions }) {
   const numbers: Partial<Record<string, number>> = { snoozed, archive: archived };
   return (
     <Sidebar>
-      <div className="flex h-13 shrink-0 items-center px-4"><CarrierMark className="h-4" /></div>
+      <div className="window-bar flex h-13 shrink-0 items-center px-4 inset-window:pl-22"><CarrierMark className="h-4" /></div>
       <SidebarSessions {...props} />
       <SidebarFooter className="border-t">
         <SidebarMenu>

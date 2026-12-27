@@ -37,6 +37,8 @@ export function mainWindow({ url, preload, floating, hidden, ready, staysOpen, q
     title: 'Carrier',
     icon: iconPath(), // Linux's; a Mac takes it from the bundle
     autoHideMenuBar: true,
+    // the page draws the bar, and leaves the room of the Mac's three buttons (`window-bar` of its index.css)
+    ...(process.platform === 'darwin' && { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 18, y: 19 } }),
     webPreferences: { preload, additionalArguments: app.isPackaged ? [INSTALLED] : [], sandbox: true, contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required', devTools: app.isPackaged === false },
   });
   const { webContents } = window;

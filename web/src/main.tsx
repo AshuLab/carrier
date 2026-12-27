@@ -45,6 +45,7 @@ const openWebSocket = openLocal(() => isServerAsked || preferences.state()['serv
 const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
 const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}));
 const bridge = window.carrierDesktop;
+if (bridge?.mac) document.documentElement.dataset.window = 'inset';
 // this machine's alone: what a person says is heard where their `carrier web` is
 const audio = audioClient(openWebSocket);
 const recognizer = speechRecognizer({ client: audio, microphone: openMicrophone, preferences, locale: navigator.language });

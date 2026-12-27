@@ -67,7 +67,7 @@ export function App(props: Props) {
   const { firstRun, checks, preferences, calls, dictation, desktop } = props;
   return (
     <>
-      {showing ? <div className="undesigned p-6"><OnboardingPage flow={firstRun} checks={checks} preferences={preferences} locale={navigator.language} /></div> : <Window {...props} />}
+      {showing ? <OnboardingPage flow={firstRun} checks={checks} preferences={preferences} /> : <Window {...props} />}
       {desktop && <FloatingWindow {...{ calls, dictation, preferences }} {...desktop.floating} locale={navigator.language} />}
     </>
   );

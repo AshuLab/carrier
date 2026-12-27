@@ -23,6 +23,18 @@ private let allKinds = ["review_limit", "agent_needs_human"] + failures
     ])
 }
 
+@Test func aTriageThatLeftItToAPersonIsOrangeAndSaysSoInTheAppsWords() {
+    var epic = stuck("triage_human")
+    epic.needsHumanReason = "triage left a decision for a person: answer its comment on the issue"
+    epic.needsHumanCode = "epic.stop.triageHuman"
+    epic.needsHumanParams = ["label": "solve:triage"]
+    #expect(Attention(kind: "triage_human") == .input)
+    let card = resumeCard(epic, canResume: true, bundle: english.bundle, locale: english.locale)
+    #expect((card?.title, card?.attention) == ("The agent needs you", .input))
+    #expect(resumeCard(epic, canResume: true, bundle: spanish.bundle, locale: spanish.locale)?.title == "El agente te necesita")
+    #expect(epic.shownNeedsHumanReason(bundle: spanish.bundle, locale: spanish.locale) == "El triaje dejó una decisión para ti.")
+}
+
 // MARK: the request
 
 private func connect(_ engine: FixtureEngine) throws -> ControlClient {
@@ -114,4 +126,27 @@ private func snapshot(_ epics: [PanelEpic]) throws -> PanelSnapshot {
     store.answeredResume(ref, refusal: "x")
     store.settleResuming(try snapshot([]))
     #expect(store.resumeRefusals.isEmpty)
+}
+
+@Test func anAnswerTravelsWithTheResumeOnlyToAnEngineThatTakesIt() throws {
+    let engine = FixtureEngine(capabilities: ["resumeEpic", "resumeWithAnswer"], replies: ["resumeEpic": "null"])
+    defer { engine.stop() }
+    let answer = EpicAnswer(text: "a\nb", files: ["/h/pending/1/a.png"])
+    #expect(resumeEpic(socketPath: engine.path, repo: "acme/web", issue: 12, answer: answer) == .resumed)
+    let sent = try #require(engine.requests.last?["answer"] as? [String: Any])
+    #expect(sent.keys.sorted() == ["files", "text"] && sent["text"] as? String == "a\nb" && sent["files"] as? [String] == ["/h/pending/1/a.png"])
+    let old = FixtureEngine(capabilities: ["resumeEpic"], replies: ["resumeEpic": "null"])
+    defer { old.stop() }
+    #expect(resumeEpic(socketPath: old.path, repo: "acme/web", issue: 12, answer: answer) == .unsupported)
+    #expect(old.commands.isEmpty)
+}
+
+@Test func anAnswerWithNoReplyIsNotTakenForOneThatFailed() {
+    let leaving = TestServer { connection in
+        connection.send("{\"event\":\"hello\",\"protocol\":3,\"pid\":1,\"capabilities\":[\"resumeEpic\",\"resumeWithAnswer\"]}\n")
+        _ = connection.readLine()
+    }
+    defer { leaving.stop() }
+    #expect(resumeEpic(socketPath: leaving.path, repo: "acme/web", issue: 12, answer: EpicAnswer(text: "x")) == .unanswered)
+    #expect(resumeEpic(socketPath: "/tmp/no-such.sock", repo: "acme/web", issue: 12, answer: EpicAnswer(text: "x")) == .stopped)
 }

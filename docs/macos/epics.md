@@ -29,6 +29,28 @@ An epic stopped in needs-human shows a notice in its current step, under the age
 It has a Resume button only when the engine's hello lists `resumeEpic` (`EpicStore.canResume`, read from the connection the epic poller uses); against any other engine the card shows the reason and the words with no button.
 Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with the epic's repository and number on a connection of its own (the engine answers when the epic has started, up to 30 seconds), the button reads "Resuming…" until then and until the snapshot shows the epic out of needs-human, or stopped again after the answer (kept in `EpicStore.resuming`, so selecting another epic and coming back does not lose it), and a refusal (`unknown epic`, `not stopped`, `github unavailable`, `did not restart`) is shown in words, in orange, under the notice's line.
 
+## Answering an agent
+
+A stop of kind `agent_needs_human` or `triage_human` ends its step in the question and the chat's message box, one piece (`CarrierCore/Epics/EpicAnswer.swift` decides what shows and what is sent, `Carrier/Features/Epics/AnswerPieceView.swift` draws it).
+It needs a running engine whose hello lists `resumeWithAnswer`; with any other, and for every other kind, the [resume card](#resume-card) is as before.
+The question is the title when the agent gave options and its words fit a line; otherwise the title says who needs an answer and the words are under it.
+For a triage that leaves the issue to a person the words are the ones of its session, not the engine's reason, which points to GitHub.
+Everywhere else in the app that stop is "the agent needs you", with "Triage left a decision for you." where the reason goes.
+The options, the text and the files can each go alone; files are uploaded to This Mac's `pending` folder as the chat uploads them, and a folder is refused, a saved draft that holds one too, which stays in the list.
+A file that did not go up stays in the draft and is tried again from where it was; one that is gone says so on its chip.
+The 8,000 characters, the 10 files and a file that cannot go are said before sending.
+The draft is kept in the preferences, one for each epic and stop (`finishedAt` tells stops apart), so it survives another epic being selected and the app closing, and a new stop starts empty.
+While `resumeEpic` is on its way the box says it is sending; a refusal keeps the draft and says why.
+An answer the engine saved and has not restarted the epic on (`resume.savedWhileStopping`, `resume.savedNotRestarted`) counts as sent, and a line where the box was says so.
+From then the agent reads "asked" and the step is no longer orange, although the snapshot still says stopped.
+When the reply is lost, another send waits: the draft goes if the `epic` reply lists the answer or the epic is no longer stopped, and unlocks if a minute later it still is.
+The sent answer shows as "You" in its step at once and then as the `epic` reply lists it (`answers`), above the agent that asked, in done steps too; an epic resumed from GitHub shows none.
+A side taken in a disagreement is one line under "You".
+Under the box, Resume without answering is still there for whoever did what was asked some other way.
+Minimized it is one line; Escape minimizes it.
+The global dictation shortcut and Focus message box do not reach this box: its own microphone does.
+Tested in `EpicAnswerTests`, `ResumeTests` (the request) and `EpicTimelineTests`; the view with the fixture states `ask`, `stopped` and `answered` of `timeline-epics.json` (`--fixture-epic 2268`, `2255`, `2269`).
+
 ## Slices and findings in an epic's log
 
 In the builder's session each slice is a glass card of its own, in the order it happened between what the builder said and did: its state, `#730` and title, a quiet line (the step it is on while it works, calls, edits, test runs, errors, the lane, when it ran) and its pull request with a dot for its state (merged, open, draft), which opens GitHub.

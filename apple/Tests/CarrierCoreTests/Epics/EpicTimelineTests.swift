@@ -233,6 +233,56 @@ private func next(_ steps: [TimelineStep]) -> String? { steps.first { $0.state =
     #expect(sessions.sessions.filter { $0.setAside == true }.count == 1)
 }
 
+@Test func whatThePersonAnsweredSitsAboveTheAgentThatAskedInItsStep() throws {
+    let state = state("lead")
+    let sessions = SessionsReply(sessions: state.sessions!)
+    let history = sessions.sessions.reversed() as [SessionsReply.Session]
+    let asked = history[1]
+    let answer = EpicReply.Answer(at: asked.startedAt + 1, stage: "ship", text: "Keep it", files: [])
+    let steps = epicTimeline(state.subject, sessions: sessions, reply: state.reply, answers: [answer], now: file.now)
+    let step = try #require(steps.first { $0.answers.isEmpty == false })
+    #expect(step.answers.first?.above == asked.executionId && step.agents.contains { $0.id == asked.executionId })
+    let rows = step.rows.map(\.id)
+    #expect(rows.firstIndex(of: "you \(answer.at)").map { rows[$0 + 1] } == asked.executionId)
+    // with no sessions it goes by its stage
+    let without = epicTimeline(state.subject, sessions: nil, reply: state.reply, answers: [EpicReply.Answer(at: 1, stage: "lead", text: "ok", files: [])], now: file.now)
+    #expect(without.first { $0.answers.isEmpty == false }?.kind == .final)
+}
+
+@Test func aStoppedStepSaysWhatTheAnswerDoes() throws {
+    var epic = try #require(state("r2").active)
+    epic.status = .needsHuman
+    let then = { answering in next(epicTimeline(.active(epic), sessions: nil, reply: nil, answering: answering, now: file.now, bundle: english.bundle, locale: english.locale)) }
+    #expect(then(true) == "Your answer gets it going again.")
+    #expect(then(false) == "It goes on when you resume it.")
+}
+
+@Test(arguments: [("stopped", "agent_needs_human"), ("ask", "triage_human")])
+func anAnsweredStopIsNotWaitingAnyMoreAlthoughTheSnapshotStillSaysStopped(name: String, kind: String) throws {
+    let fixture = state(name)
+    let epic = try #require(fixture.active)
+    #expect(epic.needsHumanKind == kind)
+    let steps: (Bool) -> [TimelineStep] = { answered in
+        epicTimeline(
+            .active(epic), sessions: fixture.sessions.map { SessionsReply(sessions: $0) }, reply: fixture.reply, answering: answered == false, answered: answered,
+            now: file.now, bundle: english.bundle, locale: english.locale
+        )
+    }
+    #expect(current(steps(false)).agents.first?.badge?.text == "waiting for you")
+    if case .stopped = current(steps(false)).state {} else { Issue.record("not stopped before the answer") }
+    #expect(current(steps(true)).agents.first?.badge == TimelineAgent.Badge(text: "asked", tone: .neutral))
+    #expect(current(steps(true)).state == .current)
+    #expect(next(steps(true)) != next(steps(false)))
+}
+
+@Test func aSideTakenIsSaidInWordsAndAnUnknownOneDoesNotBreakTheReply() throws {
+    let decoded = try ["author", "reviewer", "more", "brand_new"].map {
+        try JSONDecoder().decode(EpicReply.Answer.self, from: Data(#"{"at":1,"stage":"lead","files":[],"side":"\#($0)"}"#.utf8))
+    }
+    let steps = epicTimeline(state("lead").subject, sessions: nil, reply: nil, answers: decoded, now: file.now, bundle: english.bundle, locale: english.locale)
+    #expect(steps.flatMap(\.answers).map(\.side) == ["Go with the builder", "Go with the reviewer", "Let them go on with more reviews", "You decided the disagreement"])
+}
+
 @Test func aStoppedFleetLeavesTheWorkingStepHalfwayWithItsAgentCut() {
     let fixture = state("r2")
     let steps = epicTimeline(

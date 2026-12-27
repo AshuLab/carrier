@@ -80,3 +80,10 @@ private let agents = PanelSnapshot.Agents(
     later.now += 2_000
     withKnownIssue("now changes at every poll, so every snapshot is published") { #expect(publishes(.running(later), over: .running(snapshot)) == false) }
 }
+
+@Test func theOptionsAnAgentGaveAndTheAnswersOfAnEpicAreRead() throws {
+    let snapshot = try decodeSnapshot(Data(contentsOf: fixtureURL))
+    #expect(snapshot.epics.compactMap(\.needsHumanOptions).first == [PanelEpic.Option(title: "Keep the old column", detail: "No migration."), PanelEpic.Option(title: "Rename it")])
+    let reply = try JSONDecoder().decode(EpicReply.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent("reply-epic.json")))
+    #expect(reply.answers?.first?.option == "Keep both" && reply.answers?.first?.files == ["routes.png"])
+}

@@ -182,6 +182,7 @@ struct PanelView: View {
                                 sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: epic.now, resumable: over == false, folds: epics.folds),
                                 sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.slots, now: epic.now, fleetOff: off, folds: $epics.folds, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
                                 resume: resumeCard(epic.subject).map { ($0, model.epics) },
+                                canAnswer: model.epics.canAnswer && engineRunning,
                                 fileDiffs: epics.canOpenFiles && off == false ? FileDiffs(open: Binding(get: { epics.openFiles[ref] ?? [] }, set: { epics.openFiles[ref] = $0 }), shown: $epics.filesTabShown, fragments: data?.fragments ?? [:]) : nil,
                                 onContinueInTerminal: { section, resume in
                                     continueEpicInTerminal(epic: ref, section: section, resume: resume)
@@ -340,6 +341,7 @@ struct PanelView: View {
         .onChange(of: snapshot) {
             if let snapshot {
                 model.epics.settleResuming(snapshot)
+                EpicAnswers.standard.settle(snapshot) { model.epics.data[$0]?.epic }
                 for epic in snapshot.epics where epic.status == .running {
                     let owner = TerminalOwner.epic(repo: epic.repo, issue: epic.issue)
                     if terminalStore.tabs(for: owner).isEmpty == false {

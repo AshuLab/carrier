@@ -2364,6 +2364,7 @@ const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
   'quota time unknown': 'resume.quotaTimeUnknown',
   stopping: 'resume.stopping',
   'saved while stopping': 'resume.savedWhileStopping',
+  'saved, did not restart': 'resume.savedNotRestarted',
   'shutting down': 'resume.shuttingDown',
   'unknown epic': 'epic.unknown',
   'github unavailable': 'github.unavailable',
@@ -2449,6 +2450,17 @@ test('a resume asked while the start recovers waits for it up to thirty seconds,
   await clock.advance(1000);
   await resumed;
   expect(rows(db).find((r) => r.issue === 2)).toMatchObject({ status: 'running' });
+  engine.stop();
+});
+
+test('an answer that was stored and did not restart the epic is told apart from a resume that stored nothing', async () => {
+  const engine = await stoppedEpic();
+  github.unavailable = new GitHubUnavailable('network', 'down');
+  const resumed = refusal(engine.resumeEpic('AshuLab/a', 1, { answer: { text: 'this' } }));
+  await flush();
+  await clock.advance(30_000);
+  expect(await resumed).toBe('saved, did not restart');
+  expect(labelsOf(1)).toContain('solve:ready');
   engine.stop();
 });
 

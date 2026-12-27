@@ -5,10 +5,10 @@ import Foundation
 
 public func epicTimeline(
     _ subject: EpicSubject, sessions: SessionsReply?, reply: EpicReply?, live: [PanelSnapshot.Session] = [], slots: PanelSnapshot.Slots? = nil,
-    roles: RoleIdentities = .none, off: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
+    roles: RoleIdentities = .none, answers: [EpicReply.Answer] = [], answering: Bool = false, answered: Bool = false, off: Bool = false, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [TimelineStep] {
     TimelineBuilder(
-        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, off: off, now: now, time: time, bundle: bundle, locale: locale
+        subject: subject, history: (sessions?.sessions ?? []).reversed(), reply: reply, live: live, slots: slots, roles: roles, answers: answers, answering: answering, answered: answered, off: off, now: now, time: time, bundle: bundle, locale: locale
     ).steps()
 }
 
@@ -20,6 +20,11 @@ struct TimelineBuilder {
     let live: [PanelSnapshot.Session]
     let slots: PanelSnapshot.Slots?
     let roles: RoleIdentities
+    let answers: [EpicReply.Answer]
+    /// The box to answer is there.
+    let answering: Bool
+    /// The stop has its answer, and the snapshot does not say the epic runs again yet.
+    let answered: Bool
     let off: Bool
     let now: Int
     let time: TimeFormat
@@ -48,13 +53,39 @@ struct TimelineBuilder {
         var steps = groups.enumerated().map { index, group in
             index == current ? currentStep(group, id: index) : doneStep(group, id: index, next: index + 1 < groups.count ? groups[index + 1].kind : nil)
         }
+        for answer in answers { place(answer, in: &steps, groups) }
         switch subject {
         case .queued: break
-        case .active(let epic): steps += toCome(after: groups.last!, stopped: epic.status == .needsHuman, from: steps.count)
+        case .active(let epic): steps += toCome(after: groups.last!, stopped: epic.status == .needsHuman && answered == false, from: steps.count)
         case .finished(let done): steps += ready(done, after: steps, from: steps.count)
         case .ended(let ended): steps.append(end(ended, id: steps.count))
         }
         return steps
+    }
+
+    /// An answer goes to the step of the last session that had started when it was given, above that agent; with no sessions, to the step of its stage.
+    private func place(_ answer: EpicReply.Answer, in steps: inout [TimelineStep], _ groups: [Group]) {
+        let asked = history.last { $0.startedAt <= answer.at }
+        let kind: TimelineStep.Kind = switch answer.stage {
+        case "triage": .triage
+        case "refine": .refine
+        case "review", "fix": .review(answer.round ?? 1)
+        case "lead": .final
+        default: .build
+        }
+        let index = asked.flatMap { asked in groups.firstIndex { $0.sessions.contains { $0.executionId == asked.executionId } } }
+            ?? groups.lastIndex { $0.kind == kind }
+        guard let index else { return }
+        let side = answer.side.map {
+            let side: Copy.EpicsAnswerSide = switch $0 {
+            case "author": .author
+            case "reviewer": .reviewer
+            case "more": .more
+            default: .other
+            }
+            return Copy.epicsAnswerSide(side: side, bundle: bundle, locale: locale)
+        }
+        steps[index].answers.append(TimelineAnswer(at: answer.at, text: answer.text, option: answer.option, files: answer.files, side: side, above: asked?.executionId))
     }
 
     // MARK: grouping
@@ -130,9 +161,9 @@ struct TimelineBuilder {
 
     private func currentStep(_ group: Group, id: Int) -> TimelineStep {
         let epic = epic!
-        let stopped = epic.status == .needsHuman
+        let stopped = epic.status == .needsHuman && answered == false
         let halted = stopped || off
-        let agents = agents(group, stopped: stopped)
+        let agents = agents(group, stopped: epic.status == .needsHuman)
         var title = noun(group.kind)
         var detail: [String] = []
         if case .review(let number) = group.kind {
@@ -236,7 +267,11 @@ struct TimelineBuilder {
             kinds = [.ready]
             then = Copy.epicsTimelineThenLead(bundle: bundle, locale: locale)
         }
-        if stopped { then = Copy.epicsTimelineThenResume(bundle: bundle, locale: locale) }
+        if stopped {
+            then = answering
+                ? Copy.epicsAnswerThen(stage: group.kind == .triage || group.kind == .refine ? .triage : group.kind == .build ? .build : .other, bundle: bundle, locale: locale)
+                : Copy.epicsTimelineThenResume(bundle: bundle, locale: locale)
+        }
         var steps = kinds.enumerated().map { coming($0.element, id: from + $0.offset) }
         steps[0].line = then
         return steps

@@ -27,7 +27,7 @@ import { epics, type cancelKinds, type needsHumanKinds } from '../storage/schema
 import type { Clock } from './clock.ts';
 import { latestBlockers, latestLeadBlockers, latestObservations, openBlockerSlots } from './blockers.ts';
 import { copyAnswerFiles } from './answer-files.ts';
-import { changesSlices } from './changes-slices.ts';
+import { changesPullRequest, changesSlices } from './changes-slices.ts';
 import { DismissRefused } from './dismiss-refused.ts';
 import { RecoverRefused } from './recover-refused.ts';
 import { ResumeRefused } from './resume-refused.ts';
@@ -91,8 +91,8 @@ const activityEveryMs = 10_000;
 const lastLookMs = 10_000; // the slowest a front-end polls
 const resumeWaitMs = 30_000;
 const resumeTickMs = 1_000;
-// Slices read outside the poll: at most one read per epic in each window, and a timer as a net for what no event signals.
-const sliceWindowMs = 10_000;
+// Slices and pull requests read outside the poll: at most one read per epic in each window. The slices also have a timer, as a net for what no event signals.
+const readWindowMs = 10_000;
 const sliceTimerMs = 60_000;
 const liveStatuses: Epic['status'][] = ['running', 'needs_human', 'ready_for_test'];
 /** What one poll read about the epics: the state of each final PR (with its number: the epic's PR may be another one by the time it is used), and the issues each repo listed as open. */
@@ -988,7 +988,9 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       activityAt = now;
       db.update(epics).set({ lastActivityAt: now }).where(eq(epics.id, epic.id)).run();
     });
-    const sliceCalls = new Set<string>(); // calls of this execution that started and have not ended; gone with it
+    // Calls of this execution that started and have not ended; gone with it.
+    const sliceCalls = new Set<string>();
+    const pullRequestCalls = new Set<string>();
     // A failed insert must not break the run: the log still has everything, and the replay script can fill the rows.
     run.onEvent((events) => {
       try {
@@ -996,11 +998,16 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       } catch (e) {
         log.error('could not store the events of a chunk', e, context);
       }
-      // A command that changes the slices is only a signal to look, and GitHub shows the change once it has ended, error or not.
+      // A command that changes the slices or the pull request is only a signal to look, and GitHub shows the change once it has ended, error or not.
       for (const { kind, callId, arg } of events) {
         if (callId === undefined) continue;
-        if (kind === 'tool_start' && arg !== undefined && changesSlices(arg)) sliceCalls.add(callId);
-        else if (kind === 'tool_end' && sliceCalls.delete(callId)) readSlicesSoon(epic.id, epic.repo, epic.issue);
+        if (kind === 'tool_start' && arg !== undefined) {
+          if (changesSlices(arg)) sliceCalls.add(callId);
+          if (changesPullRequest(arg)) pullRequestCalls.add(callId);
+        } else if (kind === 'tool_end') {
+          if (sliceCalls.delete(callId)) readSlicesSoon(epic.id, epic.repo, epic.issue);
+          if (pullRequestCalls.delete(callId)) pullRequestReads.soon(epic.id, epic.repo, epic.issue);
+        }
       }
     });
     run.onSession((sessionId) => db.update(executions).set({ sessionId }).where(eq(executions.executionId, executionId)).run());
@@ -1436,6 +1443,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     // The last error is cleared by a result, unless another slot's failure is still being recovered: it is that error.
     if (!('duplicate' in imported) && !failingBesides(db, epic, slotOf(execution))) db.update(epics).set({ lastError: null }).where(eq(epics.id, epic.id)).run();
     log.info('result imported', { ...context, outcome: parsed.result.outcome, duplicate: 'duplicate' in imported });
+    syncWatches(); // a ship leaves the final PR
+    pullRequestReads.soon(epic.id, epic.repo, epic.issue);
     const next = fresh(epic.id);
     // What stopped the epic (a round with no verdict, a head that moved) ends the round's other runs: their verdicts would be set aside.
     if (!('duplicate' in imported) && (next.status !== 'running' || movedTo)) await stopRunsOf(epic.id);
@@ -1645,7 +1654,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         // Its slices exist before it is ready: read them now so the app has the list from the first second, not after the next poll.
         // Not `forRepo`: the extra turns it adds to this await change when a run that just ended gets its result imported, which tests depend on.
         try {
-          await readEpicSlices(epic.repo, epic.id, epic.issue);
+          await slicesReads.read(epic.repo, epic.id, epic.issue);
           if (stillRunning(epic.id)) await begin({ ...epic, resumeStage }, epoch); // GitHubUnavailable here leaves it reserved, labelPending; a refusal too, the next cycle labels it
         } catch (e) {
           if (!(e instanceof GitHubRejected)) throw e;
@@ -1903,20 +1912,43 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       .filter((e) => liveStatuses.includes(e.status) || (['merged', 'cancelled'].includes(e.status) && !hasCache(e)));
   }
 
-  // The slices of each epic to refresh, replacing its rows. A cache of GitHub: nothing the engine decides reads it back.
-  // A failed read keeps the last rows and the poll goes on.
-  // One read at a time per epic, whoever asks (the poll, an event, the timer): a read waits for the one in flight, so it starts after
-  // the other has written and an older answer never lands over a newer one.
-  const sliceReads = new Map<number, Promise<void>>();
-  function readEpicSlices(repo: string, id: number, issue: number) {
-    const inFlight = sliceReads.get(id);
-    const read = inFlight ? inFlight.then(() => readSlicesNow(repo, id, issue)) : readSlicesNow(repo, id, issue);
-    const settled = read.catch(() => {});
-    sliceReads.set(id, settled);
-    void settled.then(() => { if (sliceReads.get(id) === settled) sliceReads.delete(id); });
-    return read;
+  // The reads of one thing GitHub says of an epic. One at a time per epic, whoever asks (the poll, an event, the timer): a read waits for the
+  // one in flight, so it starts after the other has written and an older answer never lands over a newer one.
+  // `soon` reads now, or once at the end of the window when one was read less than readWindowMs ago: a burst makes one read per window and the
+  // last change is seen; one slower than the window is followed by the next, never overlapped.
+  function epicReads<T>(readNow: (repo: string, id: number, issue: number) => Promise<T>, after: (result: T) => void = () => {}) {
+    const reads = new Map<number, Promise<unknown>>();
+    const readAt = new Map<number, number>();
+    const later = new Map<number, () => void>();
+    const read = (repo: string, id: number, issue: number) => {
+      const inFlight = reads.get(id);
+      const reading = inFlight ? inFlight.then(() => readNow(repo, id, issue)) : readNow(repo, id, issue);
+      const settled = reading.catch(() => {});
+      reads.set(id, settled);
+      void settled.then(() => { if (reads.get(id) === settled) reads.delete(id); });
+      return reading;
+    };
+    const soon = (id: number, repo: string, issue: number) => {
+      if (stopping || suspended || parked(id) || later.has(id)) return;
+      const go = async () => {
+        later.delete(id);
+        if (stopping || suspended || parked(id)) return; // the repo left the configuration while the read waited for its window
+        readAt.set(id, clock.now());
+        try {
+          after(await read(repo, id, issue));
+        } catch (e) {
+          failed(e); // only a rejected profile or a rate limit gets here: it suspends the engine or records the error like in a poll
+        }
+      };
+      const wait = (readAt.get(id) ?? -readWindowMs) + readWindowMs - clock.now();
+      if (wait <= 0) track(go());
+      else later.set(id, clock.after(wait, go));
+    };
+    return { read, soon, stop: () => { for (const cancelRead of later.values()) cancelRead(); } };
   }
 
+  // The slices of each epic to refresh, replacing its rows. A cache of GitHub: nothing the engine decides reads it back.
+  // A failed read keeps the last rows and the poll goes on.
   async function readSlicesNow(repo: string, id: number, issue: number) {
     try {
       const { slices, truncated } = await github.readSlices(repo, issue);
@@ -1931,26 +1963,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     }
   }
 
-  // Reads one epic's slices now, or once at the end of the window when one was read less than sliceWindowMs ago: a burst makes one read
-  // per window and the last change is seen; one slower than the window is followed by the next, never overlapped (readEpicSlices).
-  const sliceReadAt = new Map<number, number>();
-  const sliceReadLater = new Map<number, () => void>();
-  function readSlicesSoon(id: number, repo: string, issue: number) {
-    if (stopping || suspended || parked(id) || sliceReadLater.has(id)) return;
-    const read = async () => {
-      sliceReadLater.delete(id);
-      if (stopping || suspended || parked(id)) return; // the repo left the configuration while the read waited for its window
-      sliceReadAt.set(id, clock.now());
-      try {
-        await readEpicSlices(repo, id, issue);
-      } catch (e) {
-        failed(e); // only a rejected profile or a rate limit gets here: it suspends the engine or records the error like in a poll
-      }
-    };
-    const wait = (sliceReadAt.get(id) ?? -sliceWindowMs) + sliceWindowMs - clock.now();
-    if (wait <= 0) track(read());
-    else sliceReadLater.set(id, clock.after(wait, read));
-  }
+  const slicesReads = epicReads(readSlicesNow);
+  const readSlicesSoon = slicesReads.soon;
 
   // The net: every minute, whatever the events said, the slices of the live epics (also a slice taken by hand on GitHub).
   let cancelSliceTimer: (() => void) | null = null;
@@ -1964,36 +1978,91 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   };
   const stopSliceReads = () => {
     cancelSliceTimer?.();
-    for (const cancelRead of sliceReadLater.values()) cancelRead();
+    slicesReads.stop();
   };
 
   async function refreshSlices(repo: string) {
     const stored = new Set(db.select({ id: epicSlices.epicId }).from(epicSlices).all().map((r) => r.id));
-    for (const { id, issue } of toRefresh(repo, (e) => stored.has(e.id))) await readEpicSlices(repo, id, issue);
+    for (const { id, issue } of toRefresh(repo, (e) => stored.has(e.id))) await slicesReads.read(repo, id, issue);
   }
 
-  // The pull request block and review threads of each epic to refresh that has a PR, one query per epic and none for one without. A cache of GitHub
-  // like the slices: a failed read keeps the last block and rows; a PR that GitHub does not know leaves them as they were.
+  // The pull request block and review threads of an epic that has a PR, in one query. A cache of GitHub like the slices: a failed read keeps
+  // the last block and rows; a PR that GitHub does not know leaves them as they were. Returns the state GitHub gave.
+  async function readPullRequestNow(repo: string, id: number) {
+    const number = db.select({ number: epics.prNumber }).from(epics).where(eq(epics.id, id)).get()?.number ?? null;
+    if (number === null) return null;
+    try {
+      const read = await github.readPullRequest(repo, number);
+      if (read === null) return null;
+      const { pr, threads, truncated, state } = read;
+      const readAt = clock.now();
+      db.transaction((tx) => {
+        tx.update(epics).set({ pr }).where(eq(epics.id, id)).run();
+        tx.delete(epicReviewThreads).where(eq(epicReviewThreads.epicId, id)).run();
+        if (threads.length > 0) tx.insert(epicReviewThreads).values(threads.map((thread, position) => ({ ...thread, epicId: id, position, readAt, truncated }))).run();
+      });
+      return { number, state };
+    } catch (e) {
+      if (endsPoll(e)) throw e;
+      log.error('pull request read failed, keeping the last block and threads', e);
+      return null;
+    }
+  }
+  // Merged or closed on GitHub: the check that ends the epic runs now, after the one that is running if there is one.
+  const pullRequestReads = epicReads(readPullRequestNow, (read) => {
+    if (read === null || read.state === 'open' || stopping) return;
+    if (polling) pollAgain = true;
+    else {
+      cancel?.();
+      void runPoll();
+    }
+  });
+
   async function refreshPullRequests(repo: string, seen: SeenThisPoll) {
-    for (const { id, prNumber } of toRefresh(repo, (e) => e.pr !== null || e.prNumber === null)) {
+    for (const { id, issue, prNumber } of toRefresh(repo, (e) => e.pr !== null || e.prNumber === null)) {
       if (prNumber === null) continue;
+      const read = await pullRequestReads.read(repo, id, issue);
+      if (read) seen.prState.set(id, read);
+    }
+  }
+
+  // GitHub says when the final PR of a live epic changes, and each change is a read. Where it cannot (an older gh, an account without events)
+  // the watch ends at once and is tried again at the next poll, whose reads are the net.
+  const watches = new Map<number, { number: number; stop: () => void }>();
+  let lastWatchEnd = '';
+  let watching = true; // false once the engine stops, whose database may be closed when a last poll ends
+  function syncWatches() {
+    if (!watching) return;
+    const configured = repos().map((r) => r.name);
+    const live = stopping || suspended ? [] : db.select({ id: epics.id, repo: epics.repo, issue: epics.issue, number: epics.prNumber }).from(epics).where(and(inArray(epics.status, liveStatuses), inArray(epics.repo, configured))).all();
+    const numbers = new Map(live.map(({ id, number }) => [id, number]));
+    for (const [id, watch] of watches) {
+      if (numbers.get(id) === watch.number) continue;
+      watches.delete(id);
+      watch.stop();
+    }
+    for (const { id, repo, issue, number } of live) {
+      if (number === null || watches.has(id)) continue;
+      const watch = { number, stop: () => {} };
+      watches.set(id, watch);
+      const ended = (reason: string) => {
+        if (watches.get(id) === watch) watches.delete(id);
+        if (reason !== lastWatchEnd) log.warn('GitHub does not send the events of a pull request: the polls read it', { repo, number, reason });
+        lastWatchEnd = reason;
+      };
       try {
-        const read = await github.readPullRequest(repo, prNumber);
-        if (read === null) continue;
-        const { pr, threads, truncated, state } = read;
-        seen.prState.set(id, { number: prNumber, state });
-        const readAt = clock.now();
-        db.transaction((tx) => {
-          tx.update(epics).set({ pr }).where(eq(epics.id, id)).run();
-          tx.delete(epicReviewThreads).where(eq(epicReviewThreads.epicId, id)).run();
-          if (threads.length > 0) tx.insert(epicReviewThreads).values(threads.map((thread, position) => ({ ...thread, epicId: id, position, readAt, truncated }))).run();
-        });
+        watch.stop = github.watchPullRequest(repo, number, () => pullRequestReads.soon(id, repo, issue), ended);
       } catch (e) {
-        if (endsPoll(e)) throw e;
-        log.error('pull request read failed, keeping the last block and threads', e);
+        ended((e as Error).message);
       }
     }
   }
+  const stopPullRequestReads = () => {
+    watching = false;
+    pullRequestReads.stop();
+    for (const watch of watches.values()) watch.stop();
+    watches.clear();
+  };
 
   // Returns the wait until the next poll.
   async function poll(): Promise<number> {
@@ -2094,6 +2163,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     } finally {
       skipped.clear();
       polledLabels.clear();
+      syncWatches();
     }
   }
 
@@ -2145,6 +2215,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     stop() {
       cancel?.();
       stopSliceReads();
+      stopPullRequestReads();
       for (const cancelRetry of retryTimers.values()) cancelRetry();
       stopRetention?.();
     },
@@ -2157,6 +2228,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       stopping = true;
       cancel?.();
       stopSliceReads();
+      stopPullRequestReads();
       for (const cancelRetry of retryTimers.values()) cancelRetry();
       stopRetention?.();
       await Promise.all([...active.values()].map((run) => run.stop()));
@@ -2328,6 +2400,13 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         resuming.delete(epic.id);
         stopIfFinished();
       }
+    },
+    /** Reads now what GitHub says of a live epic, for whoever has it on screen; one read a moment ago is read again at the end of its window. */
+    refreshEpic(repo: string, issue: number) {
+      const epic = db.select().from(epics).where(and(eq(epics.repo, repo), eq(epics.issue, issue), inArray(epics.status, liveStatuses))).get();
+      if (!epic) return;
+      readSlicesSoon(epic.id, repo, issue);
+      pullRequestReads.soon(epic.id, repo, issue);
     },
     /**
      * Schedules one epic stopped on its quota for when the provider says the window comes back, whatever `limits.autoResume` says. It wakes once:

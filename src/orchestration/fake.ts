@@ -37,6 +37,8 @@ export class FakeGitHub implements GitHub {
   pullRequestUnavailable: GitHubUnavailable | null = null;
   /** Every pull request read that reached the port, as `repo#number`. */
   pullRequestReads: string[] = [];
+  /** The pull requests being watched, by `repo#number`: a test calls them as GitHub would. */
+  watches = new Map<string, { onChange: () => void; onEnd: (reason: string) => void }>();
   /** Makes setLabels fail while the rest works. */
   setLabelsUnavailable: GitHubUnavailable | null = null;
   issues: Record<string, { state: 'open' | 'closed'; labels: string[] }> = {};
@@ -102,6 +104,12 @@ export class FakeGitHub implements GitHub {
     if (found === undefined) return null;
     const read = this.reviewThreads[`${repo}#${number}`];
     return { pr: { ...found, checks: found.checks && { ...found.checks } }, threads: read?.threads.map((t) => ({ ...t })) ?? [], truncated: read?.truncated ?? false, state: this.pulls[`${repo}#${number}`]?.state ?? 'open' };
+  }
+
+  watchPullRequest(repo: string, number: number, onChange: () => void, onEnd: (reason: string) => void) {
+    const watch = { onChange, onEnd };
+    this.watches.set(`${repo}#${number}`, watch);
+    return () => void this.watches.delete(`${repo}#${number}`);
   }
 
   async getIssue(repo: string, issue: number) {

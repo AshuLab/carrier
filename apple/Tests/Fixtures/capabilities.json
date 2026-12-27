@@ -12,6 +12,7 @@
     "resumeReviewerOptions",
     "resumeWithAnswer",
     "waitForQuota",
+    "refreshEpic",
     "stopWhenFinished",
     "recoverEpic",
     "dismissEpic",

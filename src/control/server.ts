@@ -48,15 +48,16 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('resumeEpic'), repo, issue, author: optionName.optional(), reviewer: optionName.optional(), extraReviewers: extraReviewerOptions.optional(), lead: optionName.optional(), from: z.enum(['ship', 'review', 'fix']).optional(), extraRounds: extraRounds.optional(), answer: resumeAnswer.optional() }),
   z.strictObject({ id, cmd: z.literal('recoverEpic'), repo, issue }),
   z.strictObject({ id, cmd: z.literal('waitForQuota'), repo, issue }),
+  z.strictObject({ id, cmd: z.literal('refreshEpic'), repo, issue }),
   z.strictObject({ id, cmd: z.literal('stopWhenFinished') }),
   z.strictObject({ id, cmd: z.literal('keepRunning') }),
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
 ]);
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'stopWhenFinished' | 'recoverEpic' | 'dismissEpic' | 'reload';
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'refreshEpic' | 'stopWhenFinished' | 'recoverEpic' | 'dismissEpic' | 'reload';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'refreshEpic', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload'];
 
 
 /** What the socket does for the client: the same controls the interactive panel's keys use. */
@@ -82,6 +83,8 @@ export type Controls = {
   recoverEpic(repo: string, issue: number): Promise<void>;
   /** Schedules one epic stopped on its quota for when its window comes back; rejects with ResumeRefused when it cannot. */
   waitForQuota(repo: string, issue: number): Promise<void>;
+  /** Reads from GitHub what the `epic` reply says of a live epic, without waiting for it; any other epic is left as it is. */
+  refreshEpic(repo: string, issue: number): void;
   /** Launches nothing more and calls `done` after the last run; true when there is nothing to wait for, and the caller stops. */
   stopWhenFinished(done: () => void): boolean;
   /** Undoes `stopWhenFinished` and launches what it held; throws ResumeRefused once the stop is under way. */
@@ -93,10 +96,11 @@ export type Controls = {
 };
 
 /** pause, resume, checkNow and tail. Like the panel's keys, a check is started and not waited for: its failure is the engine's to report. */
-function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | 'stop' | Capability }>, controls: Controls): Reply {
+function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | 'stop' | Exclude<Capability, 'refreshEpic'> }>, controls: Controls): Reply {
   try {
     if (command.cmd === 'tail') return { id: command.id, ok: true, data: controls.logs(command.executionId, command.lines) };
     if (command.cmd === 'checkNow') void Promise.resolve(controls.poll()).catch((error) => log.error('check now failed', error));
+    else if (command.cmd === 'refreshEpic') controls.refreshEpic(command.repo, command.issue);
     else void Promise.resolve(controls.setPaused(command.cmd === 'pause')).catch((error) => log.error(`${command.cmd} failed`, error));
     return { id: command.id, ok: true };
   } catch (error) {

@@ -15,7 +15,7 @@ private final class Rig {
     var updates: [EpicRef] = []
 
     init(capabilities: [String] = ["sessions", "events", "epic"]) throws {
-        engine = FixtureEngine(capabilities: capabilities)
+        engine = FixtureEngine(capabilities: capabilities, replies: ["refreshEpic": "null"])
         client = try #require(ControlClient.connect(path: engine.path))
         _ = try client.hello()
         let box = UpdateBox()
@@ -182,4 +182,15 @@ private final class UpdateBox {
     poller.show(EpicFocus(epic: web, epicRunning: true, counting: [execution]))
     try poller.poll(client)
     #expect(poller.data[web]?.transcripts[execution]?.unreadable == true)
+}
+
+@Test func anEpicIsReadFromGitHubWhenItOpensAndWhenThePersonComesBack() throws {
+    let rig = try Rig(capabilities: ["epic", "refreshEpic"])
+    rig.poller.show(EpicFocus(epic: web, epicRunning: true))
+    #expect(try rig.tick(at: 0) == ["refreshEpic", "epic"])
+    #expect(try rig.tick(at: 1).isEmpty)
+    #expect(try rig.tick(at: 4) == ["epic"])
+    #expect(try rig.tick(at: 60) == ["refreshEpic", "epic"])
+    rig.poller.show(EpicFocus(epic: api, epicRunning: true))
+    #expect(try rig.tick(at: 61) == ["refreshEpic", "epic"])
 }

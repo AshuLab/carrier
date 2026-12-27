@@ -2362,6 +2362,66 @@ test('a finished epic with a pull request and no cached block is read once; one 
   expect(cachedPr(engine.db, 1)).toEqual(block());
 });
 
+// --- the pull request read when something changes it, not only by the poll ---
+
+// Epic 1 running with a pull request whose block the poll has read and whose events GitHub sends.
+async function workingWithPr() {
+  const at = await working();
+  at.engine.db.update(epics).set({ prNumber: 50 }).where(eq(epics.issue, 1)).run();
+  github.pullRequestBlocks['AshuLab/a#50'] = block();
+  await clock.advance(5 * MIN);
+  await clock.advance(10_000);
+  github.pullRequestReads.length = 0;
+  return at;
+}
+
+test('what GitHub says of the pull request, a command of the agent and a person looking each read it at once, a burst once per window', async () => {
+  const { engine, run } = await workingWithPr();
+  github.pullRequestBlocks['AshuLab/a#50'] = block({ checks: { passing: 2, failing: 1, pending: 0 } });
+  github.watches.get('AshuLab/a#50')!.onChange();
+  await settle();
+  expect(cachedPr(engine.db, 1)).toEqual(block({ checks: { passing: 2, failing: 1, pending: 0 } }));
+
+  run('c1', 'git push');
+  engine.refreshEpic('AshuLab/a', 1);
+  await settle();
+  expect(github.pullRequestReads).toHaveLength(1);
+  github.pullRequestBlocks['AshuLab/a#50'] = block({ draft: true });
+  await clock.advance(10_000);
+  await settle();
+  expect(github.pullRequestReads).toHaveLength(2);
+  expect(cachedPr(engine.db, 1)).toEqual(block({ draft: true }));
+
+  await clock.advance(10_000);
+  run('c2', 'git push');
+  await settle();
+  await clock.advance(10_000);
+  engine.refreshEpic('AshuLab/a', 1);
+  await settle();
+  expect(github.pullRequestReads).toHaveLength(4);
+  engine.refreshEpic('AshuLab/a', 99); // unknown: nothing to read
+});
+
+test('a pull request merged on GitHub ends its epic when GitHub says so, and is not watched any more', async () => {
+  const { engine } = await workingWithPr();
+  github.pulls['AshuLab/a#50'] = { state: 'merged', body: '', headSha: 'x' };
+  github.watches.get('AshuLab/a#50')!.onChange();
+  await vi.waitFor(() => expect(rows(engine.db)[0]!.status).toBe('merged'));
+  await vi.waitFor(() => expect(github.watches.has('AshuLab/a#50')).toBe(false));
+});
+
+test('a watch that ends is tried again at the next poll, and a stop ends them all', async () => {
+  const { engine } = await workingWithPr();
+  const { onEnd } = github.watches.get('AshuLab/a#50')!;
+  github.watches.clear();
+  onEnd('unknown command "event" for "gh"');
+  expect(github.watches.size).toBe(0);
+  await clock.advance(5 * MIN);
+  expect([...github.watches.keys()]).toEqual(['AshuLab/a#50']);
+  await engine.shutdown();
+  expect(github.watches.size).toBe(0);
+});
+
 // --- the review threads of the pull request: read with the block, a cache of GitHub ---
 
 const thread = (id: string, extra: Partial<ReviewThread> = {}): ReviewThread => ({ id, path: 'src/a.ts', line: 3, resolved: false, outdated: false, author: 'someone', bot: false, firstLine: `Thread ${id}`, commentCount: 1, url: `https://github.com/AshuLab/a/pull/50#discussion_${id}`, ...extra });

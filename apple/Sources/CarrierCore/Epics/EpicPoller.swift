@@ -94,6 +94,7 @@ public struct EpicFocus: Equatable {
 /// Asks the engine for the data behind what is on screen, at the cadence of the PRD: `epic` every 3 s, `sessions` every 5 s
 /// (both at once when the epic opens), `events` every 1 s while a running session's transcript is visible. The events of the sessions to count are read once each, newest session first,
 /// a page per request and up to `pagesPerPoll` requests per poll, after the rest. Nothing with no focus (window closed) and nothing the engine did not advertise.
+/// Opening an epic, or coming back to it after a while, first asks the engine to read it from GitHub (`refreshEpic`).
 /// Call `poll` from the connection's thread; `show` may be called from any other, it takes effect at the next `poll`; `now` is the clock.
 public final class EpicPoller {
     private enum Kind: CaseIterable {
@@ -110,6 +111,12 @@ public final class EpicPoller {
 
     /// How long a session whose read failed waits to be asked again.
     private static let retryAfter: TimeInterval = 10
+
+    /// Nobody polls while nobody looks: a longer gap is a person coming back, maybe from GitHub, and what it says is read again.
+    private static let awayAfter: TimeInterval = 5
+    private var lastPoll: Date?
+    /// The epic whose data was last asked to GitHub.
+    private var refreshed: EpicRef?
 
     /// How many pages of events one poll may read for the sessions to count: the socket is local and a page takes milliseconds, so
     /// the counts of an epic with many sessions arrive in a poll or two instead of one session per second.
@@ -176,9 +183,15 @@ public final class EpicPoller {
             capabilities = client.capabilities
             onCapabilities(capabilities)
         }
+        let moment = now()
+        let cameBack = lastPoll.map { moment.timeIntervalSince($0) > Self.awayAfter } ?? true
+        lastPoll = moment
         guard let focus else { return }
         let key = focus.epic
-        let moment = now()
+        if cameBack || refreshed != key {
+            refreshed = key
+            do { try client.refreshEpic(repo: key.repo, issue: key.issue) } catch ControlError.remote, ControlError.badLine, ControlError.timeout {}
+        }
         for kind in Kind.allCases where isDue(kind, focus, moment) {
             lastAsked[kind] = moment
             asked += 1

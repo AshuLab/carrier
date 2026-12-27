@@ -12,6 +12,7 @@ A time is time worked: the sessions' own spans, parallel ones once, so the hours
 A review is told apart by the sessions it had, so a restart from the build, which counts reviews from 1 again, keeps each attempt's verdicts.
 A review set aside because the head moved, or run again by a resume, decides no line and shows no verdict.
 The pass after an approval says "Working on the 2 suggestions", and its done step "approved, 2 suggestions".
+What GitHub says of the epic is read when something changes it, not only by the engine's poll ([ADR 0008](../adr/orchestration/0008-slices-are-kept-in-sqlite-as-a-cache-of-github.md)): opening the epic, or coming back to the app after five seconds or more, asks for it too (`refreshEpic`, sent by `EpicPoller`).
 The page never waits for `sessions`: while it is missing or failing the timeline draws what the snapshot and `epic` say, the resume card included.
 An agent shows its role, account, model, effort and GitHub identity, only what is set; while it works, one card under it shows its latest action.
 Clicking an agent opens [its whole session](#an-agents-session) in the centre.

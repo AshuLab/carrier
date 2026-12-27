@@ -2,5 +2,5 @@ import Foundation
 
 /// The optional requests an engine can answer. A name this app does not know is dropped, so a newer engine never breaks an older app. The sessions service announces none: every host runs the version of the app (docs/adr/server/0069).
 public enum Capability: String, CaseIterable, Sendable {
-    case sessions, events, epic, files, fileDiff, availableRepos, availableReposPaged, resumeEpic, resumeFromStage, resumeReviewerOptions, resumeWithAnswer, waitForQuota, stopWhenFinished, recoverEpic, dismissEpic, reload
+    case sessions, events, epic, files, fileDiff, availableRepos, availableReposPaged, resumeEpic, resumeFromStage, resumeReviewerOptions, resumeWithAnswer, waitForQuota, refreshEpic, stopWhenFinished, recoverEpic, dismissEpic, reload
 }

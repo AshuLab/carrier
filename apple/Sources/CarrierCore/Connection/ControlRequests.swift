@@ -57,6 +57,11 @@ extension ControlClient {
         try request("waitForQuota", requires: .waitForQuota, fields: try epicFields(repo, issue)) != nil
     }
 
+    /// Asks the engine to read from GitHub what it says of this epic; the next `epic` replies carry it. Nothing is sent to an engine that cannot be asked.
+    public func refreshEpic(repo: String, issue: Int) throws {
+        _ = try request("refreshEpic", requires: .refreshEpic, fields: try epicFields(repo, issue))
+    }
+
     /// Asks the engine to read `engine.json` and `providers.json` again; it answers when it runs on them. false, with nothing sent, when this
     /// engine cannot be asked. A refusal throws `.remote(problem)`, the engine's words naming the key, and leaves the capability alone.
     public func reload() throws -> Bool {

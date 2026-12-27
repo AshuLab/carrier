@@ -229,6 +229,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
     resumeEpic: (repo: string, issue: number, chosen: Parameters<Controls['resumeEpic']>[2]) => engine.resumeEpic(repo, issue, chosen),
     recoverEpic: (repo: string, issue: number) => engine.recoverEpic(repo, issue),
     waitForQuota: (repo: string, issue: number) => engine.waitForQuota(repo, issue),
+    refreshEpic: (repo: string, issue: number) => engine.refreshEpic(repo, issue),
     stopWhenFinished: (done: () => void) => engine.stopWhenFinished(done),
     keepRunning: () => engine.keepRunning(),
     dismissEpic: (repo: string, issue: number) => engine.dismissEpic(repo, issue),

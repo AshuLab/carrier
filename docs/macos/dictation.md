@@ -39,7 +39,7 @@ A model that is not ready 30 s after the press (`DictationSession.answerFloor`) 
 ## Firm and tentative text
 
 A partial event carries two texts, `DictationEvent.partial(firm:tentative:)`: the firm words will not change while the person speaks, and the tentative ones follow them and may.
-The message box and the widget draw the firm words as normal text and only the tentative ones as partial text (the normal colour with a touch of the accent), so the text no longer reads as a guess from its first word to its last.
+The message box and the widget draw the firm words as normal text and only the tentative ones as partial text (the normal colour, fainter and with a touch of the accent), so the text no longer reads as a guess from its first word to its last.
 They have a dotted underline as well only while macOS is set to Differentiate without colour (`PillTextView.underlinesTentative`), because it reads as a spelling mark.
 The widget's text still scrolls with the newest words on the last line.
 Each recognizer fills both by its own rule:

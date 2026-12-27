@@ -325,11 +325,11 @@ final class PillTextView: NSTextView {
     /// How wide the air at each end of a code box is, in points.
     private static let codeAir: CGFloat = 3
 
-    /// The colour of text still being guessed: the normal one with a touch of the accent, so it keeps the contrast the secondary colour loses
-    /// over the box's glass. Read when drawn, so it follows the appearance and the accent.
+    /// The colour of text still being guessed: the normal one, fainter and with a touch of the accent. Over the plain background it is told from the normal one with any
+    /// accent (a yellow one alone is not, on dark) and keeps about 4.5:1. Read when drawn, so it follows the appearance and the accent.
     static let tentativeColor = NSColor(name: nil) { appearance in
         var color = NSColor.labelColor
-        appearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.blended(withFraction: 0.4, of: NSColor(AppTheme.shared.accent)) ?? .labelColor }
+        appearance.performAsCurrentDrawingAppearance { color = NSColor.labelColor.blended(withFraction: 0.2, of: NSColor(AppTheme.shared.accent))?.withAlphaComponent(0.65) ?? .labelColor }
         return color
     }
 

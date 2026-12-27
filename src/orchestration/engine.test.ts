@@ -2363,6 +2363,7 @@ const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
   'not stopped on quota': 'resume.notOnQuota',
   'quota time unknown': 'resume.quotaTimeUnknown',
   stopping: 'resume.stopping',
+  'saved while stopping': 'resume.savedWhileStopping',
   'shutting down': 'engine.shuttingDown',
   'unknown epic': 'epic.unknown',
   'github unavailable': 'github.unavailable',
@@ -5464,7 +5465,7 @@ test.each([
   expect(runner.tasks).toHaveLength(1);
   expect(runner.tasks[0]).toMatchObject({ stage, context: { decisions: [decided(side, kind === 'lead_limit' ? 'lead' : 'reviewer')] } });
   expect(runner.tasks[0]!.context.answer).toBeUndefined();
-  expect(rows(engine.db)[0]).toMatchObject({ stage, round: 2, prNumber: 50, roundLimit: 4, leadRound: kind === 'lead_limit' && stage === 'fix' ? 1 : null });
+  expect(rows(engine.db)[0]).toMatchObject({ stage, round: 2, prNumber: 50, roundLimit: 4, leadRound: null });
   expect(storedAnswers(engine.db)).toMatchObject([{ side, stage }]);
 });
 
@@ -5618,6 +5619,24 @@ test.each([['an epic it does not know', 9, 'unknown epic'], ['a stop on anything
   expect(rows(engine.db)[0]!.resumeAt).toBeNull();
 });
 
+test('a wake-up refused for good offers no other wait', async () => {
+  const engine = await start(0);
+  seedEpic(engine.db, 1, { status: 'needs_human', needsHumanKind: 'usage_limit', stage: 'review', round: 1, prNumber: 50, prHeadSha: SHA, quotaBackAt: 5 * MIN, needsHumanReason: 'ran out' });
+  pull(50, { headSha: 'b'.repeat(40) });
+  await engine.waitForQuota('AshuLab/a', 1);
+  await clock.advance(10 * MIN);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeAt: null, quotaBackAt: null });
+  expect(await refusal(engine.waitForQuota('AshuLab/a', 1))).toBe('quota time unknown');
+});
+
+test('a lead limit decided for the reviewer goes back through the reviewers before the lead', async () => {
+  const engine = await start(1, [withLead()], 4, 3, 2);
+  disputedAt(engine.db, 'lead_limit');
+  runner.behavior = (task) => (task.stage === 'fix' ? fixDone(task) : { exit: 'hang' });
+  await answerResume(engine, { side: 'reviewer' });
+  await vi.waitFor(() => expect(runner.tasks.map((t) => t.stage)).toEqual(['fix', 'review']));
+});
+
 // --- stop when finished ---
 
 // ship of epic 1 running, a second epic queued behind it; `end` lets the ship finish with its pull request.
@@ -5761,6 +5780,30 @@ test('keep running retries a failed run that was held, spending that one retry',
   expect(retriesOf(engine.db)).toMatchObject([{ type: 'execution_retried', data: { attempt: 2 } }]);
 });
 
+test('a retry held while its checkout was made is launched once by keep running, however long the checkout takes', async () => {
+  github.ready = { 'AshuLab/a': ready(1, 2) };
+  pull(50);
+  runner.behavior = (task) => (task.epic === 2 ? { exit: 'hang' } : task.stage === 'ship' ? { write: completed(task) } : runner.tasks.filter((t) => t.stage === 'review').length === 1 ? { exit: 'failed' } : { exit: 'hang' });
+  const engine = await start(2);
+  const prepare = workspaces.prepareReviewer.bind(workspaces);
+  const slow = lateOpen();
+  let made = 0;
+  workspaces.prepareReviewer = async (...args) => {
+    made++;
+    if (made === 2) engine.stopWhenFinished(() => {});
+    if (made > 2) await slow.when;
+    return prepare(...args);
+  };
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(made).toBe(2));
+  await flush();
+  engine.keepRunning();
+  for (let i = 0; i < 20; i++) await flush();
+  slow.open();
+  for (let i = 0; i < 20; i++) await flush();
+  expect(runner.tasks.filter((t) => t.stage === 'review')).toHaveLength(2);
+});
+
 test('an epic waiting for its retry does not hold the stop, and no run at all stops at once', async () => {
   const down: AgentFailure = { kind: 'api_error', detail: 'HTTP 503', exitCode: 1, signal: null, hostFreeMemMb: null, hostLoad: null };
   const { engine, gate } = await shipping(() => ({ sessionId: 's', exit: 'failed', failure: down }));
@@ -5822,7 +5865,7 @@ test('a resume waiting for the epic, and one asked while stopping, are refused',
   await flush();
   engine.stopWhenFinished(done);
   await clock.advance(1000);
-  expect(await waiting).toBe('stopping');
+  expect(await waiting).toBe('saved while stopping');
   const before = storedAnswers(engine.db).length;
   expect(await refusal(engine.resumeEpic('AshuLab/a', 9, { answer: said }))).toBe('stopping');
   expect(storedAnswers(engine.db)).toHaveLength(before);

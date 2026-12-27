@@ -92,6 +92,30 @@ test('several requests in one write get one reply each, in order, and a request 
   expect((await c.next()).id).toBe(2);
 });
 
+test.each([['with nothing running', true], ['when the last run ends', false]] as const)('stopWhenFinished replies and stops the process %s', async (_name, now) => {
+  const stopped = vi.fn(async () => {});
+  let done = () => {};
+  const controls = { ...fakeControls().controls, stopWhenFinished: (then: () => void) => ((done = then), now) };
+  await open(() => snapshotData, controls, stopped);
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"stopWhenFinished"}')).toEqual({ id: 1, ok: true });
+  if (now === false) {
+    await c.ask('{"id":2,"cmd":"snapshot"}');
+    expect(stopped).not.toHaveBeenCalled();
+    done();
+  }
+  await vi.waitFor(() => expect(stopped).toHaveBeenCalledTimes(1));
+});
+
+test('keepRunning is handed over, and its refusal carries the code', async () => {
+  const keepRunning = vi.fn();
+  await open(() => snapshotData, { ...fakeControls().controls, keepRunning });
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"keepRunning"}')).toEqual({ id: 1, ok: true });
+  keepRunning.mockImplementation(() => { throw new ResumeRefused('engine.shuttingDown', 'shutting down'); });
+  expect(await c.ask('{"id":2,"cmd":"keepRunning"}')).toMatchObject({ id: 2, ok: false, code: 'engine.shuttingDown' });
+});
+
 test('every command in the schema gets a real reply, none is "not supported"', async () => {
   const stopped = vi.fn(async () => {});
   const server = await startControlServer({ stateDir: dir, snapshot: () => snapshotData, startedAt: 1234, controls: fakeControls().controls, stop: stopped });

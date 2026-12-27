@@ -188,6 +188,7 @@ resume.pullRequestNotOpen||=
 resume.quotaTimeUnknown||=
 resume.reviewersWithoutKey||=
 resume.roleUnknown||=
+resume.savedWhileStopping||=
 resume.sideNeedsDisagreement||=
 resume.sideTakesNoStage||=
 resume.stopping||=

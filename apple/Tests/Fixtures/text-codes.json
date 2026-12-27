@@ -709,6 +709,9 @@
   "resume.roleUnknown": {
     "params": {}
   },
+  "resume.savedWhileStopping": {
+    "params": {}
+  },
   "resume.sideNeedsDisagreement": {
     "params": {}
   },

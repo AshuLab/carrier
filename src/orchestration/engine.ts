@@ -573,7 +573,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         // Not what the stage would work on, and nothing in the epic changes that by itself: it stops waiting (no read of GitHub at every poll, no promise in the
         // panel) and a person's resume decides. The reason keeps the way out and says why it will not go on.
         log.warn('the epic does not wake up', { epicId: epic.id, refusal: refusal.reason });
-        db.update(epics).set({ resumeAt: null, ...wakeRefused(epic, refusal.reason) }).where(and(eq(epics.id, epic.id), eq(epics.status, 'needs_human'), eq(epics.resumeAt, epic.resumeAt!))).run();
+        db.update(epics).set({ resumeAt: null, quotaBackAt: null, ...wakeRefused(epic, refusal.reason) }).where(and(eq(epics.id, epic.id), eq(epics.status, 'needs_human'), eq(epics.resumeAt, epic.resumeAt!))).run();
         return;
       }
     }
@@ -803,7 +803,15 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const epoch = epochOf(epic.id);
     const asked = rebuild; // before the switch of option below, which is worked out again when this runs later
     const later = (): void => (retryOf
-      ? hold(epic.id, () => execute(fresh(epic.id), stage, retryOf, asked), slot ?? 'author')
+      ? hold(epic.id, async () => {
+        const key = retryKey(epic.id, slot); // the check that follows sees the retry under way until its execution exists
+        retrying.add(key);
+        try {
+          await execute(fresh(epic.id), stage, retryOf, asked);
+        } finally {
+          retrying.delete(key);
+        }
+      }, slot ?? 'author')
       : hold(epic.id, () => (reviewing ? launchRound(fresh(epic.id)) : execute(fresh(epic.id), stage, undefined, asked))));
     // A fix on another option than the one that wrote the author's session cannot continue it (the wake-up went on the option that came back, a resume switched
     // `--author`): a new session, rebuilt like a lost one, on the pull request the epic stored.
@@ -1994,7 +2002,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
             const answered = handed ? undefined : given;
             // An answered epic goes on where it stands: `ship` keeps its worktree and pull request, the lead's exchange keeps its round (a spent one starts over).
             const keeps = known.resumeStage ? !preparing : answered?.stage === 'ship' && (known.stage ?? 'ship') === 'ship';
-            const leadRound = answered && (known.resumeStage === 'lead' || known.resumeStage === 'fix') && known.leadRound !== null ? { leadRound: known.needsHumanKind === 'lead_limit' ? 1 : known.leadRound } : {};
+            const leadRound = answered && answered.side === null && (known.resumeStage === 'lead' || known.resumeStage === 'fix') && known.leadRound !== null ? { leadRound: known.needsHumanKind === 'lead_limit' ? 1 : known.leadRound } : {};
             tx.update(epics).set(goesOn ? { ...restart(queuedAt), resumeStage: preparing } : keeps ? { ...requeueKeeping(queuedAt), ...leadRound } : restart(queuedAt)).where(eq(epics.id, known.id)).run();
           } else if (known.status === 'cancelled' && requeueable.includes(known.cancelKind as CancelKind) && !tx.select({ id: executions.executionId }).from(executions).where(eq(executions.epicId, known.id)).get()) {
             // Cancelled before it started (no execution yet) and `ready` is back: no work was lost, so it goes back in the line with nothing of the cancel left on it.
@@ -2237,10 +2245,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         let again = false;
         const deadline = clock.now() + resumeWaitMs;
         while (fresh(epic.id).status === 'needs_human') {
-          if (finishing) {
-            restarts.delete(epic.id);
-            refuseWhileStopping(); // the label stays: the next start takes it
-          }
+          // The label and the answer stay: the next start, or keep running, takes them.
+          if (finishing) throw new ResumeRefused('resume.savedWhileStopping', 'saved while stopping');
           if (clock.now() >= deadline) {
             restarts.delete(epic.id);
             throw new ResumeRefused('resume.didNotRestart', 'did not restart');

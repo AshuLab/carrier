@@ -102699,6 +102699,23 @@
         }
       }
     },
+    "text.resume.savedWhileStopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. Fleet is stopping, and this goes on when it runs again. There is nothing to send again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado. Fleet se está deteniendo y esto sigue cuando vuelva a estar en marcha. No hace falta enviarlo de nuevo."
+          }
+        }
+      }
+    },
     "text.resume.sideNeedsDisagreement": {
       "extractionState": "manual",
       "localizations": {

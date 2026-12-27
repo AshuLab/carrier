@@ -33,6 +33,7 @@ export const refusals: Record<string, (target: string, params?: TextParams) => s
   'resume.sideTakesNoStage': () => 'A side already says where the epic goes on: send it without a stage.',
   'resume.notOnQuota': (target) => `${target} is not stopped on its quota, so there is no window to wait for.`,
   'resume.quotaTimeUnknown': () => 'The provider did not say when the window comes back, so there is nothing to wait for.',
+  'resume.savedWhileStopping': () => 'Saved. Carrier is stopping, and the epic goes on when it runs again: there is nothing to send again.',
   'resume.stopping': () => 'Carrier is stopping when its agents finish. Restart the epic once it runs again.',
   'resume.notShippedYet': (target) => `${target} is still being triaged or refined, so there is nothing to restart from ship, review or fix. Restart it with no --from: it goes on from the stage where it stopped.`,
   'resume.pullRequestNotOpen': () => 'The epic\'s pull request is not open any more, so nothing was changed. Restart it from ship, or reopen the pull request.',

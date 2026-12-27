@@ -617,6 +617,7 @@
   "text.resume.roleUnknown": "El epic no tiene ese revisor ni ese líder. Nombra solo los roles que tiene su configuración.",
   "text.resume.sideNeedsDisagreement": "Solo un epic detenido por un desacuerdo admite tomar partido, y este se detuvo por otro motivo.",
   "text.resume.sideTakesNoStage": "Tomar partido ya dice por dónde sigue el epic: envíalo sin etapa.",
+  "text.resume.savedWhileStopping": "Guardado. Fleet se está deteniendo y esto sigue cuando vuelva a estar en marcha. No hace falta enviarlo de nuevo.",
   "text.resume.stopping": "Carrier se detiene cuando sus agentes terminen. Reinicia el epic cuando vuelva a estar en marcha.",
   "text.session.action.failed": "{action} falló: {output}",
   "text.session.action.failedWithCode": "{action} falló con el código de salida {exitCode}: {output}",

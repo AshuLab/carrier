@@ -617,6 +617,7 @@
   "text.resume.roleUnknown": "The epic does not have that reviewer or lead. Name only the roles its configuration has.",
   "text.resume.sideNeedsDisagreement": "Only an epic stopped on a disagreement takes a side, and this one stopped for another reason.",
   "text.resume.sideTakesNoStage": "A side already says where the epic goes on: send it without a stage.",
+  "text.resume.savedWhileStopping": "Saved. Fleet is stopping, and this goes on when it runs again. There is nothing to send again.",
   "text.resume.stopping": "Carrier is stopping when its agents finish. Restart the epic once it runs again.",
   "text.session.action.failed": "{action} failed: {output}",
   "text.session.action.failedWithCode": "{action} failed with exit code {exitCode}: {output}",

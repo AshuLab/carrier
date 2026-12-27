@@ -21,21 +21,22 @@ public struct FeedWorking: Equatable {
     public let began: Int?
     public let thinking: Bool
 
-    /// `feed` is what the feed shows (`visibleFeed`); `waiting` is whether an approval waits (it is not in the feed: `pendingApprovals` of the conversation's rows).
-    public init(feed: [FeedRow], times: [String: Int], waiting: Bool, busy: Bool, preparing: Bool) {
+    /// `feed` is what the feed shows (`visibleFeed`) and `closing` the ends of turns folded into their answers (`foldingClosingLines`); `waiting` is whether an approval waits (it is not in the feed: `pendingApprovals` of the conversation's rows).
+    public init(feed: [FeedRow], closing: [String: TurnSummary], times: [String: Int], waiting: Bool, busy: Bool, preparing: Bool) {
         run = busy ? workInProgress(in: feed) : nil
         self.waiting = waiting
-        began = Self.opener(of: feed).flatMap { times[$0] }
+        began = Self.opener(of: feed, closing: closing).flatMap { times[$0] }
         if busy, preparing == false, run == nil, case .user? = feed.last { thinking = true } else { thinking = false }
     }
 
     /// The message that opened the last turn: the first one after the turn before it, as the ones that follow steer it.
-    private static func opener(of feed: [FeedRow]) -> String? {
+    private static func opener(of feed: [FeedRow], closing: [String: TurnSummary]) -> String? {
         var first: String?
         for row in feed.reversed() {
             switch row {
             case .user(let id, _): first = id
             case .turnEnd, .stopped, .cleared: return first
+            case .agent(let id, _, _) where closing[id] != nil: return first
             // these can also come in the middle of a turn
             case .compacted, .error: if let first { return first }
             default: continue
@@ -115,7 +116,7 @@ public func feedItems(
     let open = openOutcome(rows)
     let agents = rowAgents(feed, now: agent)
     let places = groups.map { (group: $0, place: preparationGroupPlace(of: $0, in: feed)) }
-    let working = FeedWorking(feed: feed, times: times, waiting: waiting, busy: busy, preparing: preparing)
+    let working = FeedWorking(feed: feed, closing: closing, times: times, waiting: waiting, busy: busy, preparing: preparing)
     func item(_ group: PreparationGroup) -> FeedItem { FeedItem(id: "preparation-\(group.id)", content: .preparation(group)) }
     var items = places.filter { $0.place == .top }.map { item($0.group) }
     for row in feed {

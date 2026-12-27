@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The time of the turn that runs counts from the message that began it, and no longer from an older message of the conversation.
 - The pointer over the Copy button of a table in a message is the arrow and not the text cursor.
 - A new worktree starts from the repository's default branch (`origin/main`) and no longer from whatever branch the project's folder has checked out.
 

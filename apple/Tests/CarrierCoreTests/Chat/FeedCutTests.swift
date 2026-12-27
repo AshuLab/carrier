@@ -433,7 +433,9 @@ private func steeredMidTurnConversation() throws -> [ChatEvent] {
     let events = try steeredMidTurnConversation()
     func working(_ count: Int) -> FeedWorking {
         let piece = FeedPiece(Array(events.prefix(count)), contextBefore: nil, working: true)
-        return FeedWorking(feed: piece.rows, times: piece.times, waiting: false, busy: true, preparing: false)
+        // as both apps draw it: the end of a turn is folded into its answer
+        let (feed, closing) = foldingClosingLines(piece.rows)
+        return FeedWorking(feed: feed, closing: closing, times: piece.times, waiting: false, busy: true, preparing: false)
     }
     let steered = working(3)
     #expect(steered.run == "e2" && steered.thinking == false && steered.began == events[0].at)

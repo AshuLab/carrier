@@ -65,10 +65,10 @@ private func epic(
     }
     let items = yourTurn(stopped, bundle: b, locale: l)
     #expect(items[0].title == "Carrier" && items[0].detail == "something is wrong")
-    #expect(items[1].detail.hasPrefix("Límite de revisiones alcanzado (5/5) · 1 bloqueante abierto · "))
-    #expect(items[2].detail.hasPrefix("El agente te necesita · 2 bloqueantes abiertos · "))
-    #expect(items[3].detail.hasPrefix("Listo para probar · PR #77 · "))
-    #expect(items[4].detail.hasPrefix("Listo para probar · "))
+    #expect(items[1].detail.hasPrefix("web #4 · Límite de revisiones alcanzado (5/5) · 1 bloqueante abierto · "))
+    #expect(items[2].detail.hasPrefix("web #5 · El agente te necesita · 2 bloqueantes abiertos · "))
+    #expect(items[3].detail.contains(" · Listo para probar · PR #77 · "))
+    #expect(items[4].detail.contains(" · Listo para probar · "))
 }
 
 // MARK: the menu bar and the header

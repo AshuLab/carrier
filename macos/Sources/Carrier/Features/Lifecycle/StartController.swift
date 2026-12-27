@@ -23,8 +23,11 @@ final class StartController: ObservableObject {
     /// when the app opens and comes forward, when a page opens, after each save and when the sessions service is checked, and keeps its answer while the server does not answer.
     var configExists: Bool { MainActor.assumeIsolated { EngineConfigStore.shared.configExists(host: HostConnections.shared.thisMac.id) } }
 
-    private init() {
-        core.onStartingChange = { [weak self] starting in DispatchQueue.main.async { self?.starting = starting } }
+    private init() {}
+
+    /// A running engine, however it was started, leaves no failed start behind.
+    func heard(_ state: ConnectionState) {
+        if case .running = state, failure != nil { failure = nil }
     }
 
     /// Asks This Mac's server for its `engine.json` again and says whether it has one.
@@ -39,6 +42,8 @@ final class StartController: ObservableObject {
     func start(alert: Bool = true, done: ((Bool) -> Void)? = nil) {
         guard starting == false else { done?(false); return }
         failure = nil
+        // now and not when the task runs: a second press must not replace the attempt Cancel ends
+        starting = true
         let carrier = SetupController.shared.carrier, environment = ProcessInfo.processInfo.environment
         let command = startCommand(settings: SetupController.shared.settings, carrier: carrier, environment: environment)
         // a tool the PATH lacks: the shell is asked again and the start tried once more (`CarrierLauncher.launch`); the settings live on the main thread
@@ -50,8 +55,9 @@ final class StartController: ObservableObject {
         attempt = Task {
             // the server's own answer now, so a press never acts on one up to a page old
             let exists = await refreshConfig()
-            let result = await core.start(command, configExists: exists, retry: retry)
+            let result = Task.isCancelled ? .notStarted : await core.start(command, configExists: exists, retry: retry)
             await MainActor.run {
+                self.starting = false
                 if case .failed(let failure) = result {
                     self.failure = failure
                     if alert { Self.showAlert(reason: failure.reason, tail: failure.tail) }

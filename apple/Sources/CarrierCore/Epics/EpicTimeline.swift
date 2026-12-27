@@ -155,7 +155,8 @@ struct TimelineBuilder {
             if let verb { title = Copy.epicsTimelineVerb(kind: verb, bundle: bundle, locale: locale) }
         }
         // a step the engine has just entered has no session yet: its time is the stage's
-        let time = group.sessions.isEmpty ? (stopped ? nil : formatDuration(max(0, now - epic.stageSince))) : worked(group.sessions, now: stopped ? nil : now)
+        let time = off && stopped == false ? nil
+            : group.sessions.isEmpty ? (stopped ? nil : formatDuration(max(0, now - epic.stageSince))) : worked(group.sessions, now: stopped ? nil : now)
         detail += [time].compactMap { $0 }
         return TimelineStep(
             id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : off ? .halfway : .current, title: title,

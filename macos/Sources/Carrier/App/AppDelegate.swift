@@ -169,10 +169,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Signposts.launch.endInterval("open window", opening)
         }
         // Fleet's states that need no click: the engine goes off under the app, and a start under way or failed with nothing started
-        if fixtureServer != nil, CommandLine.arguments.contains("--fixture-stop-engine") {
+        let stopsEngine = fixtureServer != nil && CommandLine.arguments.contains("--fixture-stop-engine")
+        if stopsEngine {
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.fixtureServer?.stopEngine() }
         }
-        if fixtureServer != nil, let state = Self.argument("--fixture-start") { StartController.shared.showForFixture(state) }
+        // after the stop: a running engine clears a failed start
+        if fixtureServer != nil, let state = Self.argument("--fixture-start") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (stopsEngine ? 10 : 0)) { StartController.shared.showForFixture(state) }
+        }
         // to measure a session's opening with nobody to click: once the list is there, the first conversation is selected
         if CommandLine.arguments.contains("--fixture-open-session") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { WindowController.shared.selectFirstConversation() }
@@ -209,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             for await state in states {
                 FleetModel.shared.hear(state)
+                StartController.shared.heard(state)
                 IconController.shared?.show(state)
                 KeepAwakeController.shared.epics(working: IconState(state).working)
                 line.title = state.menuLine()

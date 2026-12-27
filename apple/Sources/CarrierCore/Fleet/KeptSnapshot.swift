@@ -32,23 +32,36 @@ public struct SnapshotKeeper {
     public mutating func hear(_ state: ConnectionState) {
         guard case .running(let snapshot) = state else { return }
         kept = snapshot
+        let copy = stored(snapshot)
         // every poll moves the clock: that alone is written once a minute
-        if let saved, snapshot.now - saved.now < 60_000, still(saved) == still(snapshot) { return }
-        if file.save(KeptSnapshot(folder: folder, snapshot: snapshot)) { saved = snapshot }
+        if let saved, copy.now - saved.now < 60_000, still(saved) == still(copy) { return }
+        if file.save(KeptSnapshot(folder: folder, snapshot: copy)) { saved = copy }
+    }
+
+    /// Only what is read back while the engine is off: no agent's text (it may hold a token) and nothing that moves on every poll.
+    private func stored(_ snapshot: PanelSnapshot) -> PanelSnapshot {
+        var snapshot = snapshot
+        (snapshot.sessions, snapshot.engine, snapshot.watched, snapshot.problem, snapshot.nextCheckAt) = (nil, nil, nil, nil, nil)
+        for index in snapshot.epics.indices {
+            (snapshot.epics[index].lastError, snapshot.epics[index].blockerTitles) = (nil, nil)
+            // Your turn orders the ones that wait by their last activity; a running one's moves all the time
+            if snapshot.epics[index].status == .running { snapshot.epics[index].lastActivityAt = nil }
+        }
+        return snapshot
     }
 
     private func still(_ snapshot: PanelSnapshot) -> PanelSnapshot {
         var snapshot = snapshot
-        (snapshot.now, snapshot.nextCheckAt, snapshot.engine, snapshot.watched) = (0, nil, nil, nil)
+        snapshot.now = 0
         return snapshot
     }
 
-    /// A live snapshot wins; an engine that is off, or not heard from yet, shows the kept one without what only a running engine knows.
+    /// A live snapshot wins; a stopped engine shows the kept one without what only a running engine knows, and one not heard from yet shows nothing.
     public func shown(_ state: ConnectionState?) -> ShownSnapshot? {
         switch state {
         case .running(let snapshot)?: return ShownSnapshot(snapshot: snapshot, off: false)
-        case .incompatible?: return nil
-        case .stopped?, nil:
+        case .incompatible?, nil: return nil
+        case .stopped?:
             guard var snapshot = kept else { return nil }
             (snapshot.problem, snapshot.nextCheckAt, snapshot.sessions) = (nil, nil, nil)
             return ShownSnapshot(snapshot: snapshot, off: true)

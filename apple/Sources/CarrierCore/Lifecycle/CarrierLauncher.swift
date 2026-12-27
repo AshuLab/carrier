@@ -123,9 +123,6 @@ public final class CarrierStart: @unchecked Sendable {
     private let launcher: CarrierLauncher
     private let lock = NSLock()
     private var running = false
-    /// Called, on the thread that changed it, when a start begins and when it ends.
-    public var onStartingChange: ((Bool) -> Void)?
-
     public init(launcher: CarrierLauncher) { self.launcher = launcher }
 
     public var starting: Bool { lock.withLock { running } }
@@ -140,13 +137,10 @@ public final class CarrierStart: @unchecked Sendable {
     }
 
     private func begin() -> Bool {
-        guard lock.withLock({ guard running == false else { return false }; running = true; return true }) else { return false }
-        onStartingChange?(true)
-        return true
+        lock.withLock { guard running == false else { return false }; running = true; return true }
     }
 
     private func end() {
         lock.withLock { running = false }
-        onStartingChange?(false)
     }
 }

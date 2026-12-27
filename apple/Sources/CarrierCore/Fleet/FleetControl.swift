@@ -22,9 +22,10 @@ public func fleetControl(
     _ fleet: FleetState, connection: ConnectionState?, starting: Bool, failure: String? = nil, kept: PanelSnapshot? = nil, missing: String? = nil,
     bundle: Bundle? = nil, locale: Locale = .current
 ) -> FleetControl {
-    let card = fleet.card(connection)
-    let title = card.title(bundle: bundle, locale: locale)
     if case .running(let snapshot)? = connection {
+        // the engine answers, whatever its file says by now
+        let card = carrierCardState(connection)
+        let title = card.title(bundle: bundle, locale: locale)
         let (busy, total) = (snapshot.slots.busy, snapshot.slots.total)
         let kind: FleetControl.Kind = switch card.kind {
         case .paused: .paused
@@ -46,8 +47,9 @@ public func fleetControl(
                 line.append(Copy.fleetControlNextCheck(duration: formatDuration(next - snapshot.now), bundle: bundle, locale: locale))
             }
         }
-        return FleetControl(kind: kind, title: title, line: line.joined(separator: " "), buttons: snapshot.paused ? [.checkNow, .stop, .resume] : [.checkNow, .pause, .stop])
+        return FleetControl(kind: kind, title: title, line: line.joined(separator: " "), buttons: snapshot.paused ? [.stop, .resume] : [.checkNow, .pause, .stop])
     }
+    let title = fleet.card(connection).title(bundle: bundle, locale: locale)
     if starting {
         return FleetControl(kind: .starting, title: Copy.fleetControlStarting(bundle: bundle, locale: locale), line: Copy.fleetControlStartingLine(bundle: bundle, locale: locale), buttons: [.cancel])
     }
@@ -72,6 +74,23 @@ public func fleetControl(
         halfway > 0 ? Copy.fleetControlResumes(count: halfway, repos: snapshot.repos, bundle: bundle, locale: locale) : Copy.fleetControlLooks(repos: snapshot.repos, bundle: bundle, locale: locale)
     } ?? Copy.lifecycleStoppedHint(bundle: bundle, locale: locale)
     return FleetControl(kind: .stopped, title: title, line: line, buttons: [.start])
+}
+
+/// The word beside Fleet in the sidebar: the block's while a start is under way or failed.
+public func fleetRowBadge(_ fleet: FleetState, connection: ConnectionState?, starting: Bool, failure: String?, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    let control = fleetControl(fleet, connection: connection, starting: starting, failure: failure, bundle: bundle, locale: locale)
+    return control.kind == .starting || control.kind == .failed ? control.title : fleet.badge(connection, bundle: bundle, locale: locale)
+}
+
+/// The Fleet home's subtitle while no engine answers: the repositories of its file.
+public func fleetOffSubtitle(_ config: FleetConfig, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    guard case .set(let file) = config else { return "" }
+    return Copy.epicsRepos(count: file.repos.count, bundle: bundle, locale: locale)
+}
+
+/// The log's end under the steps of a failed start; nil when the failed step already says all of it.
+public func fleetStartLog(_ failure: LaunchFailure?) -> String? {
+    failure.flatMap { $0.tail.split(separator: "\n").count > 1 ? $0.tail : nil }
 }
 
 /// The steps of a start the app can see. With a failure, the log's end says which: none means the app refused before it ran anything.

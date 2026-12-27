@@ -33,7 +33,6 @@ extension TimelineBuilder {
         } else if cut {
             made.says = Copy.fleetOffGoesOn(bundle: bundle, locale: locale)
             made.badge = .init(text: Copy.fleetOffCut(bundle: bundle, locale: locale), tone: .neutral)
-            made.time = formatDuration(max(0, now - session.startedAt))
         } else {
             let result = session.result
             made.says = result.map { $0.outcome == "needs_human" ? $0.reason ?? $0.summary : $0.summary } ?? session.failure.map { $0.detail.isEmpty ? $0.kind : $0.detail }

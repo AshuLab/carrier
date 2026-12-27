@@ -109,7 +109,7 @@ struct PanelView: View {
 
     var subtitle: String {
         switch model.shell.selection {
-        case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? ""
+        case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? fleetOffSubtitle(FleetFacts(setup: nil, providers: nil, projects: [], config: EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id)).config)
         case .sessions: sessionsPage(model.sessions.rows, by: effectiveSort, filter: model.filter, hosts: model.sessions.hosts).subtitle
         case .session: openSession.map(conversationSubtitle) ?? model.shell.run.map { runHeader($0, parent: parentRow(of: $0)).subtitle } ?? ""
         case .terminals: terminalsSubtitle(count: terminalStore.standaloneTerminals().count)
@@ -220,9 +220,11 @@ struct PanelView: View {
                                 .environment(\.promptDraftOrigin, openSession?.title ?? "")
                         } else if shell.selection == .carrier, fleetState == .notSet {
                             // no `engine.json`: the setup is the page, and the page that follows it is chosen by the file the host then has
-                            FleetSetupView { WindowController.shared.showSettings($0) }
+                            ControlsWhileRunning(state: model.state) { FleetSetupView { WindowController.shared.showSettings($0) } }
                         } else if shell.selection == .carrier, fleetState == .invalid {
-                            FleetInvalidView(detail: fleetInvalidDetail(EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id))) { WindowController.shared.showSettings(.behavior) }
+                            ControlsWhileRunning(state: model.state) {
+                                FleetInvalidView(detail: fleetInvalidDetail(EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id))) { WindowController.shared.showSettings(.behavior) }
+                            }
                         } else {
                             FleetHomeView(state: model.state, selection: $shell.selection) { WindowController.shared.showSettings(.server) }
                         }
@@ -288,7 +290,7 @@ struct PanelView: View {
                 // a transition would not move like the sidebar does
                 if let epic {
                     let data = model.epics.data[EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)]
-                    InspectorTabsView(subject: epic.subject, reply: data?.epic, sessions: data?.sessions)
+                    InspectorTabsView(subject: epic.subject, reply: data?.epic, sessions: data?.sessions, fleetOff: off)
                         .frame(width: Self.inspectorWidth)
                         .panelCard(layout)
                         .padding(.leading, layout.gap)

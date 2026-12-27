@@ -32,7 +32,7 @@ private func control(
 
 @Test func aPausedFleetOffersResumeAndAProblemShowsItsWords() throws {
     let paused = control(.running, try snapshot(busy: 2, paused: true))
-    #expect(paused.kind == .paused && paused.line == "Takes no new work. The 2 running go on until they end." && paused.buttons == [.checkNow, .stop, .resume])
+    #expect(paused.kind == .paused && paused.line == "Takes no new work. The 2 running go on until they end." && paused.buttons == [.stop, .resume])
     #expect(control(.running, try snapshot(busy: 0, paused: true)).line == "Takes no new work.")
     let problem = control(.attention, try snapshot(busy: 1, problem: "GitHub is not answering"))
     #expect(problem.kind == .problem && problem.line == "GitHub is not answering" && problem.buttons == [.checkNow, .pause, .stop])
@@ -79,4 +79,59 @@ private func control(
     let rows = leftHalfway(kept, bundle: english.bundle, locale: english.locale)
     #expect(rows.map(\.selection) == kept.epics.filter { $0.status == .running }.map { Selection.epic(repo: $0.repo, issue: $0.issue) })
     #expect(rows.isEmpty == false && rows.allSatisfy { $0.line.hasPrefix("Stopped at: ") })
+}
+
+@Test func aRunningEngineKeepsItsControlsWhateverItsFileSays() throws {
+    for fleet: FleetState in [.notSet, .invalid] {
+        let shown = control(fleet, try snapshot(busy: 1))
+        #expect(shown.kind == .running && shown.title == "Running" && shown.buttons == [.checkNow, .pause, .stop])
+    }
+}
+
+@Test func theSidebarBadgeSaysAStartUnderWayAndAFailedOne() {
+    func badge(starting: Bool, failure: String?) -> String {
+        fleetRowBadge(.stoppedReady, connection: .stopped, starting: starting, failure: failure, bundle: english.bundle, locale: english.locale)
+    }
+    #expect(badge(starting: true, failure: nil) == "Starting")
+    #expect(badge(starting: false, failure: "It exited.") == "Could not start")
+    #expect(badge(starting: false, failure: nil) == "Stopped")
+}
+
+@Test func theLogUnderTheStepsIsOnlyThereWhenItSaysMoreThanTheFailedStep() {
+    #expect(fleetStartLog(nil) == nil)
+    #expect(fleetStartLog(LaunchFailure(reason: "It exited.", tail: "carrier: gh said no\n")) == nil)
+    #expect(fleetStartLog(LaunchFailure(reason: "It exited.", tail: "one\ncarrier: gh said no")) == "one\ncarrier: gh said no")
+}
+
+@Test func aStoppedFleetSubtitleCountsTheRepositoriesOfItsFile() {
+    let file = settings(#"{"repos":[{"name":"acme/web"},{"name":"acme/api"}],"profiles":{},"agents":{}}"#)
+    #expect(fleetOffSubtitle(.set(file), bundle: english.bundle, locale: english.locale) == "2 repos")
+    #expect(fleetOffSubtitle(.unknown, bundle: english.bundle, locale: english.locale) == "")
+}
+
+@Test func whatWasRunningReadsAsStoppedInTheSidebarAndHasNoAge() throws {
+    var kept = try fixture()
+    kept.now += 3_600_000
+    let groups = sidebarGroups(kept, by: .status, off: true, bundle: english.bundle, locale: english.locale)
+    let halted = try #require(groups.first { $0.title == "Left halfway" })
+    #expect(halted.rows.isEmpty == false && groups.contains { $0.title == "Running" } == false)
+    for row in halted.rows {
+        #expect(row.halfway && row.age.isEmpty && row.detail.hasPrefix("Stopped at: "))
+        let spoken = row.spoken(bundle: english.bundle, locale: english.locale)
+        #expect(spoken.contains("Stopped") && spoken.contains("Running") == false)
+        #expect(row.card.facts.contains { $0.label == "In this step" } == false && row.card.timeline == nil && row.card.steps.contains { $0.state == .current } == false)
+    }
+    let live = try #require(sidebarGroups(kept, by: .status, bundle: english.bundle, locale: english.locale).first { $0.title == "Running" })
+    #expect(live.rows.allSatisfy { $0.halfway == false && $0.age.isEmpty == false && $0.card.facts.contains { $0.label == "In this step" } })
+}
+
+@Test func theDetailsOfAnEpicLeftHalfwayHaveNoStepTime() throws {
+    let kept = try fixture()
+    let epic = try #require(kept.epics.first { $0.status == .running })
+    func rows(off: Bool) -> [DetailsRow] {
+        detailsTab(.active(epic), reply: nil, off: off, now: kept.now + 3_600_000, bundle: english.bundle, locale: english.locale).groups.flatMap(\.rows)
+    }
+    let halted = rows(off: true)
+    #expect(halted.first { $0.field == .stage }?.value == DetailsRow.dash && halted.first { $0.field == .totalTime }?.value == DetailsRow.dash)
+    #expect(halted.contains { $0.field == .lastActivity } == false && rows(off: false).contains { $0.field == .lastActivity })
 }

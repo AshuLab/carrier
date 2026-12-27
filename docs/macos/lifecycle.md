@@ -74,17 +74,26 @@ Known edges: an execution that starts between the last read and the stop is clos
 
 The [block of controls](../ui.md) is the first thing on the Fleet home in every state (`fleetControl`, `CarrierCore/Fleet/FleetControl.swift`, `FleetControlTests`): Running, Idle, Paused, Starting, Stopped, Problem, and a start that failed.
 Stop does what the menu's Stop does.
+The setup page and the page of a file that does not load keep the block while the engine still runs.
+While no engine answers, the home's subtitle counts the repositories of `engine.json`.
 
 A start is from the spawn until the socket answers.
-Under the block are the steps the app can see (`fleetStartSteps`): programs and accounts, Fleet opening, what was left halfway and looking for new work.
+Under the block are the steps the app can see (`fleetStartSteps`): programs, Fleet opening, what was left halfway and looking for new work.
+The first says only that the app found what it runs: it does not check the accounts before a start.
+The sidebar's badge says Starting or Could not start, as the block does.
 Cancel ends the process that start spawned, and only that one.
-A start that fails marks its step with the last line of `app-start.log`, shows the end of the log and offers Retry.
+A second press does nothing from the first one on.
+A start that fails marks its step with the last line of `app-start.log` and offers Retry, with the end of the log under the steps when it has more than that line.
+A running engine that is heard, however it was started, clears the failure.
 A start from the block says it there; one from the menu, or at open, still shows the alert.
 
 The app keeps the engine's last snapshot in `<folder>/app/state/fleet-snapshot.json` (`SnapshotKeeper`, `KeptSnapshotTests`), readable by this account only and replaced in one step.
+It holds only what is drawn while the engine is off: no session, no engine or repository facts, no error or blocker text, and no last activity of a running epic.
 It is written when something in it changes, and once a minute when only the clock moved.
 It is not shown when it cannot be decoded, is of another format or was written for another Carrier folder.
-While the engine is stopped, or not heard from yet, the window draws it: the sidebar's rows dimmed and still, "Left halfway" with the epics that were running, what needs the person and what is ready, and each epic's timeline with its current step halfway and its agent "cut".
+While the engine is stopped the window draws it: the sidebar's rows dimmed and still, "Left halfway" with the epics that were running, what needs the person and what is ready, and each epic's timeline with its current step halfway and its agent "cut".
+Nothing of an epic left halfway has an age or a step time: not its sidebar row, its card, its timeline or its Details.
+Before the app has heard from the engine it draws neither, so a launch over a running engine never reads as stopped.
 Nothing drawn from it offers Resume, Check now, Pause or Stop, and a live snapshot always replaces it.
 The finished steps of an epic's timeline come from the `sessions` and `epic` replies, which are not kept: after the app opens again it has the current step and what is to come.
 

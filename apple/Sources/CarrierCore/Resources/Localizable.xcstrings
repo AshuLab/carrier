@@ -41106,13 +41106,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programs and accounts"
+            "value": "Programs"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programas y cuentas"
+            "value": "Programas"
           }
         }
       }
@@ -41123,13 +41123,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ready"
+            "value": "Found"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Listo"
+            "value": "Encontrados"
           }
         }
       }

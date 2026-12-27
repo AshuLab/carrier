@@ -40,7 +40,7 @@ struct SidebarRowView: View {
         .opacity(off ? 0.55 : 1)
         .hoverCard { EpicCardView(card: row.card) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([row.title ?? row.name, row.state.label(), row.detail] + (row.age.isEmpty ? [] : [row.age])).joined(separator: ", "))
+        .accessibilityLabel(row.spoken())
     }
 }
 

@@ -53,8 +53,8 @@ struct FleetHomeView: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             OverviewTitle(title: Copy.fleetControlSteps())
             StartStepsCard(steps: fleetStartSteps(start.failure, kept: kept))
-            if let failure = start.failure, failure.tail.isEmpty == false {
-                Text(failure.tail).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+            if let log = fleetStartLog(start.failure) {
+                Text(log).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
             }
         }
     }
@@ -90,6 +90,22 @@ extension PanelSnapshot {
         var snapshot = self
         snapshot.now = Int(Date().timeIntervalSince1970 * 1000)
         return snapshot
+    }
+}
+
+/// A Fleet page that is not the home (the setup, a file that does not load) keeps the controls of an engine that still runs.
+struct ControlsWhileRunning<Page: View>: View {
+    let state: ConnectionState?
+    @ViewBuilder let page: Page
+
+    var body: some View {
+        VStack(spacing: Tokens.Space.none) {
+            if case .running(let snapshot)? = state {
+                FleetControlBlock(control: fleetControl(.running, connection: state, starting: false), snapshot: snapshot, settings: {})
+                    .padding(Tokens.Space.s18)
+            }
+            page.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
     }
 }
 

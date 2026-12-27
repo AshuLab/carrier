@@ -122,7 +122,7 @@ struct SidebarView: View {
                         SidebarSearchField(placeholder: Copy.sidebarSearchEpics(), text: $query, focus: $searchFocused, close: { searching = false })
                     }
                     let queried = query.trimmingCharacters(in: .whitespaces).isEmpty == false
-                    let groups = sidebarGroups(snapshot, by: groupBy, query: query)
+                    let groups = sidebarGroups(snapshot, by: groupBy, query: query, off: epicsOff)
                     switch SidebarListState(shown: groups.reduce(0) { $0 + $1.count }, of: epicCount, query: query) {
                     case .empty: EmptyStateView(state: .noEpics, size: .compact)
                     case .noMatch(let typed): EmptyStateView.noResults(query: typed, clear: { query = "" })

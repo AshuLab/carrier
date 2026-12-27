@@ -240,9 +240,9 @@ private func next(_ steps: [TimelineStep]) -> String? { steps.first { $0.state =
         bundle: english.bundle, locale: english.locale
     )
     let step = steps.first { $0.state == .halfway }!
-    #expect(step.title == "Review 2 of 5")
+    #expect(step.title == "Review 2 of 5" && step.detail == nil)
     let agent = step.agents[0]
-    #expect(agent.working == false && agent.action == nil && agent.badge?.text == "cut")
+    #expect(agent.working == false && agent.action == nil && agent.badge?.text == "cut" && agent.time == nil)
     #expect(agent.says == "It goes on in the same session when you start Fleet.")
     let header = epicHeader(fixture.subject, off: true, bundle: english.bundle, locale: english.locale)
     #expect(header.state == .waiting && header.status.hasPrefix("Stopped at: "))

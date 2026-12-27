@@ -25,7 +25,8 @@ private func heard(_ home: Home, _ snapshot: PanelSnapshot) -> SnapshotKeeper {
     let home = Home()
     let snapshot = try fixture(name)
     _ = heard(home, snapshot)
-    #expect(SnapshotKeeper(places: home.places).kept == snapshot)
+    let read = try #require(SnapshotKeeper(places: home.places).kept)
+    #expect(read.epics.map(\.issue) == snapshot.epics.map(\.issue) && read.done == snapshot.done && read.queue == snapshot.queue && read.now == snapshot.now)
     let mode = try FileManager.default.attributesOfItem(atPath: home.places.fleetSnapshot)[.posixPermissions] as? Int
     #expect(mode == 0o600)
 }
@@ -70,10 +71,29 @@ private func heard(_ home: Home, _ snapshot: PanelSnapshot) -> SnapshotKeeper {
     var live = kept
     live.epics = []
     #expect(keeper.shown(.running(live)) == ShownSnapshot(snapshot: live, off: false))
-    for state: ConnectionState? in [.stopped, nil] {
-        let shown = try #require(keeper.shown(state))
-        #expect(shown.off && shown.snapshot.epics == kept.epics && shown.snapshot.problem == nil && shown.snapshot.nextCheckAt == nil && shown.snapshot.sessions == nil)
-    }
+    let shown = try #require(keeper.shown(.stopped))
+    #expect(shown.off && shown.snapshot.epics == kept.epics && shown.snapshot.problem == nil && shown.snapshot.nextCheckAt == nil && shown.snapshot.sessions == nil)
+    // not heard from yet: a launch over a running engine must not say it is stopped
+    #expect(keeper.shown(nil) == nil)
     #expect(keeper.shown(.incompatible(update: nil)) == nil)
     #expect(SnapshotKeeper(places: Home().places).shown(.stopped) == nil)
+}
+
+@Test func theSavedFileHoldsNoAgentText() throws {
+    let home = Home()
+    var snapshot = try fixture("snapshot.json")
+    let index = try #require(snapshot.epics.firstIndex { $0.status == .running })
+    (snapshot.epics[index].lastError, snapshot.epics[index].blockerTitles, snapshot.problem) = ("token-in-error", ["token-in-blocker"], "token-in-problem")
+    var sessions = try #require(snapshot.sessions)
+    sessions[0].last = .init(kind: "text", text: "token-in-session", at: snapshot.now)
+    snapshot.sessions = sessions
+    var keeper = heard(home, snapshot)
+    let saved = try String(contentsOfFile: home.places.fleetSnapshot, encoding: .utf8)
+    #expect(saved.contains("token-in") == false)
+    // what only moved with the agent's work writes nothing
+    snapshot.now += 3000
+    snapshot.epics[index].lastActivityAt = snapshot.now
+    snapshot.sessions?[0].last?.text = "another line"
+    keeper.hear(.running(snapshot))
+    #expect(try String(contentsOfFile: home.places.fleetSnapshot, encoding: .utf8) == saved)
 }

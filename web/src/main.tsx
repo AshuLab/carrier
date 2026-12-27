@@ -1,4 +1,6 @@
 import { createRoot } from 'react-dom/client';
+import './index.css';
+import { Providers } from './components/Providers.tsx';
 import { askMachine, openHost, openLocal, takeAccess } from './connection/browser.ts';
 import { audioClient } from './core/audio/client.ts';
 import { deviceList } from './core/audio/device-list.ts';
@@ -26,6 +28,7 @@ import { startDesktop } from './desktop.ts';
 import { App } from './features/shell/App.tsx';
 import { noticeWords } from './features/notice-words.ts';
 import { audioHardware } from './platform/audio-hardware.ts';
+import { followColorScheme } from './platform/color-scheme.ts';
 import { browserFiles } from './platform/kept-files.ts';
 import { desktopPermissions } from './platform/desktop.ts';
 import { keepPage } from './platform/local-file.ts';
@@ -35,6 +38,7 @@ import { askToNotify, browserPermissions, mayNotify, sharedTabs, showNotice } fr
 
 await takeAccess().catch(() => {}); // with no access the connection says so
 const preferences = preferencesStore(localStorage);
+followColorScheme(preferences);
 /** The person asked for the sessions service in this page. */
 let isServerAsked = false;
 const openWebSocket = openLocal(() => isServerAsked || preferences.state()['server.startOnOpen']);
@@ -112,28 +116,30 @@ epics.start();
 firstRun.start();
 const desktop = bridge && startDesktop(bridge, { hosts, all, fleet, epics, preferences, where, calls, dictation: dictated });
 createRoot(document.getElementById('root')!).render(
-  <App
-    hosts={hosts}
-    all={all}
-    aside={aside}
-    fleet={fleet}
-    epics={epics}
-    ask={askMachine}
-    preferences={preferences}
-    platform={platform}
-    dictation={dictated}
-    recording={recording}
-    sounds={sounds}
-    audio={{ list: devices, test: deviceTests }}
-    startServer={() => {
-      isServerAsked = true;
-      hosts.find(LOCAL)!.connection.again();
-    }}
-    calls={calls}
-    where={where}
-    firstRun={firstRun}
-    checks={checks}
-    desktop={desktop}
-    permission={{ mayNotify, askToNotify }}
-  />,
+  <Providers>
+    <App
+      hosts={hosts}
+      all={all}
+      aside={aside}
+      fleet={fleet}
+      epics={epics}
+      ask={askMachine}
+      preferences={preferences}
+      platform={platform}
+      dictation={dictated}
+      recording={recording}
+      sounds={sounds}
+      audio={{ list: devices, test: deviceTests }}
+      startServer={() => {
+        isServerAsked = true;
+        hosts.find(LOCAL)!.connection.again();
+      }}
+      calls={calls}
+      where={where}
+      firstRun={firstRun}
+      checks={checks}
+      desktop={desktop}
+      permission={{ mayNotify, askToNotify }}
+    />
+  </Providers>,
 );

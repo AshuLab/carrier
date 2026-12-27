@@ -12,6 +12,9 @@ A dependency only points down.
 
 - `test/`: all of it against the real sessions service with a fake agent (`carrier.fixture.ts`), but for Fleet, whose service is played by hand in the tests of `core`.
 - `src/features/<area>/`: the screens, in React. They read a store of `core` and draw it. `shell/` is the page around them, with its keys, the palette and the quick open.
+- `src/components/ui/`: the components, written by shadcn over Base UI and ours to change. `Providers.tsx` is what they need around them.
+  `src/lib` and `src/hooks` are what they use, and `src/index.css` has the colors and the sizes.
+- `src/gallery/`: every component on one page, for development only: `pnpm --filter ./web dev` and open `/components.html`. The build leaves it out.
 - `src/platform/`: what the browser gives and Electron gives another way (notifications, files that outlive the page, what is dropped and pasted), and the microphone and the speaker. `main.tsx` puts it together with `core`, and `desktop.ts` does it for what only the desktop app has.
   `desktop-bridge.ts` has the types of what the page can ask of [the desktop app](../desktop/AGENTS.md), and `desktop.ts` asks it.
 - `src/core/`: state and rules, with no React and no browser API, so its tests need neither. They use the fixtures the Swift tests use (`apple/Tests/Fixtures`).
@@ -80,10 +83,19 @@ What `core` has, a folder for each part of the app:
 - `fleet/epics/`: the epics, the rules of [the Mac app's](../docs/macos/epics.md). `rows.ts` is where each one is, `groups.ts` how they are ordered and found, `actions.ts` what is done to them and `readings.ts` what is read of the one on screen.
   Of that one, `pipeline.ts` has its steps and figures, `slices.ts` its slices, `rounds.ts` its reviews, `findings.ts` what a review found, `sessions.ts` its executions, `output.ts` what an agent did and `files.ts` what it changed.
 
+## Components
+
+`web/components.json` is what shadcn reads. From `web/`, `pnpm dlx shadcn@latest add <name>` adds one, and `--diff` shows what changed in one that is here.
+
+- Every component is over Base UI. One that brings another base is not added: `command` brings Radix, so the palette is made with `combobox`, and the notices use `toast` and not `sonner`.
+- A new component is shown in `src/gallery/`.
+- The page's policy refuses a `<style>` put in it by a script, so `Providers` tells Base UI to put none and `index.css` has those rules.
+- `sidebar` keeps no cookie: a cookie of 127.0.0.1 reaches every server of the machine.
+
 ## Rules
 
 - A folder of `core/` never depends on one that depends on it, not even through others (`web/src/structure.test.ts` checks it).
-- A file has one job and at most 400 lines (`web/src/structure.test.ts` checks it). Past that, it is split by responsibility into its folder.
+- A file has one job and at most 400 lines, but for the components shadcn writes (`web/src/structure.test.ts` checks it). Past that, it is split by responsibility into its folder.
 - Only one tab tells the notices (`platform/notifications.ts`), and only `main.tsx` and `desktop.ts` give a screen something of `platform/`.
 - `connection/protocol.ts` is the only file that imports from Carrier's `src/`, and only types.
 - The types of Node are visible here because those files need them; nothing of Node exists in the page.

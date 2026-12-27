@@ -1,6 +1,6 @@
 import Foundation
 
-// What an epic's view shows as plain values: the pipeline strip, the header with its links and the two tabs
+// What an epic's view shows as plain values: the pipeline of the sidebar's card, the header with its links and the two tabs
 // (docs/specs/macos-app-redesign.md, stories 17 and 18). The views map them one to one. Everything works from the snapshot
 // alone; the `epic` reply, when the engine answers it, adds the time of each finished stage and the number of rounds.
 
@@ -22,10 +22,8 @@ public enum EpicSubject: Equatable {
         }
     }
 
-    /// The empty state the Agent output tab shows while no agent has started; only a queued epic has one.
-    public var outputEmptyState: EmptyState? {
-        if case .queued = self { return .waitingForSlot }
-        return nil
+    public var isQueued: Bool {
+        if case .queued = self { true } else { false }
     }
 
     public var issue: Int {
@@ -71,8 +69,6 @@ public struct PipelineStep: Equatable {
     public var state: StepState
     /// Only the words of a stuck or cancelled step; never a time or a count.
     public var label: String?
-    /// True only for Review / Fix while the epic is in review or fix and not stuck.
-    public var loops: Bool
 }
 
 /// Queued, Ship, Review / Fix and Ready, each with its state; a stuck or cancelled step carries its words.
@@ -81,11 +77,10 @@ public func pipelineSteps(_ subject: EpicSubject, reply: EpicReply? = nil, bundl
         Copy.epicsStepQueued(bundle: bundle, locale: locale), Copy.sessionPlaceShip(bundle: bundle, locale: locale),
         Copy.epicsStepReviewFix(bundle: bundle, locale: locale), Copy.epicsStepReady(bundle: bundle, locale: locale),
     ]
-    func steps(_ states: [StepState], words: String? = nil, loops: Bool = false) -> [PipelineStep] {
+    func steps(_ states: [StepState], words: String? = nil) -> [PipelineStep] {
         (0..<4).map {
             PipelineStep(
-                name: names[$0], state: states[$0], label: [.input, .error, .cancelled].contains(states[$0]) ? words : nil,
-                loops: loops && $0 == 2 && states[$0] == .current
+                name: names[$0], state: states[$0], label: [.input, .error, .cancelled].contains(states[$0]) ? words : nil
             )
         }
     }
@@ -108,7 +103,7 @@ public func pipelineSteps(_ subject: EpicSubject, reply: EpicReply? = nil, bundl
         let stuck: StepState = Attention(kind: epic.needsHumanKind) == .error ? .error : .input
         var states = [StepState.done, .waiting, .waiting, .waiting]
         for i in 1...3 { states[i] = i < at ? .done : i == at ? (epic.status == .needsHuman ? stuck : .current) : .waiting }
-        return steps(states, words: interventionLine(epic, bundle: bundle, locale: locale), loops: at == 2)
+        return steps(states, words: interventionLine(epic, bundle: bundle, locale: locale))
     }
 }
 

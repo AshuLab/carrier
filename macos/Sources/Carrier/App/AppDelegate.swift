@@ -138,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if CommandLine.arguments.contains("--smoke-window") {
             WindowController.shared.open()
-            // with a Carrier to ask (a fixture, say) an epic's view is shown, so its pipeline's scroll pocket is in the report
+            // with a Carrier to ask (a fixture, say) an epic's view is shown, so it is in the report
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { WindowController.shared.selectFirstEpic() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                 print(WindowController.shared.structure)
@@ -171,6 +171,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // to measure a session's opening with nobody to click: once the list is there, the first conversation is selected
         if CommandLine.arguments.contains("--fixture-open-session") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { WindowController.shared.selectFirstConversation() }
+        }
+        // to look at a state of the epic timeline with nobody to click: the epic of `timeline-epics.json` with this issue is selected
+        if let issue = Self.argument("--fixture-epic").flatMap(Int.init) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { WindowController.shared.selectEpic(repo: "acme/web", issue: issue) }
         }
         // the reports belong to the real app: a fixture, a self-test and a smoke run leave none
         if Self.fixturesPath() == nil, Self.selfTestPath() == nil, CommandLine.arguments.contains("--smoke-window") == false {

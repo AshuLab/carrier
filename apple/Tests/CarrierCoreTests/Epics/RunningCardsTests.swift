@@ -4,7 +4,7 @@ import Testing
 
 private let fixtures = testPaths().fixtures
 
-/// The fixture: web #12 in review (round 2/5, 3 of 5 slices) and web #13 in ship, 2 of 3 slots busy, two epics queued.
+/// The fixture: web #12 in review (review 2 of 5, 3 of 5 slices) and web #13 in ship, 2 of 3 slots busy, two epics queued.
 private func load(_ change: (inout PanelSnapshot) -> Void = { _ in }) throws -> PanelSnapshot {
     var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
     change(&snapshot)
@@ -16,14 +16,14 @@ private let utc = TimeFormat(style: .relative, hours: .h24, timeZone: TimeZone(i
 @Test func progressIsSlicesMergedInShipAndRoundOverMaximumOtherwise() throws {
     let snapshot = try load { $0.epics[1].slices = .init(done: 1, total: 4) }
     let cards = runningSection(snapshot, time: utc, bundle: english.bundle, locale: english.locale).cards
-    #expect(cards[0].progressLine == "round 2/5" && cards[0].progress == 0.4)
+    #expect(cards[0].progressLine == "review 2 of 5" && cards[0].progress == 0.4)
     #expect(cards[1].progressLine == "1/4 slices" && cards[1].progress == 0.25)
 }
 
 @Test func anAgentRowHasTheAgentRoleRoundActionAndStart() throws {
     let rows = runningSection(try load { $0.sessions![0].startedAt = 1_700_000_000_000 }, time: utc, bundle: english.bundle, locale: english.locale).cards[0].agents
     #expect(rows.first == AgentRow(
-        agent: "Codex", initial: "X", role: "Reviewer", round: "round 2/5", action: "Read src/auth/token.ts",
+        agent: "Codex", initial: "X", role: "Reviewer", round: "review 2 of 5", action: "Read src/auth/token.ts",
         since: "since 22:13", running: true
     ))
 }

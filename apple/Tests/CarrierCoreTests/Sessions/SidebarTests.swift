@@ -40,7 +40,7 @@ private func queued(_ repo: String, _ issue: Int) -> PanelSnapshot.QueuedEpic { 
     let groups = sidebarGroups(all, by: .status, bundle: english.bundle, locale: english.locale)
     #expect(groups.map(\.title) == ["Needs attention", "Running", "Up next", "Ready for test"])
     #expect(groups[0].rows.map(\.detail) == ["review limit reached"])
-    #expect(groups[1].rows.map(\.detail) == ["ship · 3/5 slices", "review · round 2/5"])
+    #expect(groups[1].rows.map(\.detail) == ["ship · 3/5 slices", "review · 2 of 5"])
     #expect(groups[2].rows.map(\.detail) == ["waiting for a slot"])
     #expect(groups[3].rows.map(\.detail) == ["PR #9"])
     #expect(groups[3].rows.map(\.age) == ["2m"] && groups[0].rows.map(\.age) == ["2m"])

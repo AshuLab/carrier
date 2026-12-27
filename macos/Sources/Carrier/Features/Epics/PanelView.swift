@@ -47,11 +47,6 @@ struct PanelView: View {
         return (subject, epicHeader(subject), snapshot.now)
     }
 
-    private func queuedPlan(_ subject: EpicSubject) -> QueuedPlan? {
-        guard case .queued(let queued, let position) = subject else { return nil }
-        return snapshot?.queuedPlan(for: queued, position: position)
-    }
-
     private func resumeCard(_ subject: EpicSubject) -> ResumeCard? {
         guard case .active(let active) = subject else { return nil }
         return CarrierCore.resumeCard(active, canResume: model.epics.canResume)
@@ -181,8 +176,9 @@ struct PanelView: View {
                             let over: Bool = if case .ended = epic.subject { true } else { false }
                             EpicView(
                                 subject: epic.subject, reply: data?.epic, filesChanged: data?.filesChanged.fileCount ?? 0,
-                                sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: epic.now, resumable: over == false, folds: epics.folds), folds: $epics.folds, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
-                                plan: queuedPlan(epic.subject), resume: resumeCard(epic.subject).map { ($0, model.epics) },
+                                sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: epic.now, resumable: over == false, folds: epics.folds),
+                                sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.slots, now: epic.now, folds: $epics.folds, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
+                                resume: resumeCard(epic.subject).map { ($0, model.epics) },
                                 fileDiffs: epics.canOpenFiles ? FileDiffs(open: Binding(get: { epics.openFiles[ref] ?? [] }, set: { epics.openFiles[ref] = $0 }), shown: $epics.filesTabShown, fragments: data?.fragments ?? [:]) : nil,
                                 onContinueInTerminal: { section, resume in
                                     continueEpicInTerminal(epic: ref, section: section, resume: resume)

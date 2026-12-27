@@ -198,26 +198,6 @@ private func step(_ id: Int, _ step: String, _ status: String, action: String? =
     #expect(Copy.epicsPrepFailed(bundle: b, locale: l) == "No se pudo preparar la sesión")
 }
 
-@Test func theQueuedPlanSaysWhatWillHappenInSpanish() {
-    let agents = PanelSnapshot.Agents(author: claude, reviewer: codex)
-    func plan(position: Int, busy: Int, total: Int) -> QueuedPlan { queuedPlan(position: position, agents: agents, slots: .init(busy: busy, total: total), bundle: b, locale: l) }
-    let rows = plan(position: 1, busy: 0, total: 2).rows
-    #expect(rows.map(\.name) == ["Ship", "Revisión", "Corrección", "Listo"])
-    #expect(rows.map(\.line) == [
-        "Construye cada slice en su propio carril y lo fusiona en la rama del epic.", "Lee el PR y lista los bloqueantes con los que no aprobará.",
-        "Corrige los bloqueantes; la revisión y la corrección se repiten hasta que el revisor apruebe.", "Tú lo pruebas y lo fusionas. Carrier nunca fusiona en main.",
-    ])
-    // a free slot: nobody ahead, one epic ahead, several ahead
-    #expect(plan(position: 1, busy: 1, total: 3).footer == "Hay un slot libre (1 de 3 ocupados). Empieza solo en la próxima comprobación.")
-    #expect(plan(position: 2, busy: 1, total: 3).footer == "Hay un slot libre (1 de 3 ocupados). Empieza solo después del 1 epic que tiene por delante.")
-    #expect(plan(position: 4, busy: 1, total: 3).footer == "Hay un slot libre (1 de 3 ocupados). Empieza solo después de los 3 epics que tiene por delante.")
-    // no slot free: one slot or many, one busy or many, nobody ahead, one ahead, several ahead
-    #expect(plan(position: 1, busy: 3, total: 3).footer == "Empieza solo cuando se libere uno de los 3 slots. Ahora hay 3 ocupados.")
-    #expect(plan(position: 2, busy: 1, total: 1).footer == "Empieza solo cuando se libere su slot. Ahora hay 1 ocupado. 1 epic va primero.")
-    #expect(plan(position: 3, busy: 2, total: 2).footer == "Empieza solo cuando se libere uno de los 2 slots. Ahora hay 2 ocupados. 2 epics van primero.")
-    #expect(queuedPlan(position: 1, agents: nil, slots: nil, bundle: b, locale: l).footer == "Empieza solo cuando haya un slot libre.")
-}
-
 @Test func theLeadReviewerSwitchSaysWhatIsMissingInSpanish() {
     var draft = LeadReviewerDraft()
     #expect(draft.hint(bundle: b, locale: l) == "Elige una identidad, un proveedor y un modelo para activarlo. No se escribe nada hasta entonces.")

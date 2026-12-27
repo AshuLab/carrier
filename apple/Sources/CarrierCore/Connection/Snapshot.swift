@@ -61,6 +61,9 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
         public var repo: String
         public var issue: Int
         public var stage: PanelEpic.Stage
+        /// `triage` or `refine`, and the lead reviewer: the engine's `stage` says `ship` and `review` for them.
+        public var preparing: String?
+        public var lead: Bool?
         public var round: Int?
         public var harness: String
         public var model: String
@@ -165,6 +168,8 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     public var issue: Int
     public var status: Status
     public var stage: Stage?
+    public var preparing: String?
+    public var lead: Bool?
     public var round: Int?
     public var maxReviews: Int
     public var blockers: Int

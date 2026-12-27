@@ -1840,14 +1840,6 @@ public enum Copy {
         String(localized: "emptyNoSlicesLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func emptyWaitingForSlotTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "emptyWaitingForSlotTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func emptyWaitingForSlotLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "emptyWaitingForSlotLine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func emptyNothingWaitingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "emptyNothingWaitingTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2098,10 +2090,6 @@ public enum Copy {
         String(localized: "sessionPlaceShip", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionPlaceReview(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceReview", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionPlaceFix(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionPlaceFix", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2134,42 +2122,6 @@ public enum Copy {
         String(localized: "sessionCiOther \(verdict)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionEarlierTitle(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionEarlierTitle \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionSince(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionSince \(time)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionAccount(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionAccount \(name)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionStopped", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionStoppedReason(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionStoppedReason \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionNounCall(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionNounCall \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionNounEdit(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionNounEdit \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionNounTestRun(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionNounTestRun \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionNounError(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionNounError \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionCountsToolCalls(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionCountsToolCalls \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2186,32 +2138,12 @@ public enum Copy {
         String(localized: "sessionCountsErrors \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionRowOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionRowOpen", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionRowFolded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionRowFolded", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionHintFold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionHintFold", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func sessionHintOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionHintOpen", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionHintEarlierFold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionHintEarlierFold", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionHintEarlierShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionHintEarlierShow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionAgentWorking(agent: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionAgentWorking \(agent)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func sessionDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -5852,6 +5784,231 @@ public enum Copy {
         String(localized: "epicsOpenIssue", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public enum EpicsTimelineNoun: Sendable { case queued; case triage; case refine; case build; case review; case final; case ready; case merged; case other }
+    public static func epicsTimelineNoun(kind: EpicsTimelineNoun, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch kind {
+        case .queued: return String(localized: "epicsTimelineNoun.queued", bundle: bundle ?? carrierResources, locale: locale)
+        case .triage: return String(localized: "epicsTimelineNoun.triage", bundle: bundle ?? carrierResources, locale: locale)
+        case .refine: return String(localized: "epicsTimelineNoun.refine", bundle: bundle ?? carrierResources, locale: locale)
+        case .build: return String(localized: "epicsTimelineNoun.build", bundle: bundle ?? carrierResources, locale: locale)
+        case .review: return String(localized: "epicsTimelineNoun.review", bundle: bundle ?? carrierResources, locale: locale)
+        case .final: return String(localized: "epicsTimelineNoun.final", bundle: bundle ?? carrierResources, locale: locale)
+        case .ready: return String(localized: "epicsTimelineNoun.ready", bundle: bundle ?? carrierResources, locale: locale)
+        case .merged: return String(localized: "epicsTimelineNoun.merged", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "epicsTimelineNoun.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum EpicsTimelineVerb: Sendable { case triage; case refine; case build; case fix; case other }
+    public static func epicsTimelineVerb(kind: EpicsTimelineVerb, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch kind {
+        case .triage: return String(localized: "epicsTimelineVerb.triage", bundle: bundle ?? carrierResources, locale: locale)
+        case .refine: return String(localized: "epicsTimelineVerb.refine", bundle: bundle ?? carrierResources, locale: locale)
+        case .build: return String(localized: "epicsTimelineVerb.build", bundle: bundle ?? carrierResources, locale: locale)
+        case .fix: return String(localized: "epicsTimelineVerb.fix", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "epicsTimelineVerb.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func epicsTimelineReview(number: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineReview \(number)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineReviewOf(number: Int, max: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineReviewOf \(number) \(max)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineReviewTitleOf(number: Int, max: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineReviewTitleOf \(number) \(max)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineSlices(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineSlices \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineReviews(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineReviews \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineChanges(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineChanges \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineChangesFixed(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineChangesFixed \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineChangesAsked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineChangesAsked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineApproved(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineApproved", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineContained(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineContained", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineShaping(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineShaping", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineWork(duration: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineWork \(duration)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineIn(duration: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineIn \(duration)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineUnanswered(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineUnanswered \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineOpenPr(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineOpenPr", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineBuildingSlices(done: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineBuildingSlices \(done) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineMaking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineMaking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineFixing(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineFixing \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineCheckingFixes(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineCheckingFixes \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineLooking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineLooking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineLookingWhole(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineLookingWhole", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineDeciding(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineDeciding", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineSettling(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineSettling", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineLeadReviewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineLeadReviewer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineWaitingForYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineWaitingForYou", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineAsked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineAsked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum EpicsTimelineAttempt: Sendable { case second; case third; case other }
+    public static func epicsTimelineAttempt(kind: EpicsTimelineAttempt, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch kind {
+        case .second: return String(localized: "epicsTimelineAttempt.second", bundle: bundle ?? carrierResources, locale: locale)
+        case .third: return String(localized: "epicsTimelineAttempt.third", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "epicsTimelineAttempt.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func epicsTimelineThenTriaged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenTriaged", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenRefined(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenRefined", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenSlices(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenSlices \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenBuilt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenBuilt", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenFixed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenFixed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenFinal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenFinal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenReady", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum EpicsTimelineThenApproved: Sendable { case finalAll; case readyOne; case readyAll; case other }
+    public static func epicsTimelineThenApproved(kind: EpicsTimelineThenApproved, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch kind {
+        case .finalAll: return String(localized: "epicsTimelineThenApproved.finalAll", bundle: bundle ?? carrierResources, locale: locale)
+        case .readyOne: return String(localized: "epicsTimelineThenApproved.readyOne", bundle: bundle ?? carrierResources, locale: locale)
+        case .readyAll: return String(localized: "epicsTimelineThenApproved.readyAll", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "epicsTimelineThenApproved.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func epicsTimelineThenChanges(number: Int, max: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenChanges \(number) \(max)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenAnyChanges(number: Int, max: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenAnyChanges \(number) \(max)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenLimit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenLimit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenMerged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenMerged", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineThenResume(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineThenResume", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineReviewerLooks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineReviewerLooks", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineLeadLooks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineLeadLooks", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineYouTest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineYouTest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineQueuedRoom(busy: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineQueuedRoom \(busy) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineQueuedFull(busy: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineQueuedFull \(busy) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsOpenPr(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsOpenPr", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5906,38 +6063,6 @@ public enum Copy {
 
     public static func epicsItems(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsItems \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPlanHeading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPlanHeading", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPlanShip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPlanShip", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPlanReview(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPlanReview", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPlanFix(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPlanFix", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPlanReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPlanReady", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPlanSlotFree(busy: Int, total: Int, ahead: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPlanSlotFree \(busy) \(total) \(ahead)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPlanSlotsBusy(total: Int, busy: Int, ahead: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPlanSlotsBusy \(total) \(busy) \(ahead)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsPlanSlotUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsPlanSlotUnknown", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsStepCloneRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {

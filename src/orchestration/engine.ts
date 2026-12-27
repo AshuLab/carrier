@@ -3,7 +3,7 @@ import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, notInArray, sql } from 'drizzle-orm';
-import { sessionsPlacesOf, type EnginePlaces } from '../config/places.ts';
+import type { EnginePlaces } from '../config/places.ts';
 import { runtimeOf } from '../config/providers.ts';
 import type { Agent, EffectiveRepoConfig, ExtraReviewer } from '../config/resolve.ts';
 import { failoverTriggers, matchesFailoverTrigger } from '../config/schema.ts';
@@ -77,7 +77,7 @@ export type EngineOptions = {
   /** The engine's places: execution results go under `<state>/results/`, their output under `<logs>/executions/`. */
   places: Pick<EnginePlaces, 'state' | 'logs'>;
   /** The sessions service's `pending` folder: the only place the files of an answer may come from. */
-  pendingDir?: string;
+  pendingDir: string;
   /** Where the CLIs keep sessions, for the 30-day cleanup; the CLIs' own folders by default. */
   sessionDirs?: SessionDirs;
   /** Whether the configuration declares the profile now. */
@@ -120,7 +120,7 @@ const executionStatus: Record<AgentExit, (typeof executionStates)[number]> = {
   session_unavailable: 'failed',
 };
 
-export function createEngine({ db, github, clock, repos, settings, runner, workspaces, quota, places, sessionDirs, profileDeclared, skills, pendingDir = sessionsPlacesOf().pending }: EngineOptions) {
+export function createEngine({ db, github, clock, repos, settings, runner, workspaces, quota, places, sessionDirs, profileDeclared, skills, pendingDir }: EngineOptions) {
   let error: GitHubUnavailable | AuthError | null = null;
   let nextPollAt: number | null = null;
   let paused = false; // intake only: nothing new is reserved, what is running goes on
@@ -145,7 +145,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   let finishing = false;
   let onFinished: (() => void) | null = null;
   // Label writes, preparations and waits of a resume that a stop must not cut.
-  let resuming = 0;
+  const resuming = new Set<number>();
   // What a launch stopped by `finishing` would have done, by epic (and slot, for a run that replaces another): `keepRunning` does it. A restart needs none of it.
   const held = new Map<string, { epicId: number; stage: Epic['stage']; run: () => Promise<unknown> }>();
   const hold = (epicId: number, run: () => Promise<unknown>, slot?: Slot | 'author'): void => void held.set(`${epicId}:${slot ?? ''}`, { epicId, stage: fresh(epicId).stage, run });
@@ -1210,7 +1210,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     inflight.add(tracked);
   };
 
-  const finished = () => finishing && !stopping && !polling && !recoveringNow && active.size === 0 && inflight.size === 0 && asked.size === 0 && resuming === 0;
+  const finished = () => finishing && !stopping && !polling && !recoveringNow && active.size === 0 && inflight.size === 0 && asked.size === 0 && resuming.size === 0;
   // A turn later, so the reply of the request whose end this is goes out first, and checked again then: a keep running may have come in.
   function stopIfFinished() {
     if (!onFinished || !finished()) return;
@@ -2260,6 +2260,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       const dispute = side ? disputeOf(epic) : null;
       // `labelPending` goes too: the poll takes the `ready` of a stopped epic with a write still pending for Carrier's own, and this one is a person's.
       refuseWhileStopping(); // before anything is stored; GitHub may have been asked meanwhile
+      if (resuming.has(epic.id)) throw new ResumeRefused('resume.notStopped', 'not stopped'); // the epic reads as stopped until the poll takes the first one
       const copied = answer?.files?.length ? copyAnswerFiles(answer.files, pendingDir, places.state) : undefined;
       const dropFiles = () => copied && rmSync(copied.folder, { recursive: true, force: true });
       let answerId: number | undefined;
@@ -2267,6 +2268,9 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       try {
         saved = db.transaction((tx) => {
           const row = tx.update(epics).set({ labelPending: false, resumeStage: preparing ?? keeping, resumeAt: null, prHeadSha: adopted ?? epic.prHeadSha, roundLimit: keeping && grant !== undefined ? (epic.round ?? 0) + grant : epic.roundLimit }).where(and(eq(epics.id, epic.id), eq(epics.status, 'needs_human'))).returning().get();
+          // No agent received a side still pending when the same disagreement is decided again: the newer one replaces it.
+          if (row && side) tx.update(answers).set({ side: null }).where(and(eq(answers.epicId, epic.id), isNull(answers.doneAt))).run();
+          if (row && (answer || chosen.from === 'ship')) closeAnswers(tx, epic.id, clock.now());
           if (row && answer) {
             const asked = askerOf(epic, stopped);
             answerId = tx.insert(answers).values({ epicId: epic.id, at: clock.now(), stage: stopped, round: epic.round, text: answer.text ?? null, option: answer.option ?? null, files: copied?.files ?? [], side: side ?? null, dispute, executionId: asked?.executionId ?? null, slot: asked ? slotOf(asked) : stopped === 'review' ? 'reviewer' : stopped === 'lead' ? 'lead' : null }).returning().get().id;
@@ -2281,7 +2285,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         dropFiles();
         throw new ResumeRefused('resume.notStopped', 'not stopped');
       }
-      resuming++; // a stop when finished waits for this wait to be answered
+      resuming.add(epic.id); // a stop when finished waits for this wait to be answered
       try {
         // A role left out keeps the option it has: the epic is not asked again. The extra reviewers and the lead are put back on theirs by the slices that run them.
         restarts.set(epic.id, { ...(epic.authorOption && { author: epic.authorOption }), ...(epic.reviewerOption && { reviewer: epic.reviewerOption }), ...Object.fromEntries(picked) });
@@ -2320,7 +2324,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         // Every resume says what asked for it, as `recover` does; a plain one is from ship.
         db.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'resumed', data: { from: chosen.from ?? preparing ?? keeping ?? 'ship', by: 'command', ...(picked.length > 0 && { options: Object.fromEntries(picked) }), ...(adopted && { headAdopted: { from: epic.prHeadSha, to: adopted } }) } }).run();
       } finally {
-        resuming--;
+        resuming.delete(epic.id);
         stopIfFinished();
       }
     },

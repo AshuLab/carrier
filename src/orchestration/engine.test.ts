@@ -1846,7 +1846,7 @@ async function startWhileRecovering() {
   runner.behavior = () => ({ exit: 'hang' });
   settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 };
   watched = repos;
-  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   const started = engine.start();
   const checked = engine.pollNow();
   await settle();
@@ -2046,7 +2046,7 @@ test('purges expired logs and sessions when the engine starts and every 24 hours
   db.insert(executions).values({ executionId: 'x-old', epicId: old.id, stage: 'ship', sessionId: 's-old', resultPath: 'r', startedAt: 0 }).run();
   const logs = join(dir, 'engine', 'logs', 'executions', 'x-old');
   mkdirSync(logs, { recursive: true });
-  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 0, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 0, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   await engine.start();
   expect(existsSync(logs)).toBe(false);
   mkdirSync(logs, { recursive: true });
@@ -2499,7 +2499,7 @@ test('a resume asked while the start recovers waits for it up to thirty seconds,
   github.ready = { 'AshuLab/a': ready(2) };
   settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 2, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 };
   watched = repos;
-  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   const setLabels = vi.spyOn(github, 'setLabels');
   const started = engine.start();
   const refused = refusal(engine.resumeEpic('AshuLab/a', 2));
@@ -3727,7 +3727,7 @@ test('recoverEpic asked while the start recovers is refused: the start launches 
   runner.behavior = () => ({ exit: 'hang' });
   settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 };
   watched = repos;
-  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   const started = engine.start();
   await settle(); // the start marked the execution interrupted and is preparing the workspace of the launch
   expect(await refusal(engine.recoverEpic('AshuLab/a', 1))).toBe('engine unavailable');
@@ -6075,4 +6075,30 @@ test('a recovery under way when the request arrives counts nothing', async () =>
   expect(runner.tasks).toEqual([]);
   expect(rows(engine.db)[0]).toMatchObject({ recoveries: 0 });
   expect(eventTypes(engine.db)).toEqual([]);
+});
+
+test('starting over drops the answer still pending', async () => {
+  const died = await resumedAfterItsRunDied('ship', 'ship');
+  expect(runner.tasks[0]!.context.answer).toBeUndefined();
+  expect(storedAnswers(died.db)[0]!.doneAt).not.toBeNull();
+});
+
+test('one resume of an epic at a time: a second one is refused and stores nothing', async () => {
+  const engine = await start(1);
+  askedAt(engine.db, 'review', { epic: { needsHumanKind: 'review_limit' } });
+  const first = engine.resumeEpic('AshuLab/a', 1, { answer: { side: 'author' } });
+  const second = refusal(engine.resumeEpic('AshuLab/a', 1, { answer: { side: 'reviewer' } }));
+  await flush();
+  await clock.advance(1000);
+  await first;
+  expect(await second).toBe('not stopped');
+  expect(storedAnswers(engine.db)).toMatchObject([{ side: 'author' }]);
+});
+
+test('a side decided again replaces the one no run received', async () => {
+  const engine = await start(1);
+  askedAt(engine.db, 'review', { epic: { needsHumanKind: 'review_limit' } });
+  engine.db.insert(answers).values({ epicId: 1, at: clock.now(), stage: 'review', side: 'author', text: 'old', files: [], executionId: 'asked' }).run(); // the engine died before the label
+  await answerResume(engine, { side: 'reviewer', text: 'new' });
+  expect(runner.tasks[0]!.context.decisions).toMatchObject([{ side: 'reviewer', text: 'new' }]);
 });

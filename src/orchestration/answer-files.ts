@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, mkdirSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, sep } from 'node:path';
+import { createScopedLogger } from '@ashulab/universal-logger';
 import { MAX_ATTACHMENT_BYTES } from '../sessions/attachment-uploads.ts';
 import { ResumeRefused } from './resume-refused.ts';
 
+const log = createScopedLogger('answers');
 const refusedFile = () => new ResumeRefused('resume.answerFileRefused', 'answer file not accepted');
 
 /**
@@ -28,6 +30,8 @@ export function copyAnswerFiles(paths: string[], pendingDir: string, stateDir: s
     return { folder, files };
   } catch (error) {
     rmSync(folder, { recursive: true, force: true });
-    throw error instanceof ResumeRefused ? error : refusedFile();
+    if (error instanceof ResumeRefused) throw error;
+    log.error('copying the files of an answer failed', undefined, { code: (error as NodeJS.ErrnoException).code });
+    throw refusedFile();
   }
 }

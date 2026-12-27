@@ -4,7 +4,11 @@ import Testing
 
 private let fixtureURL = testPaths().fixtures.appendingPathComponent("snapshot.json")
 
-private func fixture() throws -> PanelSnapshot { try decodeSnapshot(Data(contentsOf: fixtureURL)) }
+private func fixture() throws -> PanelSnapshot {
+    var snapshot = try decodeSnapshot(Data(contentsOf: fixtureURL))
+    snapshot.stopping = nil  // the golden one is stopping
+    return snapshot
+}
 
 @Test func theStageChainMarksTheCurrentStage() {
     #expect(stageChain(.review) == [StageStep(name: "ship", current: false), StageStep(name: "review", current: true), StageStep(name: "fix", current: false)])

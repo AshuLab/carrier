@@ -84,11 +84,12 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
 }
 
 @Test func theMonitorShowsTheFixtureAsRunning() throws {
-    let server = try FixtureServer(fixtures: fixtures)
+    let server = try FixtureServer(fixtures: fixtures, stopping: false)
     defer { server.stop() }
     var states: [ConnectionState] = []
     ControlMonitor(socketPath: { server.socketPath }, wait: { _ in false }, log: { _ in }, onChange: { states.append($0) }).run()
-    let snapshot = try decodeSnapshot(golden("snapshot.json"))
+    var snapshot = try decodeSnapshot(golden("snapshot.json"))
+    (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, true)
     #expect(states == [.running(snapshot)])
     #expect(states[0].menuLine(bundle: english.bundle, locale: english.locale) == "Fleet running · \(snapshot.epics.count) \(snapshot.epics.count == 1 ? "epic" : "epics") · \(snapshot.slots.busy)/\(snapshot.slots.total) slots")
 }

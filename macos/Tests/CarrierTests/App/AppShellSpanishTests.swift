@@ -35,10 +35,10 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
     @Test func theControlsOfTheStatusMenuReadInSpanish() {
         let menu = NSMenu()
         MenuControls(bundle: spanish.bundle, locale: spanish.locale).install(in: menu)
-        #expect(menu.items.map(\.title) == ["Iniciar Fleet", "Pausar la admisión", "Comprobar GitHub ahora", "Detener Fleet"])
+        #expect(menu.items.map(\.title) == ["Iniciar Fleet", "Seguir en marcha", "Pausar la admisión", "Comprobar GitHub ahora", "Detener Fleet"])
         let inEnglish = NSMenu()
         MenuControls(bundle: english.bundle, locale: english.locale).install(in: inEnglish)
-        #expect(inEnglish.items.map(\.title) == ["Start Fleet", "Pause intake", "Check GitHub now", "Stop Fleet"])
+        #expect(inEnglish.items.map(\.title) == ["Start Fleet", "Keep running", "Pause intake", "Check GitHub now", "Stop Fleet"])
     }
 
     @Test func theSleepRowAndItsSubmenuReadInSpanish() throws {

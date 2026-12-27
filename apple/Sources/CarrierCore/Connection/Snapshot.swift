@@ -125,14 +125,18 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
     public var nextCheckAt: Int?
     public var problem: String?
     public var paused: Bool
-    /// True while the engine lets its agents finish before it shuts down; absent otherwise.
-    public var stopping: Bool?
     public var done: [DoneEpic]
     public var engine: Engine?
     public var watched: [Watched]?
     public var sessions: [Session]?
     /// Newest first. An engine that predates the field sends none: decoded as empty.
     public var finished: [FinishedEpic] = []
+    /// Stopping when the agents finish; absent when not.
+    public var stopping: Bool?
+    /// Not the engine's: `ControlClient.snapshot()` says here that this engine can be asked to stop when finished.
+    public var canStopWhenFinished: Bool?
+
+    public var isStopping: Bool { stopping == true }
 }
 
 extension PanelSnapshot {
@@ -148,12 +152,12 @@ extension PanelSnapshot {
         problem = try c.decodeIfPresent(String.self, forKey: .problem)
         paused = try c.decode(Bool.self, forKey: .paused)
         stopping = try c.decodeIfPresent(Bool.self, forKey: .stopping)
-        if paused || stopping == true { for index in epics.indices { epics[index].held = true } }
         done = try c.decode([DoneEpic].self, forKey: .done)
         engine = try c.decodeIfPresent(Engine.self, forKey: .engine)
         watched = try c.decodeIfPresent([Watched].self, forKey: .watched)
         sessions = try c.decodeIfPresent([Session].self, forKey: .sessions)
         finished = try c.decodeIfPresent([FinishedEpic].self, forKey: .finished) ?? []
+        if paused || isStopping { for index in epics.indices { epics[index].held = true } }
     }
 }
 

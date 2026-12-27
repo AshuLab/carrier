@@ -114,7 +114,7 @@ private func piece(_ epic: PanelEpic, can: QuotaCan = all, running: Bool = true,
     snapshot.problem = nil
     snapshot.sessions = []
     snapshot.now = file.now
-    snapshot.paused = false
+    (snapshot.paused, snapshot.stopping) = (false, nil)
     #expect(yourTurn(snapshot).isEmpty)
     let groups = sidebarGroups(snapshot, by: .status, bundle: english.bundle, locale: english.locale)
     #expect(groups.map(\.id) == ["working"])
@@ -212,6 +212,7 @@ private func piece(_ epic: PanelEpic, can: QuotaCan = all, running: Bool = true,
 @Test func aPausedOrStoppingFleetPromisesNoTime() throws {
     for field in ["paused", "stopping"] {
         var object = try JSONSerialization.jsonObject(with: Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json"))) as! [String: Any]
+        (object["paused"], object["stopping"]) = (false, false)
         object[field] = true
         var waiting = try JSONSerialization.jsonObject(with: JSONEncoder().encode(epic("quota-waiting"))) as! [String: Any]
         waiting.removeValue(forKey: "held")

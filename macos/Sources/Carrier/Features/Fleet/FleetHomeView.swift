@@ -115,6 +115,8 @@ extension FleetButton {
     @MainActor func press() {
         switch self {
         case .pause, .resume: MenuControls.shared.pauseOrResume()
+        case .keepRunning: MenuControls.shared.keepRunning()
+        case .stopNow: MenuControls.shared.stopCarrier()
         case .start, .retry: StartController.shared.start(alert: false)
         default: break
         }
@@ -153,6 +155,7 @@ struct FleetControlBlock: View {
         case .paused: .pauseFilled
         case .starting: .refresh
         case .failed: .exclamation
+        case .stopping: .stopFilled
         case .stopped: .power
         case .problem: .warning
         }
@@ -161,7 +164,7 @@ struct FleetControlBlock: View {
     private var tint: Color {
         switch control.kind {
         case .running: .green
-        case .paused, .problem: .orange
+        case .paused, .stopping, .problem: .orange
         case .failed: .red
         case .idle, .starting, .stopped, .connecting: .secondary
         }
@@ -184,6 +187,10 @@ struct FleetControlBlock: View {
             primary(Copy.lifecycleIntakeResume(), .playFilled) { button.press() }.help(Copy.epicsToolbarResumeIntake())
         case .stop:
             plain(Copy.epicsToolbarStop(), .stopFilled) { MenuControls.shared.stopCarrier() }.help(Copy.epicsToolbarStopCarrier())
+        case .stopNow:
+            plain(Copy.stopChoiceNow(), .stopFilled) { button.press() }
+        case .keepRunning:
+            primary(Copy.fleetControlKeepRunning(), .playFilled) { button.press() }
         case .start:
             primary(Copy.lifecycleStart(), .playFilled) { button.press() }.disabled(control.canStart == false)
         case .retry:

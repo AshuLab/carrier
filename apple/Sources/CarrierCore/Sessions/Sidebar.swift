@@ -180,7 +180,7 @@ public struct SidebarCollapse: Equatable {
 
 /// The Carrier section's state, from what the app knows of the engine (docs/specs/sidebar-home-sessions-carrier.md).
 public struct CarrierCardState: Equatable {
-    public enum Kind: Equatable { case running, idle, paused, stopped, problem, connecting }
+    public enum Kind: Equatable { case running, idle, paused, stopping, stopped, problem, connecting }
 
     public var kind: Kind
     /// Busy and total: present for running, paused and problem (when the engine answered), and for a stopped engine from the last
@@ -193,6 +193,7 @@ public struct CarrierCardState: Equatable {
         case .running: Copy.sidebarRunning(bundle: bundle, locale: locale)
         case .idle: Copy.sidebarIdle(bundle: bundle, locale: locale)
         case .paused: Copy.sidebarPaused(bundle: bundle, locale: locale)
+        case .stopping: Copy.sidebarStopping(bundle: bundle, locale: locale)
         case .stopped: Copy.sidebarStopped(bundle: bundle, locale: locale)
         case .problem: Copy.sidebarProblem(bundle: bundle, locale: locale)
         case .connecting: Copy.sidebarConnecting(bundle: bundle, locale: locale)
@@ -209,7 +210,7 @@ public struct CarrierCardState: Equatable {
 public func carrierCardState(_ state: ConnectionState?, lastTotal: Int? = nil) -> CarrierCardState {
     switch state {
     case .running(let snapshot)?:
-        let kind: CarrierCardState.Kind = snapshot.problem != nil ? .problem : snapshot.paused ? .paused : snapshot.slots.busy > 0 ? .running : .idle
+        let kind: CarrierCardState.Kind = snapshot.isStopping ? .stopping : snapshot.problem != nil ? .problem : snapshot.paused ? .paused : snapshot.slots.busy > 0 ? .running : .idle
         return CarrierCardState(kind: kind, slots: (snapshot.slots.busy, snapshot.slots.total))
     case .incompatible?: return CarrierCardState(kind: .problem, slots: nil)
     case .stopped?: return CarrierCardState(kind: .stopped, slots: lastTotal.map { (0, $0) })

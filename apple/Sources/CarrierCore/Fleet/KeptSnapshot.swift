@@ -42,6 +42,7 @@ public struct SnapshotKeeper {
     private func stored(_ snapshot: PanelSnapshot) -> PanelSnapshot {
         var snapshot = snapshot
         (snapshot.sessions, snapshot.engine, snapshot.watched, snapshot.problem, snapshot.nextCheckAt) = (nil, nil, nil, nil, nil)
+        (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, nil)
         for index in snapshot.epics.indices {
             (snapshot.epics[index].lastError, snapshot.epics[index].blockerTitles) = (nil, nil)
             // Your turn orders the ones that wait by their last activity; a running one's moves all the time
@@ -64,6 +65,7 @@ public struct SnapshotKeeper {
         case .stopped?:
             guard var snapshot = kept else { return nil }
             (snapshot.problem, snapshot.nextCheckAt, snapshot.sessions) = (nil, nil, nil)
+            (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, nil)
             return ShownSnapshot(snapshot: snapshot, off: true)
         }
     }

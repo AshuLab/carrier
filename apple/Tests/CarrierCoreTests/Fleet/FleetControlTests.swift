@@ -6,7 +6,9 @@ import Testing
 // Fleet's block of controls over `FleetState` and the connection: what it says and which buttons it has in every state, the steps of a start and what was left halfway.
 
 private func fixture(_ name: String = "snapshot.json") throws -> PanelSnapshot {
-    try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent(name)))
+    var snapshot = try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent(name)))
+    snapshot.stopping = nil  // the golden one is stopping
+    return snapshot
 }
 
 private func snapshot(busy: Int, total: Int = 3, paused: Bool = false, problem: String? = nil) throws -> ConnectionState {

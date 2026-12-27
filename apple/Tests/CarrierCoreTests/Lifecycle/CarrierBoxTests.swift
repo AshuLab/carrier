@@ -6,6 +6,7 @@ private let fixtures = testPaths().fixtures
 
 private func load(_ name: String, _ change: (inout PanelSnapshot) -> Void = { _ in }) throws -> PanelSnapshot {
     var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent(name)))
+    snapshot.stopping = nil  // the golden one is stopping
     change(&snapshot)
     return snapshot
 }

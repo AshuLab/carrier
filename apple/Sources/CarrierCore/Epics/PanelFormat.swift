@@ -50,8 +50,8 @@ public func uptimeLine(_ snapshot: PanelSnapshot, bundle: Bundle? = nil, locale:
 
 /// The Carrier home's toolbar subtitle: "5 repos · up 22m · next check in 3m".
 public func overviewSubtitle(_ snapshot: PanelSnapshot, repos: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    [Copy.epicsRepos(count: repos, bundle: bundle, locale: locale), uptimeLine(snapshot, bundle: bundle, locale: locale), nextCheckLine(snapshot, bundle: bundle, locale: locale)]
-        .joined(separator: " · ")
+    [Copy.epicsRepos(count: repos, bundle: bundle, locale: locale), uptimeLine(snapshot, bundle: bundle, locale: locale), snapshot.isStopping ? nil : nextCheckLine(snapshot, bundle: bundle, locale: locale)]
+        .compactMap { $0 }.joined(separator: " · ")
 }
 
 /// "in 3m", "checking now" or "starting": what the Carrier box says beside its Next check label.

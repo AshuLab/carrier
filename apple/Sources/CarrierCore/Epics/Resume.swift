@@ -24,7 +24,7 @@ public struct ResumeCard: Equatable {
 }
 
 /// nil unless the epic is stopped in needs-human. `canResume`: the engine's hello lists `resumeEpic`.
-public func resumeCard(_ epic: PanelEpic, canResume: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> ResumeCard? {
+public func resumeCard(_ epic: PanelEpic, canResume: Bool, stopping: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> ResumeCard? {
     guard epic.status == .needsHuman else { return nil }
     let line = interventionLine(epic, bundle: bundle, locale: locale)
     let attention = Attention(kind: epic.needsHumanKind)
@@ -35,14 +35,14 @@ public func resumeCard(_ epic: PanelEpic, canResume: Bool, bundle: Bundle? = nil
     default: words = errorWords(epic, bundle: bundle, locale: locale) ?? Copy.epicsResumeWordsOther(bundle: bundle, locale: locale)
     }
     return ResumeCard(
-        title: line.prefix(1).uppercased() + line.dropFirst(), words: words, attention: attention,
+        title: line.prefix(1).uppercased() + line.dropFirst(), words: stopping ? words + " " + Copy.fleetStoppingResume(bundle: bundle, locale: locale) : words, attention: attention,
         sheet: [
             Copy.epicsResumeSheetLabel(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetStart(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetRounds(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetStops(bundle: bundle, locale: locale),
         ],
-        showsButton: canResume, detail: attention == .error || epic.needsHumanKind == "usage_limit" ? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
+        showsButton: canResume && stopping == false, detail: attention == .error || epic.needsHumanKind == "usage_limit" ? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
     )
 }
 
@@ -76,6 +76,7 @@ public enum ResumeRefusal: String, CaseIterable {
     case notStopped = "resume.notStopped"
     case githubUnavailable = "github.unavailable"
     case didNotRestart = "resume.didNotRestart"
+    case stopping = "resume.stopping"
 
     func words(bundle: Bundle?, locale: Locale) -> String {
         switch self {
@@ -83,6 +84,7 @@ public enum ResumeRefusal: String, CaseIterable {
         case .notStopped: Copy.epicsResumeRefusedNotStopped(bundle: bundle, locale: locale)
         case .githubUnavailable: Copy.epicsResumeRefusedGithub(bundle: bundle, locale: locale)
         case .didNotRestart: Copy.epicsResumeRefusedNotRestarted(bundle: bundle, locale: locale)
+        case .stopping: Copy.fleetStoppingRefused(bundle: bundle, locale: locale)
         }
     }
 }

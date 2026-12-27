@@ -115,7 +115,7 @@ private func progress(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> (St
 private func freeRoom(_ snapshot: PanelSnapshot, bundle: Bundle?, locale: Locale) -> FreeRoom {
     let (free, total) = (max(0, snapshot.slots.total - snapshot.slots.busy), snapshot.slots.total)
     let next = snapshot.queue.first.map { "\($0.repo.split(separator: "/").last.map(String.init) ?? $0.repo) #\($0.issue)" }
-    let line = next.map { free > 0 ? Copy.epicsRoomStartsNext(name: $0, bundle: bundle, locale: locale) : Copy.epicsRoomStartsWhenFree(name: $0, bundle: bundle, locale: locale) }
+    let line = snapshot.isStopping ? Copy.fleetStoppingRoom(bundle: bundle, locale: locale) : next.map { free > 0 ? Copy.epicsRoomStartsNext(name: $0, bundle: bundle, locale: locale) : Copy.epicsRoomStartsWhenFree(name: $0, bundle: bundle, locale: locale) }
         ?? Copy.epicsRoomNothing(bundle: bundle, locale: locale)
     let title = free > 0 ? Copy.epicsRoomFree(count: free, bundle: bundle, locale: locale) : Copy.epicsRoomAllUsed(total: total, bundle: bundle, locale: locale)
     return FreeRoom(title: title, line: line, hasRoom: free > 0)

@@ -3,11 +3,11 @@ import Foundation
 // Fleet's block of controls, the same in every state, the steps of a start and what was left halfway while it is off.
 
 public enum FleetButton: Equatable, Sendable {
-    case checkNow, pause, resume, stop, start, retry, cancel, settings
+    case checkNow, pause, resume, stop, start, retry, cancel, settings, stopNow, keepRunning
 }
 
 public struct FleetControl: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable { case running, idle, paused, starting, failed, stopped, problem, connecting }
+    public enum Kind: Equatable, Sendable { case running, idle, paused, stopping, starting, failed, stopped, problem, connecting }
 
     public var kind: Kind
     public var title: String
@@ -24,6 +24,11 @@ public func fleetControl(
 ) -> FleetControl {
     if case .running(let snapshot)? = connection {
         // the engine answers, whatever its file says by now
+        if snapshot.isStopping {
+            return FleetControl(
+                kind: .stopping, title: Copy.fleetControlStopping(bundle: bundle, locale: locale),
+                line: Copy.fleetControlStoppingLine(count: snapshot.agentsAtWork, bundle: bundle, locale: locale), buttons: [.stopNow, .keepRunning])
+        }
         let card = carrierCardState(connection)
         let title = card.title(bundle: bundle, locale: locale)
         let (busy, total) = (snapshot.slots.busy, snapshot.slots.total)

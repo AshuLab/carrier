@@ -3190,7 +3190,18 @@
     ],
     "queuedAt": 1799994000000,
     "startedAt": 1799994600000,
-    "needsHumanKind": "review_limit"
+    "needsHumanKind": "review_limit",
+    "positions": {
+     "reviewer": {
+      "slot": "reviewer",
+      "blockers": [
+       "The CSV dates carry no time zone"
+      ]
+     },
+     "author": {
+      "summary": "The epic does not ask for the time zone, and adding it changes the format people already read."
+     }
+    }
    },
    "reply": {
     "stages": [
@@ -5814,6 +5825,1107 @@
       "summary": "Did 2 of 4 slices and stopped to ask: should old calls get a transcript too?",
       "verification": null,
       "reason": "Did 2 of 4 slices and stopped to ask: should old calls get a transcript too?"
+     },
+     "failure": null
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "lead_limit",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2270,
+    "title": "Export reports to CSV",
+    "status": "needs_human",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 2,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2270",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": "stopped",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "lead_limit",
+    "positions": {
+     "reviewer": {
+      "slot": "lead",
+      "blockers": [
+       "The export skips archived reports",
+       "No test covers an empty report"
+      ]
+     },
+     "author": {
+      "summary": "Archived reports are out of the epic's scope."
+     }
+    },
+    "lead": true
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "lead_limit-t52",
+     "stage": "lead",
+     "role": "reviewer",
+     "reviewer": "lead",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999640000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "Asks again for the time zone in the CSV",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "lead_limit-t51",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "lead_limit-t50",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "lead_limit-t49",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "limit_long",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2271,
+    "title": "A long disagreement",
+    "status": "needs_human",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 2,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2271",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": "stopped",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "review_limit",
+    "positions": {
+     "reviewer": {
+      "slot": "security",
+      "name": "Security",
+      "blockers": [
+       "Blocker 1: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 2: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 3: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 4: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 5: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 6: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 7: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 8: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 9: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window",
+       "Blocker 10: the token of the export job is written to the log line that reports the finished file, and it stays in the retention window"
+      ]
+     },
+     "author": {
+      "summary": "The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. The token is already masked by the logger. "
+     }
+    }
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "limit_long-t52",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999640000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "Asks again for the time zone in the CSV",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_long-t51",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_long-t50",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_long-t49",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "limit_silent",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2272,
+    "title": "No summary from the builder",
+    "status": "needs_human",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 2,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2272",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": "stopped",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "review_limit",
+    "positions": {
+     "reviewer": {
+      "slot": "reviewer",
+      "blockers": [
+       "The CSV dates carry no time zone"
+      ]
+     },
+     "author": null
+    }
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "limit_silent-t52",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999640000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "Asks again for the time zone in the CSV",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_silent-t51",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_silent-t50",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_silent-t49",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "limit_decided",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2273,
+    "title": "A decided disagreement",
+    "status": "running",
+    "stage": "fix",
+    "round": 2,
+    "maxReviews": 2,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2273",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": null
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    },
+    "answers": [
+     {
+      "at": 1800000000000,
+      "stage": "fix",
+      "round": 2,
+      "files": [],
+      "side": "reviewer",
+      "text": "Include it in every date."
+     }
+    ]
+   },
+   "sessions": [
+    {
+     "executionId": "limit_decided-t52",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999640000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "Asks again for the time zone in the CSV",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_decided-t51",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_decided-t50",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "limit_decided-t49",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
      },
      "failure": null
     }

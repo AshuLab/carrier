@@ -18,6 +18,7 @@ import { BranchInProjectFolder } from '../execution/workspaces.ts';
 import type { AgentFailure, AgentTask } from '../execution/agent-runner.ts';
 import { epicOf } from '../control/epic.ts';
 import { eventsOf as eventsReplyOf, lastEventOf } from '../control/events.ts';
+import { startPanel } from '../terminal/dashboard/panel.ts';
 import { buildSnapshot } from '../status/snapshot.ts';
 import { epicEvents, executionEvents } from '../storage/events.ts';
 import { executions } from '../storage/executions.ts';
@@ -5535,6 +5536,21 @@ test('an epic decided once and stopped again on the limit resumes with no side',
   await clock.advance(1000);
   await resumed;
   expect(runner.tasks[0]).toMatchObject({ stage: 'review', context: { decisions: [{ side: 'more' }] } });
+});
+
+test.each([['with no side stored', false], ['with a side stored', true]])('an epic stopped on the review limit %s is drawn by the terminal panel and restarts with no answer, as `carrier restart` asks', async (_name, stored) => {
+  const engine = await start(1, repos, 4, 3, 2);
+  disputedAt(engine.db, 'review_limit');
+  if (stored) engine.db.insert(answers).values({ epicId: 1, at: 0, stage: 'fix', side: 'more', dispute: { of: 'reviewer', blockers: [] }, files: [], doneAt: 0 }).run();
+  const written: string[] = [];
+  startPanel(() => buildSnapshot(engine.db, { now: clock.now(), maxConcurrentEpics: 1, maxReviews: 5, finishedWindowDays: 15, startedAt: 0, repos: 1, nextCheckAt: null, problem: null, paused: false, slices: () => null, version: 'x', pollIntervalMs: 1, labels: defaultLabels }), { isTTY: false, write: (text) => written.push(text) })();
+  expect(written.join('')).toContain('AshuLab/a#1  NEEDS HUMAN');
+  const resumed = engine.resumeEpic('AshuLab/a', 1);
+  await flush();
+  await clock.advance(1000);
+  await resumed;
+  expect(runner.tasks[0]).toMatchObject({ stage: 'ship' });
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running' });
 });
 
 test.each([['review_limit', 'reviewer'], ['lead_limit', 'lead']] as const)('the snapshot of a %s stop says who defends each position', async (kind, slot) => {

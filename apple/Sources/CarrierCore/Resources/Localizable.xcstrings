@@ -28673,6 +28673,23 @@
         }
       }
     },
+    "epicsAnswerBoth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los dos"
+          }
+        }
+      }
+    },
     "epicsAnswerBox": {
       "extractionState": "manual",
       "localizations": {
@@ -28707,6 +28724,220 @@
         }
       }
     },
+    "epicsAnswerDecideNothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed it yourself? Resume without deciding."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Ya lo arreglaste tú? Reanuda sin decidir."
+          }
+        }
+      }
+    },
+    "epicsAnswerDisagreeLimit.lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lead review limit reached · choose one or write"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se alcanzó el límite de la revisión líder · elige una o escribe"
+          }
+        }
+      }
+    },
+    "epicsAnswerDisagreeLimit.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review limit reached · choose one or write"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se alcanzó el límite de revisiones · elige una o escribe"
+          }
+        }
+      }
+    },
+    "epicsAnswerDisagreeTitle.lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lead reviewer and the builder do not agree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El revisor líder y el constructor no se ponen de acuerdo"
+          }
+        }
+      }
+    },
+    "epicsAnswerDisagreeTitle.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reviewer and the builder do not agree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El revisor y el constructor no se ponen de acuerdo"
+          }
+        }
+      }
+    },
+    "epicsAnswerGoWith.lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go with the lead reviewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir al revisor líder"
+          }
+        }
+      }
+    },
+    "epicsAnswerGoWith.named %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go with %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir a %1$@"
+          }
+        }
+      }
+    },
+    "epicsAnswerGoWith.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go with the reviewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir al revisor"
+          }
+        }
+      }
+    },
+    "epicsAnswerMore %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Let them go on for %arg more review"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Let them go on for %arg more reviews"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Que sigan %arg revisión más"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Que sigan %arg revisiones más"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "epicsAnswerMoreDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without your decision"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin decidir tú"
+          }
+        }
+      }
+    },
     "epicsAnswerNoFolders": {
       "extractionState": "manual",
       "localizations": {
@@ -28720,6 +28951,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una carpeta no puede ir con una respuesta. Adjunta archivos."
+          }
+        }
+      }
+    },
+    "epicsAnswerNoSummary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The builder left no summary."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El constructor no dejó un resumen."
           }
         }
       }
@@ -28754,6 +29002,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribe tu respuesta"
+          }
+        }
+      }
+    },
+    "epicsAnswerPlaceholderDecision": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another decision, or a detail about the one you chose"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra decisión, o un detalle de la que elegiste"
           }
         }
       }
@@ -28805,6 +29070,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enviando tu respuesta…"
+          }
+        }
+      }
+    },
+    "epicsAnswerShowPositions.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the full positions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver las posturas completas"
+          }
+        }
+      }
+    },
+    "epicsAnswerShowPositions.shown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show less"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver menos"
           }
         }
       }
@@ -28992,6 +29291,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con tu respuesta sigue la construcción."
+          }
+        }
+      }
+    },
+    "epicsAnswerThen.decision": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your decision gets both going again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con tu decisión siguen los dos."
           }
         }
       }

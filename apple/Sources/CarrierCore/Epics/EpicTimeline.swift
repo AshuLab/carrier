@@ -268,8 +268,9 @@ struct TimelineBuilder {
             then = Copy.epicsTimelineThenLead(bundle: bundle, locale: locale)
         }
         if stopped {
+            let disputed = ["review_limit", "lead_limit"].contains(epic?.needsHumanKind)
             then = answering
-                ? Copy.epicsAnswerThen(stage: group.kind == .triage || group.kind == .refine ? .triage : group.kind == .build ? .build : .other, bundle: bundle, locale: locale)
+                ? Copy.epicsAnswerThen(stage: disputed ? .decision : group.kind == .triage || group.kind == .refine ? .triage : group.kind == .build ? .build : .other, bundle: bundle, locale: locale)
                 : Copy.epicsTimelineThenResume(bundle: bundle, locale: locale)
         }
         var steps = kinds.enumerated().map { coming($0.element, id: from + $0.offset) }

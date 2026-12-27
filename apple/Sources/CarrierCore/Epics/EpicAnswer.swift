@@ -10,9 +10,11 @@ public struct EpicAnswer: Codable, Equatable, Sendable {
     public var option: String?
     /// Paths inside the sessions service's `pending` folder.
     public var files: [String]?
+    /// On a disagreement: `author`, `reviewer` or `more`.
+    public var side: String?
 
-    public init(text: String? = nil, option: String? = nil, files: [String]? = nil) {
-        (self.text, self.option, self.files) = (text, option, files)
+    public init(text: String? = nil, option: String? = nil, files: [String]? = nil, side: String? = nil) {
+        (self.text, self.option, self.files, self.side) = (text, option, files, side)
     }
 }
 
@@ -27,6 +29,20 @@ public struct AnswerPiece: Equatable {
     /// The agent's words, when they are not the title already.
     public var words: String?
     public var options: [PanelEpic.Option]
+    /// On a disagreement, the side each option takes; empty for a question, whose options are the agent's own words.
+    public var sides: [String] = []
+    /// When the newest run started: an answer just sent is never older than it, so it sorts above the agent that asked.
+    public var askedAt = 0
+}
+
+/// Lines a position shows before the person asks for all of it.
+public let positionLines = 4
+
+public extension AnswerPiece {
+    /// Whether some position is cut at `positionLines`.
+    var long: Bool {
+        sides.isEmpty == false && options.contains { ($0.detail?.count ?? 0) > 240 || ($0.detail?.split(separator: "\n").count ?? 0) > positionLines }
+    }
 }
 
 public func answerStop(_ epic: PanelEpic) -> String { String(epic.finishedAt ?? epic.stageSince) }
@@ -35,8 +51,15 @@ public func answerStop(_ epic: PanelEpic) -> String { String(epic.finishedAt ?? 
 public func answerPiece(
     _ epic: PanelEpic, sessions: SessionsReply?, canAnswer: Bool, running: Bool, bundle: Bundle? = nil, locale: Locale = .current
 ) -> AnswerPiece? {
-    guard canAnswer, running, epic.status == .needsHuman, ["agent_needs_human", "triage_human"].contains(epic.needsHumanKind) else { return nil }
+    guard canAnswer, running, epic.status == .needsHuman else { return nil }
     let stage = epic.preparing ?? (epic.lead == true ? "lead" : epic.stage?.rawValue ?? "ship")
+    let askedAt = sessions?.sessions.map(\.startedAt).max() ?? 0
+    if ["review_limit", "lead_limit"].contains(epic.needsHumanKind) {
+        // with nothing to choose between, the card's Resume is the way on
+        guard let positions = epic.positions, positions.reviewer.blockers.isEmpty == false else { return nil }
+        return disagreement(epic, positions, stage: stage, askedAt: askedAt, bundle: bundle, locale: locale)
+    }
+    guard ["agent_needs_human", "triage_human"].contains(epic.needsHumanKind) else { return nil }
     let asker: Copy.EpicsAnswerTitle = switch stage {
     case "triage", "refine": .triage
     case "review": .review
@@ -67,7 +90,28 @@ public func answerPiece(
         stop: answerStop(epic), stage: stage, round: epic.round,
         title: short ? words : Copy.epicsAnswerTitle(stage: asker, bundle: bundle, locale: locale),
         subtitle: options.isEmpty ? Copy.epicsAnswerStopped(stage: stopped, bundle: bundle, locale: locale) : Copy.epicsAnswerAsks(stage: asks, bundle: bundle, locale: locale),
-        words: short || words.isEmpty ? nil : words, options: options
+        words: short || words.isEmpty ? nil : words, options: options, askedAt: askedAt
+    )
+}
+
+private func disagreement(
+    _ epic: PanelEpic, _ positions: PanelEpic.Positions, stage: String, askedAt: Int, bundle: Bundle?, locale: Locale
+) -> AnswerPiece {
+    let reviewer = positions.reviewer
+    let who: Copy.EpicsAnswerDisagreeTitle = reviewer.slot == "lead" ? .lead : .other
+    let side: Copy.EpicsAnswerGoWith = reviewer.slot == "lead" ? .lead : reviewer.name != nil ? .named : .other
+    let blockers = reviewer.blockers.count == 1 ? reviewer.blockers[0] : reviewer.blockers.map { "• " + $0 }.joined(separator: "\n")
+    return AnswerPiece(
+        stop: answerStop(epic), stage: stage, round: epic.round,
+        title: Copy.epicsAnswerDisagreeTitle(who: who, bundle: bundle, locale: locale),
+        subtitle: Copy.epicsAnswerDisagreeLimit(limit: epic.needsHumanKind == "lead_limit" ? .lead : .other, bundle: bundle, locale: locale),
+        words: nil,
+        options: [
+            .init(title: Copy.epicsAnswerGoWith(who: side, name: reviewer.name ?? "", bundle: bundle, locale: locale), detail: blockers),
+            .init(title: Copy.epicsAnswerSide(side: .author, bundle: bundle, locale: locale), detail: positions.author?.summary ?? Copy.epicsAnswerNoSummary(bundle: bundle, locale: locale)),
+            .init(title: Copy.epicsAnswerMore(count: epic.maxReviews, bundle: bundle, locale: locale), detail: Copy.epicsAnswerMoreDetail(bundle: bundle, locale: locale)),
+        ],
+        sides: ["reviewer", "author", "more"], askedAt: askedAt
     )
 }
 
@@ -89,6 +133,7 @@ let answerConfirmWait = 60_000
     public let stop: String
     public var text = "" { didSet { changed() } }
     public var option: String? { didSet { changed() } }
+    public var side: String? { didSet { changed() } }
     public var files: [AttachedFile] = [] { didSet { changed() } }
     public var minimized = false
     public internal(set) var phase = Phase.idle { didSet { changed() } }
@@ -116,11 +161,11 @@ let answerConfirmWait = 60_000
     }
 
     public var canSend: Bool {
-        phase == .idle && blocked() == nil && uploads.isUploading == false && (option != nil || typed.isEmpty == false || files.isEmpty == false)
+        phase == .idle && blocked() == nil && uploads.isUploading == false && (option != nil || side != nil || typed.isEmpty == false || files.isEmpty == false)
     }
 
     var answer: EpicAnswer {
-        EpicAnswer(text: typed.isEmpty ? nil : typed, option: option, files: files.isEmpty ? nil : files.map(\.path))
+        EpicAnswer(text: typed.isEmpty ? nil : typed, option: option, files: files.isEmpty ? nil : files.map(\.path), side: side)
     }
 }
 
@@ -144,6 +189,7 @@ let answerConfirmWait = 60_000
         var stop: String
         var text: String
         var option: String?
+        var side: String?
         var files: [File]
         var sentAt: Int?
     }
@@ -191,6 +237,7 @@ let answerConfirmWait = 60_000
         if let saved = stored[name(epic)], saved.stop == stop {
             box.text = saved.text
             box.option = saved.option
+            box.side = saved.side
             for file in saved.files {
                 // one that was still going up starts again from where it was dropped
                 guard let copy = file.copy, let copiedAt = file.copiedAt else {
@@ -214,9 +261,9 @@ let answerConfirmWait = 60_000
         case .idle: nil
         case .sending(let at), .unconfirmed(let at): at
         }
-        let empty = box.text.isEmpty && box.option == nil && box.files.isEmpty && sentAt == nil
+        let empty = box.text.isEmpty && box.option == nil && box.side == nil && box.files.isEmpty && sentAt == nil
         stored[name(epic)] = empty ? nil : Stored(
-            stop: box.stop, text: box.text, option: box.option,
+            stop: box.stop, text: box.text, option: box.option, side: box.side,
             files: box.files.map { .init(path: $0.path, source: $0.source, size: $0.size, copy: $0.copy?.id, copiedAt: $0.copy?.at) },
             sentAt: sentAt
         )
@@ -253,7 +300,8 @@ let answerConfirmWait = 60_000
         case .resumed:
             let answer = box.answer
             took(epic, box, EpicReply.Answer(
-                at: at, stage: piece.stage, round: piece.round, slot: nil, text: answer.text, option: answer.option, files: box.files.map(\.name)
+                at: max(at, piece.askedAt), stage: piece.stage, round: piece.round, slot: nil, text: answer.text, option: answer.option, files: box.files.map(\.name),
+                side: answer.side
             ), note: note)
         case .unanswered:
             box.phase = .unconfirmed(since: at)
@@ -274,7 +322,7 @@ let answerConfirmWait = 60_000
     public func answers(_ epic: EpicRef, reply: EpicReply?) -> [EpicReply.Answer] {
         let listed = reply?.answers ?? []
         let ahead = (sent[epic] ?? []).map(\.answer).filter { mine in
-            listed.contains { $0.at >= mine.at - 1000 && $0.stage == mine.stage && $0.text == mine.text && $0.option == mine.option } == false
+            listed.contains { $0.at >= mine.at - 1000 && $0.stage == mine.stage && $0.text == mine.text && $0.option == mine.option && $0.side == mine.side } == false
         }
         return listed + ahead
     }

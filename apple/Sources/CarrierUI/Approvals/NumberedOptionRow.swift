@@ -12,9 +12,11 @@ public struct NumberedOptionRow: View {
     let several: Bool
     let controlDown: Bool
     @Binding var hovered: Int?
+    let detailLines: Int?
     let choose: () -> Void
 
-    public init(index: Int, label: String, detail: String?, chosen: Bool, several: Bool = false, controlDown: Bool, hovered: Binding<Int?>, choose: @escaping () -> Void) {
+    public init(index: Int, label: String, detail: String?, chosen: Bool, several: Bool = false, controlDown: Bool, hovered: Binding<Int?>, detailLines: Int? = nil, choose: @escaping () -> Void) {
+        self.detailLines = detailLines
         (self.index, self.label, self.detail, self.chosen, self.several, self.controlDown) = (index, label, detail, chosen, several, controlDown)
         _hovered = hovered
         self.choose = choose
@@ -32,7 +34,7 @@ public struct NumberedOptionRow: View {
                 .frame(width: 18, height: 18).padding(.top, Tokens.Space.s1)
                 VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                     Text(label).scaledFont(13, weight: .semibold)
-                    if let detail, detail.isEmpty == false { Text(detail).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                    if let detail, detail.isEmpty == false { Text(detail).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(detailLines).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)
                 #if os(macOS)

@@ -234,3 +234,63 @@ func anAnswerTheEngineSavedIsNotOfferedAgainAndSaysItDidNotRestart(code: String)
     #expect(back.files.last?.problem == .missing)
     #expect(back.files.first?.problem != nil && back.files.first?.problem != .missing && back.files.first?.source == file.path)
 }
+
+// MARK: a disagreement
+
+private func disputed(
+    _ kind: String = "review_limit", slot: String = "reviewer", name: String? = nil, blockers: [String] = ["Drop the column"], summary: String? = "Clients read it."
+) -> PanelEpic {
+    var epic = asking(kind, stage: .review)
+    epic.round = 2
+    epic.positions = .init(reviewer: .init(slot: slot, name: name, blockers: blockers), author: summary.map { .init(summary: $0) })
+    return epic
+}
+
+@Test func eachPositionSaysWhoDefendsIt() throws {
+    let piece = try #require(piece(disputed()))
+    #expect(piece.title == "The reviewer and the builder do not agree" && piece.subtitle == "Review limit reached · choose one or write")
+    #expect(piece.options.map(\.title) == ["Go with the reviewer", "Go with the builder", "Let them go on for 5 more reviews"])
+    #expect(piece.options.map(\.detail) == ["Drop the column", "Clients read it.", "Without your decision"])
+    #expect(piece.sides == ["reviewer", "author", "more"] && piece.long == false)
+}
+
+@Test func theLeadAndAnExtraReviewerAreNamedAndSeveralBlockersAreAList() throws {
+    let lead = try #require(piece(disputed("lead_limit", slot: "lead", blockers: ["a", "b"], summary: nil)))
+    #expect(lead.title == "The lead reviewer and the builder do not agree" && lead.subtitle.hasPrefix("Lead review limit"))
+    #expect(lead.options.map(\.detail).prefix(2) == ["• a\n• b", "The builder left no summary."] && lead.options[0].title == "Go with the lead reviewer")
+    #expect(piece(disputed(slot: "security", name: "Security"))?.options[0].title == "Go with Security")
+    #expect(piece(disputed(blockers: (1...6).map { "b\($0)" }))?.long == true && piece(disputed(summary: String(repeating: "x", count: 241)))?.long == true)
+}
+
+@Test func aDisagreementWithNothingToChooseOrAnEngineThatCannotBeToldKeepsTheCard() {
+    var bare = asking("review_limit")
+    #expect(piece(bare) == nil && piece(disputed(blockers: [])) == nil)
+    #expect(piece(disputed(), canAnswer: false) == nil && piece(disputed(), running: false) == nil)
+    bare = disputed("timeout")
+    #expect(piece(bare) == nil)
+}
+
+@MainActor @Test func aSideAloneIsSentKeptInTheDraftAndShownAboveTheAgentThatAsked() throws {
+    try withStore { store in
+        let first = store()
+        let box = first.box(ref, stop: "500")
+        box.side = "more"
+        #expect(box.canSend && box.answer == EpicAnswer(side: "more"))
+        #expect(store().box(ref, stop: "500").side == "more")
+        // the run that asked started after the clock that sends, as under the fixtures' clock
+        let run = #"{"executionId":"r1","stage":"review","role":"reviewer","round":2,"agent":{"harness":"codex","model":"m"},"startedAt":9000,"finishedAt":9500,"status":"finished"}"#
+        let sessions = SessionsReply(sessions: [try JSONDecoder().decode(SessionsReply.Session.self, from: Data(run.utf8))])
+        let asked = try #require(piece(disputed(), sessions: sessions))
+        let waiting = epicTimeline(.active(disputed()), sessions: sessions, reply: nil, answering: true, now: 10000, bundle: english.bundle, locale: english.locale)
+        #expect(waiting.contains { $0.line == "Your decision gets both going again." })
+        let answers = store()
+        let sent = answers.box(ref, stop: "500")
+        #expect(answers.begin(sent, at: 1000) != nil)
+        answers.finished(ref, sent, piece: asked, result: .resumed, bundle: english.bundle, locale: english.locale)
+        let listed = answers.answers(ref, reply: nil)
+        #expect(listed.map(\.side) == ["more"])
+        let steps = epicTimeline(.active(disputed()), sessions: sessions, reply: nil, answers: listed, answered: true, now: 10000, bundle: english.bundle, locale: english.locale)
+        let rows = try #require(steps.first { $0.answers.isEmpty == false }).rows
+        #expect(rows.map(\.id) == ["you 9000", "r1"])
+    }
+}

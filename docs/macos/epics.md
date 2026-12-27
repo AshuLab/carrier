@@ -32,7 +32,7 @@ Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with
 ## Answering an agent
 
 A stop of kind `agent_needs_human` or `triage_human` ends its step in the question and the chat's message box, one piece (`CarrierCore/Epics/EpicAnswer.swift` decides what shows and what is sent, `Carrier/Features/Epics/AnswerPieceView.swift` draws it).
-It needs a running engine whose hello lists `resumeWithAnswer`; with any other, and for every other kind, the [resume card](#resume-card) is as before.
+It needs a running engine whose hello lists `resumeWithAnswer`; with any other, and for every kind but these and a [disagreement](#deciding-a-disagreement), the [resume card](#resume-card) is as before.
 The question is the title when the agent gave options and its words fit a line; otherwise the title says who needs an answer and the words are under it.
 For a triage that leaves the issue to a person the words are the ones of its session, not the engine's reason, which points to GitHub.
 Everywhere else in the app that stop is "the agent needs you", with "Triage left a decision for you." where the reason goes.
@@ -46,10 +46,23 @@ From then the agent reads "asked" and the step is no longer orange, although the
 When the reply is lost, another send waits: the draft goes if the `epic` reply lists the answer or the epic is no longer stopped, and unlocks if a minute later it still is.
 The sent answer shows as "You" in its step at once and then as the `epic` reply lists it (`answers`), above the agent that asked, in done steps too; an epic resumed from GitHub shows none.
 A side taken in a disagreement is one line under "You".
+An answer just sent is never dated before the newest run, so it sorts above the agent that asked.
+The notice of a refused folder or a failed dictation sits between the question and the message box, over no text.
 Under the box, Resume without answering is still there for whoever did what was asked some other way.
 Minimized it is one line; Escape minimizes it.
 The global dictation shortcut and Focus message box do not reach this box: its own microphone does.
 Tested in `EpicAnswerTests`, `ResumeTests` (the request) and `EpicTimelineTests`; the view with the fixture states `ask`, `stopped` and `answered` of `timeline-epics.json` (`--fixture-epic 2268`, `2255`, `2269`).
+
+## Deciding a disagreement
+
+A stop of kind `review_limit` or `lead_limit` ends its step in the same piece and box, sent the same way, with three options built from the snapshot's `positions`: go with the reviewer (its open blockers), go with the builder (its last summary, or a line saying it left none), or let them go on for `maxReviews` more.
+The reviewer option names the lead reviewer or an extra reviewer by its name.
+A side goes as `answer.side`, alone or with text and files; text alone is also taken.
+A position is cut at four lines, and "Show the full positions" opens both when one is long.
+The box is marked "Both", since the decision reaches both.
+Under it, Resume without deciding is the resume card's own Resume.
+With no `positions`, no blockers or an engine without `resumeWithAnswer`, the [resume card](#resume-card) is all there is.
+Fixture states `limit` (2256), `lead_limit` (2270), `limit_long` (2271), `limit_silent` (2272) and `limit_decided` (2273).
 
 ## Slices and findings in an epic's log
 

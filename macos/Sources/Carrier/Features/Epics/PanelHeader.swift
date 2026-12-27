@@ -4,7 +4,7 @@ import CarrierUI
 import SwiftUI
 
 /// The window's header, which changes with the page (`WindowHeader`, drawn by us: the window has no native toolbar): ‹ › (or a subagent view's own
-/// ‹ Back) and the title at the left (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's links and inspector, a session's capsule and terminal, Usage's check, Carrier's controls,
+/// ‹ Back) and the title at the left (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's links and inspector, a session's capsule and terminal, Usage's check (Fleet adds nothing: its controls are on its home)
 /// and for the pages that keep their own state (Sessions, Archive, Terminal) what they put there with `windowHeaderTrailing`.
 extension PanelView {
     func header(pageItems: AnyView?) -> some View {
@@ -48,20 +48,6 @@ extension PanelView {
         if shell.selection == .usage {
             CheckAgainButton(skin: .toolbar, checking: HostConnections.shared.thisMac.usage.isRefreshing, failed: HostConnections.shared.thisMac.usage.error != nil) { AppUsage.refresher.checkAgain() }
                 .help(Copy.epicsToolbarCheckUsageHelp())
-        }
-        if let snapshot, shell.selection == .carrier {
-            // the check against GitHub, then what governs Carrier itself (intake and stopping)
-            // the engine polls on its own after the answer: the button says so until the next check is scheduled again
-            let checking = isChecking(snapshot, asked: checkAsked, now: Date())
-            CheckAgainButton(skin: .toolbar, title: Copy.epicsToolbarCheckNow(), checking: checking) {
-                checkAsked = CheckAsked(at: Date(), nextCheckAt: snapshot.nextCheckAt)
-                MenuControls.shared.checkNow()
-            }
-            .help(checking ? Copy.epicsToolbarChecking() : Copy.epicsToolbarCheckGithub())
-            ToolbarPillButton(title: snapshot.paused ? Copy.lifecycleIntakeResume() : Copy.lifecycleIntakePause(), icon: snapshot.paused ? .playFilled : .pauseFilled) { MenuControls.shared.pauseOrResume() }
-                .help(snapshot.paused ? Copy.epicsToolbarResumeIntake() : Copy.epicsToolbarPauseIntake())
-            ToolbarPillButton(title: Copy.epicsToolbarStop(), icon: .stopFilled, iconTint: .red) { MenuControls.shared.stopCarrier() }
-                .help(Copy.epicsToolbarStopCarrier())
         }
     }
 

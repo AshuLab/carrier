@@ -31,6 +31,8 @@ extension WindowController {
     /// For `--smoke-window`: selects the Archive page.
     func selectArchive() { model.shell.selection = .archive }
 
+    func selectFleet() { model.shell.selection = .carrier }
+
     /// For `--smoke-window`, with the Archive selected: what the page lists and says, then the window's layout as it is with it on screen.
     var archiveStructure: String {
         let page = archivePage(model.sessions.rows, by: SidebarStore().archiveSort)

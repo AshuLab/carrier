@@ -18,10 +18,24 @@ private func small(_ issues: Set<Int> = [4, 5], _ change: (inout PanelSnapshot) 
     }
 }
 
+private let four = Selection.epic(repo: "acme/api", issue: 4)
+
+@Test func aRowIsTitledByItsEpicAndItsSecondLineSaysWhichAndWhyWithoutTheRawKind() throws {
+    let snapshot = try small([4])
+    let row = try #require(yourTurn(snapshot, bundle: english.bundle, locale: english.locale).first { $0.selection == four })
+    #expect(row.title == snapshot.epics.first { $0.issue == 4 }?.title && row.detail.hasPrefix("api #4 · Review limit reached"))
+    let raw = try small([4]) {
+        $0.epics[2].needsHumanKind = "lead_limit"
+        ($0.epics[2].needsHumanReason, $0.epics[2].needsHumanCode) = ("lead limit", nil)
+    }
+    let detail = try #require(yourTurn(raw, bundle: english.bundle, locale: english.locale).first { $0.selection == four }).detail
+    #expect(detail.contains("Lead review limit reached") && detail.contains("lead limit") == false)
+}
+
 @Test func blockersAreCountedOnlyWhenThereAreSome() throws {
     let some = yourTurn(try small([4]) { $0.epics[2].blockers = 2 }, bundle: english.bundle, locale: english.locale)
-    #expect(some.first { $0.title == "api #4" }?.detail.contains("2 blockers open") == true)
-    let none = yourTurn(try small([4]) { $0.epics[2].blockers = 0 }, bundle: english.bundle, locale: english.locale).first { $0.title == "api #4" }
+    #expect(some.first { $0.selection == four }?.detail.contains("2 blockers open") == true)
+    let none = yourTurn(try small([4]) { $0.epics[2].blockers = 0 }, bundle: english.bundle, locale: english.locale).first { $0.selection == four }
     #expect(none?.detail.contains("blocker") == false)
 }
 

@@ -31,6 +31,8 @@ public struct ProcessResult: Equatable, Sendable {
 /// A program started by `spawnDetached`: its exit code once it has ended, nil while it runs.
 public protocol SpawnedProcess: Sendable {
     var exitCode: Int32? { get }
+    /// Ends it, if it has not ended.
+    func terminate()
 }
 
 public protocol ProcessRunner: Sendable {

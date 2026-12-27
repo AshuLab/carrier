@@ -11,16 +11,24 @@ struct StartingView: View {
     var body: some View {
         // the clock of the workspace step runs: one tick a second is all it needs
         TickingTimeline(every: 1) { context in
-            let steps = startingSteps(epic, reply: reply, now: Int(context.date.timeIntervalSince1970 * 1000))
-            VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    if index > 0 { Divider() }
-                    row(step)
-                }
-            }
-            .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s6)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.secondary.opacity(0.08)))
+            StartStepsCard(steps: startingSteps(epic, reply: reply, now: Int(context.date.timeIntervalSince1970 * 1000)))
         }
+    }
+}
+
+/// The steps of a start, an epic's or Fleet's own.
+struct StartStepsCard: View {
+    let steps: [StartStep]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                if index > 0 { Divider() }
+                row(step)
+            }
+        }
+        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s6)
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.secondary.opacity(0.08)))
     }
 
     private func row(_ step: StartStep) -> some View {
@@ -43,7 +51,9 @@ struct StartingView: View {
             Glyph(.check, size: 10, bold: true).foregroundStyle(.white)
                 .frame(width: 22, height: 22).background(Circle().fill(Color.green)).accessibilityElement(children: .ignore).accessibilityLabel(Copy.lifecycleStepDone())
         case .current: SpinningRing(diameter: 16, lineWidth: 2.5).accessibilityLabel(Copy.lifecycleStepInProgress())
-        case .waiting, .input, .error, .cancelled:
+        case .error:
+            Disc(color: .red, mark: "!", shape: .needsAttention, size: 22).accessibilityElement(children: .ignore).accessibilityLabel(Copy.epicsStepSpokenError())
+        case .waiting, .input, .cancelled:
             Circle().fill(Color.secondary.opacity(0.15)).frame(width: 22, height: 22).accessibilityLabel(Copy.lifecycleStepNotStarted())
         }
     }

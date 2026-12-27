@@ -16,8 +16,6 @@ struct PanelView: View {
     @AppStorage(Preference.appearanceCardBorder) private var cardBorder
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let terminalStore = CarrierTerminalStore.shared
-    /// The last Check now pressed from the header, for the button to say it is checking.
-    @State var checkAsked: CheckAsked?
     /// What had the keyboard when the command palette opened, to give it back on close.
     @State var paletteReturn: PaletteReturn?
     /// The box over the window is the quick open of the open session's files (⌘⇧O) and not the command palette.
@@ -39,22 +37,25 @@ struct PanelView: View {
         return nil
     }
 
+    /// The live snapshot, or the kept one while Fleet is stopped: for what is only read.
+    private var shown: ShownSnapshot? { FleetModel.shared.shown(model.state) }
+
     /// The selected epic when it is in the snapshot.
     var epic: (subject: EpicSubject, header: EpicHeader, now: Int)? {
-        guard case .epic(let repo, let issue) = model.shell.selection, let snapshot,
+        guard case .epic(let repo, let issue) = model.shell.selection, let snapshot = shown?.snapshot,
             let subject = snapshot.subject(repo: repo, issue: issue)
         else { return nil }
         return (subject, epicHeader(subject), snapshot.now)
     }
 
     private func resumeCard(_ subject: EpicSubject) -> ResumeCard? {
-        guard case .active(let active) = subject else { return nil }
+        guard case .active(let active) = subject, snapshot != nil else { return nil }
         return CarrierCore.resumeCard(active, canResume: model.epics.canResume)
     }
 
     /// What the engine is asked for: the selected epic's data, nothing with no epic selected.
     private var focus: EpicFocus? {
-        guard let epic else { return nil }
+        guard let epic, snapshot != nil else { return nil }
         let ref = EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)
         var running = false
         if case .active(let active) = epic.subject { running = active.status == .running }
@@ -108,7 +109,7 @@ struct PanelView: View {
 
     var subtitle: String {
         switch model.shell.selection {
-        case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? ""
+        case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? fleetOffSubtitle(FleetFacts(setup: nil, providers: nil, projects: [], config: EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id)).config)
         case .sessions: sessionsPage(model.sessions.rows, by: effectiveSort, filter: model.filter, hosts: model.sessions.hosts).subtitle
         case .session: openSession.map(conversationSubtitle) ?? model.shell.run.map { runHeader($0, parent: parentRow(of: $0)).subtitle } ?? ""
         case .terminals: terminalsSubtitle(count: terminalStore.standaloneTerminals().count)
@@ -140,10 +141,12 @@ struct PanelView: View {
         @Bindable var epics = model.epics
         let collapse = Binding(get: { model.collapse }, set: { model.collapse = $0 })
         let layout = layout
+        let kept = shown
+        let off = kept?.off == true
         // the sidebar and the detail are our own two columns (`SidebarSplit`), not a `NavigationSplitView`: the system's sidebar paints its own glass and leaves a seam, and the
         // window has one surface under both
         SidebarSplit(shown: shell.sidebarShown, width: SidebarStore().width, resized: { SidebarStore().width = $0 }) {
-            SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, toggleUsage: { shell.toggleUsage() }, newSessionIn: { path, host in
+            SidebarView(snapshot: off ? kept?.snapshot.asOfNow : kept?.snapshot, state: model.state, epicsOff: off, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, toggleUsage: { shell.toggleUsage() }, newSessionIn: { path, host in
                 model.newSession.start(in: path, host: host)
                 shell.selection = .newSession
             }, scratch: model.scratchStart, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
@@ -177,9 +180,9 @@ struct PanelView: View {
                             EpicView(
                                 subject: epic.subject, reply: data?.epic, filesChanged: data?.filesChanged.fileCount ?? 0,
                                 sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: epic.now, resumable: over == false, folds: epics.folds),
-                                sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.slots, now: epic.now, folds: $epics.folds, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
+                                sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.slots, now: epic.now, fleetOff: off, folds: $epics.folds, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
                                 resume: resumeCard(epic.subject).map { ($0, model.epics) },
-                                fileDiffs: epics.canOpenFiles ? FileDiffs(open: Binding(get: { epics.openFiles[ref] ?? [] }, set: { epics.openFiles[ref] = $0 }), shown: $epics.filesTabShown, fragments: data?.fragments ?? [:]) : nil,
+                                fileDiffs: epics.canOpenFiles && off == false ? FileDiffs(open: Binding(get: { epics.openFiles[ref] ?? [] }, set: { epics.openFiles[ref] = $0 }), shown: $epics.filesTabShown, fragments: data?.fragments ?? [:]) : nil,
                                 onContinueInTerminal: { section, resume in
                                     continueEpicInTerminal(epic: ref, section: section, resume: resume)
                                 }
@@ -217,20 +220,13 @@ struct PanelView: View {
                                 .environment(\.promptDraftOrigin, openSession?.title ?? "")
                         } else if shell.selection == .carrier, fleetState == .notSet {
                             // no `engine.json`: the setup is the page, and the page that follows it is chosen by the file the host then has
-                            FleetSetupView { WindowController.shared.showSettings($0) }
+                            ControlsWhileRunning(state: model.state) { FleetSetupView { WindowController.shared.showSettings($0) } }
                         } else if shell.selection == .carrier, fleetState == .invalid {
-                            FleetInvalidView(detail: fleetInvalidDetail(EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id))) { WindowController.shared.showSettings(.behavior) }
-                        } else if case .running(let snapshot)? = model.state {
-                            ScrollView {
-                                VStack(alignment: .leading, spacing: Tokens.Space.s24) {
-                                    Running(snapshot: snapshot, selection: $shell.selection)
-                                }
-                                .padding(Tokens.Space.s18)
-                                .frame(maxWidth: .infinity, alignment: .topLeading)
+                            ControlsWhileRunning(state: model.state) {
+                                FleetInvalidView(detail: fleetInvalidDetail(EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id))) { WindowController.shared.showSettings(.behavior) }
                             }
                         } else {
-                            // Carrier is not answering (or has not yet): what to do about it
-                            StoppedView(state: model.state, openSettings: { WindowController.shared.showSettings(.server) })
+                            FleetHomeView(state: model.state, selection: $shell.selection) { WindowController.shared.showSettings(.server) }
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -294,7 +290,7 @@ struct PanelView: View {
                 // a transition would not move like the sidebar does
                 if let epic {
                     let data = model.epics.data[EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)]
-                    InspectorTabsView(subject: epic.subject, reply: data?.epic, sessions: data?.sessions)
+                    InspectorTabsView(subject: epic.subject, reply: data?.epic, sessions: data?.sessions, fleetOff: off)
                         .frame(width: Self.inspectorWidth)
                         .panelCard(layout)
                         .padding(.leading, layout.gap)

@@ -28,6 +28,9 @@ While Fleet is stopped, the step that was running is halfway (a pause on the lin
 It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header goes back through the history; Back under the session and Esc always return to the timeline, where it was, scroll and folds included.
 It is a place of the window's history (`Selection.agent`), so › opens it again.
 Esc does nothing while the epic's terminal drawer or the command palette is open.
+The session of the agent the epic waits for has the [box of the timeline](#answering-an-agent) over the read-only note, with the same draft and the same send; while the person writes in it, Esc is the box's.
+A disagreement is answered in the timeline only.
+An answer is shown after the run that asked, as "You".
 The builder has one session through its ship and fix runs, with a cut before each run that answers a review ("Review 1 · 2 changes"), followed by what that review left.
 A reviewer, the lead reviewer, triage and refine have one for each review, and a run that resumes after a question goes on in the same session.
 Runs that share a provider conversation (`resume.sessionId`) are one session, a retry or a run after an interruption included.

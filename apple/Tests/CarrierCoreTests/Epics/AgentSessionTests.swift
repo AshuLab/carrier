@@ -186,3 +186,17 @@ private let history = [
     #expect(sessionList(sessions, transcripts: ["a": transcript], bundle: english.bundle, locale: english.locale).sections[0].showsError)
     #expect(sessionList(sessions, bundle: english.bundle, locale: english.locale).sections[0].showsError == false)
 }
+
+@Test func onlyTheSessionOfTheAgentThatAsksTakesTheBoxAndADisagreementNone() throws {
+    let asked = [run("ship", "ship", at: 0, outcome: "completed"), run("r1", "review", round: 1, slot: "reviewer", at: 20, outcome: "needs_human")]
+    guard case .active(var stopped) = epic("needs_human") else { return }
+    (stopped.stage, stopped.round) = (.review, 1)
+    func asker(_ id: String, kind: String) -> String? {
+        stopped.needsHumanKind = kind
+        let steps = epicTimeline(.active(stopped), sessions: SessionsReply(sessions: asked.reversed()), reply: nil, now: 100, bundle: english.bundle, locale: english.locale)
+        return open(id, asked, .active(stopped))?.asker(of: stopped, in: steps)?.id
+    }
+    #expect(asker("r1", kind: "agent_needs_human") == "r1")
+    #expect(asker("ship", kind: "agent_needs_human") == nil)
+    #expect(asker("r1", kind: "review_limit") == nil)
+}

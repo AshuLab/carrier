@@ -52,10 +52,7 @@ struct EpicView: View {
             .covered(by: agent != nil || subagents.isEmpty == false)
             .overlay {
                 if let agent {
-                    AgentSessionView(
-                        session: agentSession(agent, subject, sessions: sessionsReply, reply: reply, roles: roles, off: fleetOff, now: now), sessions: sessions, reply: reply,
-                        off: fleetOff, back: back, escapes: escapes, onContinueInTerminal: onContinueInTerminal
-                    )
+                    agentPage(agent)
                     .id(agent)
                     .covered(by: subagents.isEmpty == false)
                 }
@@ -79,6 +76,16 @@ struct EpicView: View {
                 if case .unasked = ThisMacStores.engineConfig { await ThisMacStores.readEngineConfig() }
                 roles = RoleIdentities(config: EngineConfigStore.shared.file(host: HostConnections.shared.thisMac.id))
             }
+    }
+
+    private func agentPage(_ agent: String) -> some View {
+        let session = agentSession(agent, subject, sessions: sessionsReply, reply: reply, roles: roles, off: fleetOff, now: now)
+        let (ref, piece, steps) = built
+        let asker: TimelineAgent? = if case .active(let epic) = subject { session?.asker(of: epic, in: steps) } else { nil }
+        return AgentSessionView(
+            session: session, sessions: sessions, reply: reply, off: fleetOff, back: back, escapes: escapes, onContinueInTerminal: onContinueInTerminal,
+            answers: steps.flatMap(\.answers), box: piece.flatMap { piece in asker.map { (piece, ref, $0, resume) } }
+        )
     }
 
     private var scroll: some View {
@@ -108,7 +115,7 @@ struct EpicView: View {
     }
 
     // never waits for `sessions`: a stopped epic's reason and Resume come from the snapshot
-    private var timeline: some View {
+    private var built: (ref: EpicRef, piece: AnswerPiece?, steps: [TimelineStep]) {
         let ref = EpicRef(repo: subject.repo, issue: subject.issue)
         let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: fleetOff == false) } else { nil }
         let answered = piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) } ?? false
@@ -116,9 +123,12 @@ struct EpicView: View {
             subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),
             answering: piece != nil && answered == false, answered: answered, off: fleetOff, now: now
         )
-        return EpicTimelineView(
-            subject: subject, steps: steps, reply: reply, resume: resume, answer: piece, open: open
-        )
+        return (ref, piece, steps)
+    }
+
+    private var timeline: some View {
+        let (_, piece, steps) = built
+        return EpicTimelineView(subject: subject, steps: steps, reply: reply, resume: resume, answer: piece, open: open)
     }
 }
 

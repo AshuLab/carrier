@@ -11,6 +11,7 @@ import { Meter } from '@/components/Meter';
 import { Notice, Problem } from '@/components/Notice';
 import { QrCode } from '@/components/QrCode';
 import { Row, RowGroup } from '@/components/Rows';
+import { Segmented } from '@/components/Segmented';
 import { SaveField } from '@/components/SaveField';
 import { SidebarSection } from '@/components/SidebarSection';
 import { Slots } from '@/components/Slots';
@@ -57,6 +58,7 @@ export function Carrier() {
           </RowGroup>
         </div>
       </Piece>
+      <Piece name="Segmented"><Segmented label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></Piece>
       <Piece name="Dot, Badge">
         {tones.map((tone) => <span key={tone} className="flex items-center gap-2 text-sm"><Dot tone={tone} />{tone}</span>)}
         <Badge variant="success">Running</Badge><Badge variant="warning">Needs you</Badge><Badge variant="destructive">Failed</Badge><Badge variant="secondary">Idle</Badge>

@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Segmented } from '@/components/Segmented';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import { accentOf, accents, inkOn, themeColors, themes, type Scheme } from '../../core/preferences/themes.ts';
@@ -25,11 +25,7 @@ function useScheme(preferences: PreferencesStore): Scheme {
 
 export function SchemeChoice({ preferences }: Props) {
   const { 'appearance.colorScheme': chosen } = usePreferences(preferences);
-  return (
-    <ToggleGroup variant="outline" size="sm" spacing={0} aria-label={copy.appearanceColorScheme(locale)} value={[chosen]} onValueChange={([next]) => next && preferences.set('appearance.colorScheme', next as typeof chosen)}>
-      {Object.entries(schemeNames).map(([value, words]) => <ToggleGroupItem key={value} value={value}>{words}</ToggleGroupItem>)}
-    </ToggleGroup>
-  );
+  return <Segmented label={copy.appearanceColorScheme(locale)} value={chosen} choices={Object.entries(schemeNames).map(([value, words]) => ({ value: value as typeof chosen, words }))} choose={(next) => preferences.set('appearance.colorScheme', next)} />;
 }
 
 function Swatch({ color, words, isChosen, choose, children }: { color: string; words: string; isChosen: boolean; choose(): void; children?: ReactNode }) {

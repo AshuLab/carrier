@@ -68,7 +68,7 @@ function Page({ host, ...props }: Props & { host: Host }) {
   const local = hosts.find(LOCAL)!;
   if (view === 'sessions' || view === 'archive') return <SessionsPage key={view} list={view} {...{ all, hosts, preferences, where }} />;
   if (view === 'fleet') return <PlainPage where={where} title={copy.fleetName(locale)}><FleetPage fleet={fleet} epics={epics} host={local} where={where} /></PlainPage>;
-  if (view === 'usage') return <PlainPage where={where} title={copy.sidebarUsage(locale)}><UsagePage usage={host.usage} /></PlainPage>;
+  if (view === 'usage') return <UsagePage usage={host.usage} where={where} />;
   if (view === 'settings') return <SettingsView {...props} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);
   const setOpen = (next: OpenSession) => where.open(host.id, next);

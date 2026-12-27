@@ -17,7 +17,8 @@ What shows up in two screens becomes a piece here, with a row in this table and 
 | `FoldRow` | A step inside a `FoldCard`, that can open too | |
 | `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
 | `RowGroup`, `Row`, `LinkRow` | A titled card of rows, a row with its control, a row that opens a screen | |
-| `ChoiceSelect` | One of a list | Two or three that fit side by side (`ToggleGroup`) |
+| `ChoiceSelect` | One of a list | A few short ones that fit side by side (`Segmented`) |
+| `Segmented` | One of a few short ones, all in sight: a range, a metric | More than five, or long words (`ChoiceSelect`) |
 | `SaveField` | A text that is saved when it is left | A form with its own Save |
 | `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |
 | `Dot` | A state as a color, with its words beside it or in `label` | |

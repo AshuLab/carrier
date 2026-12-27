@@ -4,9 +4,9 @@ import { EmptyState } from '@/components/EmptyState';
 import { useAsk } from '@/components/Ask';
 import { Bars, Figure } from '@/components/Bars';
 import { Row, RowGroup } from '@/components/Rows';
+import { Segmented } from '@/components/Segmented';
 import { SaveField } from '@/components/SaveField';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { busiest, changeFrom, figures, hoursOfDay, records, timeSaved, type Best, type StatisticsRange } from '../../core/dictation/statistics.ts';
 import { usePreferences } from '../settings/preference-rows.tsx';
@@ -61,7 +61,7 @@ export function StatisticsScreen({ preferences, dictation }: SettingsProps) {
   return (
     <>
       <RowGroup title={copy.dictationGroupOverview(locale)} className="divide-y-0 border-0 bg-transparent" action={
-        <ToggleGroup size="sm" variant="outline" spacing={0} value={[String(range)]} onValueChange={([next]) => setRange(ranges.find((one) => String(one.value) === next)?.value ?? range)}>{ranges.map((one) => <ToggleGroupItem key={one.value} value={String(one.value)}>{one.words}</ToggleGroupItem>)}</ToggleGroup>
+        <Segmented label={copy.usageFilterRange(locale)} value={range} choices={ranges} choose={(next) => setRange(next)} />
       }>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Figure name={metrics.dictations} value={number.format(total.dictations)} note={changeWords(before?.dictations, total.dictations)} />
@@ -72,7 +72,7 @@ export function StatisticsScreen({ preferences, dictation }: SettingsProps) {
         <div className="mt-3 rounded-xl border bg-card p-4">
           <div className="mb-3 flex items-center justify-between text-xs text-muted-foreground">
             {(range === 'day' ? copy.dictationPerHour : copy.dictationPerDay)(locale, { metric: metrics[metric] })}
-            <ToggleGroup size="sm" spacing={0} value={[metric]} onValueChange={([next]) => next && setMetric(next as Metric)}>{Object.entries(metrics).map(([one, words]) => <ToggleGroupItem key={one} value={one}>{words}</ToggleGroupItem>)}</ToggleGroup>
+            <Segmented label={copy.usageFilterMetric(locale)} value={metric} choices={Object.entries(metrics).map(([value, words]) => ({ value: value as Metric, words }))} choose={(next) => setMetric(next)} />
           </div>
           <Bars label={metrics[metric]} bars={bars.map((bar) => ({ key: bar.at.toISOString(), value: bar[metric], words: `${range === 'day' ? hourOf(bar.at.getHours()) : shortDay.format(bar.at)} · ${metric === 'words' ? copy.dictationWordsCount(locale, { count: bar.words }) : copy.dictationCount(locale, { count: bar.dictations })}` }))} />
         </div>

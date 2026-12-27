@@ -99,7 +99,7 @@ struct EpicTimelineView: View {
     @ViewBuilder private func stop(_ step: TimelineStep) -> some View {
         let epic = EpicRef(repo: subject.repo, issue: subject.issue)
         if let answer, EpicAnswers.standard.answered(epic, stop: answer.stop) == false {
-            AnswerPieceView(piece: answer, epic: epic, asker: step.agents.first, resume: resume).id("\(epic.repo)#\(epic.issue) \(answer.stop)")
+            AnswerPieceView(piece: answer, epic: epic, agents: step.agents, resume: resume).id("\(epic.repo)#\(epic.issue) \(answer.stop)")
         } else if let answer, let note = EpicAnswers.standard.note(epic, stop: answer.stop) {
             Text(note).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         } else if answer == nil, let resume {

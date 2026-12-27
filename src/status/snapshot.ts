@@ -54,7 +54,7 @@ const maxBlockerTitleLength = 200;
 const maxSummaryLength = 1000;
 
 /** Who defends what on a disagreement; agents wrote it all, so it is redacted and bounded. */
-const positionsOf = (db: Db, epic: { id: number; startedAt: number | null; config: EffectiveRepoConfig | null; needsHumanKind: string | null }): PanelEpic['positions'] => {
+const positionsOf = (db: Db, epic: { id: number; startedAt: number | null; config: EffectiveRepoConfig | null; needsHumanKind: string | null }, maxReviews: number): PanelEpic['positions'] => {
   if (epic.needsHumanKind !== 'review_limit' && epic.needsHumanKind !== 'lead_limit') return undefined;
   const open = epic.needsHumanKind === 'lead_limit'
     ? latestLeadBlockers(db, epic.id).map(({ title }) => ({ title, reviewer: 'lead' as const }))
@@ -67,7 +67,7 @@ const positionsOf = (db: Db, epic: { id: number; startedAt: number | null; confi
   const blockers = open.toSorted((a, b) => rank(a.reviewer) - rank(b.reviewer)).slice(0, maxBlockerTitles)
     .map(({ title, reviewer }) => redact(reviewer === slot ? title : `${nameOf(reviewer) ?? reviewer}: ${title}`).slice(0, maxBlockerTitleLength));
   const summary = latestAuthorSummary(db, epic);
-  return { reviewer: { slot, ...spread('name', nameOf(slot)), blockers }, author: summary === null ? null : { summary: redact(summary).slice(0, maxSummaryLength) } };
+  return { reviewer: { slot, ...spread('name', nameOf(slot)), blockers }, author: summary === null ? null : { summary: redact(summary).slice(0, maxSummaryLength) }, ...(epic.needsHumanKind === 'review_limit' && { more: maxReviews }) };
 };
 
 /**
@@ -172,7 +172,7 @@ export function buildSnapshot(
         needsHumanReason: e.needsHumanReason,
         ...(e.needsHumanCode !== null && { needsHumanCode: e.needsHumanCode, needsHumanParams: e.needsHumanParams ?? {} }),
         ...(e.status === 'needs_human' && e.needsHumanOptions && { needsHumanOptions: e.needsHumanOptions.map(({ title, detail }) => ({ title: redact(title), ...(detail !== undefined && { detail: redact(detail) }) })) }),
-        ...(e.status === 'needs_human' && spread('positions', positionsOf(db, e))),
+        ...(e.status === 'needs_human' && spread('positions', positionsOf(db, e, maxReviews))),
         slices: slices(e.repo, e.issue),
         executionId: lastExecution(e.id),
         title: e.title,

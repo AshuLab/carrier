@@ -76,11 +76,13 @@ struct TimelineBuilder {
         let index = asked.flatMap { asked in groups.firstIndex { $0.sessions.contains { $0.executionId == asked.executionId } } }
             ?? groups.lastIndex { $0.kind == kind }
         guard let index else { return }
+        // `more` with words or files may be a decision written with no side picked: the line claims no choice then
+        let written = answer.text != nil || answer.files.isEmpty == false
         let side = answer.side.map {
             let side: Copy.EpicsAnswerSide = switch $0 {
             case "author": .author
             case "reviewer": .reviewer
-            case "more": .more
+            case "more": written ? .other : .more
             default: .other
             }
             return Copy.epicsAnswerSide(side: side, bundle: bundle, locale: locale)
@@ -268,8 +270,9 @@ struct TimelineBuilder {
             then = Copy.epicsTimelineThenLead(bundle: bundle, locale: locale)
         }
         if stopped {
+            let disputed = ["review_limit", "lead_limit"].contains(epic?.needsHumanKind)
             then = answering
-                ? Copy.epicsAnswerThen(stage: group.kind == .triage || group.kind == .refine ? .triage : group.kind == .build ? .build : .other, bundle: bundle, locale: locale)
+                ? Copy.epicsAnswerThen(stage: disputed ? .decision : group.kind == .triage || group.kind == .refine ? .triage : group.kind == .build ? .build : .other, bundle: bundle, locale: locale)
                 : Copy.epicsTimelineThenResume(bundle: bundle, locale: locale)
         }
         var steps = kinds.enumerated().map { coming($0.element, id: from + $0.offset) }

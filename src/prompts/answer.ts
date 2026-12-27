@@ -19,7 +19,13 @@ function decided(author: boolean, { side, of, blockers, ...given }: Decision): s
     author: author
       ? 'They sided with you, the author: do not make the changes asked for on these points, even if a review asks for them again.'
       : 'They sided with the author: do not ask for these changes again, as a blocker or as an observation.',
-    more: author ? 'They picked no side and granted more reviews: keep answering what is still open.' : 'They picked no side and granted more reviews: keep reviewing what is still open.',
+    more: given.text !== undefined || given.files.length > 0
+      ? author
+        ? 'They granted more reviews and said what they want, below: follow it on these points, even if a review asks for something else.'
+        : 'They granted more reviews and said what they want, below: check that it was followed on these points, and ask for nothing that goes against it.'
+      : author
+        ? 'They picked no side and granted more reviews: keep answering what is still open.'
+        : 'They picked no side and granted more reviews: keep reviewing what is still open.',
   }[side];
   return [
     `A person decided a disagreement between the author and ${reviewer} from Carrier. Their decision holds for the rest of this work.`,

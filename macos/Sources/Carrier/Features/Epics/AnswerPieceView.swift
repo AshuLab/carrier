@@ -7,15 +7,15 @@ import SwiftUI
 struct AnswerPieceView: View {
     let piece: AnswerPiece
     let epic: EpicRef
-    /// The agent that asked, which the box names.
-    let asker: TimelineAgent?
+    /// The step's agents, newest first: the box names the one that asked, or both sides of a disagreement.
+    let agents: [TimelineAgent]
     var resume: (card: ResumeCard, store: EpicStore)?
     @State private var box: AnswerBox?
 
     var body: some View {
         // a stack and not a Group: an empty Group never appears, and the box is made on appear
         VStack(spacing: Tokens.Space.none) {
-            if let box { AnswerForm(piece: piece, epic: epic, asker: asker, resume: resume, box: box) }
+            if let box { AnswerForm(piece: piece, epic: epic, agents: agents, resume: resume, box: box) }
         }
         // made once the view is there: making it reads the saved draft and may start an upload again
         .onAppear { box = EpicAnswers.standard.box(epic, stop: piece.stop) }
@@ -25,7 +25,7 @@ struct AnswerPieceView: View {
 private struct AnswerForm: View {
     let piece: AnswerPiece
     let epic: EpicRef
-    let asker: TimelineAgent?
+    let agents: [TimelineAgent]
     let resume: (card: ResumeCard, store: EpicStore)?
     @Bindable var box: AnswerBox
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,6 +34,9 @@ private struct AnswerForm: View {
     @State private var hovered: Int?
     @State private var controlDown = false
     @State private var wordsHeight: CGFloat = 0
+    @State private var allShown = false
+    /// The positions that do not fit in `positionLines` at this width.
+    @State private var cut: Set<Int> = []
 
     private var sending: Bool { if case .sending = box.phase { true } else { false } }
     private var resuming: Bool { resume?.store.resuming.contains(epic) ?? false }
@@ -78,10 +81,20 @@ private struct AnswerForm: View {
                 .padding(.leading, Tokens.Space.s34)
             }
             if piece.options.isEmpty == false { options }
+            if cut.isEmpty == false {
+                Button(Copy.epicsAnswerShowPositions(open: allShown ? .shown : .other)) { allShown.toggle() }
+                    .buttonStyle(.carrier(size: .small)).padding(.leading, Tokens.Space.s10)
+            }
+            // in the flow, not floating over the question
+            BoxNotices(dictation: DictationController.shared, owner: dictationOwner, attachNotice: $attachNotice)
             composer
             status
             if let resume, resume.card.showsButton {
-                ResumeCardView(card: resume.card, store: resume.store, epic: epic, quiet: true).disabled(sending)
+                ResumeCardView(
+                    card: resume.card, store: resume.store, epic: epic, quiet: true,
+                    quietWords: piece.sides.isEmpty ? Copy.epicsAnswerAlreadyDid() : Copy.epicsAnswerDecideNothing()
+                )
+                .disabled(sending)
             }
         }
         .padding(Tokens.Space.s12)
@@ -109,10 +122,14 @@ private struct AnswerForm: View {
     private var options: some View {
         VStack(spacing: Tokens.Space.none) {
             ForEach(Array(piece.options.enumerated()), id: \.offset) { index, option in
+                let side = piece.sides.indices.contains(index) ? piece.sides[index] : nil
+                let chosen = side.map { box.side == $0 } ?? (box.option == option.title)
                 NumberedOptionRow(
-                    index: index, label: option.title, detail: option.detail, chosen: box.option == option.title, controlDown: controlDown, hovered: $hovered
+                    index: index, label: option.title, detail: option.detail, chosen: chosen, controlDown: controlDown, hovered: $hovered,
+                    detailLines: piece.sides.isEmpty ? nil : positionLines, detailOpen: allShown,
+                    onCut: { if $0 { cut.insert(index) } else { cut.remove(index) } }
                 ) {
-                    box.option = box.option == option.title ? nil : option.title
+                    if let side { box.side = chosen ? nil : side } else { box.option = chosen ? nil : option.title }
                     focused = true
                 }
             }
@@ -124,13 +141,21 @@ private struct AnswerForm: View {
     private var composer: some View {
         MessageBox(
             text: $box.text, attachments: $box.files,
-            placeholder: piece.options.isEmpty ? Copy.epicsAnswerPlaceholder() : Copy.epicsAnswerPlaceholderDetail(), minLines: 2,
+            placeholder: piece.sides.isEmpty == false ? Copy.epicsAnswerPlaceholderDecision()
+                : piece.options.isEmpty ? Copy.epicsAnswerPlaceholder() : Copy.epicsAnswerPlaceholderDetail(), minLines: 2,
             dimmed: sending, canSend: box.canSend && resuming == false, sendHelp: Copy.epicsAnswerSend(), focus: $focused,
-            dictationOwner: "epic-\(epic.repo)#\(epic.issue)", approval: .open, minimizeApproval: { minimize(true) },
+            dictationOwner: dictationOwner, approval: .open, minimizeApproval: { minimize(true) },
             uploads: box.uploads, host: ServerChoice.thisMacID, folderRefusal: Copy.epicsAnswerNoFolders(), attachNotice: $attachNotice,
-            sendsContentApart: true, send: send
+            noticesInDock: true, sendsContentApart: true, send: send
         ) {
-            if let asker {
+            if piece.sides.isEmpty == false {
+                Badge {
+                    HStack(spacing: Tokens.Space.s5) {
+                        ForEach(Array(piece.both.enumerated()), id: \.offset) { ProviderMark(name: agentName($0.element), size: 12) }
+                        Text(Copy.epicsAnswerBoth())
+                    }
+                }
+            } else if let asker = agents.first {
                 Badge {
                     HStack(spacing: Tokens.Space.s5) {
                         ProviderMark(name: agentName(asker.harness), size: 12)
@@ -143,6 +168,8 @@ private struct AnswerForm: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.epicsAnswerBox())
     }
+
+    private var dictationOwner: String { "epic-\(epic.repo)#\(epic.issue)" }
 
     @ViewBuilder private var status: some View {
         switch box.phase {
@@ -166,7 +193,7 @@ private struct AnswerForm: View {
     }
 
     private func send() {
-        guard resuming == false, let answer = EpicAnswers.standard.begin(box, at: Int(Date().timeIntervalSince1970 * 1000)) else { return }
+        guard resuming == false, let answer = EpicAnswers.standard.begin(box, piece: piece, at: Int(Date().timeIntervalSince1970 * 1000)) else { return }
         // the box's state outlives this view: another epic may be selected before the engine answers
         let (path, box, piece, epic) = (controlSocketPath(), box, piece, epic)
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: Copy.epicsAnswerSending()])

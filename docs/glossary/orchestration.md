@@ -66,6 +66,13 @@ Nothing checks that the cause is really fixed: if it is not, the epic stops agai
 The macOS app asks the engine to do it, with a confirmation first; in a terminal it is `carrier restart`, which can also change the option of each role.
 _Avoid_: retry (an execution retry is the automatic one after a technical failure), continue (continue in terminal is about a session).
 
+**Answer (to a stop)** - What a person gives an epic in human intervention from the app: text, a chosen option, files, or a side in a disagreement.
+It resumes the epic at the stage that stopped and goes into the session of the agent that asked; it is internal and is never posted on GitHub ([0116](../adr/orchestration/0116-a-person-answers-a-stopped-epic-from-the-app-and-the-answer-goes-into-the-agents-session.md)).
+_Avoid_: comment (that is on the issue), message, reply (that is the control socket's).
+
+**Stop when finished** - Stopping Fleet by letting each agent end the stage run it is in and starting no other; the epics go on from there at the next start.
+_Avoid_: pause (it takes nothing new, but running epics go on through all their stages), drain, graceful stop.
+
 **GitHub unavailable** - GitHub answered with a failure that clears by itself, so Carrier keeps its state and tries again on the next poll. It has a kind, which only diagnoses: `rate_limited` (HTTP 429, or 403 with a rate limit), `server_error` (5xx), `timeout` and `network`. The kind and its detail are in the error's message, so the log and the last check of a repo say why. An authentication error and any other HTTP failure are not GitHub unavailable.
 _Avoid_: GitHub down, GitHub refused (that is the panel's section for the repos whose last check failed), the control socket's `github unavailable` reply (a different, fixed string).
 

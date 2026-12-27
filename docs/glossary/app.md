@@ -31,6 +31,13 @@ _Avoid_: badge, tag, status.
 **Your turn** - The Carrier home's list of what needs the person: epics in human intervention, finished epics waiting to be tested, and engine problems, each with its action. It is not a status list; the sidebar already says which epics exist.
 _Avoid_: inbox, notifications, to-do.
 
+**Epic timeline** - The page of an epic as one vertical line of timeline steps, read from the bottom up: done ones folded, the current one large, what is to come on top.
+_Avoid_: steps bar, pipeline, lanes, history.
+
+**Timeline step** - One stop of the epic timeline, as a person reads it: a verb while it is current (Reviewing) and a noun before and after (Review 2).
+It is not a stage: a review and the fixes it asked for are one step, and Ready for test and Merged are steps with no stage.
+_Avoid_: stage, phase, round (the engine's word, never shown).
+
 **Running epic card** - The Carrier home's card for an epic that is running: its progress and one row for each agent working on it. A dashed card after the running ones stands for free room and names the next queued epic.
 _Avoid_: slot tile, agent list.
 

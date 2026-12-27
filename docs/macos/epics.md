@@ -1,18 +1,31 @@
 # Epics
 
-An epic in the window: its resume card, its pipeline, its slices and findings, and its Agent output; the epic's starting card is in [the app shell](app-shell.md#starting), and the session views the Agent output reuses are in [chat](chat.md).
+An epic in the window: its timeline, its resume card, its slices and findings, and its Agent output; the epic's starting card is in [the app shell](app-shell.md#starting), and the session views the Agent output reuses are in [chat](chat.md).
+
+## The timeline
+
+The Agent output tab of an epic is its epic timeline, drawn from the bottom up (`CarrierCore/Epics/EpicTimeline.swift` decides the steps and every word, `Carrier/Features/Epics/EpicTimelineView.swift` draws them).
+What is to come is on top, each step saying what has to happen to reach it, the current step is large, and the done ones are folded to one line each with what they left, who worked and how long it took.
+A review and the fixes it asked for are one step ("Review 2", "2 changes, fixed").
+The current step says "review 2 of 5" and its time, and an epic stopped in needs-human stops at its step.
+A time is time worked: the sessions' own spans, parallel ones once, so the hours an epic sat stopped are left out.
+A round is told apart by the sessions it had, so a restart from the build, which counts reviews from 1 again, keeps each attempt's verdicts.
+A review set aside because the head moved, or run again by a resume, decides no line and shows no verdict.
+The pass after an approval says "Working on the 2 suggestions", and its done step "approved, 2 suggestions".
+The page never waits for `sessions`: while it is missing or failing the timeline draws what the snapshot and `epic` say, the resume card included.
+An agent shows its role, account, model, effort and GitHub identity, only what is set; while it works, one card under it shows its latest action.
+Clicking an agent opens its session under it, and sessions start closed.
+An engine that does not send the newer reply fields (the review slot, the other reviewers' blockers, the lead, what a preparation does) gives the same steps with less in them.
+A queued epic shows when it starts and no Triage or Final review, which are not known before it starts.
+The engine's `sessions` reply gives the key of `profiles` a session acted as (`profile`), and the app reads `engine.json` to say whose account that is (`RoleIdentities`): a `forge` profile is named by its Agent Forge bot, a `gh` profile has no name in the file, and a key the file does not have stays as sent.
+An engine that sends no key gets the bot of `agents.author` or `agents.reviewer`, and the role's `effort` when the session ran on the role's model.
+A repository's own `agents` override is not read.
 
 ## Resume card
 
-An epic stopped in needs-human shows a notice as the last element of its Agent output tab, after the sessions (or the empty or starting state), in the same column (the width the person chose for the chat, Settings › Chat › Message width) (`CarrierCore/Epics/Resume.swift` builds it from the stuck kind, `Carrier/Features/Epics/ResumeCardView.swift` draws it as an `AlertView`): the reason as the title, one line of what resuming does for that kind, a warning when a person's input is needed and an error when something failed.
-The pipeline above does not say why a step stopped; the notice does.
+An epic stopped in needs-human shows a notice in its current step, under the agents (`CarrierCore/Epics/Resume.swift` builds it from the stuck kind, `Carrier/Features/Epics/ResumeCardView.swift` draws it as an `AlertView`): the reason as the title, one line of what resuming does for that kind, a warning when a person's input is needed and an error when something failed.
 It has a Resume button only when the engine's hello lists `resumeEpic` (`EpicStore.canResume`, read from the connection the epic poller uses); against any other engine the card shows the reason and the words with no button.
 Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with the epic's repository and number on a connection of its own (the engine answers when the epic has started, up to 30 seconds), the button reads "Resuming…" until then and until the snapshot shows the epic out of needs-human, or stopped again after the answer (kept in `EpicStore.resuming`, so selecting another epic and coming back does not lose it), and a refusal (`unknown epic`, `not stopped`, `github unavailable`, `did not restart`) is shown in words, in orange, under the notice's line.
-
-## The pipeline
-
-The strip under the toolbar of an epic shows the steps of its pipeline, each as its state mark and its name, centred and as wide as the feed.
-It does not say why a step stopped: for a needs-human stop the notice at the end of the Agent output does (see the resume card above).
 
 ## Slices and findings in an epic's log
 
@@ -26,20 +39,9 @@ The fixer's session shows the same round's blockers with the ones the next revie
 A note "created 946 (branch)", which Claude Code emits when the agent publishes a change (`code_change_published`), is a quiet line with the pull request as a link; a skill, the closing result and Continue in Terminal are lines of the same card family.
 How they are drawn is in [the look of the app](../ui.md#cards-in-the-feed).
 
-## Agent output
-
-An epic's Agent output tab lists its sessions oldest first, the newest last, as centered rows with no card (how they are drawn is in [the UI guide](../ui.md#rows-of-a-feed); the words are `sessionRowText` and `sessionSummary` in `CarrierCore/Sessions/SessionRowText.swift`, `earlierSessions` in `CarrierCore/Sessions/SessionSections.swift`).
-A row says who acted (the GitHub profile, an Agent Forge bot, or the tool's name when none is known), the role and place ("Builder · Ship", "Reviewer · Round 2"), and on a second line the tool, the account, the model and the effort that are known.
-The engine's `sessions` reply gives the key of `profiles` the session acted as (`profile`), and the app reads `engine.json` when the tab opens to say whose account that is: a `forge` profile is named by its Agent Forge bot, a `gh` profile has no name in the file, so such a session shows the tool's name, and a key the file does not have stays as sent.
-An engine that sends no key (an epic frozen before it was kept) gets the bot of `agents.author` (builder and fixer) or `agents.reviewer`, and the role's `effort` when the session ran on the role's model.
-A repository's own `agents` override is not read.
-Under the row one line sums the session up: while it runs "Working · since 16:09 · 62 calls"; stopped, the orange `stopped` badge and the failure's kind and detail; open, the counts (calls, edits with their lines, test runs, errors, time); folded, how it ended in bold (Completed, Changes requested, Needs a human), the CI verdict and the time, or the counts when it has no result.
-The whole row is the one button that folds the session (the newest and a running or stopped one start open); there are no pinned headers.
-Above five sessions the oldest ones are one row ("3 earlier sessions · Builder, Reviewer, Fixer · 45m") that opens them.
-
 ## The epic's Agent output
 
-The Agent output tab of an epic draws the agent's work with these same views.
+An open session of the timeline draws the agent's work with these same views.
 The engine's events (`ExecEvent`, from the harness parser) are turned into the chat's `ToolCall`s and `ToolGroup`s by `Transcript` and `flowItems` (`CarrierCore/Chat/TranscriptItems.swift`, `CarrierCore/Dictation/TranscriptFlow.swift`), so a run reads the same as in a session: one work card per run of calls, folded until opened (open already when Settings has Tool output on expanded), the agent's text as markdown, an error as the red banner.
 An edit with a diff shows as a call with its diff inside the card, as in a session.
 The newest run of a running session is live (shimmer, ring, glow), and a call that never ended in a session that is over shows as stopped.
@@ -53,4 +55,4 @@ The calls are hidden when Tool output is hidden.
 What the person sees: [the epic's Agent output](#the-epics-agent-output) and [the log's slices and findings](#slices-and-findings-in-an-epics-log); the resume card words and request are tested, the sheet, its "Resuming…" state and layout not.
 The rows, words and marks are two pure functions, `sliceCard(lane:)` (`SliceCard.swift`, `SliceCardTests`) and `findingsCard(_:stage:round:)` (`FindingsCard.swift`, `FindingsCardTests`, which also reads the golden epic reply); the views only for their heights (`LaneHeaderTests`).
 The words of the whole area are copy keys (`epics*` in `design/copy/`), and `EpicsSpanishTests` and `EpicViewSpanishTests` render each function that builds a sentence in Spanish.
-The session row's words are `sessionRowText` and `RoleIdentities`; the epic's events become the chat's calls in `flowItems` (`EpicTranscriptAdapterTests`).
+The timeline is one pure function, `epicTimeline` (`EpicTimelineTests` over `timeline-epics.json`, whose states `--fixture --fixture-epic <issue>` opens in the app); the epic's events become the chat's calls in `flowItems` (`EpicTranscriptAdapterTests`).

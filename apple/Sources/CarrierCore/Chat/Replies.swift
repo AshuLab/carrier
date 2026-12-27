@@ -9,6 +9,8 @@ public struct SessionsReply: Codable, Equatable {
         public var executionId: String
         public var stage: String
         public var role: String
+        /// The review slot: `reviewer`, an extra reviewer's key or `lead`; nil for the author and from an older engine.
+        public var reviewer: String?
         public var round: Int?
         public var agent: PanelSnapshot.Agent
         public var status: String
@@ -22,6 +24,8 @@ public struct SessionsReply: Codable, Equatable {
         public var failure: SessionFailure?
         /// The GitHub profile the session acted as; nil from an engine that does not send it (the app then reads it from the config).
         public var profile: String?
+        /// A review whose verdict was set aside because the pull request's head moved.
+        public var setAside: Bool?
     }
 
     /// Newest first.
@@ -140,6 +144,18 @@ public struct EpicReply: Codable, Equatable {
         public var reviewedSha: String?
         public var fixedSha: String?
         public var commits: [Commit]
+        /// The other reviewers of a round with several; nil with one, and from an older engine.
+        public var otherReviewers: [OtherReviewer]? = nil
+        /// The slot of `reviewer`; nil for the mandatory one, and from an older engine.
+        public var slot: String? = nil
+        /// The review sessions of the round; nil from an older engine.
+        public var executionIds: [String]? = nil
+    }
+
+    public struct OtherReviewer: Codable, Equatable {
+        public var slot: String
+        public var blockers: [Blocker]
+        public var observations: [Observation]? = nil
     }
 
     public struct Slice: Codable, Equatable {
@@ -213,6 +229,8 @@ public struct EpicReply: Codable, Equatable {
     public var unansweredObservations: PanelSnapshot.UnansweredObservations? = nil
     /// nil during ship.
     public var pr: PullRequest?
+    /// The lead reviewer the epic has; nil without one, and from an older engine.
+    public var lead: PanelSnapshot.Agent? = nil
 }
 
 extension EpicReply.Round {
@@ -229,6 +247,9 @@ extension EpicReply.Round {
         reviewedSha = try values.decodeIfPresent(String.self, forKey: .reviewedSha)
         fixedSha = try values.decodeIfPresent(String.self, forKey: .fixedSha)
         commits = try values.decode([EpicReply.Commit].self, forKey: .commits)
+        otherReviewers = try values.decodeIfPresent([EpicReply.OtherReviewer].self, forKey: .otherReviewers)
+        slot = try values.decodeIfPresent(String.self, forKey: .slot)
+        executionIds = try values.decodeIfPresent([String].self, forKey: .executionIds)
     }
 }
 

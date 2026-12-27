@@ -246,7 +246,7 @@ Archiving or deleting a session closes and prunes its terminal tabs (`SessionAct
 
 ## Epic Continue in Terminal drawer
 
-When an epic run exposes a validated resume descriptor in `SessionSectionsView`, clicking **Continue in Terminal** opens `TerminalDrawerView` beneath `EpicView` for `TerminalOwner.epic(repo:issue:)`.
+When an epic run exposes a validated resume descriptor in `SessionContentView`, clicking **Continue in Terminal** opens `TerminalDrawerView` beneath `EpicView` for `TerminalOwner.epic(repo:issue:)`.
 Instead of launching an external terminal app, `embeddedResumeLaunch(_:)` validates folder accessibility (`isAccessibleTerminalDirectory`) and runs a fail-closed `cd` plus the interactive login shell command inside the epic's working tree, with `CLAUDE_CONFIG_DIR` or `CODEX_HOME` given back to the pane's environment.
 Re-clicking **Continue in Terminal** for an already open session focuses the existing tab and pane instead of spawning a duplicate session.
 When the resumed agent process exits cleanly, its pane closes automatically and collapses the drawer when no tabs remain.

@@ -1,0 +1,266 @@
+import AppKit
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// The epic timeline, drawn from the bottom up: what is to come on top, the current step large, the done ones folded to one line each
+/// (`CarrierCore/Epics/EpicTimeline.swift` decides every word).
+struct EpicTimelineView: View {
+    /// The smoke check reports it.
+    static let layout = "timeline, no pinned headers"
+
+    let subject: EpicSubject
+    let steps: [TimelineStep]
+    let sessions: SessionList
+    var reply: EpicReply?
+    @Binding var folds: SessionFolds
+    var resume: (card: ResumeCard, store: EpicStore)?
+    let onContinueInTerminal: (SessionSection, ValidResume) -> Void
+    /// The done steps the person opened.
+    @State private var opened: Set<Int> = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            ForEach(steps.reversed()) { step in
+                HStack(alignment: .top, spacing: Tokens.Space.s16) {
+                    TimelineNode(state: step.state)
+                        .padding(.top, folded(step) ? Tokens.Space.s6 : Tokens.Space.none)
+                    content(step)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.bottom, Tokens.Space.s16)
+                }
+                // the line down to the step before this one: solid for what happened, dashed for what is to come
+                .background(alignment: .topLeading) {
+                    if step.id > 0 {
+                        TimelineLine(dashed: step.state == .toCome)
+                            .frame(width: TimelineNode.side).padding(.top, TimelineNode.side)
+                    }
+                }
+            }
+        }
+    }
+
+    private func folded(_ step: TimelineStep) -> Bool { step.state == .done || step.state == .cancelled }
+
+    @ViewBuilder private func content(_ step: TimelineStep) -> some View {
+        switch step.state {
+        case .done, .cancelled: done(step)
+        case .toCome:
+            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                Text(step.title).scaledFont(13.5, weight: .semibold)
+                if let line = step.line { Text(line).scaledFont(12.5).fixedSize(horizontal: false, vertical: true) }
+            }
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+        case .current, .stopped, .ready, .queued: large(step)
+        }
+    }
+
+    private func done(_ step: TimelineStep) -> some View {
+        let open = opened.contains(step.id)
+        return FoldCard(
+            label: step.spoken, open: open, foldable: step.agents.isEmpty == false,
+            toggle: { opened.formSymmetricDifference([step.id]) }, summary: step.line, title: step.title
+        ) {
+            agents(step)
+        }
+        .foldTrailing {
+            HStack(spacing: Tokens.Space.s8) {
+                ForEach(step.harnesses, id: \.self) { harness in
+                    ProviderMark(name: agentName(harness), size: 13).foregroundStyle(.secondary)
+                }
+                if let time = step.time { Text(time).foregroundStyle(.secondary) }
+            }
+        }
+    }
+
+    private func large(_ step: TimelineStep) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s10) {
+                Text(step.title).scaledFont(17, weight: .bold).accessibilityAddTraits(.isHeader)
+                if let detail = step.detail { Text(detail).scaledFont(13).foregroundStyle(.secondary) }
+            }
+            if let line = step.line { Text(line).scaledFont(14).fixedSize(horizontal: false, vertical: true) }
+            if step.state == .ready, let url = epicHeader(subject, reply: reply).prURL.flatMap(browserURL) {
+                Button { NSWorkspace.shared.open(url) } label: { Label(Copy.epicsTimelineOpenPr(), icon: .gitPullRequest) }
+                    .buttonStyle(CarrierButtonStyle(.primary)).labelStyle(.titleAndIcon)
+            }
+            if step.agents.isEmpty == false {
+                agents(step)
+            } else if step.state == .current, case .active(let epic) = subject, isStarting(epic) {
+                StartingView(epic: epic, reply: reply)
+            }
+            if let resume, case .stopped = step.state { ResumeCardView(card: resume.card, store: resume.store, epic: EpicRef(repo: subject.repo, issue: subject.issue)) }
+        }
+    }
+
+    private func agents(_ step: TimelineStep) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            ForEach(Array(step.agents.enumerated()), id: \.element.id) { index, agent in
+                if index > 0 { Divider() }
+                TimelineAgentView(agent: agent, open: folds.isOpen(id: agent.id)) { folds.toggle(id: agent.id) }
+                    .padding(.vertical, Tokens.Space.s12)
+                if folds.isOpen(id: agent.id), let section = sessions.sections.first(where: { $0.id == agent.id }) {
+                    SessionContentView(
+                        section: section, list: sessions, reply: reply, reviewer: agent.identity ?? agentName(agent.harness), folds: $folds,
+                        onContinueInTerminal: onContinueInTerminal
+                    )
+                    .padding(.bottom, Tokens.Space.s12)
+                }
+            }
+        }
+    }
+}
+
+/// The mark of a step on the line.
+private struct TimelineNode: View {
+    static let side: CGFloat = 20
+
+    let state: TimelineStep.State
+    @Environment(\.pieceTheme) private var theme
+
+    var body: some View {
+        ZStack {
+            switch state {
+            case .done: disc(.green, .check)
+            case .ready: disc(.green, .check).overlay(Circle().stroke(Color.green.opacity(0.25), lineWidth: 4))
+            case .cancelled: disc(.gray, .close)
+            case .stopped(let attention): Disc(color: attention == .error ? .red : .orange, mark: "!", shape: .needsAttention, size: Self.side)
+            case .queued: disc(Color.secondary.opacity(0.25), .pauseFilled)
+            case .current:
+                Circle().strokeBorder(theme.accent, lineWidth: 2)
+                Circle().fill(theme.accent).frame(width: 8, height: 8)
+            case .toCome: Circle().strokeBorder(Color.secondary.opacity(0.6), lineWidth: 2)
+            }
+        }
+        .frame(width: Self.side, height: Self.side)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    private func disc(_ color: Color, _ icon: AppIcon) -> some View {
+        Circle().fill(color).overlay { Glyph(icon, size: 10, bold: true).foregroundStyle(.white) }
+    }
+
+    private var spoken: String {
+        switch state {
+        case .done, .ready: Copy.epicsStepSpokenDone()
+        case .current: Copy.epicsStepSpokenCurrent()
+        case .toCome, .queued: Copy.epicsStepSpokenWaiting()
+        case .stopped(let attention): attention == .error ? Copy.epicsStepSpokenError() : Copy.epicsStepSpokenInput()
+        case .cancelled: Copy.epicsStepSpokenCancelled()
+        }
+    }
+}
+
+private struct TimelineLine: View {
+    let dashed: Bool
+
+    var body: some View {
+        GeometryReader { space in
+            Path { path in
+                path.move(to: CGPoint(x: space.size.width / 2, y: 0))
+                path.addLine(to: CGPoint(x: space.size.width / 2, y: space.size.height))
+            }
+            .stroke(dashed ? Color.secondary.opacity(0.6) : .green, style: StrokeStyle(lineWidth: 2, dash: dashed ? [4, 5] : []))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Who worked and what it said, the whole of it the button that opens its session; while it works, one card under it with its latest action.
+private struct TimelineAgentView: View {
+    let agent: TimelineAgent
+    let open: Bool
+    let toggle: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Tokens.Space.s12) {
+            Avatar(size: AvatarSize(28), shape: .circle) { side in mark(side) }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+                Button(action: toggle) { words }
+                    .buttonStyle(.plain)
+                    .onHover { hovered = $0 }
+                    .accessibilityHint(open ? Copy.sessionHintFold() : Copy.sessionHintOpen())
+                // an open session shows the run itself: one live card at a time
+                if agent.working, open == false { action }
+            }
+        }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s3) {
+            HStack(spacing: Tokens.Space.s8) {
+                Text(agent.role).scaledFont(13.5, weight: .semibold).underline(hovered).lineLimit(1)
+                if let attempt = agent.attempt { Badge(attempt) }
+                Spacer(minLength: Tokens.Space.s8)
+                if let badge = agent.badge { Badge(badge.text, tone: tone(badge.tone)) }
+                if let time = agent.time { Text(time).scaledFont(12).foregroundStyle(.secondary) }
+                CardChevron(open: open)
+            }
+            identity
+            if let says = agent.says, says.isEmpty == false {
+                Text(says).scaledFont(13.5).lineLimit(2).help(says).padding(.top, Tokens.Space.s2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    /// The account, the model, the effort and the GitHub identity: only what is set.
+    private var identity: some View {
+        let account = agent.account.map { ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id) } ?? agentName(agent.harness)
+        return HStack(spacing: Tokens.Space.s6) {
+            Text(account).fontWeight(.medium)
+            ForEach([agent.model, effort].compactMap { $0 }.filter { $0.isEmpty == false }, id: \.self) { part in
+                Text("· \(part)").foregroundStyle(.secondary)
+            }
+            if let identity = agent.identity {
+                Text("·").foregroundStyle(.secondary)
+                Glyph(.robot, size: 12).foregroundStyle(.secondary)
+                Text(identity).foregroundStyle(.secondary)
+            }
+        }
+        .scaledFont(12.5).lineLimit(1).truncationMode(.tail)
+    }
+
+    private var effort: String? {
+        agent.effort.map { id in effortSteps().first { $0.id == id }?.label.lowercased() ?? id }
+    }
+
+    @ViewBuilder private func mark(_ side: CGFloat) -> some View {
+        // the epic's sessions are This Mac's engine's, and so are their accounts
+        if let account = agent.account {
+            AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: agentName(agent.harness), size: side)
+        } else {
+            ProviderMark(name: agentName(agent.harness), size: side)
+        }
+    }
+
+    private var action: some View {
+        let text = agent.action?.text ?? Copy.epicsWorking()
+        return FoldCard(
+            label: [agent.action?.chip?.label(), text].compactMap { $0 }.joined(separator: ", "), open: false, toggle: toggle, live: FoldLive(),
+            titleKey: text,
+            titleView: {
+                HStack(spacing: Tokens.Space.s8) {
+                    if let chip = agent.action?.chip { KindChipView(chip: chip) }
+                    Text(text).scaledFont(12.5).lineLimit(1)
+                }
+            },
+            content: { EmptyView() }
+        )
+        .foldTrailing { if let ms = agent.action?.ms { Text(formatCallDuration(ms)).foregroundStyle(.tertiary) } }
+    }
+
+    private func tone(_ tone: TimelineAgent.Tone) -> BadgeTone {
+        switch tone {
+        case .good: .success
+        case .warning: .warning
+        case .bad: .danger
+        case .neutral: .neutral
+        }
+    }
+}

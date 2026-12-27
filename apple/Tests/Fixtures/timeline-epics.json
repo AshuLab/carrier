@@ -1,0 +1,5585 @@
+{
+ "now": 1800000000000,
+ "epics": [
+  {
+   "name": "con",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2241,
+    "title": "Call history on the iPhone",
+    "status": "running",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799998140000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2241",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": {
+     "done": 3,
+     "total": 5
+    },
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t1",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "running",
+     "startedAt": 1799998140000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t1",
+     "repo": "acme/web",
+     "issue": 2241,
+     "title": "Call history on the iPhone",
+     "stage": "ship",
+     "round": null,
+     "harness": "claude",
+     "model": "claude-sonnet-5-6",
+     "startedAt": 1799998140000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Edit CopyButton.swift",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "retry",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2242,
+    "title": "Second attempt",
+    "status": "running",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799998020000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2242",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": {
+     "done": 3,
+     "total": 5
+    },
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t3",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "running",
+     "startedAt": 1799999880000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t2",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "failed",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799999880000,
+     "resume": null,
+     "result": null,
+     "failure": {
+      "kind": "api_error",
+      "detail": "The service did not answer and the agent was cut off",
+      "exitCode": 1,
+      "signal": null,
+      "hostFreeMemMb": null,
+      "hostLoad": null
+     }
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t3",
+     "repo": "acme/web",
+     "issue": 2242,
+     "title": "Second attempt",
+     "stage": "ship",
+     "round": null,
+     "harness": "claude",
+     "model": "claude-sonnet-5-6",
+     "startedAt": 1799999880000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Edit CopyButton.swift",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "fix",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2243,
+    "title": "Fixing",
+    "status": "running",
+    "stage": "fix",
+    "round": 1,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2243",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t7",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t5",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999220000,
+     "finishedAt": 1799999760000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t4",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t7",
+     "repo": "acme/web",
+     "issue": 2243,
+     "title": "Fixing",
+     "stage": "fix",
+     "round": 1,
+     "harness": "claude",
+     "model": "claude-sonnet-5-6",
+     "startedAt": 1799999760000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Edit links.ts",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "r2",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2244,
+    "title": "Second review",
+    "status": "running",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2244",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t11",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t10",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t9",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t8",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t11",
+     "repo": "acme/web",
+     "issue": 2244,
+     "title": "Second review",
+     "stage": "review",
+     "round": 2,
+     "harness": "codex",
+     "model": "gpt-5",
+     "startedAt": 1799999760000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Bash pnpm test calls",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "three",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2245,
+    "title": "Three reviewers",
+    "status": "running",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2245",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t21",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "usabilidad",
+     "round": 2,
+     "agent": {
+      "harness": "agy",
+      "model": "gemini-4",
+      "provider": null
+     },
+     "profile": "",
+     "status": "finished",
+     "startedAt": 1799999760000,
+     "finishedAt": 1799999880000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "No changes",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t20",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "seguridad-api",
+     "round": 2,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5-6",
+      "provider": "claude-work"
+     },
+     "profile": "acme-seguridad-api",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t19",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t18",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t16",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "usabilidad",
+     "round": 1,
+     "agent": {
+      "harness": "agy",
+      "model": "gemini-4",
+      "provider": null
+     },
+     "profile": "",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799997780000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Approved, with one suggestion",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t15",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "seguridad-api",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5-6",
+      "provider": "claude-work"
+     },
+     "profile": "acme-seguridad-api",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799997900000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "No changes",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t13",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t12",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t19",
+     "repo": "acme/web",
+     "issue": 2245,
+     "title": "Three reviewers",
+     "stage": "review",
+     "round": 2,
+     "harness": "codex",
+     "model": "gpt-5",
+     "startedAt": 1799999760000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Bash pnpm test calls",
+      "at": 1799999997000
+     }
+    },
+    {
+     "executionId": "t20",
+     "repo": "acme/web",
+     "issue": 2245,
+     "title": "Three reviewers",
+     "stage": "review",
+     "round": 2,
+     "harness": "claude",
+     "model": "claude-opus-5-6",
+     "startedAt": 1799999760000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Read 0042_calls.sql",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "r4",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2246,
+    "title": "Fourth review",
+    "status": "running",
+    "stage": "review",
+    "round": 4,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2246",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 3,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t29",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 4,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t28",
+     "stage": "fix",
+     "role": "author",
+     "round": 3,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799999340000,
+     "finishedAt": 1799999760000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Respects it now, with a new test",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t27",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 3,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799998980000,
+     "finishedAt": 1799999340000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "Call back does not respect a private number",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t26",
+     "stage": "fix",
+     "role": "author",
+     "round": 2,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799999040000,
+     "finishedAt": 1799999460000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Added the text",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t25",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799998680000,
+     "finishedAt": 1799999040000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The Delete button has no Spanish text",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t24",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t23",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t22",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t29",
+     "repo": "acme/web",
+     "issue": 2246,
+     "title": "Fourth review",
+     "stage": "review",
+     "round": 4,
+     "harness": "codex",
+     "model": "gpt-5",
+     "startedAt": 1799999760000,
+     "last": {
+      "kind": "text",
+      "text": "Comparing the last fix with what was asked",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "obs",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2247,
+    "title": "Suggestions",
+    "status": "running",
+    "stage": "fix",
+    "round": 2,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999820000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2247",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "approved",
+      "blockers": [],
+      "observations": [
+       {
+        "id": "o1",
+        "title": "Suggestion 1",
+        "url": null
+       },
+       {
+        "id": "o2",
+        "title": "Suggestion 2",
+        "url": null
+       }
+      ],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t34",
+     "stage": "fix",
+     "role": "author",
+     "round": 2,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "running",
+     "startedAt": 1799999820000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t33",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999460000,
+     "finishedAt": 1799999820000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Approved, with 2 suggestions that do not hold up the work",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t32",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t31",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t30",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t34",
+     "repo": "acme/web",
+     "issue": 2247,
+     "title": "Suggestions",
+     "stage": "fix",
+     "round": 2,
+     "harness": "claude",
+     "model": "claude-sonnet-5-6",
+     "startedAt": 1799999820000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Edit links.ts",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "lead",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2248,
+    "title": "Final review",
+    "status": "running",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2248",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "lead": true
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "approved",
+      "blockers": [],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t39",
+     "stage": "lead",
+     "role": "reviewer",
+     "reviewer": "lead",
+     "round": 2,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5",
+      "provider": "claude"
+     },
+     "profile": "acme-lead",
+     "status": "running",
+     "startedAt": 1799999820000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t38",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999460000,
+     "finishedAt": 1799999820000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Both fixes are right",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t37",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t36",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t35",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t39",
+     "repo": "acme/web",
+     "issue": 2248,
+     "title": "Final review",
+     "stage": "review",
+     "round": 2,
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "startedAt": 1799999820000,
+     "last": {
+      "kind": "tool_start",
+      "text": "mcp__github__pull_request_read 2251",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "triage",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2249,
+    "title": "Triage",
+    "status": "running",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999940000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2249",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "preparing": "triage"
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null
+   },
+   "sessions": [
+    {
+     "executionId": "t40",
+     "stage": "triage",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "running",
+     "startedAt": 1799999940000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t40",
+     "repo": "acme/web",
+     "issue": 2249,
+     "title": "Triage",
+     "stage": "ship",
+     "round": null,
+     "harness": "claude",
+     "model": "claude-sonnet-5-6",
+     "startedAt": 1799999940000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Grep connection notices",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "refine",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2250,
+    "title": "Refine",
+    "status": "running",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999820000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2250",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "preparing": "refine"
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null
+   },
+   "sessions": [
+    {
+     "executionId": "t42",
+     "stage": "refine",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "running",
+     "startedAt": 1799999820000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t41",
+     "stage": "triage",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799999460000,
+     "finishedAt": 1799999580000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "It can be done, but the text and how long it shows must be settled",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t42",
+     "repo": "acme/web",
+     "issue": 2250,
+     "title": "Refine",
+     "stage": "ship",
+     "round": null,
+     "harness": "claude",
+     "model": "claude-sonnet-5-6",
+     "startedAt": 1799999820000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Grep similar notices",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "single",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2251,
+    "title": "The Copy button does not say it copied",
+    "status": "running",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2251",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null
+   },
+   "sessions": [
+    {
+     "executionId": "t44",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t43",
+     "stage": "triage",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799999460000,
+     "finishedAt": 1799999580000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "It may decide the text and how long it shows. It may not move the button",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t44",
+     "repo": "acme/web",
+     "issue": 2251,
+     "title": "The Copy button does not say it copied",
+     "stage": "ship",
+     "round": null,
+     "harness": "claude",
+     "model": "claude-sonnet-5-6",
+     "startedAt": 1799999760000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Edit CopyButton.swift",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "starting",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2252,
+    "title": "Just started",
+    "status": "running",
+    "stage": null,
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1800000000000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2252",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1800000000000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null
+   },
+   "sessions": [],
+   "live": []
+  },
+  {
+   "name": "long",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2253,
+    "title": "An epic with a very long title that has to wrap onto a second line because nobody can say it in fewer words than these",
+    "status": "running",
+    "stage": "review",
+    "round": 12,
+    "maxReviews": 20,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2253",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 105,
+      "title": "Slice 6",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 106,
+      "title": "Slice 7",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 107,
+      "title": "Slice 8",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 108,
+      "title": "Slice 9",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 109,
+      "title": "Slice 10",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 110,
+      "title": "Slice 11",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 111,
+      "title": "Slice 12",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 112,
+      "title": "Slice 13",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 113,
+      "title": "Slice 14",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 114,
+      "title": "Slice 15",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 115,
+      "title": "Slice 16",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 116,
+      "title": "Slice 17",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 117,
+      "title": "Slice 18",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 118,
+      "title": "Slice 19",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 119,
+      "title": "Slice 20",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 120,
+      "title": "Slice 21",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 121,
+      "title": "Slice 22",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 122,
+      "title": "Slice 23",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 123,
+      "title": "Slice 24",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 124,
+      "title": "Slice 25",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 125,
+      "title": "Slice 26",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 126,
+      "title": "Slice 27",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 127,
+      "title": "Slice 28",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 128,
+      "title": "Slice 29",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 129,
+      "title": "Slice 30",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 130,
+      "title": "Slice 31",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 131,
+      "title": "Slice 32",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 132,
+      "title": "Slice 33",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 133,
+      "title": "Slice 34",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 134,
+      "title": "Slice 35",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 135,
+      "title": "Slice 36",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 136,
+      "title": "Slice 37",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 137,
+      "title": "Slice 38",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 138,
+      "title": "Slice 39",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 139,
+      "title": "Slice 40",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t46",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "seguridad-api",
+     "round": 12,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5-6",
+      "provider": "claude-work"
+     },
+     "profile": "acme-seguridad-api",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "t45",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "a-model-with-a-very-long-name-that-goes-on-and-on-2026",
+      "provider": "an-account-with-a-very-long-name-too"
+     },
+     "profile": "an-identity-with-a-really-long-name-that-has-to-be-cut",
+     "status": "finished",
+     "startedAt": 1799820000000,
+     "finishedAt": 1799880000000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "A very long summary that goes on and on about every file it touched, every test it ran, every decision it took and every one it left for later, so that it cannot fit in two lines of the timeline at any width a person would choose for the chat column",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t46",
+     "repo": "acme/web",
+     "issue": 2253,
+     "title": "An epic with a very long title that has to wrap onto a second line because nobody can say it in fewer words than these",
+     "stage": "review",
+     "round": 12,
+     "harness": "claude",
+     "model": "claude-opus-5-6",
+     "startedAt": 1799999760000,
+     "last": {
+      "kind": "tool_start",
+      "text": "Bash pnpm --filter @acme/a-really-long-package-name test --reporter verbose --shard 1/4 -- --grep \"every single case\"",
+      "at": 1799999997000
+     }
+    }
+   ]
+  },
+  {
+   "name": "missing",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2254,
+    "title": "Nothing set",
+    "status": "running",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2254",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [],
+    "rounds": [],
+    "slices": [],
+    "worktrees": [],
+    "branch": null,
+    "pr": null
+   },
+   "sessions": [
+    {
+     "executionId": "t47",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "",
+      "provider": null
+     },
+     "profile": "",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    }
+   ],
+   "live": [
+    {
+     "executionId": "t47",
+     "repo": "acme/web",
+     "issue": 2254,
+     "title": "Nothing set",
+     "stage": "ship",
+     "round": null,
+     "harness": "claude",
+     "model": "",
+     "startedAt": 1799999760000,
+     "last": null
+    }
+   ]
+  },
+  {
+   "name": "stopped",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2255,
+    "title": "Notice when the connection drops",
+    "status": "needs_human",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2255",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": "stopped",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "agent_needs_human"
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t48",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998920000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": {
+      "outcome": "needs_human",
+      "summary": "Did 2 of 4 slices and stopped to ask: should old calls get a transcript too?",
+      "verification": null,
+      "reason": "Did 2 of 4 slices and stopped to ask: should old calls get a transcript too?"
+     },
+     "failure": null
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "limit",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2256,
+    "title": "Export reports to CSV",
+    "status": "needs_human",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 2,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2256",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": "stopped",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "review_limit"
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t52",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999640000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "Asks again for the time zone in the CSV",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t51",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t50",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t49",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "error",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2257,
+    "title": "Check the links in the docs",
+    "status": "needs_human",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2257",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": "stopped",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "retries_exhausted"
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t53",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "failed",
+     "startedAt": 1799999460000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": null,
+     "failure": {
+      "kind": "api_error",
+      "detail": "The service did not answer and the agent was cut off",
+      "exitCode": 1,
+      "signal": null,
+      "hostFreeMemMb": null,
+      "hostLoad": null
+     }
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "queued",
+   "queued": {
+    "repo": "acme/web",
+    "issue": 2258,
+    "title": "Issue template in Spanish",
+    "queuedAt": 1799999700000
+   },
+   "sessions": [],
+   "live": []
+  },
+  {
+   "name": "ready",
+   "done": {
+    "repo": "acme/web",
+    "issue": 2259,
+    "title": "Logo in the menu bar",
+    "prNumber": 2222,
+    "finishedAt": 1799999970000,
+    "executionId": null,
+    "unansweredObservations": {
+     "count": 1,
+     "reason": "last_round"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t58",
+     "stage": "lead",
+     "role": "reviewer",
+     "reviewer": "lead",
+     "round": 2,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5",
+      "provider": "claude"
+     },
+     "profile": "acme-lead",
+     "status": "finished",
+     "startedAt": 1799999820000,
+     "finishedAt": 1799999940000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Approved the whole pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t57",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999460000,
+     "finishedAt": 1799999820000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Both fixes are right",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t56",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t55",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t54",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "approved",
+      "blockers": [],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": {
+     "number": 2222,
+     "url": "https://github.com/acme/web/pull/2222",
+     "draft": false,
+     "mergeState": "CLEAN",
+     "reviewDecision": null,
+     "checks": {
+      "passing": 3,
+      "failing": 0,
+      "pending": 0
+     }
+    },
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "live": []
+  },
+  {
+   "name": "merged",
+   "finished": {
+    "repo": "acme/web",
+    "issue": 2260,
+    "title": "Shortcut to hang up a call",
+    "labels": [
+     "solve:epic"
+    ],
+    "prNumber": 2204,
+    "finishedAt": 1799992800000,
+    "status": "merged",
+    "cancelReason": null,
+    "executionId": null
+   },
+   "sessions": [
+    {
+     "executionId": "t63",
+     "stage": "lead",
+     "role": "reviewer",
+     "reviewer": "lead",
+     "round": 2,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5",
+      "provider": "claude"
+     },
+     "profile": "acme-lead",
+     "status": "finished",
+     "startedAt": 1799999820000,
+     "finishedAt": 1799999940000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Approved the whole pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t62",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999460000,
+     "finishedAt": 1799999820000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Both fixes are right",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t61",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t60",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t59",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "approved",
+      "blockers": [],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": {
+     "number": 2222,
+     "url": "https://github.com/acme/web/pull/2222",
+     "draft": false,
+     "mergeState": "CLEAN",
+     "reviewDecision": null,
+     "checks": {
+      "passing": 3,
+      "failing": 0,
+      "pending": 0
+     }
+    },
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "live": []
+  },
+  {
+   "name": "cancelled",
+   "finished": {
+    "repo": "acme/web",
+    "issue": 2261,
+    "title": "Export the history to PDF",
+    "labels": [
+     "solve:epic"
+    ],
+    "prNumber": 2204,
+    "finishedAt": 1799992800000,
+    "status": "cancelled",
+    "cancelReason": "you closed the issue on GitHub",
+    "executionId": null
+   },
+   "sessions": [
+    {
+     "executionId": "t66",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998020000,
+     "finishedAt": 1799998680000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t65",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799997480000,
+     "finishedAt": 1799998020000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "t64",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799997480000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ],
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 2,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "approved",
+      "blockers": [],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": {
+     "number": 2222,
+     "url": "https://github.com/acme/web/pull/2222",
+     "draft": false,
+     "mergeState": "CLEAN",
+     "reviewDecision": null,
+     "checks": {
+      "passing": 3,
+      "failing": 0,
+      "pending": 0
+     }
+    },
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "live": []
+  },
+  {
+   "name": "attended",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2262,
+    "title": "Suggestions attended",
+    "status": "running",
+    "stage": "review",
+    "round": 1,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2262",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "lead": true
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "approved",
+      "executionIds": [
+       "a2"
+      ],
+      "blockers": [],
+      "observations": [
+       {
+        "id": "o0",
+        "title": "Suggestion 1",
+        "url": null
+       },
+       {
+        "id": "o1",
+        "title": "Suggestion 2",
+        "url": null
+       }
+      ],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "a5",
+     "stage": "lead",
+     "role": "reviewer",
+     "reviewer": "lead",
+     "round": 2,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5",
+      "provider": "claude"
+     },
+     "profile": "acme-lead",
+     "status": "running",
+     "startedAt": 1799999820000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "a4",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799999100000,
+     "finishedAt": 1799999820000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "a2",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799998740000,
+     "finishedAt": 1799999100000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Approved, with 2 suggestions that do not hold up the work",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "a1",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799996000000,
+     "finishedAt": 1799998740000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ]
+  },
+  {
+   "name": "attempts",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2263,
+    "title": "Started again from the build",
+    "status": "running",
+    "stage": "review",
+    "round": 1,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2263",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "lead": true
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "executionIds": [
+       "b2"
+      ],
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     },
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "approved",
+      "executionIds": [
+       "b5"
+      ],
+      "blockers": [],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "b6",
+     "stage": "lead",
+     "role": "reviewer",
+     "reviewer": "lead",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5",
+      "provider": "claude"
+     },
+     "profile": "acme-lead",
+     "status": "running",
+     "startedAt": 1799999820000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "b5",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999400000,
+     "finishedAt": 1799999820000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Approved, with 2 suggestions that do not hold up the work",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "b4",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799998200000,
+     "finishedAt": 1799999400000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "b3",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799996400000,
+     "finishedAt": 1799997000000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "b2",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799995800000,
+     "finishedAt": 1799996400000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "b1",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799994600000,
+     "finishedAt": 1799995800000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ]
+  },
+  {
+   "name": "moved",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2264,
+    "title": "The head moved during a review",
+    "status": "running",
+    "stage": "review",
+    "round": 1,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2264",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "lead": true
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "approved",
+      "executionIds": [
+       "c3"
+      ],
+      "blockers": [],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": []
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "c4",
+     "stage": "lead",
+     "role": "reviewer",
+     "reviewer": "lead",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-opus-5",
+      "provider": "claude"
+     },
+     "profile": "acme-lead",
+     "status": "running",
+     "startedAt": 1799999820000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "c3",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799999400000,
+     "finishedAt": 1799999820000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Approved, with 2 suggestions that do not hold up the work",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "c2",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799998500000,
+     "finishedAt": 1799999000000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null,
+     "setAside": true
+    },
+    {
+     "executionId": "c1",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799996000000,
+     "finishedAt": 1799998500000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ]
+  },
+  {
+   "name": "resumed",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2265,
+    "title": "Resumed after a night stopped",
+    "status": "running",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2265",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": {
+     "done": 3,
+     "total": 5
+    },
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799949600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "d2",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "d1",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799949600000,
+     "finishedAt": 1799953200000,
+     "resume": null,
+     "result": {
+      "outcome": "needs_human",
+      "summary": "Did 2 of 4 slices and stopped to ask: should old calls get a transcript too?",
+      "verification": null,
+      "reason": "Did 2 of 4 slices and stopped to ask: should old calls get a transcript too?"
+     },
+     "failure": null
+    }
+   ]
+  },
+  {
+   "name": "deaf",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2266,
+    "title": "The sessions cannot be read",
+    "status": "needs_human",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2266",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": "stopped",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "agent_needs_human"
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   }
+  },
+  {
+   "name": "silent",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2267,
+    "title": "A reviewer gave no verdict",
+    "status": "running",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2267",
+    "prUrl": "https://github.com/acme/web/pull/2251",
+    "lastError": null,
+    "needsHumanReason": null,
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [
+     {
+      "round": 1,
+      "reviewer": {
+       "harness": "codex",
+       "model": "gpt-5",
+       "provider": "codex"
+      },
+      "verdict": "changes_requested",
+      "executionIds": [
+       "e2"
+      ],
+      "blockers": [
+       {
+        "id": "b0",
+        "title": "Blocker 1",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       },
+       {
+        "id": "b1",
+        "title": "Blocker 2",
+        "url": null,
+        "mark": "new",
+        "approximate": false
+       }
+      ],
+      "observations": [],
+      "reviewMs": null,
+      "fixMs": null,
+      "reviewedSha": null,
+      "fixedSha": null,
+      "commits": [],
+      "slot": "security"
+     }
+    ],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 104,
+      "title": "Slice 5",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "e4",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "running",
+     "startedAt": 1799999760000,
+     "finishedAt": null,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "e3",
+     "stage": "fix",
+     "role": "author",
+     "round": 1,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799999100000,
+     "finishedAt": 1799999760000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Fixed the 2 changes",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "e2",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "security",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "finished",
+     "startedAt": 1799998500000,
+     "finishedAt": 1799999100000,
+     "resume": null,
+     "result": {
+      "outcome": "changes_requested",
+      "summary": "The order changes when the list reopens, and offline the last call is not saved",
+      "verification": null,
+      "reason": null
+     },
+     "failure": null
+    },
+    {
+     "executionId": "e1",
+     "stage": "review",
+     "role": "reviewer",
+     "reviewer": "reviewer",
+     "round": 1,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-5",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "failed",
+     "startedAt": 1799998500000,
+     "finishedAt": 1799999040000,
+     "resume": null,
+     "result": null,
+     "failure": null
+    },
+    {
+     "executionId": "e0",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude"
+     },
+     "profile": "acme-author",
+     "status": "finished",
+     "startedAt": 1799996000000,
+     "finishedAt": 1799998500000,
+     "resume": null,
+     "result": {
+      "outcome": "completed",
+      "summary": "Built everything and opened the pull request",
+      "verification": {
+       "ci": "passed",
+       "evidence": "The run passed on the head commit."
+      },
+      "reason": null
+     },
+     "failure": null
+    }
+   ]
+  }
+ ]
+}

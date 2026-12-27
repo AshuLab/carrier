@@ -56,7 +56,7 @@ struct FindingsCardView: View {
         .workCard()
     }
 
-    private var roundText: String { [Copy.sessionPlaceRound(round: String(card.round)), reviewer].compactMap { $0 }.joined(separator: " · ") }
+    private var roundText: String { [Copy.epicsTimelineReview(number: card.round), reviewer].compactMap { $0 }.joined(separator: " · ") }
 
     private var header: some View {
         HStack(spacing: Tokens.Space.s8) {

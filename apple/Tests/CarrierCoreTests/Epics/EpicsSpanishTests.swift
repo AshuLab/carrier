@@ -33,9 +33,9 @@ private func epic(
 
 @Test func theRunningCardsSayTheirRolesRoundsAndTheRoomInSpanish() throws {
     let section = runningSection(try fixture(), time: utc, bundle: b, locale: l)
-    #expect(section.cards[0].progressLine == "ronda 2/5" && section.cards[1].progressLine == "ship")
+    #expect(section.cards[0].progressLine == "revisión 2 de 5" && section.cards[1].progressLine == "ship")
     let reviewers = section.cards[0].agents
-    #expect(reviewers.map(\.role) == ["Revisor", "Revisor"] && reviewers.map(\.round) == ["ronda 2/5", "ronda 2/5"])
+    #expect(reviewers.map(\.role) == ["Revisor", "Revisor"] && reviewers.map(\.round) == ["revisión 2 de 5", "revisión 2 de 5"])
     #expect(reviewers.map(\.action) == ["Read src/auth/token.ts", "trabajando"] && reviewers[0].since == "desde 00:00")
     #expect(section.cards[1].agents.map(\.role) == ["Constructor"])
     #expect(runningSection(try fixture { $0.epics[1].stage = nil }, time: utc, bundle: b, locale: l).cards[1].progressLine == "iniciando")
@@ -83,7 +83,7 @@ private func epic(
         done: [.init(repo: "acme/web", issue: 4, prNumber: 9, finishedAt: nil, executionId: nil), .init(repo: "acme/web", issue: 6, prNumber: nil, finishedAt: nil, executionId: nil)]
     )
     let menu = try #require(epicMenu(all, showEpics: true, bundle: b, locale: l))
-    #expect(menu.items.map(\.detail) == ["requiere atención", "revisión · ronda 2/5", "iniciando"])
+    #expect(menu.items.map(\.detail) == ["requiere atención", "revisión · revisión 2 de 5", "iniciando"])
     #expect(menu.more == "… y 3 más")
     let rest = try #require(epicMenu(snapshot(queue: all.queue, done: all.done), showEpics: true, bundle: b, locale: l))
     #expect(rest.items.map(\.detail) == ["en espera", "listo para probar · PR #9", "listo para probar"] && rest.more == nil)

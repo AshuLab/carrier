@@ -107,7 +107,10 @@ test('a review of a head that moved is no round: the repeat on the new head is t
   run(id, 'review', 10, 11, { outcome: 'changes_requested', ...pr(SHA), blockers: [{ title: 'About a head that is gone' }] }, 1);
   db.update(callerResults).set({ outcome: 'superseded' }).run();
   run(id, 'review', 20, 21, { outcome: 'completed', ...pr('b'.repeat(40)) }, 1);
-  expect((await reply()).rounds.map((r) => [r.round, r.verdict, r.reviewedSha])).toEqual([[1, 'approved', 'b'.repeat(40)]]);
+  const { rounds } = await reply();
+  expect(rounds.map((r) => [r.round, r.verdict, r.reviewedSha])).toEqual([[1, 'approved', 'b'.repeat(40)]]);
+  const repeat = db.select().from(executions).all().filter((e) => e.startedAt === 20).map((e) => e.executionId);
+  expect(rounds[0]!.executionIds).toEqual(repeat);
 });
 
 // --- a round of several reviewers is one round, with the mandatory reviewer's verdict as the app reads it and the others' beside it ---
@@ -149,6 +152,7 @@ test('a reviewer that gave no verdict is not in the round; when it is the mandat
   expect(rounds).toHaveLength(1);
   expect(rounds[0]).toMatchObject({ verdict: 'changes_requested', reviewer: { harness: 'agy', model: 'flash' }, blockers: [{ title: 'Only one' }] });
   expect(rounds[0]).not.toHaveProperty('otherReviewers');
+  expect(rounds[0]!.slot).toBe('seguridad-api');
 });
 
 test('a round repeated on a new head shows once, for the head it was decided on, whichever reviewer found the head moved', async () => {
@@ -205,6 +209,8 @@ test('an epic put back in the queue starts its rounds again, and the old ones st
   const epic = await reply();
   expect(epic.rounds.map((r) => [r.round, r.verdict])).toEqual([[1, 'changes_requested'], [2, 'limit_reached'], [1, 'approved']]);
   expect(titles(epic.rounds[2]!)).toEqual([]); // nothing carried over from the old attempt
+  expect(new Set(epic.rounds.flatMap((r) => r.executionIds!)).size).toBe(3); // each round names its own sessions, whatever its number
+  expect(epic.rounds.some((r) => 'slot' in r)).toBe(false);
   expect(epic.stages.map((s) => s.stage)).toEqual(['queued', 'ship', 'review', 'ready']); // the timeline is the current attempt's
 });
 

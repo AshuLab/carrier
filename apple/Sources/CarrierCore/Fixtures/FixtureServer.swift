@@ -159,8 +159,9 @@ public final class FixtureServer {
     /// `longChatGrows`: one more event a second at its end, as a session that is being used.
     /// `longChatStreams`: a message of the agent being written at its end, a word ten times a second, which becomes an event when it is long.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
+    /// `timeline`: the snapshot holds one epic for each state of the epic timeline (`timeline-epics.json`), each with its own `sessions` and `epic` replies.
     /// `noEngineConfig`: Carrier is not set up on this host, so the home has no `engine.json` (`createEngineConfig` makes it) and, as there is nothing to run on, the engine is off.
-    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, longChatStreams: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = []) throws {
+    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, longChatStreams: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = [], timeline: Bool = false) throws {
         let engineRunning = engineRunning && noEngineConfig == false
         self.engineRunning = engineRunning
         var data: [String: Data] = [:]
@@ -180,6 +181,9 @@ public final class FixtureServer {
         if longTranscript {
             let reply = EventsReply(events: longTranscriptEvents(rounds: 400), next: 3600, running: true, structured: true)
             data["events"] = try JSONEncoder().encode(reply)
+        }
+        if timeline {
+            do { try Self.addTimeline(fixtures + "/timeline-epics.json", to: &data) } catch { throw FixtureError.unreadable("\(fixtures)/timeline-epics.json") }
         }
         data["availableRepos"] = Data(Self.availableRepos.utf8)
         // each of the lists of `reply-skill-lists.json`, by name, for `listSkills`

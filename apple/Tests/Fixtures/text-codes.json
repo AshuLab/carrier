@@ -171,6 +171,9 @@
   "dismiss.notClosed": {
     "params": {}
   },
+  "engine.shuttingDown": {
+    "params": {}
+  },
   "epic.stop.agentNeedsHuman": {
     "params": {
       "reason": "example"
@@ -638,6 +641,9 @@
   "recover.nothingToRecover": {
     "params": {}
   },
+  "recover.stopping": {
+    "params": {}
+  },
   "request.extraRounds": {
     "params": {}
   },
@@ -707,6 +713,9 @@
     "params": {}
   },
   "resume.sideTakesNoStage": {
+    "params": {}
+  },
+  "resume.stopping": {
     "params": {}
   },
   "session.action.failed": {

@@ -77,10 +77,12 @@ const positionsOf = (db: Db, epic: { id: number; startedAt: number | null; confi
 export function buildSnapshot(
   db: Db,
   {
-    now, maxConcurrentEpics, maxReviews, finishedWindowDays, startedAt, repos, nextCheckAt, problem, paused, slices,
+    now, maxConcurrentEpics, maxReviews, finishedWindowDays, startedAt, repos, nextCheckAt, problem, paused, stopping, slices,
     version, pollIntervalMs, labels, rateLimit = null, watched = [], lastEvent = () => null,
   }: {
     now: number; maxConcurrentEpics: number; maxReviews: number; finishedWindowDays: number; startedAt: number; repos: number; nextCheckAt: number | null; problem: string | null; paused: boolean;
+    /** A stop when finished is under way. */
+    stopping?: boolean;
     slices: (repo: string, issue: number) => PanelEpic['slices'];
     version: string;
     pollIntervalMs: number;
@@ -135,6 +137,7 @@ export function buildSnapshot(
     nextCheckAt,
     problem,
     paused,
+    ...(stopping && { stopping: true as const }),
     labels,
     done,
     slots: { busy, total: maxConcurrentEpics },

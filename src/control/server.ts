@@ -48,13 +48,15 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('resumeEpic'), repo, issue, author: optionName.optional(), reviewer: optionName.optional(), extraReviewers: extraReviewerOptions.optional(), lead: optionName.optional(), from: z.enum(['ship', 'review', 'fix']).optional(), extraRounds: extraRounds.optional(), answer: resumeAnswer.optional() }),
   z.strictObject({ id, cmd: z.literal('recoverEpic'), repo, issue }),
   z.strictObject({ id, cmd: z.literal('waitForQuota'), repo, issue }),
+  z.strictObject({ id, cmd: z.literal('stopWhenFinished') }),
+  z.strictObject({ id, cmd: z.literal('keepRunning') }),
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
 ]);
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'recoverEpic' | 'dismissEpic' | 'reload';
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'stopWhenFinished' | 'recoverEpic' | 'dismissEpic' | 'reload';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'recoverEpic', 'dismissEpic', 'reload'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload'];
 
 
 /** What the socket does for the client: the same controls the interactive panel's keys use. */
@@ -80,6 +82,10 @@ export type Controls = {
   recoverEpic(repo: string, issue: number): Promise<void>;
   /** Schedules one epic stopped on its quota for when its window comes back; rejects with ResumeRefused when it cannot. */
   waitForQuota(repo: string, issue: number): Promise<void>;
+  /** Launches nothing more and calls `done` after the last run; true when there is nothing to wait for, and the caller stops. */
+  stopWhenFinished(done: () => void): boolean;
+  /** Undoes `stopWhenFinished` and launches what it held; throws ResumeRefused once the stop is under way. */
+  keepRunning(): void;
   /** Takes a merged or cancelled epic out of the snapshot's finished list for good; throws DismissRefused for an unknown epic or one that is not closed. Nothing else of the epic is touched. */
   dismissEpic(repo: string, issue: number): void;
   /** Reads the settings again and runs on them; throws ReloadRefused, with the settings as they were, when they are not valid. */
@@ -100,7 +106,7 @@ function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | '
 }
 
 /** The reply to one line; a promise for the requests that wait on GitHub. */
-function answer(line: string, snapshot: () => unknown, controls: Controls, stopAfterReply: () => void): Reply | Promise<Reply> {
+function answer(line: string, snapshot: () => unknown, controls: Controls, stopAfterReply: () => void, stopNow: () => void): Reply | Promise<Reply> {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -256,6 +262,18 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
       return refused(replyId, 'request.internal', 'internal error');
     }
   }
+  if (parsed.data.cmd === 'stopWhenFinished' || parsed.data.cmd === 'keepRunning') {
+    const { id: replyId, cmd } = parsed.data;
+    try {
+      if (cmd === 'keepRunning') controls.keepRunning();
+      else if (controls.stopWhenFinished(stopNow)) stopAfterReply();
+      return { id: replyId, ok: true };
+    } catch (error) {
+      if (error instanceof ResumeRefused) return refused(replyId, error.code, error.reason, error.params);
+      log.error(`${cmd} failed`, error);
+      return refused(replyId, 'request.internal', 'internal error');
+    }
+  }
   if (parsed.data.cmd !== 'stop') return control(parsed.data, controls);
   stopAfterReply();
   return { id: parsed.data.id, ok: true };
@@ -287,8 +305,9 @@ export async function startControlServer({ stateDir, snapshot, startedAt, contro
           line: (line) => {
             // `stop`: the reply is flushed first, then the shared shutdown runs and ends with the connection closing
             let afterReply: (() => void) | undefined;
-            const stopAfterReply = () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error)));
-            const reply = answer(line, snapshot, controls, stopAfterReply);
+            const stopNow = () => void stop().catch((error) => log.error('stop failed', error));
+            const stopAfterReply = () => void (afterReply = stopNow);
+            const reply = answer(line, snapshot, controls, stopAfterReply, stopNow);
             replies = replies.then(async () => {
               const message = await reply;
               if (connection.destroyed === false) connection.send(message, afterReply);

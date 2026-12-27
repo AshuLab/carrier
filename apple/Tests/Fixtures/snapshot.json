@@ -5,6 +5,7 @@
   "nextCheckAt": 160000,
   "problem": "GitHub is not answering",
   "paused": true,
+  "stopping": true,
   "labels": {
     "epic": "solve:epic",
     "ready": "solve:ready",

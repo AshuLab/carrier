@@ -33,13 +33,13 @@ const executionId = '3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c';
 function fakeControls() {
   const state = { paused: false, polls: 0, repoPages: [] as number[] };
   const logs = vi.fn((id: string, count: number) => (id === executionId ? ['one', 'two', 'three'].slice(-count) : []));
-  return { state, logs, controls: { poll: () => void state.polls++, setPaused: (paused: boolean) => void (state.paused = paused), logs, sessions: () => ({ sessions: [] }), events: (_id: string, _after: number, _limit: number): EventsReply | null => ({ events: [], next: 0, running: false, structured: true }), epic: (): EpicReply | null | Promise<EpicReply | null> => ({ stages: [], rounds: [], slices: [], slicesTruncated: false, threads: [], threadsTruncated: false, worktrees: [], branch: null, pr: null }), files: (): FilesReply | null | Promise<FilesReply | null> => ({ sections: [], total: null, truncated: false }), fileDiff: (_repo: string, _issue: number, _section: string, _path: string): FileDiffReply | null | Promise<FileDiffReply | null> => ({ rows: [{ sign: '@', text: '@@ -1 +1 @@' }], truncated: false, note: null }), availableRepos: (page: number) => (state.repoPages.push(page), Promise.resolve({ repos: [{ name: 'AshuLab/carrier', private: true, pushedAt: '2026-10-20T10:00:00Z' }], hasMore: page < 3 })), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), waitForQuota: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {}} };
+  return { state, logs, controls: { poll: () => void state.polls++, setPaused: (paused: boolean) => void (state.paused = paused), logs, sessions: () => ({ sessions: [] }), events: (_id: string, _after: number, _limit: number): EventsReply | null => ({ events: [], next: 0, running: false, structured: true }), epic: (): EpicReply | null | Promise<EpicReply | null> => ({ stages: [], rounds: [], slices: [], slicesTruncated: false, threads: [], threadsTruncated: false, worktrees: [], branch: null, pr: null }), files: (): FilesReply | null | Promise<FilesReply | null> => ({ sections: [], total: null, truncated: false }), fileDiff: (_repo: string, _issue: number, _section: string, _path: string): FileDiffReply | null | Promise<FileDiffReply | null> => ({ rows: [{ sign: '@', text: '@@ -1 +1 @@' }], truncated: false, note: null }), availableRepos: (page: number) => (state.repoPages.push(page), Promise.resolve({ repos: [{ name: 'AshuLab/carrier', private: true, pushedAt: '2026-10-20T10:00:00Z' }], hasMore: page < 3 })), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), waitForQuota: () => Promise.resolve(), stopWhenFinished: (_done: () => void) => false, keepRunning: () => {}, dismissEpic: () => {}, reload: () => {}} };
 }
 
 const stop = async () => {};
 
-async function open(snapshot: () => unknown = () => snapshotData, controls = fakeControls().controls) {
-  const server = await startControlServer({ stateDir: dir, snapshot, startedAt: 1234, controls, stop });
+async function open(snapshot: () => unknown = () => snapshotData, controls = fakeControls().controls, stopping = stop) {
+  const server = await startControlServer({ stateDir: dir, snapshot, startedAt: 1234, controls, stop: stopping });
   closers.push(server.close);
   return server;
 }
@@ -78,7 +78,7 @@ async function client() {
 test('a client gets a hello, and the snapshot as JSON when it asks', async () => {
   await open();
   const c = await client();
-  expect(c.hello).toEqual({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'recoverEpic', 'dismissEpic', 'reload'] });
+  expect(c.hello).toEqual({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload'] });
   expect(await c.ask('{"id":1,"cmd":"snapshot"}')).toEqual({ id: 1, ok: true, data: snapshotData });
   expect(await c.ask('{"id":7,"cmd":"snapshot"}')).toMatchObject({ id: 7, ok: true });
 });
@@ -549,6 +549,8 @@ test('no request takes a status, a stage or a round, and each accepts exactly th
   const accepted = Object.fromEntries(request.options.map((option) => [String((option.shape.cmd as any).options?.join('|') ?? (option.shape.cmd as any).value), Object.keys(option.shape).filter((field) => field !== 'cmd' && field !== 'id').sort()]));
   expect(accepted).toEqual({
     'snapshot|pause|resume|checkNow|stop': [],
+    stopWhenFinished: [],
+    keepRunning: [],
     tail: ['executionId', 'lines'],
     sessions: ['issue', 'repo'],
     events: ['after', 'executionId', 'limit'],
@@ -745,4 +747,24 @@ test('waitForQuota asks the engine for that repo and issue and answers ok, or th
   expect(waitForQuota.mock.calls).toEqual([['AshuLab/carrier', 5]]);
   waitForQuota.mockRejectedValueOnce(new ResumeRefused('resume.quotaTimeUnknown', 'quota time unknown'));
   expect(await c.ask('{"id":5,"cmd":"waitForQuota","repo":"AshuLab/carrier","issue":5}')).toEqual({ id: 5, ok: false, error: 'quota time unknown', code: 'resume.quotaTimeUnknown', params: {} });
+});
+
+test('stopWhenFinished stops after the reply when nothing is working, later when the engine says so, and keepRunning is passed on or refused', async () => {
+  const stopped = vi.fn(async () => {});
+  let finish = () => {};
+  const stopWhenFinished = vi.fn((done: () => void) => ((finish = done), false));
+  const keepRunning = vi.fn();
+  await open(undefined, { ...fakeControls().controls, stopWhenFinished, keepRunning }, stopped);
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"stopWhenFinished"}')).toEqual({ id: 1, ok: true });
+  expect(await c.ask('{"id":2,"cmd":"keepRunning"}')).toEqual({ id: 2, ok: true });
+  expect(keepRunning).toHaveBeenCalledTimes(1);
+  expect(stopped).not.toHaveBeenCalled();
+  finish();
+  expect(stopped).toHaveBeenCalledTimes(1);
+  keepRunning.mockImplementationOnce(() => { throw new ResumeRefused('engine.shuttingDown', 'shutting down'); });
+  expect(await c.ask('{"id":3,"cmd":"keepRunning"}')).toMatchObject({ id: 3, ok: false, code: 'engine.shuttingDown' });
+  stopWhenFinished.mockImplementationOnce(() => true);
+  expect(await c.ask('{"id":4,"cmd":"stopWhenFinished"}')).toEqual({ id: 4, ok: true });
+  await vi.waitFor(() => expect(stopped).toHaveBeenCalledTimes(2));
 });

@@ -186,6 +186,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
       nextCheckAt: engine.nextPollAt,
       problem: engine.error instanceof AuthError ? `authentication error for profile ${engine.error.profile}` : engine.error ? 'GitHub is unavailable: it will be tried again' : null,
       paused: engine.paused,
+      stopping: engine.finishing,
       slices: engine.slices,
       version,
       pollIntervalMs: config.pollIntervalMinutes * 60_000,
@@ -228,6 +229,8 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
     resumeEpic: (repo: string, issue: number, chosen: Parameters<Controls['resumeEpic']>[2]) => engine.resumeEpic(repo, issue, chosen),
     recoverEpic: (repo: string, issue: number) => engine.recoverEpic(repo, issue),
     waitForQuota: (repo: string, issue: number) => engine.waitForQuota(repo, issue),
+    stopWhenFinished: (done: () => void) => engine.stopWhenFinished(done),
+    keepRunning: () => engine.keepRunning(),
     dismissEpic: (repo: string, issue: number) => engine.dismissEpic(repo, issue),
     reload: reloadNow,
   };

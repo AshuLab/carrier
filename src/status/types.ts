@@ -80,6 +80,8 @@ export type PanelSnapshot = {
   problem: string | null;
   /** Intake is paused by the person at the terminal. */
   paused: boolean;
+  /** Carrier stops when the agents that are working finish, and launches nothing more; absent otherwise. */
+  stopping?: true;
   /** The labels by role as the engine runs on them now; absent from an engine that does not send it (then they are the defaults). */
   labels?: Labels;
   /** Each watched repo's last check; absent from an engine that does not send it (the control snapshot always has it). */

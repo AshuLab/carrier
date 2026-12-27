@@ -141,6 +141,15 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   const active = new Map<string, AgentRun>();
   // Set by shutdown(): from then on nothing polls, reserves, launches or writes to GitHub.
   let stopping = false;
+  // Stop when finished, in memory only: nothing new is launched; `onFinished` is called after the last run, and null with `finishing` on means it already was.
+  let finishing = false;
+  let onFinished: (() => void) | null = null;
+  // Label writes, preparations and waits of a resume that a stop must not cut.
+  let resuming = 0;
+  // What a launch stopped by `finishing` would have done, by epic (and slot, for a run that replaces another): `keepRunning` does it. A restart needs none of it.
+  const held = new Map<string, { epicId: number; stage: Epic['stage']; run: () => Promise<unknown> }>();
+  const hold = (epicId: number, run: () => Promise<unknown>, slot?: Slot | 'author'): void => void held.set(`${epicId}:${slot ?? ''}`, { epicId, stage: fresh(epicId).stage, run });
+  const leaving = () => stopping || (finishing && onFinished === null);
 
   // Creates the owned labels a repo lacks, with their colour and description; never touches existing ones nor creates `ready` (Solve's).
   // Runs right before the first label write on a repo; the repo is remembered only once every label exists, so a failure is retried by the next write.
@@ -335,7 +344,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
 
   // The stage a resume asked for, claimed like `launch` claims ship: the claim also clears the ask, and the stage runs with the epic's round, pull request,
   // worktree and session as they were. The new attempt (`startedAt`, set by the reserve) has its retries back.
-  async function launchResumed(epic: Epic, stage: 'triage' | 'refine' | 'review' | 'fix' | 'lead', epoch: number) {
+  async function launchResumed(epic: Epic, stage: 'triage' | 'refine' | 'review' | 'fix' | 'lead', epoch: number): Promise<void> {
     if (stopping || !unchanged(epic.id, epoch)) return;
     if (stage === 'triage') {
       await clearRoutes(epic);
@@ -467,6 +476,10 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     // Read only; GitHub being down is not a reason to stop: the agent verifies the state first anyway.
     const found = await github.findPullRequest(epic.repo, epic.issue).catch((e) => (failed(e), null));
     if (!unchanged(epicId, epoch) || setAside(epicId, stage, failedExecution.headSha)) return { relaunched: true }; // parked while GitHub was asked, or the round was repeated on another head: nothing is written for it, a restore or the repeat takes it from here
+    if (finishing) {
+      hold(epicId, () => onUsageLimit(epicId, failedExecution), slot ?? 'author');
+      return { relaunched: true };
+    }
     db.transaction((tx) => {
       const from = agentOfSlot(config, slot)!;
       tx.update(epics).set({ config: withAgentOfSlot(config, slot, onOption(config, slot, next.provider, modelOf(next), next.effort)), ...(slot === null ? { authorOption: next.provider } : slot === 'reviewer' && { reviewerOption: next.provider }) }).where(eq(epics.id, epicId)).run();
@@ -528,7 +541,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // window below 100% the epic resumes, from the stage where it stopped and on that option. Otherwise it waits for the next poll, and nothing is guessed.
   // The resume is the one of a person (the queue, a slot), made by the engine; with the engine paused, or `autoResume` off now, nothing resumes.
   async function wakeUp() {
-    if (stopping || suspended || paused) return;
+    if (stopping || suspended || paused || finishing) return;
     const { autoResume } = settings();
     const configured = repos().map((r) => r.name);
     const due = db.select().from(epics).where(and(eq(epics.status, 'needs_human'), eq(epics.needsHumanKind, 'usage_limit'), isNotNull(epics.resumeAt), lte(epics.resumeAt, clock.now()), inArray(epics.repo, configured), autoResume ? undefined : eq(epics.waitAsked, true))).orderBy(asc(epics.id)).all();
@@ -681,7 +694,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   }
 
   // Launches the author (ship, fix) or the reviewer (review) for the epic's current stage.
-  async function launch(epic: Epic, stage: AgentTask['stage'], epoch = epochOf(epic.id)) {
+  async function launch(epic: Epic, stage: AgentTask['stage'], epoch = epochOf(epic.id)): Promise<void> {
     if (stopping) return;
     let rebuild: Parameters<typeof execute>[3];
     if (stage === 'ship') {
@@ -788,6 +801,10 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const slot: Slot | null = retryOf ? slotOf(retryOf) : leading ? 'lead' : reviewing ? (review?.slot ?? 'reviewer') : null;
     const several = roundSlots(epic.config).length > 1;
     const epoch = epochOf(epic.id);
+    const asked = rebuild; // before the switch of option below, which is worked out again when this runs later
+    const later = (): void => (retryOf
+      ? hold(epic.id, () => execute(fresh(epic.id), stage, retryOf, asked), slot ?? 'author')
+      : hold(epic.id, () => (reviewing ? launchRound(fresh(epic.id)) : execute(fresh(epic.id), stage, undefined, asked))));
     // A fix on another option than the one that wrote the author's session cannot continue it (the wake-up went on the option that came back, a resume switched
     // `--author`): a new session, rebuilt like a lost one, on the pull request the epic stored.
     const before = stage === 'fix' && !retryOf?.sessionId && !rebuild ? lastAuthor(epic.id) : undefined; // a retry that has a session of its own continues it
@@ -887,6 +904,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       },
     };
     if (stopping || !unchanged(epic.id, epoch) || setAside(epic.id, stage, reviewedCommit ?? null)) return; // the repo may have left the configuration (and come back) while the workspace was prepared, or the round was repeated on another head
+    if (finishing) return later(); // the one place every run starts from
     if (switched) db.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'session_rebuilt', data: { stage, from: before!.option, to: optionNow, pr: pr ?? null } }).run();
     db.insert(executions)
       .values({ executionId, epicId: epic.id, stage, reviewer: slot, harness: task.harness, model: task.model, provider: task.provider ?? null, option: task.option ?? null, configDir: task.configDir ?? null, workspace, round: epic.round, headSha: reviewedCommit ?? null, resultPath, startedAt: clock.now() })
@@ -1025,7 +1043,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const epic = fresh(epicId);
     db.update(epics).set({ retryAt: earliestRetryDue(db, epic, launching === undefined ? [] : [launching]) }).where(eq(epics.id, epicId)).run();
   };
-  async function retry(epicId: number, slot: Slot | null) {
+  async function retry(epicId: number, slot: Slot | null): Promise<void> {
     const key = retryKey(epicId, slot);
     if (stopping || suspended || retrying.has(key)) return;
     retrying.add(key);
@@ -1059,6 +1077,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       // Read only: what the failed execution may have left on GitHub. A failed query is not an attempt, the poll tries again.
       const pr = await github.findPullRequest(epic.repo, epic.issue);
       if (!unchanged(epicId, epoch) || setAside(epicId, last.stage, last.headSha)) return; // parked while GitHub was asked, or the round was repeated on another head: no event, no launch; the next check retries it if it is back
+      if (finishing) return hold(epicId, () => retry(epicId, slot), slot ?? 'author'); // before its event: a held retry is written once
       // A lost session is rebuilt, not resumed: new session, same profile, context from SQLite and GitHub.
       const lost = last.failureKind === 'session_lost';
       showDue(epicId, slot);
@@ -1122,9 +1141,22 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       .finally(() => {
         inflight.delete(tracked);
         if (epicId !== undefined) handling.set(epicId, handling.get(epicId)! - 1);
+        stopIfFinished();
       });
     inflight.add(tracked);
   };
+
+  const finished = () => finishing && !stopping && !polling && !recoveringNow && active.size === 0 && inflight.size === 0 && asked.size === 0 && resuming === 0;
+  // A turn later, so the reply of the request whose end this is goes out first, and checked again then: a keep running may have come in.
+  function stopIfFinished() {
+    if (!onFinished || !finished()) return;
+    setImmediate(() => {
+      if (!onFinished || !finished()) return;
+      const done = onFinished;
+      onFinished = null;
+      done();
+    });
+  }
 
   // Does the final PR the caller reported hold up against what GitHub says? Returns why not, or null.
   function prProblem({ issue }: Epic, found: Awaited<ReturnType<GitHub['getPullRequest']>>, pr: { number: number; headSha: string }, stage: Execution['stage']): CodedText | null {
@@ -1495,7 +1527,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // Starts the oldest queued epics until the concurrency limit or the queue is exhausted.
   async function fillSlots() {
     for (;;) {
-      if (stopping || suspended || paused) return;
+      if (stopping || suspended || paused || finishing) return;
       const epic = reserve(db, { maxConcurrent: settings().maxConcurrentEpics, now: clock.now(), repos: repos().filter((r) => !rejected.has(r.name) && !skipped.has(r.name)) });
       if (!epic) return;
       const epoch = epochOf(epic.id);
@@ -1507,6 +1539,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         const goesOn = asked && hasLabel(labels, settings().labels.triage) && db.select({ id: executions.executionId }).from(executions).where(eq(executions.epicId, epic.id)).get() !== undefined;
         return goesOn || (startsAtTriage(labels) && (asked || epic.resumeStage === null));
       };
+      // Gives the slot back: the epic keeps its place in the queue.
+      const unreserve = () => db.update(epics).set({ status: 'queued', startedAt: null, config: null, labelPending: false, authorOption: null, reviewerOption: null }).where(and(eq(epics.id, epic.id), eq(epics.status, 'running'))).run();
       let issue;
       try {
         issue = await github.getIssue(epic.repo, epic.issue);
@@ -1527,8 +1561,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
           cancelWith(goneReason, 'issue_gone');
           continue;
         }
-        // Could not check it: give the slot back, the epic keeps its place in the queue.
-        db.update(epics).set({ status: 'queued', startedAt: null, config: null, labelPending: false, authorOption: null, reviewerOption: null }).where(and(eq(epics.id, epic.id), eq(epics.status, 'running'))).run();
+        unreserve(); // could not check it
         if (e instanceof GitHubRejected) {
           refuse(epic.repo, e); // that repo gets nothing more this cycle; the next epics of the others go on
           continue;
@@ -1536,6 +1569,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         throw e;
       }
       if (!stillRunning(epic.id)) continue; // parked while GitHub was asked: it keeps where it was
+      if (finishing) return void unreserve();
       polledLabels.set(`${epic.repo}#${epic.issue}`, issue.labels); // the freshest read: the label write that follows removes only what is there
       const toPrepare = prepares(issue.labels);
       if (issue.state === 'closed') cancelWith('closed before it started', 'issue_closed');
@@ -1686,7 +1720,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   const asked = new Set<number>();
   const busy = (id: number) => (handling.get(id) ?? 0) > 0 || launching.has(id) || retryingEpic(id) || restoring.has(id) || asked.has(id);
   async function recoverStuck() {
-    if (stopping || suspended) return;
+    if (stopping || suspended || finishing) return;
     const stuck = db.select().from(epics).where(and(eq(epics.status, 'running'), isNotNull(epics.stage))).orderBy(asc(epics.id)).all();
     const epochsRead = stuck.map(({ id }) => epochOf(id));
     for (const [i, { id, repo }] of stuck.entries()) {
@@ -1705,6 +1739,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         await stopEpic(id, e);
         continue;
       }
+      if (finishing) return; // asked meanwhile: what it would have launched is held, so it is no recovery
       if (!acted || !stillRunning(id)) continue; // it moved nothing (a retry owns the epic, or it left that stage), or it parked the epic (a timeout): neither is a recovery
       db.transaction((tx) => {
         tx.update(epics).set({ recoveries: sql`${epics.recoveries} + 1` }).where(eq(epics.id, id)).run();
@@ -1778,7 +1813,10 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
           recovering = null;
           throw e;
         })
-        .finally(() => (recoveringNow = false));
+        .finally(() => {
+          recoveringNow = false;
+          stopIfFinished();
+        });
     }
     return recovering;
   };
@@ -2007,6 +2045,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         schedule(settings().pollIntervalMs);
       } finally {
         polling = null;
+        stopIfFinished();
       }
       // A reload asked while that poll listed the old repos: one more now, with the new ones, and its interval is the next wait.
       if (pollAgain && !stopping) {
@@ -2107,6 +2146,9 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         giveUp();
         if (!waited) throw new ResumeRefused('resume.didNotRestart', 'did not restart');
       }
+      const refuseWhileStopping = () => {
+        if (finishing || stopping) throw new ResumeRefused('resume.stopping', 'stopping');
+      };
       const epic = db.select().from(epics).where(and(eq(epics.repo, repo), eq(epics.issue, issue))).get();
       if (!epic) throw new ResumeRefused('epic.unknown', 'unknown epic');
       if (epic.status !== 'needs_human') throw new ResumeRefused('resume.notStopped', 'not stopped');
@@ -2151,6 +2193,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       const grant = chosen.extraRounds ?? (side || epic.needsHumanKind === 'review_limit' ? settings().maxReviews : undefined);
       const dispute = side ? disputeOf(epic) : null;
       // `labelPending` goes too: the poll takes the `ready` of a stopped epic with a write still pending for Carrier's own, and this one is a person's.
+      refuseWhileStopping(); // before anything is stored; GitHub may have been asked meanwhile
       const copied = answer?.files?.length ? copyAnswerFiles(answer.files, pendingDir, places.state) : undefined;
       const dropFiles = () => copied && rmSync(copied.folder, { recursive: true, force: true });
       let answerId: number | undefined;
@@ -2172,38 +2215,48 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         dropFiles();
         throw new ResumeRefused('resume.notStopped', 'not stopped');
       }
-      // A role left out keeps the option it has: the epic is not asked again. The extra reviewers and the lead are put back on theirs by the slices that run them.
-      restarts.set(epic.id, { ...(epic.authorOption && { author: epic.authorOption }), ...(epic.reviewerOption && { reviewer: epic.reviewerOption }), ...Object.fromEntries(picked) });
+      resuming++; // a stop when finished waits for this wait to be answered
       try {
-        await github.setLabels(repo, issue, { add: [settings().labels[preparing ? 'triage' : 'ready']], remove: [] });
-      } catch (e) {
-        restarts.delete(epic.id);
-        if (answerId !== undefined) db.delete(answers).where(eq(answers.id, answerId)).run();
-        dropFiles();
-        db.update(epics).set({ labelPending: epic.labelPending, resumeStage: preparing && epic.resumeStage, resumeAt: epic.resumeAt, prHeadSha: epic.prHeadSha, roundLimit: epic.roundLimit }).where(and(eq(epics.id, epic.id), eq(epics.status, 'needs_human'))).run();
-        if (e instanceof GitHubUnavailable || e instanceof AuthError) throw new ResumeRefused('github.unavailable', 'github unavailable');
-        throw e;
-      }
-      // Not awaited: the wait below has the deadline. A poll already running is the one that answers, but it may have listed
-      // before the label went on: once it settles with the epic still stopped, one more check is asked for.
-      const check = () => this.pollNow().catch((e) => log.error('check for a resumed epic failed', e));
-      let settled = false;
-      void check().then(() => (settled = true));
-      let again = false;
-      const deadline = clock.now() + resumeWaitMs;
-      while (fresh(epic.id).status === 'needs_human') {
-        if (clock.now() >= deadline) {
+        // A role left out keeps the option it has: the epic is not asked again. The extra reviewers and the lead are put back on theirs by the slices that run them.
+        restarts.set(epic.id, { ...(epic.authorOption && { author: epic.authorOption }), ...(epic.reviewerOption && { reviewer: epic.reviewerOption }), ...Object.fromEntries(picked) });
+        try {
+          await github.setLabels(repo, issue, { add: [settings().labels[preparing ? 'triage' : 'ready']], remove: [] });
+        } catch (e) {
           restarts.delete(epic.id);
-          throw new ResumeRefused('resume.didNotRestart', 'did not restart');
+          if (answerId !== undefined) db.delete(answers).where(eq(answers.id, answerId)).run();
+          dropFiles();
+          db.update(epics).set({ labelPending: epic.labelPending, resumeStage: preparing && epic.resumeStage, resumeAt: epic.resumeAt, prHeadSha: epic.prHeadSha, roundLimit: epic.roundLimit }).where(and(eq(epics.id, epic.id), eq(epics.status, 'needs_human'))).run();
+          if (e instanceof GitHubUnavailable || e instanceof AuthError) throw new ResumeRefused('github.unavailable', 'github unavailable');
+          throw e;
         }
-        if (settled && !again) {
-          again = true;
-          void check();
+        // Not awaited: the wait below has the deadline. A poll already running is the one that answers, but it may have listed
+        // before the label went on: once it settles with the epic still stopped, one more check is asked for.
+        const check = () => this.pollNow().catch((e) => log.error('check for a resumed epic failed', e));
+        let settled = false;
+        void check().then(() => (settled = true));
+        let again = false;
+        const deadline = clock.now() + resumeWaitMs;
+        while (fresh(epic.id).status === 'needs_human') {
+          if (finishing) {
+            restarts.delete(epic.id);
+            refuseWhileStopping(); // the label stays: the next start takes it
+          }
+          if (clock.now() >= deadline) {
+            restarts.delete(epic.id);
+            throw new ResumeRefused('resume.didNotRestart', 'did not restart');
+          }
+          if (settled && !again) {
+            again = true;
+            void check();
+          }
+          await new Promise<void>((resolve) => clock.after(resumeTickMs, async () => resolve()));
         }
-        await new Promise<void>((resolve) => clock.after(resumeTickMs, async () => resolve()));
+        // Every resume says what asked for it, as `recover` does; a plain one is from ship.
+        db.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'resumed', data: { from: chosen.from ?? preparing ?? keeping ?? 'ship', by: 'command', ...(picked.length > 0 && { options: Object.fromEntries(picked) }), ...(adopted && { headAdopted: { from: epic.prHeadSha, to: adopted } }) } }).run();
+      } finally {
+        resuming--;
+        stopIfFinished();
       }
-      // Every resume says what asked for it, as `recover` does; a plain one is from ship.
-      db.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'resumed', data: { from: chosen.from ?? preparing ?? keeping ?? 'ship', by: 'command', ...(picked.length > 0 && { options: Object.fromEntries(picked) }), ...(adopted && { headAdopted: { from: epic.prHeadSha, to: adopted } }) } }).run();
     },
     /**
      * Schedules one epic stopped on its quota for when the provider says the window comes back, whatever `limits.autoResume` says. It wakes once:
@@ -2242,6 +2295,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
      * Rejects with RecoverRefused when it is unknown, not running, has an execution alive or in flight, the engine cannot act now, or the epic's state is one the recovery does not move.
      */
     async recoverEpic(repo: string, issue: number) {
+      if (finishing) throw new RecoverRefused('recover.stopping', 'stopping');
       if (stopping || suspended || recoveringNow) throw new RecoverRefused('recover.engineUnavailable', 'engine unavailable');
       const epic = db.select().from(epics).where(and(eq(epics.repo, repo), eq(epics.issue, issue))).get();
       if (!epic) throw new RecoverRefused('epic.unknown', 'unknown epic');
@@ -2263,8 +2317,34 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         throw e;
       } finally {
         asked.delete(epic.id);
+        stopIfFinished();
       }
       db.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'recovered', data: { stage: epic.stage, by: 'command' } }).run();
+    },
+    /**
+     * From now on nothing new is launched: what is running ends and is imported, and after the last run `done` is called, once, to stop the process.
+     * True when there is nothing to wait for, and then `done` is not called: the caller stops.
+     */
+    stopWhenFinished(done: () => void) {
+      if (leaving()) return false;
+      finishing = true;
+      onFinished = finished() ? null : done;
+      return onFinished === null;
+    },
+    /** Goes back to normal and launches what was held. Rejects with ResumeRefused once the stop is under way. */
+    keepRunning() {
+      if (leaving()) throw new ResumeRefused('engine.shuttingDown', 'shutting down');
+      if (!finishing) return;
+      finishing = false;
+      onFinished = null;
+      const waiting = [...held.values()];
+      held.clear();
+      for (const { epicId, stage, run } of waiting) if (stillRunning(epicId) && fresh(epicId).stage === stage) track(run().then(() => {}), epicId);
+      void this.pollNow().catch((e) => log.error('check after keep running failed', e));
+    },
+    /** Whether a stop when finished is under way. */
+    get finishing() {
+      return finishing;
     },
     /** Stops (or resumes) taking epics from the queue; running epics are not touched. Resuming fills the free slots at once. */
     setPaused(value: boolean) {

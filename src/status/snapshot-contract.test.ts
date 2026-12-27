@@ -77,7 +77,7 @@ test('the snapshot JSON equals apple/Tests/Fixtures/snapshot.json (UPDATE_FIXTUR
   db.insert(callerResults).values({ executionId: 'exec-review-12', outcome: 'changes_requested', result: JSON.stringify({ blockers: [{ title: 'a' }, { title: 'b' }] }) }).run();
 
   const snapshot = buildSnapshot(db, {
-    now: 100_000, maxConcurrentEpics: 3, maxReviews: 5, finishedWindowDays: 15, startedAt: 40_000, repos: 2, nextCheckAt: 160_000, problem: 'GitHub is not answering', paused: true,
+    now: 100_000, maxConcurrentEpics: 3, maxReviews: 5, finishedWindowDays: 15, startedAt: 40_000, repos: 2, nextCheckAt: 160_000, problem: 'GitHub is not answering', paused: true, stopping: true,
     slices: (repo, issue) => (repo === 'acme/web' && issue === 12 ? { done: 3, total: 5 } : null),
     version: '0.1.0', pollIntervalMs: 300_000, labels: defaultLabels,
     rateLimit: { remaining: 4_812, limit: 5_000, resetAt: 130_000, profile: 'orchestrator' },

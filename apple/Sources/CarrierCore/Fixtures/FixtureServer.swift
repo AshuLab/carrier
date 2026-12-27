@@ -152,7 +152,7 @@ public final class FixtureServer {
     """
 
     /// Accepted and answered with nothing, as the real engine would; the fixture has no one to pause or stop.
-    static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "waitForQuota", "dismissEpic", "reload"]
+    static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "waitForQuota", "stopWhenFinished", "keepRunning", "dismissEpic", "reload"]
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
     /// `longChatRounds`: how many rounds of seven events the sessions service's conversation has (500 are 3,500 events, 715 are 5,005).
@@ -241,7 +241,7 @@ public final class FixtureServer {
             longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: longChatRounds))) as? [[String: Any]]
         }
         self.data = data
-        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "resumeWithAnswer", "waitForQuota", "recoverEpic", "dismissEpic", "reload"]
+        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "resumeWithAnswer", "waitForQuota", "stopWhenFinished", "recoverEpic", "dismissEpic", "reload"]
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
         sessionsHello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":0,\"startedAt\":\(Int(Date().timeIntervalSince1970 - 2 * 86400) * 1000),\"version\":\"fixture\"}\n".utf8)

@@ -2362,6 +2362,8 @@ const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
   'side takes no stage': 'resume.sideTakesNoStage',
   'not stopped on quota': 'resume.notOnQuota',
   'quota time unknown': 'resume.quotaTimeUnknown',
+  stopping: 'resume.stopping',
+  'shutting down': 'engine.shuttingDown',
   'unknown epic': 'epic.unknown',
   'github unavailable': 'github.unavailable',
   'not stopped': 'resume.notStopped',
@@ -5614,4 +5616,245 @@ test.each([['an epic it does not know', 9, 'unknown epic'], ['a stop on anything
   seedEpic(engine.db, 1, { status: 'needs_human', needsHumanKind: 'agent_needs_human', quotaBackAt: 1 });
   expect(await refusal(engine.waitForQuota('AshuLab/a', issue))).toBe(reason);
   expect(rows(engine.db)[0]!.resumeAt).toBeNull();
+});
+
+// --- stop when finished ---
+
+// ship of epic 1 running, a second epic queued behind it; `end` lets the ship finish with its pull request.
+async function shipping(end: (task: AgentTask) => Behavior = (task) => ({ write: completed(task) })) {
+  github.ready = { 'AshuLab/a': ready(1, 2) };
+  pull(50);
+  const gate = lateOpen();
+  runner.behavior = (task) => (task.stage === 'ship' && task.epic === 1 ? { ...end(task), when: gate.when } : { exit: 'hang' });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  return { engine, gate };
+}
+const stagesLaunched = () => runner.tasks.map((t) => t.stage);
+const settled = async (engine: { idle: () => Promise<void> }) => { await flush(); await engine.idle(); await flush(); };
+
+test('stop when finished imports what ends, launches nothing more, writes the labels and then stops', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  expect(engine.stopWhenFinished(done)).toBe(false);
+  await clock.advance(5 * MIN);
+  expect(done).not.toHaveBeenCalled();
+  gate.open();
+  await settled(engine);
+  expect(stagesLaunched()).toEqual(['ship']);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running', stage: 'review', prNumber: 50, labelPending: false });
+  expect(rows(engine.db)[1]).toMatchObject({ status: 'queued' });
+  expect(done).toHaveBeenCalledTimes(1);
+  expect(() => engine.keepRunning()).toThrow('shutting down');
+
+  await engine.shutdown();
+  runner.tasks = [];
+  const next = await start(1);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(stagesLaunched()).toEqual(['review']));
+  expect(rows(next.db)[0]).toMatchObject({ recoveries: 0 });
+  expect(retriesOf(next.db)).toEqual([]);
+});
+
+test('keep running launches what was held, with no recovery counted', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  engine.stopWhenFinished(done);
+  engine.keepRunning();
+  engine.stopWhenFinished(done);
+  await engine.setPaused(false);
+  engine.reload(() => {});
+  await flush();
+  expect(stagesLaunched()).toEqual(['ship']);
+  engine.keepRunning();
+  engine.stopWhenFinished(done);
+  runner.behavior = () => ({ exit: 'hang' });
+  gate.open();
+  await flush();
+  expect(stagesLaunched()).toEqual(['ship']);
+  // the run was imported with the request standing, so nothing is left to hold the stop
+  await settled(engine);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+test('keep running before the last run ends goes back to normal', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  engine.stopWhenFinished(done);
+  engine.keepRunning();
+  gate.open();
+  await vi.waitFor(() => expect(stagesLaunched()).toEqual(['ship', 'review']));
+  await flush();
+  expect(done).not.toHaveBeenCalled();
+});
+
+test('a run that ends as the request arrives is imported and its next stage held', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  gate.open();
+  await Promise.resolve();
+  expect(engine.stopWhenFinished(done)).toBe(false);
+  await settled(engine);
+  expect(stagesLaunched()).toEqual(['ship']);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+test('a next stage whose checkout is being prepared when the request arrives is not launched', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  const prepare = workspaces.prepareReviewer.bind(workspaces);
+  workspaces.prepareReviewer = async (...args) => (engine.stopWhenFinished(done), prepare(...args));
+  gate.open();
+  await settled(engine);
+  expect(stagesLaunched()).toEqual(['ship']);
+  expect(executionsOf(engine.db)).toHaveLength(1);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+test.each(['keep running', 'the next start'] as const)('a request between two reviewers of a round holds the others, which %s launches', async (how) => {
+  const config = everyRole(false);
+  github.ready = { 'AshuLab/a': ready(1) };
+  pull(50);
+  const done = vi.fn();
+  const gate = lateOpen();
+  let engine: Awaited<ReturnType<typeof start>>;
+  runner.behavior = (task) => {
+    if (task.stage === 'ship') return { write: completed(task) };
+    if (task.reviewer !== 'reviewer' || runner.tasks.length > 2) return { exit: 'hang' };
+    engine.stopWhenFinished(done);
+    return { when: gate.when, write: result(task, { ...ok, pr: { number: 50, headSha: SHA } }) };
+  };
+  engine = await start(1, config);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
+  await flush();
+  expect(runner.tasks).toHaveLength(2);
+  expect(done).not.toHaveBeenCalled();
+  if (how === 'keep running') {
+    engine.keepRunning();
+    await vi.waitFor(() => expect(runner.tasks).toHaveLength(4));
+  } else {
+    gate.open();
+    await settled(engine);
+    expect(done).toHaveBeenCalledTimes(1);
+    await engine.shutdown();
+    engine = await start(1, config);
+    await clock.advance(5 * MIN);
+    await vi.waitFor(() => expect(runner.tasks).toHaveLength(4));
+  }
+  expect(runner.tasks.slice(2).map((t) => t.reviewer)).toEqual(['seguridad-api', 'usabilidad']);
+  expect(rows(engine.db)[0]).toMatchObject({ recoveries: 0 });
+});
+
+test('keep running retries a failed run that was held, spending that one retry', async () => {
+  const { engine, gate } = await shipping(() => ({ sessionId: 's', exit: 'failed' }));
+  engine.stopWhenFinished(() => {});
+  runner.behavior = () => ({ exit: 'hang' });
+  gate.open();
+  await flush();
+  expect(retriesOf(engine.db)).toEqual([]);
+  engine.keepRunning();
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
+  await flush();
+  expect(runner.tasks).toHaveLength(2);
+  expect(retriesOf(engine.db)).toMatchObject([{ type: 'execution_retried', data: { attempt: 2 } }]);
+});
+
+test('an epic waiting for its retry does not hold the stop, and no run at all stops at once', async () => {
+  const down: AgentFailure = { kind: 'api_error', detail: 'HTTP 503', exitCode: 1, signal: null, hostFreeMemMb: null, hostLoad: null };
+  const { engine, gate } = await shipping(() => ({ sessionId: 's', exit: 'failed', failure: down }));
+  gate.open();
+  await settled(engine);
+  expect(rows(engine.db)[0]!.retryAt).not.toBeNull();
+  expect(engine.stopWhenFinished(() => {})).toBe(true);
+  await clock.advance(60 * MIN);
+  expect(runner.tasks).toHaveLength(1);
+});
+
+test('the other option of a failover waits for keep running', async () => {
+  github.ready = { 'AshuLab/a': ready(1) };
+  let engine: Awaited<ReturnType<typeof start>>;
+  runner.behavior = (task) => (task.option === 'claude' ? (engine.stopWhenFinished(() => {}), outOf('claude')(task, { exit: 'hang' })) : { exit: 'hang' });
+  engine = await start(1, failoverRepos({ author: [{ provider: 'spare' }] }));
+  await clock.advance(5 * MIN);
+  await settled(engine);
+  expect(runner.tasks).toHaveLength(1);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running' });
+  expect(eventTypes(engine.db)).toEqual([]); // the switch is written when it is made, so a restart does not write it twice
+});
+
+test('an epic reserved as the request arrives goes back to the queue', async () => {
+  github.ready = { 'AshuLab/a': ready(1) };
+  const engine = await start(1);
+  const get = github.getIssue.bind(github);
+  github.getIssue = async (repo, issue) => (engine.stopWhenFinished(() => {}), get(repo, issue));
+  await clock.advance(5 * MIN);
+  await settled(engine);
+  expect(runner.tasks).toEqual([]);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'queued', startedAt: null });
+});
+
+test('a stop during the wait is the stop of always', async () => {
+  const { engine, gate } = await shipping();
+  const done = vi.fn();
+  engine.stopWhenFinished(done);
+  await engine.shutdown();
+  gate.open();
+  await flush();
+  expect(done).not.toHaveBeenCalled();
+  expect(statuses(engine.db)).toEqual(['interrupted']);
+});
+
+test('no wake-up while stopping', async () => {
+  const engine = await stoppedForQuota();
+  expect(engine.stopWhenFinished(() => {})).toBe(true);
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  await clock.advance(5 * HOUR);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeAt: WAKE });
+});
+
+test('a resume waiting for the epic, and one asked while stopping, are refused', async () => {
+  const { engine, gate } = await shipping();
+  seedEpic(engine.db, 9, { status: 'needs_human', needsHumanKind: 'agent_needs_human' });
+  const done = vi.fn();
+  const waiting = refusal(engine.resumeEpic('AshuLab/a', 9, { answer: said }));
+  await flush();
+  engine.stopWhenFinished(done);
+  await clock.advance(1000);
+  expect(await waiting).toBe('stopping');
+  const before = storedAnswers(engine.db).length;
+  expect(await refusal(engine.resumeEpic('AshuLab/a', 9, { answer: said }))).toBe('stopping');
+  expect(storedAnswers(engine.db)).toHaveLength(before);
+  await expect(engine.recoverEpic('AshuLab/a', 1)).rejects.toMatchObject({ code: 'recover.stopping' });
+  gate.open();
+  await settled(engine);
+  expect(done).toHaveBeenCalledTimes(1);
+});
+
+test('a check while stopping neither reserves the queue nor recovers what is held', async () => {
+  const { engine, gate } = await shipping();
+  seedEpic(engine.db, 7, { status: 'running', stage: 'review', prNumber: 50, prHeadSha: SHA, workspace: '/w' });
+  const prepare = vi.spyOn(workspaces, 'prepareReviewer');
+  const read = vi.spyOn(github, 'getIssue');
+  engine.stopWhenFinished(() => {});
+  settings = { ...settings, maxConcurrentEpics: 5 };
+  await clock.advance(5 * MIN);
+  await flush();
+  expect(prepare).not.toHaveBeenCalled();
+  expect(read.mock.calls.filter(([, issue]) => issue === 2)).toEqual([]);
+  expect(eventTypes(engine.db)).toEqual([]);
+  gate.open();
+});
+
+test('a recovery under way when the request arrives counts nothing', async () => {
+  const engine = await start(1);
+  seedEpic(engine.db, 7, { status: 'running', stage: 'review', prNumber: 50, prHeadSha: SHA, workspace: '/w' });
+  const prepare = workspaces.prepareReviewer.bind(workspaces);
+  workspaces.prepareReviewer = async (...args) => (engine.stopWhenFinished(() => {}), prepare(...args));
+  await clock.advance(5 * MIN);
+  await settled(engine);
+  expect(runner.tasks).toEqual([]);
+  expect(rows(engine.db)[0]).toMatchObject({ recoveries: 0 });
+  expect(eventTypes(engine.db)).toEqual([]);
 });

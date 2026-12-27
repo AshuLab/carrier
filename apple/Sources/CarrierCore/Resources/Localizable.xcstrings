@@ -100271,6 +100271,23 @@
         }
       }
     },
+    "text.engine.shuttingDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is already shutting down."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier ya se está apagando."
+          }
+        }
+      }
+    },
     "text.epic.stop.agentNeedsHuman %@": {
       "extractionState": "manual",
       "localizations": {
@@ -102308,6 +102325,23 @@
         }
       }
     },
+    "text.recover.stopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is stopping when its agents finish, so nothing is launched."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier se detiene cuando sus agentes terminen, así que no se lanza nada."
+          }
+        }
+      }
+    },
     "text.request.extraRounds": {
       "extractionState": "manual",
       "localizations": {
@@ -102695,6 +102729,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tomar partido ya dice por dónde sigue el epic: envíalo sin etapa."
+          }
+        }
+      }
+    },
+    "text.resume.stopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is stopping when its agents finish. Restart the epic once it runs again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier se detiene cuando sus agentes terminen. Reinicia el epic cuando vuelva a estar en marcha."
           }
         }
       }

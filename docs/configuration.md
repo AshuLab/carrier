@@ -143,6 +143,10 @@ The accounts the roles name (`claude` and `codex` here) are declared in `provide
 | `limits.autoResume` | no | `false` | `true` or `false`. Every `usage_limit` stop asks the provider's quota check when the exhausted window comes back, and the snapshot carries it as `quotaBackAt`. With this on and that time known, the epic also keeps it as `resumeAt`, shown in the panel, `carrier status` and the control snapshot, and records an `auto_resume_scheduled` event. It is off because resuming later spends credits with nobody watching. At the first check after `resumeAt` the engine reads the quota again and, when the window is below 100%, resumes the epic from the stage where it stopped (an `auto_resumed` event), at most three times in a row; with the engine paused nothing resumes. A reload applies it to the next stop, and turning it off stops the wake-ups of epics already scheduled. With it off, or past what it schedules, a person can still ask one epic to wait (the `waitForQuota` request): it wakes once, not bound by `limits.autoResumeMaxHours` nor by the three in a row, and its next stop schedules itself only with this on. |
 | `limits.autoResumeMaxHours` | no | `12` | A positive number of hours. A window that comes back later than this is not scheduled: the epic stays stopped and its reason says when the window comes back (12 covers a 5-hour window and not a weekly one). Zero and negatives are refused. A reload applies it to the next stop. |
 
+A front-end can ask Carrier to stop when its agents finish (the `stopWhenFinished` request): nothing new is launched, what is running ends and is imported, and Carrier stops after the last run.
+An epic waiting for a retry does not hold it, `keepRunning` goes back to normal and launches what was held, and `stop` stops at once.
+It is kept in memory only, so a Carrier started again runs as usual, and each epic goes on at its next stage.
+
 ## Labels
 
 Carrier reads and writes eight labels on an issue, each named by a role in `labels`:

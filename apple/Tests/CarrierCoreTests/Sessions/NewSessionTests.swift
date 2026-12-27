@@ -183,6 +183,38 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.text == "build the thing\na new idea")
 }
 
+@MainActor @Test func aWorktreeStartsFromTheDefaultBranchAndTheBaseFolderKeepsItsOwn() async {
+    let host = FakeChat()
+    host.workspaces["/w/api"] = WorkspaceInfo(
+        folder: "/w/api", branch: "docs/x", defaultBranch: "main",
+        branches: [.init(name: "main", remote: false), .init(name: "docs/x", remote: false), .init(name: "origin/main", remote: true)])
+    let model = await draft(host)
+    await model.choose(folder: "/w/api")
+    #expect(model.startBranch == "docs/x" && model.branchChange == nil && model.draftPlan().branch == "docs/x")
+    await model.useWorktree(true)
+    #expect(model.startPoint?.ref == "origin/main" && model.draftPlan().branch == "main")
+}
+
+@MainActor @Test(arguments: [nil, "feat/x"]) func aResumedDraftKeepsAPickedBranchAndEachPlaceItsOwnWhenNoneWasPicked(pick: String?) async {
+    for worktree in [true, false] {
+        let host = FakeChat()
+        host.workspaces["/w/api"] = WorkspaceInfo(
+            folder: "/w/api", branch: "docs/x", defaultBranch: "main",
+            branches: ["main", "docs/x", "feat/x"].map { .init(name: $0, remote: false) } + [.init(name: "origin/main", remote: true)])
+        let model = await draft(host)
+        await model.choose(folder: "/w/api")
+        await model.useWorktree(worktree)
+        if let pick { model.choose(startBranch: pick) }
+        let resumed = await draft(host)
+        await resumed.resumeDraft(NewSessionDraftRow(host: ServerChoice.thisMacID, record: NewSessionDraftRecord(id: "d", text: "hi", plan: model.draftPlan())))
+        #expect(resumed.worktree == worktree && resumed.startBranch == model.startBranch)
+        await resumed.useWorktree(true)
+        #expect(resumed.startPoint?.ref == pick ?? "origin/main")
+        await resumed.useWorktree(false)
+        #expect(resumed.branchChange?.to == pick)
+    }
+}
+
 @MainActor @Test func aSessionsNewSessionOnItsBranchOpensTheDraftWithAWorktreeCutFromThatBranch() async {
     let host = FakeChat()
     host.workspaces["/w/api"] = WorkspaceInfo(

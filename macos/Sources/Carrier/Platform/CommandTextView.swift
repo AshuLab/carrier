@@ -8,13 +8,14 @@ import SwiftUI
 /// its own, in the place where it was pasted; the caret crosses each and Delete removes it as one. A `/` starts a command anywhere in the text, and `cursor` says where the caret is so the box can list what it leads to.
 struct CommandTextView: NSViewRepresentable {
     /// `older` and `newer` are Up and Down with the caret on the first or the last line as drawn and no list of commands open: the box may take them to walk the messages sent.
-    enum Key { case send, tab, backTab, up, down, escape, older, newer }
+    /// `take` and `nextTab` are the keys of that list, which the person sets in Settings › Keybindings.
+    enum Key { case send, take, nextTab, up, down, escape, older, newer }
 
     @Binding var text: String
     /// Where the caret is, in UTF-16 units of `text`.
     @Binding var cursor: Int
-    /// The range of `text` (plain UTF-16 units) a dictation is still hearing: drawn in a colour with a touch of the accent and with a dotted
-    /// underline, so it does not rest on colour alone.
+    /// The range of `text` (plain UTF-16 units) a dictation is still hearing: drawn in a colour with a touch of the accent
+    /// (`PillTextView.drawTentative`).
     var tentative: Range<Int>?
     /// The text a dictation last wrote: when `text` is it, the change is the dictation's, written in place, and the caret is where the box says
     /// and not at the end.
@@ -288,6 +289,14 @@ struct CommandTextView: NSViewRepresentable {
             if parent.cursor != cursor { parent.cursor = cursor }
         }
 
+        /// Whether `event` is a key of the open list (Settings › Keybindings) and the box took it.
+        func pressedListKey(_ event: NSEvent) -> Bool {
+            guard let combo = KeyCombo(key: event.charactersIgnoringModifiers ?? "", modifiers: .init(event.modifierFlags)) else { return false }
+            let table = ShortcutTable()
+            if combo == table.combo(for: .takeSuggestion) { return parent.onKey(.take) }
+            return combo == table.combo(for: .nextSuggestionTab) && parent.onKey(.nextTab)
+        }
+
         /// Return with these modifiers: the key chosen in Settings sends, any other makes a new line.
         func pressedReturn(in textView: NSTextView, modifiers: NSEvent.ModifierFlags) -> Bool {
             // inside a block of code Return is a new line of the code, whatever the key that sends: ⌘Return still sends
@@ -337,10 +346,12 @@ struct CommandTextView: NSViewRepresentable {
                 if block.code.isEmpty { view.unwrap(block) }
                 return true
             case #selector(NSResponder.insertTab(_:)):
-                if parent.onKey(.tab) == false { textView.window?.selectNextKeyView(textView) }
+                // the Tab that took a row of the list and is still down does not go on to leave the box
+                if let event = NSApp.currentEvent, event.type == .keyDown, event.isARepeat { return true }
+                textView.window?.selectNextKeyView(textView)
                 return true
             case #selector(NSResponder.insertBacktab(_:)):
-                if parent.onKey(.backTab) == false { textView.window?.selectPreviousKeyView(textView) }
+                textView.window?.selectPreviousKeyView(textView)
                 return true
             case #selector(NSResponder.moveUp(_:)): return parent.onKey(.up) || (caretIsOnEdge(of: textView).first && parent.onKey(.older))
             case #selector(NSResponder.moveDown(_:)): return parent.onKey(.down) || (caretIsOnEdge(of: textView).last && parent.onKey(.newer))

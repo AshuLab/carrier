@@ -74,13 +74,13 @@ final class CommandTextViewTests: XCTestCase {
 
     /// A box with its own preferences on screen: the text view, and a count of the sends it reported.
     private func hosted(
-        sendKey: SendKey = .return, writingTools: Bool = false, checksSpelling: Bool = true, correctsSpelling: Bool = false, sent: @escaping () -> Void = {}
+        sendKey: SendKey = .return, writingTools: Bool = false, checksSpelling: Bool = true, correctsSpelling: Bool = false, listKey: @escaping (CommandTextView.Key) -> Bool = { _ in false }, sent: @escaping () -> Void = {}
     ) throws -> PillTextView {
         let box = CommandTextView(
             text: .constant(""), cursor: .constant(0), focus: .constant(false), placeholder: "", minLines: 3, commands: [],
             onKey: { key in
                 if key == .send { sent() }
-                return key == .send
+                return key == .send || listKey(key)
             },
             sendKey: sendKey, writingTools: writingTools, checksSpelling: checksSpelling, correctsSpelling: correctsSpelling
         )
@@ -123,6 +123,30 @@ final class CommandTextViewTests: XCTestCase {
         }
     }
 
+    /// Tab and ⇧Tab are the open list's, and so are the keys set in their place; Tab is then no key of the list.
+    func testTheKeysOfTheListAreTheOnesOfSettings() throws {
+        let name = Preference.keybindings.name
+        let kept = UserDefaults.standard.object(forKey: name)
+        defer { UserDefaults.standard.set(kept, forKey: name) }
+        UserDefaults.standard.removeObject(forKey: name)
+        var pressed: [CommandTextView.Key] = []
+        let view = try hosted(listKey: { pressed.append($0); return true })
+        let press = { (key: String, flags: NSEvent.ModifierFlags, code: UInt16) in
+            view.keyDown(with: try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code)))
+        }
+        try press("\t", [], 48)
+        try press("\u{19}", .shift, 48)
+        XCTAssertEqual(pressed, [.take, .nextTab])
+        ShortcutTable().set(KeyCombo(key: "j", modifiers: .control), for: .takeSuggestion)
+        pressed = []
+        try press("j", .control, 38)
+        try press("\t", [], 48)
+        XCTAssertEqual(pressed, [.take])
+        XCTAssertEqual(view.string, "")
+    }
+
     /// ⌘Return reaches the box through `keyDown`, which the system does not turn into a new line command by itself.
     func testCommandReturnIsReadByTheBoxItself() throws {
         var sent = 0
@@ -161,7 +185,7 @@ final class CommandTextViewTests: XCTestCase {
         XCTAssertTrue(window.firstResponder === view)
     }
 
-    /// A dictation writes where the caret was and not at the end, the partial text has the provisional colour and a dotted underline and
+    /// A dictation writes where the caret was and not at the end, the partial text has the provisional colour and
     /// turns normal when it is final.
     func testADictationWritesInPlaceInTheProvisionalColourAndTurnsNormalWhenFinal() throws {
         let probe = Probe()
@@ -186,16 +210,16 @@ final class CommandTextViewTests: XCTestCase {
             XCTAssertEqual(colour(at: 0), .labelColor)
             XCTAssertEqual(colour(at: 4), secondary ? PillTextView.tentativeColor : .labelColor)
             XCTAssertEqual(colour(at: view.string.utf16.count - 1), .labelColor)
-            // the cue that is not a colour: the partial text only is underlined
+            // the cue that is not a colour, only for who asked macOS for one
             XCTAssertNil(underline(at: 0))
-            XCTAssertEqual(underline(at: 4) != nil, secondary)
+            XCTAssertEqual(underline(at: 4) != nil, secondary && PillTextView.underlinesTentative)
             XCTAssertNil(underline(at: view.string.utf16.count - 1))
         }
         XCTAssertEqual(view.string, "uno hola mundo dos")
         XCTAssertEqual(view.selectedRange().location, 15)
     }
 
-    /// The firm words of a partial are drawn as normal text, with no underline, and only the tentative tail has the provisional colour and the dotted line.
+    /// The firm words of a partial are drawn as normal text, with no underline, and only the tentative tail has the provisional colour.
     func testTheFirmWordsOfAPartialAreNormalTextAndOnlyTheTentativeTailIsDrawnAsPartial() throws {
         let probe = Probe()
         probe.text = "uno dos"
@@ -221,7 +245,7 @@ final class CommandTextViewTests: XCTestCase {
         }
         for index in [9, 11] {
             XCTAssertEqual(colour(at: index), PillTextView.tentativeColor)
-            XCTAssertNotNil(underline(at: index))
+            XCTAssertEqual(underline(at: index) != nil, PillTextView.underlinesTentative)
         }
         XCTAssertEqual(colour(at: 12), .labelColor)
         XCTAssertNil(underline(at: 12))
@@ -255,22 +279,12 @@ final class CommandTextViewTests: XCTestCase {
         XCTAssertEqual(view.selectedRange().location, ("a message that came back" as NSString).length)
     }
 
-    /// With no list of commands to take, Tab leaves the text for the next control and types no tab; the list still takes it when it is open.
-    func testTabWithNoListOfCommandsTypesNothingAndTheListTakesIt() throws {
+    /// With no list of commands to take, Tab leaves the text for the next control and types no tab.
+    func testTabWithNoListOfCommandsTypesNothing() throws {
         let probe = Probe()
         probe.text = "uno"
         let (_, view) = host(probe)
         view.doCommand(by: #selector(NSResponder.insertTab(_:)))
-        XCTAssertEqual(view.string, "uno")
-
-        var keys: [CommandTextView.Key] = []
-        let taken = CommandTextView(
-            text: .constant("uno"), cursor: .constant(0), focus: .constant(false), placeholder: "", minLines: 3, commands: [],
-            onKey: { keys.append($0); return true }
-        )
-        let coordinator = taken.makeCoordinator()
-        XCTAssertTrue(coordinator.textView(view, doCommandBy: #selector(NSResponder.insertTab(_:))))
-        XCTAssertEqual(keys, [.tab])
         XCTAssertEqual(view.string, "uno")
     }
 

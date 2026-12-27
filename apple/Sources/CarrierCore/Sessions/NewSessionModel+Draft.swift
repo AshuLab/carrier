@@ -135,7 +135,7 @@ extension NewSessionModel {
         if agents.contains(where: { $0.name == plan.agent && $0.available }) { agent = plan.agent }
         (restoredOptions, restoredAgent) = (plan.options, plan.agent)
         if let wanted = plan.worktree {
-            picked = wanted.from.isEmpty ? nil : wanted.from
+            if wanted.from.isEmpty { picked = nil } else { restorePick(wanted.from, worktree: true) }
             chosenStart = wanted.startFrom
             await useWorktree(true)
             // an empty name is the host's to generate, which the draft already did
@@ -143,7 +143,7 @@ extension NewSessionModel {
         } else {
             // the plan asked for the base folder: what it was sent with wins over "Work in"
             await useWorktree(false)
-            if let branch = plan.branch { picked = branch }
+            if let branch = plan.branch { restorePick(branch, worktree: false) }
         }
     }
 

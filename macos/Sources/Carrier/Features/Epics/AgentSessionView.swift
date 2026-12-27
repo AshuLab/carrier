@@ -79,7 +79,6 @@ struct AgentSessionView: View {
 
     private func who(_ agent: TimelineAgent, cut: Bool) -> some View {
         HStack(spacing: Tokens.Space.s12) {
-            AgentAvatar(agent: agent)
             AgentIdentityLine(agent: agent)
             Spacer(minLength: Tokens.Space.s8)
             if let attempt = agent.attempt { Badge(attempt) }

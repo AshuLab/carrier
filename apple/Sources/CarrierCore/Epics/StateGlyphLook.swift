@@ -35,15 +35,15 @@ extension EpicMenuState {
         }
     }
 
-    /// The glyph of the state: a turning ring while it runs, a disc with a mark when it needs you (red when `attention` says it failed), a hollow circle while
-    /// it waits, a blue disc with a tick when it is ready, and a green or grey one when it is done or cancelled.
+    /// The glyph of the state: a turning blue ring while it runs, a disc with a mark when it needs you (red when `attention` says it failed), a hollow circle while
+    /// it waits, a green disc with a tick when it is ready or done, and a grey one when it is cancelled.
     public func glyphLook(attention: Attention? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> StateGlyphLook {
         let (form, tint, mark): (StateGlyphLook.Form, GlyphTint, String) =
             switch self {
-            case .running: (.ring, .green, "")
+            case .running: (.ring, .blue, "")
             case .needsYou: (.disc, (attention ?? .input).tint, "!")
             case .waiting: (.hollow, .gray, "")
-            case .ready: (.disc, .blue, "✓")
+            case .ready: (.disc, .green, "✓")
             case .done: (.disc, .green, "✓")
             case .cancelled: (.disc, .gray, "✕")
             }

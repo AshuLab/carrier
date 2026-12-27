@@ -98,8 +98,9 @@ struct EpicView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s18) {
                 EpicHeaderView(header: epicHeader(subject, reply: reply, off: fleetOff, now: now))
-                timeline.frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
+                timeline
             }
+            .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
             .padding(.horizontal, Tokens.Space.s20).padding(.top, Tokens.Space.s20).padding(.bottom, Tokens.Space.s20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .hiddenWhenCovered()
@@ -156,7 +157,7 @@ private struct EpicHeaderView: View {
     let header: EpicHeader
 
     var body: some View {
-        HStack(alignment: .center, spacing: Tokens.Space.s14) {
+        HStack(alignment: .top, spacing: TimelineNode.gap) {
             HeaderGlyph(state: header.state, attention: header.attention)
             VStack(alignment: .leading, spacing: Tokens.Space.s8) {
                 Text(header.title).font(.title2.weight(.bold)).lineLimit(2)
@@ -180,7 +181,7 @@ private struct EpicHeaderView: View {
     }
 }
 
-/// The state's glyph at header size: a ring that turns, an orange disc with a mark, a hollow circle or a blue disc with a tick.
+/// The state's glyph at header size: a ring that turns, a disc with a mark or a hollow circle, as wide as the timeline's marks.
 private struct HeaderGlyph: View {
     let state: EpicMenuState
     var attention: Attention?
@@ -188,20 +189,20 @@ private struct HeaderGlyph: View {
     var body: some View {
         Group {
             switch state {
-            case .running: SpinningRing(diameter: 26, lineWidth: 3)
-            case .needsYou: disc(attention == .error ? .red : .orange, "!", state.shape(attention: attention))
-            case .ready: disc(.blue, "✓", .ready)
+            case .running: SpinningRing(diameter: TimelineNode.side, lineWidth: 2.5)
+            case .needsYou: disc(attention == .error ? .red : .attention, "!", state.shape(attention: attention))
+            case .ready: disc(.green, "✓", .ready)
             case .done: disc(.green, "✓", nil)
             case .cancelled: disc(.gray, "✕", nil)
-            case .waiting: Circle().strokeBorder(Color.gray, lineWidth: 3).frame(width: 24, height: 24)
+            case .waiting: Circle().strokeBorder(Color.gray, lineWidth: 2)
             }
         }
-        .frame(width: 30, height: 30)
+        .frame(width: TimelineNode.side, height: TimelineNode.side)
         .accessibilityHidden(true)
     }
 
     private func disc(_ color: Color, _ mark: String, _ shape: StateShape?) -> some View {
-        Disc(color: color, mark: mark, shape: shape, size: 30)
+        Disc(color: color, mark: mark, shape: shape, size: TimelineNode.side)
     }
 }
 
@@ -214,9 +215,9 @@ private struct StatePill: View {
 
     var body: some View {
         let tone: BadgeTone = switch state {
-        case .running, .done: .success
+        case .running: .info
         case .needsYou: attention == .error ? .danger : .warning
-        case .ready: .info
+        case .ready, .done: .success
         case .waiting, .cancelled: .neutral
         }
         let shape = byShape ? state.shape(attention: attention) : nil

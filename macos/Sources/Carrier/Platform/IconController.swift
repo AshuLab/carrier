@@ -176,7 +176,7 @@ final class IconController {
         // in the corner the logo leaves empty, on top of any state
         badge.isHidden = state.dot == false
         badge.frame = NSRect(x: x - 2.6, y: (thick + Self.logoSize.height) / 2 - 2.6, width: 6, height: 6)
-        badge.backgroundColor = color(state.failed ? .systemRed : .systemOrange)
+        badge.backgroundColor = color(state.failed ? .systemRed : .attention)
         x += Self.logoSize.width
 
         text.isHidden = state.working == 0
@@ -205,7 +205,7 @@ final class IconController {
             }
             x += pad
             pill.frame = NSRect(x: start, y: (thick - 18) / 2, width: x - start, height: 18)
-            pill.backgroundColor = call.asks ? color(.systemOrange) : NSColor.callPill.cgColor
+            pill.backgroundColor = call.asks ? color(.attention) : NSColor.callPill.cgColor
             pill.borderColor = NSColor.white.withAlphaComponent(call.asks ? 0 : 0.22).cgColor
         }
         if phoneMoves != state.phoneRings {

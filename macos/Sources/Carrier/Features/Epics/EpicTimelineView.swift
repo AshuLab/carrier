@@ -25,7 +25,7 @@ struct EpicTimelineView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             ForEach(steps.reversed()) { step in
-                HStack(alignment: .top, spacing: Tokens.Space.s16) {
+                HStack(alignment: .top, spacing: TimelineNode.gap) {
                     TimelineNode(state: step.state)
                         .padding(.top, folded(step) ? Tokens.Space.s6 : Tokens.Space.none)
                     content(step)
@@ -133,30 +133,14 @@ struct AnswerSavedNote: View {
     var body: some View { Text(text).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
 }
 
-/// The avatar of an agent: its account's mark, or its tool's.
-struct AgentAvatar: View {
-    let agent: TimelineAgent
-
-    var body: some View {
-        Avatar(size: AvatarSize(28), shape: .circle) { side in
-            // the epic's sessions are This Mac's engine's, and so are their accounts
-            if let account = agent.account {
-                AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: agentName(agent.harness), size: side)
-            } else {
-                ProviderMark(name: agentName(agent.harness), size: side)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// The account, the model, the effort and the GitHub identity: only what is set.
+/// The mark of the account, its name, the model, the effort and the GitHub identity: only what is set.
 struct AgentIdentityLine: View {
     let agent: TimelineAgent
 
     var body: some View {
         let account = agent.account.map { ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id) } ?? agentName(agent.harness)
         HStack(spacing: Tokens.Space.s6) {
+            mark.accessibilityHidden(true)
             Text(account).fontWeight(.medium)
             ForEach([agent.model, effort].compactMap { $0 }.filter { $0.isEmpty == false }, id: \.self) { part in
                 Text("· \(part)").foregroundStyle(.secondary)
@@ -170,17 +154,28 @@ struct AgentIdentityLine: View {
         .scaledFont(12.5).lineLimit(1).truncationMode(.tail)
     }
 
+    /// The account's mark, or its tool's.
+    @ViewBuilder private var mark: some View {
+        // the epic's sessions are This Mac's engine's, and so are their accounts
+        if let account = agent.account {
+            AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: agentName(agent.harness), size: 14)
+        } else {
+            ProviderMark(name: agentName(agent.harness), size: 14)
+        }
+    }
+
     private var effort: String? {
         agent.effort.map { id in effortSteps().first { $0.id == id }?.label.lowercased() ?? id }
     }
 }
 
 /// The mark of a step on the line.
-private struct TimelineNode: View {
+struct TimelineNode: View {
     static let side: CGFloat = 20
+    /// From the marks to the words, in the header too.
+    static let gap = Tokens.Space.s16
 
     let state: TimelineStep.State
-    @Environment(\.pieceTheme) private var theme
 
     var body: some View {
         ZStack {
@@ -188,11 +183,11 @@ private struct TimelineNode: View {
             case .done: disc(.green, .check)
             case .ready: disc(.green, .check).overlay(Circle().stroke(Color.green.opacity(0.25), lineWidth: 4))
             case .cancelled: disc(.gray, .close)
-            case .stopped(let attention): Disc(color: attention == .error ? .red : .orange, mark: "!", shape: .needsAttention, size: Self.side)
+            case .stopped(let attention): Disc(color: attention == .error ? .red : .attention, mark: "!", shape: .needsAttention, size: Self.side)
             case .queued, .waiting, .halfway: disc(Color.secondary.opacity(0.25), .pauseFilled)
             case .current:
-                Circle().strokeBorder(theme.accent, lineWidth: 2)
-                Circle().fill(theme.accent).frame(width: 8, height: 8)
+                Circle().strokeBorder(Color.blue, lineWidth: 2)
+                Circle().fill(Color.blue).frame(width: 8, height: 8)
             case .toCome: Circle().strokeBorder(Color.secondary.opacity(0.6), lineWidth: 2)
             }
         }
@@ -239,15 +234,12 @@ private struct TimelineAgentView: View {
     @State private var hovered = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: Tokens.Space.s12) {
-            AgentAvatar(agent: agent)
-            VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-                Button(action: toggle) { words }
-                    .buttonStyle(.plain)
-                    .onHover { hovered = $0 }
-                    .accessibilityHint(Copy.sessionHintOpen())
-                if agent.working { action }
-            }
+        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+            Button(action: toggle) { words }
+                .buttonStyle(.plain)
+                .onHover { hovered = $0 }
+                .accessibilityHint(Copy.sessionHintOpen())
+            if agent.working { action }
         }
     }
 
@@ -300,23 +292,18 @@ private struct TimelineAgentView: View {
 /// What the person answered, among the agents of its step.
 struct TimelineAnswerView: View {
     let answer: TimelineAnswer
-    @Environment(\.pieceTheme) private var theme
 
     var body: some View {
-        HStack(alignment: .top, spacing: Tokens.Space.s12) {
-            Avatar(size: AvatarSize(28), shape: .circle, fill: .color(theme.accent)) { _ in Glyph(.user, size: 15) }
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                Text(Copy.epicsAnswerYou()).scaledFont(13.5, weight: .semibold)
-                if let side = answer.side { Text(side).scaledFont(13.5, weight: .medium) }
-                if let option = answer.option { Text(option).scaledFont(13.5, weight: .medium) }
-                if let text = answer.text { Text(text).scaledFont(13.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
-                if answer.files.isEmpty == false {
-                    Label(answer.files.joined(separator: ", "), icon: .file).labelStyle(.titleAndIcon).scaledFont(12).foregroundStyle(.secondary)
-                }
+        VStack(alignment: .leading, spacing: Tokens.Space.s3) {
+            Text(Copy.epicsAnswerYou()).scaledFont(13.5, weight: .semibold)
+            if let side = answer.side { Text(side).scaledFont(13.5, weight: .medium) }
+            if let option = answer.option { Text(option).scaledFont(13.5, weight: .medium) }
+            if let text = answer.text { Text(text).scaledFont(13.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+            if answer.files.isEmpty == false {
+                Label(answer.files.joined(separator: ", "), icon: .file).labelStyle(.titleAndIcon).scaledFont(12).foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }

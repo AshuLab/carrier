@@ -63,7 +63,7 @@ struct FindingsCardView: View {
             Group {
                 switch card.verdict {
                 case .ready: Disc(color: .green, mark: "✓", shape: .ready, size: 16)
-                case .changesRequested: Disc(color: .orange, mark: "!", shape: .needsAttention, size: 16)
+                case .changesRequested: Disc(color: .attention, mark: "!", shape: .needsAttention, size: 16)
                 }
             }
             .frame(width: 16, height: 16).accessibilityHidden(true)
@@ -146,7 +146,7 @@ private struct FindingRowView: View {
     /// Orange for a blocker, grey for a suggestion, green once verified fixed.
     private var kindTint: Color {
         if row.isFixed { return .green }
-        return row.kind == .blocker ? .orange : Color.secondary.opacity(0.8)
+        return row.kind == .blocker ? .attention : Color.secondary.opacity(0.8)
     }
 
     private func markChip(_ mark: FindingMark) -> some View {

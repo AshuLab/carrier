@@ -54,7 +54,7 @@ import CarrierCore
             let state = call.request == nil ? call.phase.title(bundle: bundle, locale: locale) : Copy.callsWaitsForYou(bundle: bundle, locale: locale)
             items.append(.sectionHeader(title: Copy.callsMenuHeader(state: state, bundle: bundle, locale: locale)))
             if let request = call.request {
-                items.append(rowItem(request.questions.first?.question ?? request.question, secondary: request.arg.map { Self.clipped($0, to: 40) }, symbol: "circle.fill", color: .systemOrange, action: nil))
+                items.append(rowItem(request.questions.first?.question ?? request.question, secondary: request.arg.map { Self.clipped($0, to: 40) }, symbol: "circle.fill", color: .attention, action: nil))
                 if request.questions.isEmpty {
                     items.append(row(Copy.callsAllow(bundle: bundle, locale: locale), .check) { call.answer(request, allow: true) })
                     items.append(row(Copy.callsReject(bundle: bundle, locale: locale), .close) { call.answer(request, allow: false) })
@@ -107,7 +107,7 @@ import CarrierCore
 
     private func sessionItem(_ row: SessionRow) -> NSMenuItem {
         let (symbol, color): (String, NSColor?) = switch row.status {
-        case .needsYou: ("circle.fill", .systemOrange)
+        case .needsYou: ("circle.fill", .attention)
         case .working: ("circle.fill", .systemPurple)
         case .unread: ("circle.fill", .systemGreen)
         case .idle, .asleep: ("circle", nil)

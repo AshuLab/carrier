@@ -60,7 +60,7 @@ An authentication error names Settings › Providers when the agent's account wa
 The same line is the epic's text in the menu bar menu and the notification; the Fleet home's row gives only the kind and the age, and the red is the one of the header, the home, the menu and the menu bar icon's dot.
 It has a Resume button only when the engine's hello lists `resumeEpic` (`EpicStore.canResume`, read from the connection the epic poller uses) and Fleet is not stopping; otherwise the card shows the reason and the words with no button.
 While Fleet is stopped, an epic that needs the person says to start Fleet to answer or resume it.
-Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with the epic's repository and number on a connection of its own (the engine answers when the epic has started, up to 30 seconds), the button reads "Resuming…" until then and until the snapshot shows the epic out of needs-human, or stopped again after the answer (kept in `EpicStore.resuming`, so selecting another epic and coming back does not lose it), and a refusal (`unknown epic`, `not stopped`, `github unavailable`, `did not restart`) is shown in words, in orange, under the notice's line.
+Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with the epic's repository and number on a connection of its own (the engine answers when the epic has started, up to 30 seconds), the button reads "Resuming…" until then and until the snapshot shows the epic out of needs-human, or stopped again after the answer (kept in `EpicStore.resuming`, so selecting another epic and coming back does not lose it), and a refusal (`unknown epic`, `not stopped`, `github unavailable`, `did not restart`) is shown in words, in yellow, under the notice's line.
 
 ## Answering an agent
 
@@ -75,7 +75,7 @@ The 8,000 characters, the 10 files and a file that cannot go are said before sen
 The draft is kept in the preferences, one for each epic and stop (`finishedAt` tells stops apart), so it survives another epic being selected and the app closing, and a new stop starts empty.
 While `resumeEpic` is on its way the box says it is sending; a refusal keeps the draft and says why.
 An answer the engine saved and has not restarted the epic on (`resume.savedWhileStopping`, `resume.savedNotRestarted`) counts as sent, and a line where the box was says so.
-From then the agent reads "asked" and the step is no longer orange, although the snapshot still says stopped.
+From then the agent reads "asked" and the step is no longer yellow, although the snapshot still says stopped.
 When the reply is lost, another send waits: the draft goes if the `epic` reply lists the answer or the epic is no longer stopped, and unlocks if a minute later it still is.
 The sent answer shows as "You" in its step at once and then as the `epic` reply lists it (`answers`), above the agent that asked, in done steps too; an epic resumed from GitHub shows none.
 A side taken in a disagreement is one line under "You".
@@ -132,6 +132,8 @@ An approval's suggestions wait behind one line ("4 suggestions").
 The reviewer's verification (CI passed or no CI) is the foot of that card and opens on its evidence, so the reviewer's session has no separate "Completed" row (a stop keeps its row); the engine sends no commit, so the foot names none.
 The fixer's session shows the same review's blockers with the ones the next review verified marked fixed, under its own result row.
 A note "created 946 (branch)", which Claude Code emits when the agent publishes a change (`code_change_published`), is a quiet line with the pull request as a link; a skill, the closing result and Continue in Terminal are lines of the same card family.
+The mark of a step says how it goes by its colour, in the header too: blue at work, green done or ready for test, yellow waiting for the person, red failed, grey to come; never the theme's accent, which can look like one of them.
+The marks of the header and of the steps are one column, and everything a step says (its title, each agent, its account with its mark, its words, its card) starts at one edge.
 How they are drawn is in [the look of the app](../ui.md#cards-in-the-feed).
 
 ## The epic's Agent output

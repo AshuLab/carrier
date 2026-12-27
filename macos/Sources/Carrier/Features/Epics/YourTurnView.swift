@@ -38,9 +38,10 @@ struct YourTurnView: View {
 
     private func row(_ item: YourTurnItem) -> some View {
         OverviewLinkRow(action: item.selection.map { target in { selection = target } }) {
-            Glyph(item.kind == .ready ? .check : .exclamation, size: 11, bold: true).foregroundStyle(.white)
+            Glyph(item.kind == .ready ? .check : .exclamation, size: 11, bold: true)
+                .foregroundStyle(item.kind == .ready || item.attention == .error ? Color.white : .onAttention)
                 .frame(width: 22, height: 22)
-                .background(Circle().fill(item.kind == .ready ? Color.blue : item.attention == .error ? Color.red : Color.orange))
+                .background(Circle().fill(item.kind == .ready ? Color.green : item.attention == .error ? Color.red : Color.attention))
             VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                 Text(item.title).fontWeight(.semibold)
                 // wraps to two lines instead of being cut when the buttons need room

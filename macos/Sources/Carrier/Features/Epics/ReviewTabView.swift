@@ -78,7 +78,7 @@ private struct ReviewThreadRowView: View {
             HStack(spacing: Tokens.Space.s6) {
                 Text(row.author).font(.callout.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 4)
-                if row.outdated { Text(Copy.epicsThreadOutdated()).font(.caption2).foregroundStyle(.orange).fixedSize() }
+                if row.outdated { Text(Copy.epicsThreadOutdated()).font(.caption2).foregroundStyle(Color.attention).fixedSize() }
                 Text(row.resolved ? Copy.epicsThreadResolved() : Copy.epicsThreadUnresolved()).font(.caption2).foregroundStyle(row.resolved ? Color.green : .secondary).fixedSize()
             }
             Text(row.location).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -159,7 +159,7 @@ private struct ReviewDeltaView: View {
     var body: some View {
         if let text = round.deltaText {
             // fewer blockers is good, more is not
-            Text(text).font(.caption.weight(.medium).monospacedDigit()).foregroundStyle((round.delta ?? 0) < 0 ? Color.green : .orange)
+            Text(text).font(.caption.weight(.medium).monospacedDigit()).foregroundStyle((round.delta ?? 0) < 0 ? Color.green : .attention)
         }
     }
 }
@@ -186,7 +186,7 @@ private struct ReviewStepRow: View {
             marker
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 Text(step.title).font(.callout.weight(.semibold)).foregroundStyle(step.state == .waiting ? .secondary : .primary)
-                Text(step.subtitle).font(.caption).foregroundStyle(step.state == .stopped ? Color.orange : .secondary)
+                Text(step.subtitle).font(.caption).foregroundStyle(step.state == .stopped ? Color.attention : .secondary)
                 ForEach(step.blockers, id: \.title) { ReviewBlockerRow(blocker: $0) }
                 ForEach(Array(step.observations.enumerated()), id: \.offset) { ReviewObservationRow(observation: $0.element) }
                 ForEach(step.commits, id: \.sha) { commit in
@@ -209,8 +209,8 @@ private struct ReviewStepRow: View {
             case .current: ProgressView().controlSize(.mini).frame(width: 18, height: 18)
             case .waiting: Text("\(step.number)").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                     .frame(width: 18, height: 18).background(Circle().fill(Color.secondary.opacity(0.16)))
-            case .stopped: Text("!").font(.caption.weight(.bold)).foregroundStyle(.white)
-                    .frame(width: 18, height: 18).background(Circle().fill(Color.orange))
+            case .stopped: Text("!").font(.caption.weight(.bold)).foregroundStyle(Color.onAttention)
+                    .frame(width: 18, height: 18).background(Circle().fill(Color.attention))
             }
         }
         .font(.caption2.weight(.bold)).frame(width: 18, height: 18)
@@ -254,7 +254,7 @@ private struct ReviewBlockerRow: View {
     private var color: Color {
         switch blocker.mark {
         case .fixed: .green
-        case .carriedOver, .since: .orange
+        case .carriedOver, .since: .attention
         case .new: .secondary
         }
     }

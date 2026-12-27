@@ -26,6 +26,7 @@ struct QuotaPieceView: View {
                     ) { chosen = chosen == index ? nil : index }
                 }
             }
+            .padding(.horizontal, -Tokens.Space.s10)
             .controlKey(down: $controlDown)
             .disabled(busy)
             HStack(spacing: Tokens.Space.s10) {

@@ -45,9 +45,11 @@ struct RootShell: View {
         _list = State(initialValue: SessionsList(connections: servers.connections, store: servers.sidebarStore))
         _picker = State(initialValue: NewSessionPicker(connections: servers.connections))
         _tab = State(initialValue: servers.script.tab ?? (servers.script.open == nil ? .sessions : .servers))
-        // the count and the mark of the tabs are orange, not the system's red
+        // the count and the mark of the tabs are yellow, not the system's red
         let bar = UITabBarAppearance()
         for layout in [bar.stackedLayoutAppearance, bar.inlineLayoutAppearance, bar.compactInlineLayoutAppearance] {
+            layout.normal.badgeTextAttributes = [.foregroundColor: UIColor(Color.onAttention)]
+            layout.selected.badgeTextAttributes = [.foregroundColor: UIColor(Color.onAttention)]
             layout.normal.badgeBackgroundColor = UIColor(Color(Tokens.Status.attention))
             layout.selected.badgeBackgroundColor = UIColor(Color(Tokens.Status.attention))
         }

@@ -68,10 +68,10 @@ final class EpicMenuSection: NSObject, NSMenuDelegate {
 
     private static func color(_ state: EpicMenuState) -> NSColor {
         switch state {
-        case .needsYou: .systemOrange
-        case .running: .systemGreen
+        case .needsYou: .attention
+        case .running: .systemBlue
         case .waiting: .systemGray
-        case .ready: .systemBlue
+        case .ready: .systemGreen
         case .done: .systemGreen
         case .cancelled: .systemGray
         }

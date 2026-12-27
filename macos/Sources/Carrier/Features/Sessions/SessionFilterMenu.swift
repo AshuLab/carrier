@@ -71,7 +71,7 @@ private func sortIcon(_ sort: SessionSort) -> AppIcon {
 /// The state's mark, in the colors the menu bar's menu gives it.
 @MainActor private func statusImage(_ status: SessionStatus, theme: PieceTheme) -> NativeMenuItem.Image {
     switch status {
-    case .needsYou: .dot(.systemOrange)
+    case .needsYou: .dot(.attention)
     case .unread: .dot(.systemGreen)
     case .working: .dot(.systemPurple)
     case .idle: menuIcon(.circle, theme: theme)

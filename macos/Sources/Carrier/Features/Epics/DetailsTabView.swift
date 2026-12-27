@@ -68,7 +68,7 @@ struct DetailsRowView: View {
         let color: Color = switch row.tone {
         case .normal: .primary
         case .good: .green
-        case .attention: .orange
+        case .attention: .attention
         case .bad: .red
         case .dim: .secondary
         }

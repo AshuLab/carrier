@@ -166,8 +166,8 @@ struct FleetControlBlock: View {
 
     private var tint: Color {
         switch control.kind {
-        case .running: .green
-        case .paused, .stopping, .problem: .orange
+        case .running: .blue
+        case .paused, .stopping, .problem: .attention
         case .failed: .red
         case .idle, .starting, .stopped, .connecting: .secondary
         }

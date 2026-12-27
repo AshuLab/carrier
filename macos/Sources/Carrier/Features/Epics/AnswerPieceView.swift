@@ -24,7 +24,7 @@ struct AskFrame<Content: View>: View {
     private var line: some View {
         Button { minimize(false) } label: {
             HStack(spacing: Tokens.Space.s10) {
-                mark(side: 22)
+                Glyph(icon, size: 14, bold: true).foregroundStyle(Color.attention).accessibilityHidden(true)
                 Text(title).scaledFont(13, weight: .semibold).lineLimit(1)
                 Spacer(minLength: Tokens.Space.s8)
                 Glyph(.chevronUp, size: 12).foregroundStyle(.secondary)
@@ -39,9 +39,8 @@ struct AskFrame<Content: View>: View {
 
     private var full: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-            HStack(spacing: Tokens.Space.s10) {
-                mark(side: 26)
-                VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+            HStack(alignment: .top, spacing: Tokens.Space.s10) {
+                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     Text(title).scaledFont(14, weight: .semibold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     Text(subtitle).scaledFont(11).foregroundStyle(.secondary)
                 }
@@ -52,11 +51,6 @@ struct AskFrame<Content: View>: View {
         }
         .padding(Tokens.Space.s12)
         .onExitCommand { minimize(true) }
-    }
-
-    private func mark(side: CGFloat) -> some View {
-        Avatar(size: AvatarSize(side), fill: .color(.attention)) { _ in Glyph(icon, size: 12, bold: true) }
-            .accessibilityHidden(true)
     }
 }
 
@@ -116,7 +110,6 @@ private struct AnswerForm: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: min(wordsHeight, 220))
-            .padding(.leading, Tokens.Space.s34)
         }
         if piece.options.isEmpty == false { options }
         if cut.isEmpty == false {
@@ -155,6 +148,8 @@ private struct AnswerForm: View {
                 }
             }
         }
+        // the numbers start where the words do
+        .padding(.horizontal, -Tokens.Space.s10)
         .controlKey(down: $controlDown)
         .disabled(box.phase != .idle)
     }

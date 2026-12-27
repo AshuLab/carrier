@@ -13,8 +13,8 @@ import Testing
     #expect(EpicMenuState.needsYou.glyphLook(bundle: english.bundle, locale: english.locale) == asks)
 }
 
-@Test func aReadyEpicIsABlueDiscAndADoneOrCancelledOneHasNoShape() {
-    #expect(EpicMenuState.ready.glyphLook(bundle: english.bundle, locale: english.locale) == StateGlyphLook(form: .disc, tint: .blue, mark: "✓", shape: .ready, label: "Ready for test"))
+@Test func aReadyEpicIsAGreenDiscAndADoneOrCancelledOneHasNoShape() {
+    #expect(EpicMenuState.ready.glyphLook(bundle: english.bundle, locale: english.locale) == StateGlyphLook(form: .disc, tint: .green, mark: "✓", shape: .ready, label: "Ready for test"))
     #expect(EpicMenuState.done.glyphLook(bundle: english.bundle, locale: english.locale) == StateGlyphLook(form: .disc, tint: .green, mark: "✓", shape: nil, label: "Done"))
     #expect(EpicMenuState.cancelled.glyphLook(bundle: english.bundle, locale: english.locale) == StateGlyphLook(form: .disc, tint: .gray, mark: "✕", shape: nil, label: "Cancelled"))
 }

@@ -32,7 +32,7 @@ Each kind of stop has one piece:
 | No quota | `usage_limit` | Wait until the time the provider gives, or go on with another account; no text field |
 | Error | `retries_exhausted`, `timeout`, `auth`, `workspace`, `pr_invalid`, `skill_missing`, `engine_error`, `reviewers_failed` | `ResumeCardView` in red: cause, how to fix it, Resume; no text field |
 
-A kind the app does not know keeps today's orange card with Resume.
+A kind the app does not know keeps today's card with Resume, in the colour of what waits for the person.
 
 **Clicking an agent opens its session**, read only, with a way back and only the subagents' state at the top right.
 

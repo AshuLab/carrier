@@ -20,7 +20,7 @@ struct InspectorTabsView: View {
                 items: InspectorTab.allCases.map { item in
                     UnderlineTabs.Item(
                         id: item, title: item.title(), count: inspectorCount(item, subject, reply: reply).text,
-                        countColor: item == .review && review.needsYou ? .orange : .secondary
+                        countColor: item == .review && review.needsYou ? .attention : .secondary
                     )
                 },
                 selection: Binding(get: { tab }, set: { chosen = $0; InspectorStore().chosen = $0 }), fill: true

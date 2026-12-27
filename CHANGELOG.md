@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Automatic follows a Mac set to any of them.
 - A change of the language or the voice model during a call applies to the next one.
 - Listening to a voice waits until its model is downloaded, instead of downloading it without asking.
+- Voice and models says what is left to download, and the question before a download names the language of the call.
 
 ### Fixed
 

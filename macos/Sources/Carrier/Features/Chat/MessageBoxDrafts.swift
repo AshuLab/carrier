@@ -45,6 +45,7 @@ extension MessageBox {
         // what the box holds is put aside first; when it cannot be, the draft stays in the list and the box as it is
         if content.isEmpty == false, putAside() == false { return }
         guard let taken = PromptDrafts.standard.take(id) else { return }
+        attachNotice = nil
         fill(taken.content, release: taken.release)
     }
 

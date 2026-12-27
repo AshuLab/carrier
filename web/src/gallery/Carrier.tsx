@@ -12,6 +12,8 @@ import { Notice, Problem } from '@/components/Notice';
 import { QrCode } from '@/components/QrCode';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
+import { SidebarSection } from '@/components/SidebarSection';
+import { Slots } from '@/components/Slots';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -22,6 +24,8 @@ const tones: Tone[] = ['attention', 'good', 'bad', 'news', 'quiet', 'asleep'];
 /** Carrier's own pieces: `web/COMPONENTS.md` says which to use for what. */
 export function Carrier() {
   const [pace, setPace] = useState('normal');
+  const [section, setSection] = useState('one');
+  const [query, setQuery] = useState<string>();
   return (
     <>
       <Piece name="EmptyState, EmptyLine">
@@ -57,10 +61,17 @@ export function Carrier() {
         {tones.map((tone) => <span key={tone} className="flex items-center gap-2 text-sm"><Dot tone={tone} />{tone}</span>)}
         <Badge variant="success">Running</Badge><Badge variant="warning">Needs you</Badge><Badge variant="destructive">Failed</Badge><Badge variant="secondary">Idle</Badge>
       </Piece>
-      <Piece name="Figure, Bars, Meter">
+      <Piece name="Figure, Bars, Meter, Slots">
         <Figure name="Tokens" value="1.2M" note="Input, cache and output" />
         <Bars label="Words by day" className="h-16 w-60" bars={[3, 5, 0, 8].map((value, at) => ({ key: String(at), words: `Day ${at}: ${value}`, value }))} />
         <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.4} refilling={0.2} />60%</span>
+        <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={2} total={3} />2/3</span>
+      </Piece>
+      <Piece name="SidebarSection">
+        <div className="flex h-48 w-72 flex-col border bg-sidebar">
+          <SidebarSection icon={<InboxIcon />} title="Sessions" badge={<Badge variant="secondary">4</Badge>} isOpen={section === 'one'} press={() => setSection('one')} search={{ query, setQuery, label: 'Search', closeLabel: 'Close' }}><EmptyLine>What it lists</EmptyLine></SidebarSection>
+          <SidebarSection icon={<BotIcon />} title="Fleet" isOpen={section === 'two'} press={() => setSection('two')} below={<Slots busy={1} total={3} />}><EmptyLine>Its epics</EmptyLine></SidebarSection>
+        </div>
       </Piece>
       <Piece name="QrCode"><QrCode text="carrier://example" label="An example" /></Piece>
     </>

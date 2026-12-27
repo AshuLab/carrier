@@ -5,7 +5,6 @@ import { LOCAL, type Host } from '../../core/app/hosts.ts';
 import type { OpenSession } from '../../core/app/navigation.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
-import { CallPanel } from '../call/CallPanel.tsx';
 import { ConversationPage } from '../chat/ConversationPage.tsx';
 import { FloatingWindow } from '../floating/FloatingWindow.tsx';
 import { FleetPage } from '../fleet/FleetPage.tsx';
@@ -43,7 +42,8 @@ function Window(props: Props) {
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const { 'sidebar.width': width, 'appearance.mono.wrap': wrap, 'appearance.mono.lineNumbers': lineNumbers } = useSyncExternalStore(preferences.subscribe, preferences.state);
   const goTo = useCallback((place: string) => {
-    if (place === 'search' || place === 'message') return document.getElementById(place)?.focus();
+    const element = document.getElementById(place);
+    if (place === 'search' || place === 'message') return element instanceof HTMLButtonElement ? element.click() : element?.focus(); // a closed search is its button
     if (place === 'sessions' || place === 'archive' || place === 'usage') return where.show(place);
     where.show(place === 'carrier' ? 'fleet' : 'settings');
   }, [where]);
@@ -52,7 +52,7 @@ function Window(props: Props) {
   return (
     <SidebarProvider className="h-svh" style={{ '--sidebar-width': `${sidebarWidth(width)}px` } as CSSProperties}>
       <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo }} />
-      <AppSidebar {...{ all, hosts, where, preferences }} />
+      <AppSidebar {...{ all, fleet, calls: props.calls, hosts, where, preferences }} />
       <SidebarInset className="h-svh min-w-0 overflow-hidden">
         <HostNotice host={host} startServer={startServer} />
         <CodeReading value={reading}><Page key={host.id} {...props} host={host} /></CodeReading>
@@ -62,14 +62,13 @@ function Window(props: Props) {
 }
 
 function Page({ host, ...props }: Props & { host: Host }) {
-  const { hosts, all, aside, fleet, epics, ask, preferences, calls, where } = props;
+  const { hosts, all, aside, fleet, epics, ask, preferences, where } = props;
   const { view, session } = useSyncExternalStore(where.subscribe, where.state);
   const locale = navigator.language;
   const local = hosts.find(LOCAL)!;
-  if (view === 'sessions' || view === 'snoozed' || view === 'archive') return <SessionsPage key={view} list={view} {...{ all, hosts, preferences, where }} />;
+  if (view === 'sessions' || view === 'archive') return <SessionsPage key={view} list={view} {...{ all, hosts, preferences, where }} />;
   if (view === 'fleet') return <PlainPage where={where} title={copy.fleetName(locale)}><FleetPage fleet={fleet} epics={epics} host={local} where={where} /></PlainPage>;
   if (view === 'usage') return <PlainPage where={where} title={copy.sidebarUsage(locale)}><UsagePage usage={host.usage} /></PlainPage>;
-  if (view === 'call') return <PlainPage where={where} title={copy.callsCall(locale)}><CallPanel calls={calls} locale={locale} open={(sessionId) => where.open(LOCAL, { sessionId })} /></PlainPage>;
   if (view === 'settings') return <SettingsView {...props} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);
   const setOpen = (next: OpenSession) => where.open(host.id, next);

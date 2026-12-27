@@ -1,44 +1,48 @@
-import { AlarmClockIcon, ArchiveIcon, ChartNoAxesColumnIcon, PhoneIcon, SettingsIcon, WorkflowIcon } from 'lucide-react';
-import { useSyncExternalStore } from 'react';
-import { Sidebar, SidebarFooter, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { ChartNoAxesColumnIcon, SettingsIcon } from 'lucide-react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { Button } from '@/components/ui/button';
+import { Sidebar } from '@/components/ui/sidebar';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
+import { LOCAL } from '../../core/app/hosts.ts';
+import { followSections, openSection } from '../../core/app/sidebar-section.ts';
+import type { Calls } from '../../core/call/call.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
-import { counts } from '../../core/sessions/lists.ts';
-import { SidebarSessions } from '../sessions/SidebarSessions.tsx';
+import type { Fleet } from '../../core/fleet/fleet.ts';
+import { CallBar } from '../call/CallBar.tsx';
+import { FleetSection } from '../fleet/FleetSection.tsx';
+import { AwaySections } from '../sessions/AwaySections.tsx';
+import { SessionsSection } from '../sessions/SessionsSection.tsx';
 import type { App } from '../sessions/useSessionDeeds.ts';
 import { CarrierMark } from './CarrierMark.tsx';
 import { SidebarResizer } from './SidebarResizer.tsx';
 
 const locale = navigator.language;
-const pages = [
-  { view: 'snoozed', words: copy.snoozedTitle(locale), Icon: AlarmClockIcon },
-  { view: 'archive', words: copy.archiveTitle(locale), Icon: ArchiveIcon },
-  { view: 'fleet', words: copy.fleetName(locale), Icon: WorkflowIcon },
-  { view: 'call', words: copy.callsCall(locale), Icon: PhoneIcon },
-  { view: 'usage', words: copy.sidebarUsage(locale), Icon: ChartNoAxesColumnIcon },
-  { view: 'settings', words: copy.sidebarSettings(locale), Icon: SettingsIcon },
-] as const;
+type Props = App & { all: AllSessions; fleet: Fleet; calls: Calls };
 
-/** Beside everything: the sessions, and at its foot the other pages. */
-export function AppSidebar(props: App & { all: AllSessions }) {
-  const { all, where, preferences } = props;
-  const { view: open } = useSyncExternalStore(where.subscribe, where.state);
-  const { snoozed, archived } = counts(useSyncExternalStore(all.subscribe, all.state).rows);
-  const numbers: Partial<Record<string, number>> = { snoozed, archive: archived };
+/** Beside everything: the sessions and Fleet, one of them open, and at its foot Settings, the call and Usage. */
+export function AppSidebar({ all, fleet, calls, ...app }: Props) {
+  const { where, preferences } = app;
+  useSyncExternalStore(preferences.subscribe, preferences.state);
+  const { view } = useSyncExternalStore(where.subscribe, where.state);
+  useEffect(() => followSections(where, preferences), [where, preferences]);
+  const open = openSection(preferences);
+  const setOpen = (section: typeof open) => preferences.set('sidebar.open', section);
+  const go = (to: 'sessions' | 'fleet') => () => {
+    setOpen(to === 'fleet' ? 'carrier' : 'sessions');
+    where.show(to);
+  };
+  const isUsage = view === 'usage';
   return (
     <Sidebar>
-      <div className="window-bar flex h-13 shrink-0 items-center px-4 inset-window:pl-22"><CarrierMark className="h-4" /></div>
-      <SidebarSessions {...props} />
-      <SidebarFooter className="border-t">
-        <SidebarMenu>
-          {pages.map(({ view, words, Icon }) => (
-            <SidebarMenuItem key={view}>
-              <SidebarMenuButton size="sm" isActive={open === view} aria-current={open === view ? 'page' : undefined} onClick={() => where.show(view)}><Icon />{words}</SidebarMenuButton>
-              {numbers[view] ? <SidebarMenuBadge>{numbers[view]}</SidebarMenuBadge> : null}
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarFooter>
+      <div className="window-bar flex h-13 shrink-0 items-center justify-center"><CarrierMark className="h-4" /></div>
+      <SessionsSection {...app} all={all} isOpen={open !== 'carrier'} press={go('sessions')} />
+      {open !== 'carrier' && <AwaySections {...app} all={all} open={open} setOpen={setOpen} />}
+      <FleetSection {...app} fleet={fleet} isOpen={open === 'carrier'} press={go('fleet')} />
+      <div className="mt-2 flex shrink-0 items-end gap-2 border-t p-2">
+        <Button variant={view === 'settings' ? 'secondary' : 'ghost'} size="icon" aria-label={copy.sidebarSettings(locale)} title={copy.sidebarSettings(locale)} onClick={() => where.show('settings')}><SettingsIcon /></Button>
+        <CallBar calls={calls} open={(sessionId) => where.open(LOCAL, { sessionId })} />
+        <Button variant={isUsage ? 'secondary' : 'ghost'} size="icon" aria-label={copy.sidebarUsage(locale)} title={copy.sidebarUsage(locale)} aria-pressed={isUsage} onClick={() => (isUsage ? (where.hasBack() ? where.back() : where.write()) : where.show('usage'))}><ChartNoAxesColumnIcon /></Button>
+      </div>
       <SidebarResizer preferences={preferences} />
     </Sidebar>
   );

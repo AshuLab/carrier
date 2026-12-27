@@ -12,7 +12,7 @@ import { clearArchive } from '../../core/app/clear-archive.ts';
 import { chosenSort } from '../../core/app/person-sidebar.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
-import { archivePage, counts, sessionsPage, snoozedPage } from '../../core/sessions/lists.ts';
+import { archivePage, counts, sessionsPage } from '../../core/sessions/lists.ts';
 import { keyOf, type SessionRow } from '../../core/sessions/rows.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { clearWords, groupTitle } from './session-words.ts';
@@ -21,10 +21,9 @@ import { SortMenu } from './SortMenu.tsx';
 import { useSessionDeeds, type App } from './useSessionDeeds.ts';
 
 const locale = navigator.language;
-export type SessionsListName = 'sessions' | 'snoozed' | 'archive';
+export type SessionsListName = 'sessions' | 'archive';
 const words = {
   sessions: { title: copy.sidebarSessions, search: copy.sessionsSearch, none: copy.emptyNoSessionsTitle, line: copy.emptyNoSessionsLine },
-  snoozed: { title: copy.snoozedTitle, search: copy.snoozedSearch, none: copy.snoozedNoneToSearch, line: undefined },
   archive: { title: copy.archiveTitle, search: copy.archiveSearchSessions, none: copy.emptyNothingArchivedTitle, line: copy.emptyNothingArchivedLine },
 };
 const archiveSorts = { dateArchived: copy.archiveSortDateArchived(locale), project: copy.archiveSortProject(locale) };
@@ -41,13 +40,12 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
   const count = counts(rows);
   const search = { query, now };
   const sort = chosenSort(preferences, listed.length);
-  const groups = list === 'archive' ? archivePage(rows, listed, chosen['sidebar.archiveSort'], search) : list === 'snoozed' ? snoozedPage(rows, listed, search) : sessionsPage(rows, listed, sort, { ...search, filter });
+  const groups = list === 'archive' ? archivePage(rows, listed, chosen['sidebar.archiveSort'], search) : sessionsPage(rows, listed, sort, { ...search, filter });
   const { title, search: searchWords, none, line } = words[list];
-  const subtitle = { sessions: copy.sessionsSubtitleActiveWaiting(locale, { active: count.open, waiting: count.waiting }), snoozed: copy.snoozedCount(locale, { count: count.snoozed }), archive: copy.archiveCount(locale, { count: count.archived }) }[list];
+  const subtitle = { sessions: copy.sessionsSubtitleActiveWaiting(locale, { active: count.open, waiting: count.waiting }), archive: copy.archiveCount(locale, { count: count.archived }) }[list];
   const isNarrowed = query.trim() !== '' || (list === 'sessions' && isFiltering(filter));
   const hostName = (row: SessionRow) => (listed.length > 1 ? listed.find(({ id }) => id === row.hostId)?.name : undefined);
   const tools: Record<SessionsListName, ReactNode> = {
-    snoozed: null,
     sessions: (
       <>
         <SortMenu sort={sort} setSort={(next) => preferences.set('sidebar.sessionSort', next)} filter={filter} setFilter={setFilter} rows={rows} hosts={listed} />
@@ -69,7 +67,7 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
       <PageHeader where={where} title={title(locale)} subtitle={subtitle}>{tools[list]}</PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
-          <Input type="search" aria-label={searchWords(locale)} placeholder={searchWords(locale)} value={query} onChange={({ target }) => setQuery(target.value)} />
+          <Input type="search" autoFocus={list === 'archive'} aria-label={searchWords(locale)} placeholder={searchWords(locale)} value={query} onChange={({ target }) => setQuery(target.value)} />
           {groups.map((group) => (
             <section key={`${group.of} ${group.title}`}>
               <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">{groupTitle(group)}</h2>
@@ -79,7 +77,7 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
             </section>
           ))}
           {groups.length === 0 && (
-            <EmptyState icon={<InboxIcon />} title={isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : none(locale)} line={isNarrowed ? copy.emptyNoSessionsMatchLine(locale) : line?.(locale)} />
+            <EmptyState icon={<InboxIcon />} title={isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : none(locale)} line={isNarrowed ? copy.emptyNoSessionsMatchLine(locale) : line(locale)} />
           )}
         </div>
       </div>

@@ -11,6 +11,7 @@ What shows up in two screens becomes a piece here, with a row in this table and 
 | Piece | Use it for | Not for |
 |---|---|---|
 | `PageHeader` (`features/shell`) | The top of every page: back, forward, its title and what can be done | A title inside a page (`RowGroup`) |
+| `SidebarSection` | A section of the sidebar: its row with a badge, a search and tools, and the list that opens under it | A group inside a list |
 | `EmptyState` | Nothing to show, or its content on its way (`isLoading`): what it is, why, and what can be done | One line inside a list, a picker or the sidebar (`EmptyLine`) |
 | `FoldCard` | A thing that happened, in one line of fixed slots that folds its detail: a run of steps, a delegation, a preparation, an execution | A row of Settings (`Row`), a row that opens a page of Settings (`LinkRow`) |
 | `FoldRow` | A step inside a `FoldCard`, that can open too | |
@@ -21,7 +22,7 @@ What shows up in two screens becomes a piece here, with a row in this table and 
 | `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |
 | `Dot` | A state as a color, with its words beside it or in `label` | |
 | `Tile` | The icon at the left of a row or over an empty state | An icon in a line of text |
-| `Figure`, `Bars`, `Meter` | A number with its name, columns over time, how much is used | |
+| `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken | |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |
 | `CopyLine`, `QrCode` | Something to take to another device | |
 | `useAsk` | A question that stops the person before something is lost | |

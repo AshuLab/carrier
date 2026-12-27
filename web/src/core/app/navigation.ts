@@ -6,7 +6,7 @@ import { hostForNewSession, LOCAL, type Hosts } from './hosts.ts';
 /** The session on screen; `message` and `typedSince` are of one that was just sent. */
 export type OpenSession = { sessionId: string; message?: string; typedSince?: string };
 /** The pages besides a session and the one being written. */
-export const views = ['sessions', 'snoozed', 'archive', 'fleet', 'call', 'usage', 'settings'] as const;
+export const views = ['sessions', 'archive', 'fleet', 'usage', 'settings'] as const;
 export type View = (typeof views)[number];
 export type Place = { hostId: string; /** None while a new one is written. */ session?: OpenSession; view?: View; /** The epic that is looked at, in `fleet`. */ epic?: EpicKey; /** The page of `settings`, and what is open in it (`settingsPath`). */ page?: string };
 const LAST_HOST = 'carrier.lastHost';

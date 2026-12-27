@@ -62,7 +62,7 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
     setPaused: (paused) => void epics.setPaused(paused),
     checkNow: () => void epics.checkNow(),
     startOrStop: () => inWindow(startOrStop!), // where it asks, and says why it could not
-    openSettings: () => inWindow(() => where.show('settings')),
+    openSettings: (page) => inWindow(() => where.show('settings', page)),
     toggleCall,
     toggleMute,
     answerCall: (allow) => void calls.answer(allow).catch(() => {}), // what it asks for stays in the menu

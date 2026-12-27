@@ -11,6 +11,7 @@ import { preparations } from '../../core/chat/feed/preparations.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { quoteOf } from '../../core/message/composing.ts';
 import { activityOf } from '../../core/sessions/activity.ts';
+import { CallHeader } from '../call/CallHeader.tsx';
 import { FilesPanel } from '../files/FilesPanel.tsx';
 import { WithFiles } from '../files/WithFiles.tsx';
 import { SentMessage } from '../message/SentMessage.tsx';
@@ -34,7 +35,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
   const written = useSyncExternalStore(box.subscribe, box.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const explorer = useSyncExternalStore(files.subscribe, files.state);
-  const { sessions } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
+  const { sessions, calls } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
   const { cleared: gone } = useSyncExternalStore(cleared.subscribe, cleared.state);
   const [subagent, setSubagent] = useState<string>();
   const { session, events, streaming, approvals, hasOlder } = state;
@@ -78,12 +79,13 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     after: written.sending && (message !== written.sending || isFirst === false) && <PersonMessage isSending><SentMessage host={host.connection} message={written.sending} /></PersonMessage>,
   };
   const place = session && (session.scratch ? copy.sessionScratchFolder(locale) : session.workspace.kind === 'worktree' ? session.workspace.branch : session.folder.split('/').at(-1));
+  const menus = <BackgroundMenus work={work} cleared={cleared} open={open} openSubagent={setSubagent} stop={(tasks) => run(Promise.all(tasks.map((taskId) => conversation.stopTask(taskId))))} />;
   return (
     <>
-      <PageHeader where={where} title={titleOf(session ?? { title: null })} subtitle={[session?.agent, place].filter(Boolean).join(' · ')}>
-        <BackgroundMenus work={work} cleared={cleared} open={open} openSubagent={setSubagent} stop={(tasks) => run(Promise.all(tasks.map((taskId) => conversation.stopTask(taskId))))} />
+      {session?.call ? <CallHeader where={where} sessionId={sessionId} calls={calls} open={open}>{menus}</CallHeader> : <PageHeader where={where} title={titleOf(session ?? { title: null })} subtitle={[session?.agent, place].filter(Boolean).join(' · ')}>
+        {menus}
         <Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderTreeIcon /></Button>
-      </PageHeader>
+      </PageHeader>}
       <WithFiles panel={explorer.isOpen && <FilesPanel explorer={files} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
         {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} feed={{ events, chosen, actions: { ...actions, quote: undefined, fork: undefined, send: undefined } }} /> : (
           <>

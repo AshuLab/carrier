@@ -10,6 +10,7 @@ import { callLanguages } from '../../core/call/language.ts';
 import { callVoiceModel } from '../../core/audio/models.ts';
 import { LOCAL } from '../../core/app/hosts.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import { CallHistoryScreen } from '../call/CallHistoryScreen.tsx';
 import { useResource } from '../useResource.ts';
 import { GlobalKeyRow } from './GlobalKeyRow.tsx';
 import { ModelList } from './ModelList.tsx';
@@ -21,11 +22,12 @@ import { useAgentOptions } from './useAgentOptions.ts';
 const locale = navigator.language;
 
 export function CallsPage(props: SettingsProps) {
+  if (props.inside[0] === 'history') return <CallHistoryScreen {...props} />;
   return props.inside[0] === 'voice' ? <VoiceAndModels {...props} /> : <FirstScreen {...props} />;
 }
 
 function FirstScreen(props: SettingsProps) {
-  const { preferences, hosts, desktop, open, where, calls } = props;
+  const { preferences, hosts, desktop, open, calls } = props;
   const chosen = usePreferences(preferences);
   const host = hosts.find(LOCAL)!;
   const agents = callAgents(useSyncExternalStore(host.catalog.subscribe, host.catalog.state));
@@ -45,7 +47,7 @@ function FirstScreen(props: SettingsProps) {
       </RowGroup>
       <RowGroup>
         <LinkRow title={copy.callsVoiceAndModels(locale)} detail={copy.callsVoiceAndModelsDetail(locale)} value={languageName(calls.language())} open={() => open('calls/voice')} />
-        <LinkRow title={copy.callsHistory(locale)} detail={copy.callsHistoryDetail(locale)} value={copy.callsCount(locale, { count: log.length })} open={() => where.show('call')} />
+        <LinkRow title={copy.callsHistory(locale)} detail={copy.callsHistoryDetail(locale)} value={log.length === 0 ? copy.callsNoneYet(locale) : copy.callsCount(locale, { count: log.length })} open={() => open('calls/history')} />
         <SwitchRow preferences={preferences} name="call.messageBox" title={copy.callsMessageBox(locale)} detail={copy.callsMessageBoxDetail(locale)} />
       </RowGroup>
       {desktop && (

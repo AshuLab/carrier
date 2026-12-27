@@ -18,7 +18,7 @@ export function FloatingWindow({ floating, calls, dictation, preferences, send, 
   const place = (size: { width: number; height: number }) => send({ do: 'float', ...floating.place(chosen), ...size });
   return (
     <Apart key={shows} place={place}>
-      {shows === 'call' ? <CallControl {...{ calls, openCall }} showsWords={chosen['call.widget.text']} hide={floating.hideCall} /> : <DictationWidget dictation={dictation} showsText={chosen['dictation.widget.preview']} dismiss={floating.dismiss} />}
+      {shows === 'call' ? <div className="overflow-hidden rounded-[20px] border bg-popover text-popover-foreground"><CallControl {...{ calls, openCall }} showsWords={chosen['call.widget.text']} hide={floating.hideCall} /></div> : <DictationWidget dictation={dictation} looks={chosen} dismiss={floating.dismiss} />}
     </Apart>
   );
 }
@@ -66,5 +66,5 @@ function Apart({ place, children }: { place: (size: { width: number; height: num
     changes.observe(body, { subtree: true, childList: true, characterData: true });
     return () => changes.disconnect();
   }, [body]);
-  return body && createPortal(<div ref={content} className="floating w-max max-w-[540px] overflow-hidden rounded-[20px] border bg-popover text-popover-foreground">{children}</div>, body);
+  return body && createPortal(<div ref={content} className="floating w-max max-w-[540px] text-foreground">{children}</div>, body);
 }

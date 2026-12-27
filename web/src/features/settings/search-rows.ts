@@ -23,7 +23,7 @@ export const searchRows: SearchRow[] = [
   ...rows('audio', [copy.audioTest(locale), copy.audioPlay(locale), copy.audioShared(locale)]),
   ...rows('dictation', [copy.dictationSwitch(locale)]),
   ...rows('dictation/recognition', [copy.dictationLanguage(locale), copy.dictationKeepReady(locale)]),
-  ...rows('dictation/global', [copy.dictationAnyApp(locale), copy.dictationShortcutTitle(locale), copy.dictationLiveText(locale), copy.dictationPosition(locale)], true),
+  ...rows('dictation/global', [copy.dictationAnyApp(locale), copy.dictationShortcutTitle(locale), copy.dictationWidgetStyle(locale), copy.dictationWidgetTheme(locale), copy.dictationLiveText(locale), copy.dictationPosition(locale)], true),
   ...rows('dictation/cleanup', [copy.cleanupGroupToggle(locale), copy.cleanupGroupPrompt(locale)]),
   ...rows('dictation/sounds', [copy.dictationVolume(locale)], true),
   ...rows('dictation/history', [copy.dictationKeepText(locale), copy.dictationKeepAudio(locale), copy.dictationDeleteAudio(locale)]),

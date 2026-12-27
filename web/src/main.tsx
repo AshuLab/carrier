@@ -12,6 +12,7 @@ import { recordingPlayer } from './core/dictation/recording.ts';
 import { dictationSounds } from './core/dictation/sounds.ts';
 import { speechEngine } from './core/call/audio-engine.ts';
 import { callStore } from './core/call/call.ts';
+import { voiceSample } from './core/call/sample.ts';
 import { checksStore } from './core/machine/checks.ts';
 import { onboarding } from './core/onboarding/onboarding.ts';
 import { epicActions } from './core/fleet/epics/actions.ts';
@@ -143,6 +144,7 @@ createRoot(document.getElementById('root')!).render(
       audio={{ list: devices, test: deviceTests }}
       server={server}
       calls={calls}
+      voiceSample={voiceSample({ client: audio, speaker: openSpeaker, preferences })}
       where={where}
       firstRun={firstRun}
       checks={checks}

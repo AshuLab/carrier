@@ -1,8 +1,8 @@
 import { Badge } from '@/components/ui/badge';
-import { RowGroup } from '@/components/Rows';
+import { Row, RowGroup } from '@/components/Rows';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { ModelList } from '../settings/ModelList.tsx';
-import { languageName } from '../settings/model-words.ts';
+import { languageName, megabytes } from '../settings/model-words.ts';
 import { SelectRow, SwitchRow, usePreferences } from '../settings/preference-rows.tsx';
 import type { SettingsProps } from '../settings/settings-props.ts';
 import { useResource } from '../useResource.ts';
@@ -18,6 +18,7 @@ export function RecognitionScreen({ preferences, models }: SettingsProps) {
   const detects = model?.does === 'hears' && model.detectsLanguage;
   const languages = model?.languages ?? [];
   const hint = languages.length === 1 ? copy.dictationLanguageHintEnglishOnly(locale) : detects ? (language ? copy.dictationLanguageHintDetects(locale) : copy.dictationLanguageHintAutomatic(locale)) : model && copy.dictationLanguageHintOneLanguage(locale, { model: model.name });
+  const used = all.reduce((bytes, one) => bytes + (one.state.is === 'ready' ? one.bytes : 0), 0);
   return (
     <>
       <ModelList
@@ -33,6 +34,9 @@ export function RecognitionScreen({ preferences, models }: SettingsProps) {
       <RowGroup title={copy.dictationGroupMemory(locale)}>
         <SwitchRow preferences={preferences} name="dictation.model.keepReady" disabled={isOn === false} title={copy.dictationKeepReady(locale)} detail={copy.dictationKeepReadyDetail(locale)} />
         <SelectRow preferences={preferences} name="dictation.model.releaseAfter" disabled={isOn === false} title={copy.dictationReleaseTitle(locale)} detail={copy.dictationReleaseDetail(locale)} choices={[5, 15, 30, 60, 0].map((minutes) => ({ value: minutes, words: copy.dictationReleaseAfter(locale, { minutes }) }))} />
+      </RowGroup>
+      <RowGroup title={copy.dictationGroupStorage(locale)}>
+        <Row title={copy.dictationDownloadedModels(locale)} detail={copy.dictationDownloadedModelsDetail(locale, { size: megabytes(used) })} />
       </RowGroup>
     </>
   );

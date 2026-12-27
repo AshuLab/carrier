@@ -13,19 +13,12 @@ import { accountUsage, type Quota } from '../../../core/usage/quotas.ts';
 import { useProblem } from '../fleet/FleetSettings.tsx';
 import { useRoleModels } from '../fleet/role-rows.tsx';
 import type { SettingsProps } from '../settings-props.ts';
-import { accountName, harnesses, stateWords, usesWords, type Account } from './account-words.ts';
+import { accountName, commandOf, harnesses, stateWords, usesWords, type Account } from './account-words.ts';
 import { UsageMeters } from './UsageMeters.tsx';
 
 const locale = navigator.language;
 const icons = ['bolt', 'star', 'briefcase', 'person', 'people', 'code', 'flask', 'leaf', 'moon', 'heart', 'cube', 'letter', 'flame', 'sparkles', 'paperplane', 'globe', 'shield', 'key', 'house', 'book', 'hammer', 'cloud', 'bell'] as const;
 const colors = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'mint', 'cyan', 'indigo', 'brown', 'gray'] as const;
-/** What the person types to sign the account in, in its own folder. */
-const signIn = ({ harness, configDir }: Account) => {
-  const line = { claude: 'claude auth login', codex: 'codex login', agy: 'agy' }[harness];
-  const { variable } = harnesses[harness];
-  return configDir && variable ? `${variable}=${/^[\w./~-]+$/.test(configDir) ? configDir : `'${configDir.replaceAll("'", "'\\''")}'`} ${line}` : line;
-};
-
 /** An account: how it goes, how it looks, how it runs and what it starts with. */
 export function AccountScreen(props: SettingsProps & { account: Account; quotas: Quota[] }) {
   const { account, quotas, settings, open, where } = props;
@@ -50,11 +43,11 @@ export function AccountScreen(props: SettingsProps & { account: Account; quotas:
     <>
       <RowGroup title={accountName(account)}>
         <Row title={copy.providersAccountSubtitle(locale, { tool })} detail={usesWords(account)}><Badge variant={isOut || !account.found ? 'destructive' : 'secondary'}>{stateWords(account)}</Badge></Row>
-        {isOut && <Row title={<span id={signInId}>{copy.providersSignIn(locale)}</span>} detail={copy.onboardingDetailNotSignedIn(locale)} below={<CopyLine text={signIn(account)} />} />}
+        {isOut && <Row title={<span id={signInId}>{copy.providersSignIn(locale)}</span>} detail={copy.onboardingDetailNotSignedIn(locale)} below={<CopyLine text={commandOf(account, 'signIn')} />} />}
         {usage && <Row title={copy.providersUsageRow(locale)}><UsageMeters usage={usage} /></Row>}
         <LinkRow title={copy.providersOpenUsage(locale)} detail={copy.providersTokensOnUsage(locale)} open={() => where.show('usage')} />
         <LinkRow title={copy.providersOpenRoles(locale)} detail={copy.providersUseInRoleDetail(locale)} open={() => open('roles')} />
-        <Row title={copy.providersVersion(locale)} detail={account.path}><span className="text-xs text-muted-foreground">{account.version ?? copy.providersNotKnown(locale)}</span></Row>
+        <Row title={copy.providersVersion(locale)} detail={account.path} below={account.found && <CopyLine label={copy.providersUpdate(locale)} text={commandOf(account, 'update')} />}><span className="text-xs text-muted-foreground">{account.version ?? copy.providersNotKnown(locale)}</span></Row>
       </RowGroup>
       <RowGroup title={copy.providersGroupName(locale)}>
         {text('displayName', copy.providersDisplayName(locale), copy.providersDisplayNameDetail(locale, { account: name }), { maxLength: 60, placeholder: name })}

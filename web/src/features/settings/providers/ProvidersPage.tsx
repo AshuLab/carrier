@@ -1,5 +1,6 @@
-import { BotIcon, HardDriveIcon, PlusIcon, RefreshCwIcon } from '@/components/icons';
+import { HardDriveIcon, PlusIcon, RefreshCwIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
+import { AccountMark } from '@/components/AccountMark';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
@@ -32,11 +33,14 @@ export function ProvidersPage(props: SettingsProps) {
   const { saving } = useSyncExternalStore(settings.changes.subscribe, settings.changes.state);
   const [isLooking, setLooking] = useState(false);
   const [adding, setAdding] = useState<Harness>();
+  const [filter, setFilter] = useState('');
   const problem = useProblem(settings);
   if (value === undefined) return refused ? <Problem>{copy.providersFailed(locale, { reason: refused.message })}</Problem> : <EmptyState isLoading title={copy.providersLooking(locale)} />;
   const account = value.accounts.find((one) => one.name === name);
   if (account) return <AccountScreen key={account.name} {...props} account={account} quotas={quotas} />;
   const attention = value.accounts.filter(({ state, found }) => state === 'signedOut' || found === false).length;
+  const isLike = (words: string) => words.toLocaleLowerCase(locale).includes(filter.trim().toLocaleLowerCase(locale));
+  const shown = (Object.keys(harnesses) as Harness[]).map((harness) => ({ harness, mine: value.accounts.filter((one) => one.harness === harness && [harnesses[harness].name, one.name, accountName(one)].some(isLike)) })).filter(({ harness, mine }) => mine.length > 0 || isLike(harnesses[harness].name));
   const look = () => {
     setLooking(true);
     void Promise.resolve(settings.accounts.refresh()).finally(() => setLooking(false));
@@ -47,19 +51,20 @@ export function ProvidersPage(props: SettingsProps) {
         <p role="status" className="flex-1">{attention > 0 ? copy.providersNeedAttention(locale, { count: attention }) : copy.providersAllSignedIn(locale)}</p>
         <Button size="sm" variant="ghost" title={copy.providersLookAgainDetail(locale)} disabled={isLooking} onClick={look}>{isLooking ? <Spinner /> : <RefreshCwIcon />}{copy.pieceCheckAgain(locale)}</Button>
       </div>
+      <Input type="search" aria-label={copy.providersFilter(locale)} placeholder={copy.providersFilter(locale)} value={filter} onChange={({ target }) => setFilter(target.value)} />
       {value.problem && <Problem>{copy.providersMismatch(locale, { problem: value.problem.message })}</Problem>}
-      {(Object.keys(harnesses) as Harness[]).map((harness) => {
-        const mine = value.accounts.filter((one) => one.harness === harness);
+      {shown.length === 0 && <EmptyState title={copy.providersNothingMatches(locale, { filter })} />}
+      {shown.map(({ harness, mine }) => {
         const unadded = value.unadded.find((one) => one.harness === harness);
         const { name: tool } = harnesses[harness];
         return (
           <RowGroup key={harness} title={tool} action={mine.length > 0 && <Button size="sm" variant="ghost" onClick={() => setAdding(harness)}><PlusIcon />{copy.providersAddAccount(locale)}</Button>}>
             {mine.map((one) => {
               const usage = accountUsage(quotas, one.name);
-              return <LinkRow key={one.name} icon={<BotIcon />} title={accountName(one)} detail={usesWords(one)} value={<>{usage && <UsageMeters usage={usage} />}<Badge variant={one.state === 'signedOut' || !one.found ? 'destructive' : 'secondary'}>{stateWords(one)}</Badge></>} open={() => open(`providers/${encodeURIComponent(one.name)}`)} />;
+              return <LinkRow key={one.name} icon={<AccountMark account={one} className="size-4!" />} title={accountName(one)} detail={usesWords(one)} value={<>{usage && <UsageMeters usage={usage} />}<Badge variant={one.state === 'signedOut' || !one.found ? 'destructive' : 'secondary'}>{stateWords(one)}</Badge></>} open={() => open(`providers/${encodeURIComponent(one.name)}`)} />;
             })}
             {mine.length === 0 && (
-              <Row icon={<BotIcon />} title={unadded ? copy.providersFoundHere(locale, { tool }) : copy.providersNotInstalled(locale, { tool })} detail={unadded ? copy.providersNotAddedYet(locale) : copy.providersNotFoundHere(locale)} problem={problem(`add ${harness}`)}>
+              <Row icon={<AccountMark account={{ name: harness, harness }} className="size-4!" />} title={unadded ? copy.providersFoundHere(locale, { tool }) : copy.providersNotInstalled(locale, { tool })} detail={unadded ? copy.providersNotAddedYet(locale) : copy.providersNotFoundHere(locale)} problem={problem(`add ${harness}`)}>
                 {unadded && <Button size="sm" disabled={saving.includes(`add ${harness}`)} onClick={() => void settings.change(`add ${harness}`, 'addAccount', { account: { name: harness, harness } })}>{copy.providersAdd(locale)}</Button>}
               </Row>
             )}
@@ -67,7 +72,7 @@ export function ProvidersPage(props: SettingsProps) {
           </RowGroup>
         );
       })}
-      <LocalServers settings={settings} value={value} />
+      {filter.trim() === '' && <LocalServers settings={settings} value={value} />}
     </>
   );
 }

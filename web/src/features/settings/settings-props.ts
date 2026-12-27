@@ -6,6 +6,7 @@ import type { DeviceList } from '../../core/audio/device-list.ts';
 import type { DeviceTest } from '../../core/audio/device-test.ts';
 import type { AudioModels } from '../../core/audio/models.ts';
 import type { Calls } from '../../core/call/call.ts';
+import type { VoiceSample } from '../../core/call/sample.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { RecordingPlayer } from '../../core/dictation/recording.ts';
 import type { DictationSounds } from '../../core/dictation/sounds.ts';
@@ -38,6 +39,7 @@ export type SettingsParts = {
   recording: RecordingPlayer;
   sounds?: DictationSounds;
   calls: Calls;
+  voiceSample: VoiceSample;
   fleet: Fleet;
   epics: EpicActions;
   /** The sessions service of this machine. */

@@ -12,3 +12,12 @@ export const accountName = ({ name, displayName }: Pick<Account, 'name' | 'displ
 export const stateWords = ({ found, state = 'unknown' }: Account) => copy.providersStatus(locale, { which: found ? state : 'missing' });
 /** What Fleet and the chat use it for. */
 export const usesWords = ({ uses = [] }: Account) => (uses.length === 0 ? copy.providersNotUsed(locale) : copy.providersUsedBy(locale, { uses: new Intl.ListFormat(locale).format(uses.map(String)) }));
+const quoted = (text: string) => (/^[\w./~-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`);
+/** What the person types to sign the account in, in its own folder, or to update its program. */
+export function commandOf({ harness, command, configDir }: Pick<Account, 'harness' | 'command' | 'configDir'>, what: 'signIn' | 'update'): string {
+  const program = quoted(command ?? harness);
+  if (what === 'update') return `${program} update`;
+  const { variable } = harnesses[harness];
+  const line = { claude: `${program} auth login`, codex: `${program} login`, agy: program }[harness];
+  return configDir && variable ? `${variable}=${quoted(configDir)} ${line}` : line;
+}

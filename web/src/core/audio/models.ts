@@ -19,6 +19,18 @@ export const callEar = (models: ModelStatus[], saved: string, language: string) 
 export const callVoiceModel = (models: ModelStatus[], saved: string, language: string) =>
   savedOrFirst(models.filter((model): model is SpeakingModel => model.does === 'speaks' && model.languages.includes(language)), saved);
 
+export type CallNeeds = { is: 'downloading'; part: number } | { is: 'failed'; error: string; ids: string[] } | { is: 'absent'; bytes: number; ids: string[] };
+/** What the two models of a call lack to be on the disk; undefined when nothing. */
+export function callNeeds(models: ModelStatus[], saved: { ear: string; voice: string }, language: string): CallNeeds | undefined {
+  const both = [callEar(models, saved.ear, language), callVoiceModel(models, saved.voice, language)].filter((model) => model !== undefined);
+  const lacking = both.filter(({ state }) => state.is !== 'ready');
+  const ids = lacking.map(({ id }) => id);
+  const bytesOf = (some: ModelStatus[]) => some.reduce((bytes, model) => bytes + model.bytes, 0);
+  if (lacking.some(({ state }) => state.is === 'downloading')) return { is: 'downloading', part: both.reduce((done, { state, bytes }) => done + bytes * (state.is === 'ready' ? 1 : state.is === 'downloading' ? state.part : 0), 0) / bytesOf(both) };
+  for (const { state } of lacking) if (state.is === 'failed') return { is: 'failed', error: state.error, ids };
+  return lacking.length === 0 ? undefined : { is: 'absent', bytes: bytesOf(lacking), ids };
+}
+
 /** Resolves once a model is on the disk, downloading it if nobody is. */
 export async function downloaded(client: AudioClient, modelId: string, locale: string): Promise<void> {
   const release = client.hold();

@@ -3,7 +3,7 @@ import { settled } from '../base/fake.ts';
 import { preferencesStore } from '../preferences/preferences.ts';
 import { fakeAudio, model } from './fake.ts';
 import { lease } from './lease.ts';
-import { audioModels, callEar, callVoiceModel, dictationModel, downloaded } from './models.ts';
+import { audioModels, callEar, callNeeds, callVoiceModel, dictationModel, downloaded } from './models.ts';
 import { decodeSound, encodeSound } from './pcm.ts';
 import { resampler } from './resample.ts';
 
@@ -115,4 +115,13 @@ test('sound goes as 16-bit samples, and a lower rate keeps the voice and drops w
   };
   expect(loudest(1000)).toBeCloseTo(1, 1);
   expect(loudest(12_000)).toBeLessThan(0.02);
+});
+
+test('what a call lacks is what its two models lack together', () => {
+  const [ear, voice] = [model('ear', 'hears'), model('voice', 'speaks', 'absent')];
+  const needs = (...models: (typeof ear)[]) => callNeeds(models, { ear: '', voice: '' }, 'es');
+  expect(needs(ear, model('voice', 'speaks'))).toBeUndefined();
+  expect(needs(ear, voice)).toEqual({ is: 'absent', bytes: 2_500_000, ids: ['voice'] });
+  expect(needs(ear, { ...voice, state: { is: 'downloading', part: 0.5 } })).toEqual({ is: 'downloading', part: 0.75 });
+  expect(needs(ear, { ...voice, state: { is: 'failed', error: 'no network', code: 'x', params: {} } } as typeof ear)).toEqual({ is: 'failed', error: 'no network', ids: ['voice'] });
 });

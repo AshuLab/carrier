@@ -8,6 +8,7 @@ import { comboWords, globalComboOf } from '../../core/preferences/global-keys.ts
 import { GlobalKeyRow } from '../settings/GlobalKeyRow.tsx';
 import { SliderRow, SwitchRow, usePreferences } from '../settings/preference-rows.tsx';
 import type { SettingsProps } from '../settings/settings-props.ts';
+import { WidgetGroup } from './WidgetGroup.tsx';
 
 const locale = navigator.language;
 
@@ -15,7 +16,6 @@ const locale = navigator.language;
 export function GlobalScreen(props: SettingsProps & { desktop: NonNullable<SettingsProps['desktop']> }) {
   const { preferences, platform } = props;
   const chosen = usePreferences(preferences);
-  const isLive = chosen['dictation.enabled'] && chosen['dictation.global'];
   const combo = globalComboOf(chosen['dictation.shortcut']);
   return (
     <>
@@ -23,16 +23,7 @@ export function GlobalScreen(props: SettingsProps & { desktop: NonNullable<Setti
         <SwitchRow preferences={preferences} name="dictation.global" disabled={chosen['dictation.enabled'] === false} title={copy.dictationAnyApp(locale)} detail={copy.dictationAnyAppCopies(locale, { shortcut: combo ? comboWords(combo, platform.mac) : copy.keybindingsNone(locale) })} />
         <GlobalKeyRow {...props} name="dictation.shortcut" title={copy.dictationShortcutTitle(locale)} detail={copy.dictationShortcutAnyApp(locale)} />
       </RowGroup>
-      <RowGroup title={copy.dictationGroupWidget(locale)}>
-        <SwitchRow preferences={preferences} name="dictation.widget.preview" disabled={isLive === false} title={copy.dictationLiveText(locale)} detail={copy.dictationLiveTextDetail(locale)} />
-        <Row title={copy.dictationPosition(locale)} detail={copy.dictationPositionDetail(locale)}>
-          <ChoiceSelect label={copy.dictationPositionName(locale)} disabled={isLive === false} value={chosen['dictation.widget.spot'] ? 'custom' : chosen['dictation.widget.position']} choices={[{ value: 'top', words: copy.dictationPositionTop(locale) }, { value: 'bottom', words: copy.dictationPositionBottom(locale) }, ...(chosen['dictation.widget.spot'] ? [{ value: 'custom', words: copy.dictationPositionCustom(locale) }] : [])]} choose={(place) => {
-            if (place === 'custom') return;
-            preferences.set('dictation.widget.position', place as 'top' | 'bottom');
-            preferences.set('dictation.widget.spot', undefined);
-          }} />
-        </Row>
-      </RowGroup>
+      <WidgetGroup {...props} />
     </>
   );
 }

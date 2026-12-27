@@ -1,5 +1,6 @@
+import { FileIcon } from 'lucide-react';
+import { EmptyState } from '@/components/EmptyState';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { ExplorerState } from '../../core/files/explorer.ts';
 import { nameOf } from '../../core/files/tree.ts';
@@ -22,9 +23,8 @@ export function FileNote({ file, path, showSecret }: { file: ExplorerState['file
     outside: [copy.explorerOutsideTitle(locale), copy.explorerOutsideLine(locale)],
   }[file.state];
   return (
-    <Empty>
-      <EmptyHeader><EmptyTitle>{title}</EmptyTitle><EmptyDescription>{line}</EmptyDescription></EmptyHeader>
-      {file.state === 'secret' && <EmptyContent><Button size="sm" variant="outline" onClick={showSecret}>{copy.explorerSecretShow(locale)}</Button></EmptyContent>}
-    </Empty>
+    <EmptyState icon={<FileIcon />} title={title} line={line}>
+      {file.state === 'secret' && <Button size="sm" variant="outline" onClick={showSecret}>{copy.explorerSecretShow(locale)}</Button>}
+    </EmptyState>
   );
 }

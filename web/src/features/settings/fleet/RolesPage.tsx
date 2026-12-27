@@ -1,7 +1,7 @@
-import { AlertTriangleIcon, BotIcon, PlusIcon } from 'lucide-react';
+import { BotIcon, PlusIcon } from 'lucide-react';
+import { Notice, Problem } from '@/components/Notice';
 import { LinkRow } from '@/components/LinkRow';
 import { RowGroup } from '@/components/Rows';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import * as copy from '../../../core/copy/copy.generated.ts';
@@ -43,9 +43,9 @@ function Roles(props: SettingsProps & { config: FleetConfig }) {
   return (
     <>
       {wrong.length > 0 ? (
-        <Alert variant="destructive"><AlertTriangleIcon /><AlertTitle>{copy.rolesNeedAttention(locale, { count: wrong.length })}</AlertTitle><AlertDescription>{wrong.flatMap((one) => one.problems.map((what) => <p key={one.key + what}>{copy.rolesProblemLine(locale, { role: roleName(one, config), text: problemWords(what, one) })}</p>))}</AlertDescription></Alert>
+        <Problem title={copy.rolesNeedAttention(locale, { count: wrong.length })}>{wrong.flatMap((one) => one.problems.map((what) => <p key={one.key + what}>{copy.rolesProblemLine(locale, { role: roleName(one, config), text: problemWords(what, one) })}</p>))}</Problem>
       ) : <p role="status" className="px-1 text-sm text-muted-foreground">{copy.rolesCountSet(locale, { count: rows.length })} · {copy.rolesEachHas(locale)}</p>}
-      {shared && <Alert><AlertDescription>{copy.rolesSharedSame(locale, { profile: shared })}</AlertDescription></Alert>}
+      {shared && <Notice>{copy.rolesSharedSame(locale, { profile: shared })}</Notice>}
       <RowGroup title={copy.rolesRailGroup(locale)}>
         {rows.filter(({ extra }) => !extra).map(link)}
         {hasLead || <LinkRow icon={<BotIcon />} title={copy.rolesRole(locale, { which: 'leadReviewer' })} detail={copy.rolesPurpose(locale, { which: 'leadReviewer' })} value={copy.rolesOff(locale)} open={() => open('roles/leadReviewer')} />}

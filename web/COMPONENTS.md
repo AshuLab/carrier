@@ -1,0 +1,32 @@
+# Components
+
+The shared pieces of the page: which one to use, and what its code does not say.
+They are the web's side of [`CarrierUI`](../apple/Sources/CarrierUI/COMPONENTS.md), with the same names and the same rules where both have one, so a thing looks and works the same in every app.
+Each is drawn, in all its variants, in the first tab of the gallery: `pnpm --filter ./web dev` and open `/components.html`.
+
+A screen puts these together and adds only its layout.
+What shows up in two screens becomes a piece here, with a row in this table and a place in `src/gallery/Carrier.tsx`.
+`src/components/ui/` is what they are made of (shadcn over Base UI).
+
+| Piece | Use it for | Not for |
+|---|---|---|
+| `PageHeader` (`features/shell`) | The top of every page: back, forward, its title and what can be done | A title inside a page (`RowGroup`) |
+| `EmptyState` | Nothing to show, or its content on its way (`isLoading`): what it is, why, and what can be done | One line inside a list, a picker or the sidebar (`EmptyLine`) |
+| `FoldCard` | A thing that happened, in one line of fixed slots that folds its detail: a run of steps, a delegation, a preparation, an execution | A row of Settings (`Row`), a row that opens a page of Settings (`LinkRow`) |
+| `FoldRow` | A step inside a `FoldCard`, that can open too | |
+| `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
+| `RowGroup`, `Row`, `LinkRow` | A titled card of rows, a row with its control, a row that opens a screen | |
+| `ChoiceSelect` | One of a list | Two or three that fit side by side (`ToggleGroup`) |
+| `SaveField` | A text that is saved when it is left | A form with its own Save |
+| `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |
+| `Dot` | A state as a color, with its words beside it or in `label` | |
+| `Tile` | The icon at the left of a row or over an empty state | An icon in a line of text |
+| `Figure`, `Bars`, `Meter` | A number with its name, columns over time, how much is used | |
+| `CodeText` | Code and output, with the wrap and line numbers of Settings | |
+| `CopyLine`, `QrCode` | Something to take to another device | |
+| `useAsk` | A question that stops the person before something is lost | |
+
+- `FoldCard` has its slots always in the same order: mark, title, accessory, summary, and at the right alert, time and chevron.
+  A button of its own goes in `action`, outside what folds, and what must be seen while it is folded goes in `footer`.
+- With nothing inside yet, a `FoldCard` keeps the place of its chevron, so nothing moves when the first step comes.
+- `web/src/structure.test.ts` checks that a screen draws no empty state and no notice of its own.

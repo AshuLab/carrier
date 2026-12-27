@@ -1,3 +1,4 @@
+import { Meter } from '@/components/Meter';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { accountUsage } from '../../../core/usage/quotas.ts';
 
@@ -13,7 +14,7 @@ export function UsageMeters({ usage: { meters, stale } }: { usage: Usage }) {
         const name = copy.usageWindowName(locale, { which: kind });
         return (
           <span key={kind} className="flex items-center gap-1.5 tabular-nums" title={`${name}: ${used}%`}>
-            {name}<span aria-hidden className="flex h-1.5 w-12 overflow-hidden rounded-full bg-muted"><span className="bg-primary" style={{ width: `${meter.solid * 100}%` }} /><span className="bg-primary/40" style={{ width: `${meter.refilling * 100}%` }} /></span>{used}%
+            {name}<Meter {...meter} />{used}%
           </span>
         );
       })}

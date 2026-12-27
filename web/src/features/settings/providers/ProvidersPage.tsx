@@ -1,9 +1,10 @@
 import { BotIcon, HardDriveIcon, PlusIcon, RefreshCwIcon } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Problem } from '@/components/Notice';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +33,7 @@ export function ProvidersPage(props: SettingsProps) {
   const [isLooking, setLooking] = useState(false);
   const [adding, setAdding] = useState<Harness>();
   const problem = useProblem(settings);
-  if (value === undefined) return refused ? <Alert variant="destructive"><AlertDescription>{copy.providersFailed(locale, { reason: refused.message })}</AlertDescription></Alert> : <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Spinner />{copy.providersLooking(locale)}</p>;
+  if (value === undefined) return refused ? <Problem>{copy.providersFailed(locale, { reason: refused.message })}</Problem> : <EmptyState isLoading title={copy.providersLooking(locale)} />;
   const account = value.accounts.find((one) => one.name === name);
   if (account) return <AccountScreen key={account.name} {...props} account={account} quotas={quotas} />;
   const attention = value.accounts.filter(({ state, found }) => state === 'signedOut' || found === false).length;
@@ -46,7 +47,7 @@ export function ProvidersPage(props: SettingsProps) {
         <p role="status" className="flex-1">{attention > 0 ? copy.providersNeedAttention(locale, { count: attention }) : copy.providersAllSignedIn(locale)}</p>
         <Button size="sm" variant="ghost" title={copy.providersLookAgainDetail(locale)} disabled={isLooking} onClick={look}>{isLooking ? <Spinner /> : <RefreshCwIcon />}{copy.pieceCheckAgain(locale)}</Button>
       </div>
-      {value.problem && <Alert variant="destructive"><AlertDescription>{copy.providersMismatch(locale, { problem: value.problem.message })}</AlertDescription></Alert>}
+      {value.problem && <Problem>{copy.providersMismatch(locale, { problem: value.problem.message })}</Problem>}
       {(Object.keys(harnesses) as Harness[]).map((harness) => {
         const mine = value.accounts.filter((one) => one.harness === harness);
         const unadded = value.unadded.find((one) => one.harness === harness);

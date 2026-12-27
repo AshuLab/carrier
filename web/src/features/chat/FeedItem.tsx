@@ -1,6 +1,6 @@
 import { CircleAlertIcon, EraserIcon, InfoIcon, OctagonPauseIcon, ShieldCheckIcon, ShieldXIcon, ShrinkIcon, ArrowLeftRightIcon, GitForkIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Problem } from '@/components/Notice';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
 import { Message, MessageContent, MessageHeader } from '@/components/ui/message';
@@ -57,12 +57,7 @@ export function FeedItem({ row, turn, isLast, chosen, actions }: Props): ReactNo
       return <Cut icon={<OctagonPauseIcon />} action={send && isBusy === false && isLast && <Button variant="outline" size="sm" onClick={() => send(copy.chatContinue(locale))}>{copy.chatContinue(locale)}</Button>}>{copy.chatStoppedTurn(locale)}</Cut>;
     case 'error':
       return (
-        <Alert variant="destructive">
-          <CircleAlertIcon />
-          <AlertTitle>{agent ? copy.chatFailedTurn(locale, { agent }) : copy.chatFailedTurnUnnamed(locale)}</AlertTitle>
-          <AlertDescription className="whitespace-pre-wrap">{row.event.text}</AlertDescription>
-          {send && isBusy === false && isLast && <AlertAction><Button variant="outline" size="sm" onClick={() => send(copy.chatContinue(locale))}>{copy.chatContinue(locale)}</Button></AlertAction>}
-        </Alert>
+        <Problem title={agent ? copy.chatFailedTurn(locale, { agent }) : copy.chatFailedTurnUnnamed(locale)} action={send && isBusy === false && isLast && <Button variant="outline" size="sm" onClick={() => send(copy.chatContinue(locale))}>{copy.chatContinue(locale)}</Button>}>{row.event.text}</Problem>
       );
     case 'compacted':
       return <Compacted row={row} agent={agent} />;

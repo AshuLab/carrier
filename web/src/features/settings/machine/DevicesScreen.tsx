@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import { Problem } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { Sharing } from '../../../connection/protocol.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
@@ -34,7 +34,7 @@ export function DevicesScreen({ value: { devices, blocked }, sharing, preference
     <>
       <RowGroup title={copy.serverDevicesNow(locale)}>{now.length > 0 ? now.map(rowOf) : <p className="px-4 py-3 text-sm text-muted-foreground">{copy.serverDevicesNowEmpty(locale)}</p>}</RowGroup>
       {recent.length > 0 && <RowGroup title={copy.serverDevicesRecent(locale)}>{recent.map(rowOf)}</RowGroup>}
-      {blocked === null && <Alert variant="destructive"><AlertDescription>{copy.serverDevicesUnreadable(locale)}</AlertDescription></Alert>}
+      {blocked === null && <Problem>{copy.serverDevicesUnreadable(locale)}</Problem>}
       {blocked !== null && blocked.length > 0 && (
         <RowGroup title={copy.serverDevicesBlocked(locale)}>
           {blocked.map(({ id, name }) => <Row key={id} title={name} detail={copy.serverDeviceCannotConnect(locale)} problem={problems[id]?.message}><Button size="sm" variant="outline" disabled={saving.includes(id)} onClick={() => void sharing.allow(id)}>{copy.serverDeviceAllow(locale)}</Button></Row>)}

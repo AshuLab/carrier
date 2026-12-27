@@ -21437,4 +21437,30 @@ public enum Copy {
     public static func aboutWelcomeAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "aboutWelcomeAgain", bundle: bundle ?? carrierResources, locale: locale)
     }
+
+    public static func webConnecting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "webConnecting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum WebHostStatus: Sendable { case denied; case unknownHost; case needsToken; case blocked; case unreachable; case noService; case otherVersion; case other }
+    public static func webHostStatus(which: WebHostStatus, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .denied: return String(localized: "webHostStatus.denied", bundle: bundle ?? carrierResources, locale: locale)
+        case .unknownHost: return String(localized: "webHostStatus.unknownHost", bundle: bundle ?? carrierResources, locale: locale)
+        case .needsToken: return String(localized: "webHostStatus.needsToken", bundle: bundle ?? carrierResources, locale: locale)
+        case .blocked: return String(localized: "webHostStatus.blocked", bundle: bundle ?? carrierResources, locale: locale)
+        case .unreachable: return String(localized: "webHostStatus.unreachable", bundle: bundle ?? carrierResources, locale: locale)
+        case .noService: return String(localized: "webHostStatus.noService", bundle: bundle ?? carrierResources, locale: locale)
+        case .otherVersion: return String(localized: "webHostStatus.otherVersion", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "webHostStatus.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func chatGoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatGoneTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatGoneDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatGoneDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
 }

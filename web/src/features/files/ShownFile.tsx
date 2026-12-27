@@ -1,6 +1,6 @@
 import { CopyIcon, MessageSquarePlusIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
+import { Notice, Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -60,15 +60,15 @@ export function ShownFile({ state, explorer, mention }: Props) {
           )}
         </div>
       )}
-      {fileProblem && <Alert variant="destructive" className="m-3 w-auto"><AlertDescription>{fileProblem.message}</AlertDescription></Alert>}
+      {fileProblem && <Problem className="m-3 w-auto">{fileProblem.message}</Problem>}
       {fileChanged && (
-        <Alert className="mx-3 mb-2 w-auto">
-          <AlertDescription>{copy.explorerFileChangedTitle(locale)}</AlertDescription>
-          <AlertAction className="flex gap-1">
+        <Notice
+          className="mx-3 mb-2 w-auto"
+          action={<>
             <Button size="xs" variant="outline" onClick={() => void explorer.chooseTab('changes')}>{copy.explorerFileChangedView(locale)}</Button>
             <Button size="xs" variant="ghost" onClick={explorer.dismissChange}>{copy.explorerFileChangedDismiss(locale)}</Button>
-          </AlertAction>
-        </Alert>
+          </>}
+        >{copy.explorerFileChangedTitle(locale)}</Notice>
       )}
       {tab === 'changes' ? <ChangeList diff={diff} path={path} /> : text !== undefined ? <LineList rows={rows} lines={lines} pick={setLines} match={match} cut={file?.state === 'text' && file.cut} /> : <FileNote file={file} path={path} showSecret={() => void explorer.showSecret()} />}
     </article>

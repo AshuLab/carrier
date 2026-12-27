@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
+import { Notice } from '@/components/Notice';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { callLog } from '../../core/call/log.ts';
 import { callAgents } from '../../core/call/operator.ts';
@@ -38,7 +38,7 @@ function FirstScreen(props: SettingsProps) {
   };
   return (
     <>
-      {agents.length === 0 && <Alert><AlertDescription>{copy.callsNoProviderNotice(locale)}</AlertDescription></Alert>}
+      {agents.length === 0 && <Notice>{copy.callsNoProviderNotice(locale)}</Notice>}
       <RowGroup title={copy.callsGroupBrain(locale)} note={copy.callsBrainFooter(locale)}>
         <Row title={copy.callsProvider(locale)} detail={copy.callsProviderDetail(locale)}><ChoiceSelect label={copy.callsProvider(locale)} value={agent?.name} disabled={agents.length === 0} choices={agents.map(({ name }) => ({ value: name, words: name }))} choose={chooseAgent} /></Row>
         <Row title={copy.callsModel(locale)} detail={copy.callsModelDetail(locale)}><ChoiceSelect label={copy.callsModel(locale)} value={chosen['call.model']} choices={[{ value: '', words: copy.callsAutomatic(locale) }, ...models.map(({ id, label }) => ({ value: id, words: label }))]} choose={(model) => preferences.set('call.model', model)} /></Row>

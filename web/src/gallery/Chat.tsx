@@ -7,7 +7,7 @@ import { Message, MessageContent, MessageFooter } from '@/components/ui/message'
 import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from '@/components/ui/message-scroller';
 import { Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices, QuestionnaireInput, QuestionnaireItem, QuestionnaireSkip, QuestionnaireSubmit, QuestionnaireTitle } from '@/components/ui/questionnaire';
 import { Spinner } from '@/components/ui/spinner';
-import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from '@/components/ui/trace';
+import { FoldCard, FoldRow } from '@/components/FoldCard';
 import { useHighlightedCode } from '@/hooks/use-highlighted-code';
 import { Piece } from './Piece.tsx';
 
@@ -28,23 +28,17 @@ function Code() {
 
 function Steps() {
   return (
-    <Trace>
-      <TraceCollapsible defaultOpen>
-        <TraceCollapsibleTrigger><TraceLine><TraceIcon><TerminalIcon /></TraceIcon><TraceTitle>Ran 2 commands</TraceTitle><TraceDescription>4s</TraceDescription></TraceLine></TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <TraceLine><TraceIcon><CheckIcon /></TraceIcon><TraceTitle>pnpm typecheck</TraceTitle></TraceLine>
-          <TraceLine status="error"><TraceIcon><XIcon /></TraceIcon><TraceTitle>pnpm test</TraceTitle></TraceLine>
-        </TraceCollapsibleContent>
-      </TraceCollapsible>
-      <TraceLine status="running"><TraceIcon><Spinner /></TraceIcon><TraceTitle>Reading the tests</TraceTitle></TraceLine>
-    </Trace>
+    <FoldCard status="done" title="Ran 2 commands" time="4s" startsOpen>
+      <FoldRow status="done" title="pnpm typecheck" />
+      <FoldRow status="failed" title="pnpm test" />
+    </FoldCard>
   );
 }
 
 export function Chat() {
   return (
     <>
-      <Piece name="Message scroller, Message, Bubble, Trace, Marker, Code block">
+      <Piece name="Message scroller, Message, Bubble, Marker, Code block">
         <div className="h-120 w-full rounded-lg border p-4">
           <MessageScrollerProvider autoScroll>
             <MessageScroller>

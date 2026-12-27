@@ -10623,6 +10623,40 @@
         }
       }
     },
+    "chatGoneDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was read of it stays here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se leyó de ella queda aquí."
+          }
+        }
+      }
+    },
+    "chatGoneTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session was deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión se borró"
+          }
+        }
+      }
+    },
     "chatGroupChanged": {
       "extractionState": "manual",
       "localizations": {
@@ -113850,6 +113884,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cada repositorio sigue la página Roles salvo que tenga su propia configuración."
+          }
+        }
+      }
+    },
+    "webConnecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectando…"
+          }
+        }
+      }
+    },
+    "webHostStatus.blocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host blocked this machine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host bloqueó esta máquina."
+          }
+        }
+      }
+    },
+    "webHostStatus.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page has no access. Run `carrier web` again to open it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta página no tiene acceso. Ejecuta `carrier web` otra vez para abrirla."
+          }
+        }
+      }
+    },
+    "webHostStatus.needsToken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host did not accept its token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host no aceptó su token."
+          }
+        }
+      }
+    },
+    "webHostStatus.noService": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions server is not running. Trying again…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de sesiones no está corriendo. Intentando de nuevo…"
+          }
+        }
+      }
+    },
+    "webHostStatus.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier does not answer. Trying again…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier no responde. Intentando de nuevo…"
+          }
+        }
+      }
+    },
+    "webHostStatus.otherVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page is from another version of Carrier. Reload it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta página es de otra versión de Carrier. Vuelve a cargarla."
+          }
+        }
+      }
+    },
+    "webHostStatus.unknownHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host is not in the list any more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host ya no está en la lista."
+          }
+        }
+      }
+    },
+    "webHostStatus.unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host does not answer. Trying again…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host no responde. Intentando de nuevo…"
           }
         }
       }

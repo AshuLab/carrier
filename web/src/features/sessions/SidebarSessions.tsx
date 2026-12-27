@@ -1,5 +1,7 @@
 import { ChevronRightIcon, PlusIcon } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
+import { EmptyLine } from '@/components/EmptyState';
+import { Dot } from '@/components/Dot';
 import { Button } from '@/components/ui/button';
 import { SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInput, SidebarMenu } from '@/components/ui/sidebar';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
@@ -47,7 +49,7 @@ export function SidebarSessions({ all, ...app }: App & { all: AllSessions }) {
     <section key={host.id} aria-label={host.name}>
       <Button variant="ghost" size="sm" className="mx-2 mt-2" aria-expanded={folded === false} onClick={() => setHostChoice(preferences, 'sidebar.foldedHosts', hosts.state().hosts, host.id, folded === false)}>
         <ChevronRightIcon className={folded ? '' : 'rotate-90'} />{host.name}
-        {attention && <span role="img" aria-label={copy.sessionStatusNeedsYou(locale)} className="size-2 rounded-full bg-amber-500" />}
+        {attention && <Dot tone="attention" label={copy.sessionStatusNeedsYou(locale)} />}
       </Button>
       {host.answers === false && <p className="px-4 text-xs text-muted-foreground">{copy.explorerHostDownTitle(locale)}</p>}
       {mine.map(drawn)}
@@ -70,7 +72,7 @@ export function SidebarSessions({ all, ...app }: App & { all: AllSessions }) {
         {pinned.map(drawn)}
         {sections.map(section)}
         {groups.map(drawn)}
-        {shown === 0 && <p className="p-4 text-sm text-muted-foreground">{isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : copy.emptyNoSessionsTitle(locale)}</p>}
+        {shown === 0 && <EmptyLine>{isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : copy.emptyNoSessionsTitle(locale)}</EmptyLine>}
       </SidebarContent>
     </>
   );

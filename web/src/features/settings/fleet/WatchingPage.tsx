@@ -1,11 +1,11 @@
-import { FolderGit2Icon, PlusIcon } from 'lucide-react';
+import { FolderGitIcon, FolderGit2Icon, PlusIcon } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { LinkRow } from '@/components/LinkRow';
 import { RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { LOCAL } from '../../../core/app/hosts.ts';
 import { fold } from '../../../core/base/fold.ts';
@@ -39,7 +39,7 @@ function Repos(props: SettingsProps & { config: FleetConfig }) {
     <>
       <RowGroup title={copy.watchingGroupRepositories(locale)} action={<Button size="sm" variant="outline" onClick={() => setChoosing(true)}><PlusIcon />{copy.watchingWatchProject(locale)}</Button>}>
         {watched.map((name) => <LinkRow key={name} icon={<FolderGit2Icon />} title={name} detail={projects.find((project) => project.repo === name)?.path ?? copy.watchingNoProject(locale)} value={<>{hasOwnRoles(config, name) && <Badge variant="outline">{copy.rolesOwn(locale)}</Badge>}{repoExtras(config, name) !== 'everywhere' && <Badge variant="outline">{repoExtras(config, name) === 'own' ? copy.watchingChipOwnReviewers(locale) : copy.watchingChipNoReviewers(locale)}</Badge>}{pill(name)}</>} open={() => open(`watching/${encodeURIComponent(name)}`)} />)}
-        {watched.length === 0 && <Empty><EmptyHeader><EmptyTitle>{copy.watchingEmptyTitle(locale)}</EmptyTitle><EmptyDescription>{copy.watchingEmptyLine(locale)}</EmptyDescription></EmptyHeader></Empty>}
+        {watched.length === 0 && <EmptyState icon={<FolderGitIcon />} title={copy.watchingEmptyTitle(locale)} line={copy.watchingEmptyLine(locale)} />}
       </RowGroup>
       <Dialog open={isChoosing} onOpenChange={setChoosing}>
         <DialogContent>

@@ -36187,3 +36187,31 @@ export function aboutWelcomeAgain(locale: string): string {
     case 'es': return "Volver a hacerla";
   }
 }
+
+export function webConnecting(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Connecting…";
+    case 'es': return "Conectando…";
+  }
+}
+
+export function webHostStatus(locale: string, args: { which: 'denied' | 'unknownHost' | 'needsToken' | 'blocked' | 'unreachable' | 'noService' | 'otherVersion' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "denied": "This page has no access. Run `carrier web` again to open it.", "unknownHost": "This host is not in the list any more.", "needsToken": "This host did not accept its token.", "blocked": "This host blocked this machine.", "unreachable": "This host does not answer. Trying again…", "noService": "The sessions server is not running. Trying again…", "otherVersion": "This page is from another version of Carrier. Reload it.", "other": "Carrier does not answer. Trying again…" })[args.which];
+    case 'es': return ({ "denied": "Esta página no tiene acceso. Ejecuta `carrier web` otra vez para abrirla.", "unknownHost": "Este host ya no está en la lista.", "needsToken": "Este host no aceptó su token.", "blocked": "Este host bloqueó esta máquina.", "unreachable": "Este host no responde. Intentando de nuevo…", "noService": "El servidor de sesiones no está corriendo. Intentando de nuevo…", "otherVersion": "Esta página es de otra versión de Carrier. Vuelve a cargarla.", "other": "Carrier no responde. Intentando de nuevo…" })[args.which];
+  }
+}
+
+export function chatGoneTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "This session was deleted";
+    case 'es': return "Esta sesión se borró";
+  }
+}
+
+export function chatGoneDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "What was read of it stays here.";
+    case 'es': return "Lo que se leyó de ella queda aquí.";
+  }
+}

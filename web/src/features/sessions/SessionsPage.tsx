@@ -1,8 +1,8 @@
 import { InboxIcon, PlusIcon } from 'lucide-react';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { useAsk } from '@/components/Ask';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { ItemGroup } from '@/components/ui/item';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -79,13 +79,7 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
             </section>
           ))}
           {groups.length === 0 && (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon"><InboxIcon /></EmptyMedia>
-                <EmptyTitle>{isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : none(locale)}</EmptyTitle>
-                {(isNarrowed || line) && <EmptyDescription>{isNarrowed ? copy.emptyNoSessionsMatchLine(locale) : line!(locale)}</EmptyDescription>}
-              </EmptyHeader>
-            </Empty>
+            <EmptyState icon={<InboxIcon />} title={isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : none(locale)} line={isNarrowed ? copy.emptyNoSessionsMatchLine(locale) : line?.(locale)} />
           )}
         </div>
       </div>

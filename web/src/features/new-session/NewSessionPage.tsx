@@ -1,6 +1,6 @@
 import { ArrowUpIcon, FileClockIcon } from 'lucide-react';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
+import { Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
@@ -42,10 +42,7 @@ export function NewSessionPage({ host, otherHost, where, preferences, aside, sen
           <h2 className="text-2xl font-semibold">{copy.newSessionTitle(locale)}</h2>
           <div className="flex flex-wrap items-center gap-2"><PlaceDialog host={host} /><BranchChoice store={store} has={has} /></div>
           {problems.map((problem) => (
-            <Alert key={problem.message} variant="destructive">
-              <AlertDescription>{problem.message}</AlertDescription>
-              {problem === state.placeProblem && <AlertAction><Button variant="outline" size="xs" onClick={() => void store.retryPlace()}>{copy.epicsTryAgain(locale)}</Button></AlertAction>}
-            </Alert>
+            <Problem key={problem.message} action={problem === state.placeProblem && <Button variant="outline" size="xs" onClick={() => void store.retryPlace()}>{copy.epicsTryAgain(locale)}</Button>}>{problem.message}</Problem>
           ))}
           <MessageFrame
             box={store}

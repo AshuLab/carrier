@@ -5546,5 +5546,9 @@
   "projectsFolderClash": "Its worktrees would share a folder with the ones of {project}",
   "projectsDeleteOnDisk": "Deletes {path} and its worktrees from the disk. This can’t be undone.",
   "projectsRefsScope": "{which, select, all {All} sessions {Sessions} epics {Epics} other {Other}}",
-  "aboutWelcomeAgain": "Run it again"
+  "aboutWelcomeAgain": "Run it again",
+  "webConnecting": "Connecting…",
+  "webHostStatus": "{which, select, denied {This page has no access. Run `carrier web` again to open it.} unknownHost {This host is not in the list any more.} needsToken {This host did not accept its token.} blocked {This host blocked this machine.} unreachable {This host does not answer. Trying again…} noService {The sessions server is not running. Trying again…} otherVersion {This page is from another version of Carrier. Reload it.} other {Carrier does not answer. Trying again…}}",
+  "chatGoneTitle": "This session was deleted",
+  "chatGoneDetail": "What was read of it stays here."
 }

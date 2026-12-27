@@ -1,6 +1,6 @@
 import { ArrowLeftIcon, ArrowRightIcon, EllipsisIcon, XIcon } from 'lucide-react';
 import { useId, useMemo, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -52,7 +52,7 @@ export function FilesPanel({ explorer, mention }: { explorer: FileExplorer; ment
         <Input type="search" className="h-7" aria-label={copy.explorerFilterPrompt(locale)} placeholder={copy.explorerFilterPrompt(locale)} value={found.words} onChange={({ target }) => search.type(target.value)} />
         {root?.tracked && <Toggle variant="outline" size="sm" pressed={changedOnly} onPressedChange={explorer.setChangedOnly}>{copy.explorerChangedCount(locale, { count: changes?.total ?? 0 })}</Toggle>}
       </div>
-      {[state.problem?.message, found.problem?.message].map((words) => words && <Alert key={words} variant="destructive" className="mx-3 mb-2 w-auto"><AlertDescription>{words}</AlertDescription></Alert>)}
+      {[state.problem?.message, found.problem?.message].map((words) => words && <Problem key={words} className="mx-3 mb-2 w-auto">{words}</Problem>)}
       <div className="min-h-0 flex-1">
         <ResizablePanelGroup orientation="vertical">
           <ResizablePanel id="tree" minSize={96} className="flex flex-col">

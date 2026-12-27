@@ -1,12 +1,12 @@
-import { CopyIcon, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-react';
+import { HistoryIcon, CopyIcon, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Problem } from '@/components/Notice';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { dictationHistory, type DictationEntry } from '../../core/dictation/history.ts';
@@ -53,13 +53,13 @@ export function HistoryScreen({ preferences, dictation, recording }: SettingsPro
         <SelectRow preferences={preferences} name="dictation.history.deleteAudioAfter" title={copy.dictationDeleteAudio(locale)} detail={copy.dictationTranscriptsStay(locale)} choices={[7, 30, 90, 0].map((after) => ({ value: after, words: copy.dictationAudioLimit(locale, { days: after }) }))} />
         <Row title={copy.dictationAudioOnDiskTitle(locale)} detail={audio && audio.files > 0 ? copy.dictationAudioOnDisk(locale, { size: megabytes(audio.bytes), files: audio.files }) : copy.dictationAudioNone(locale)}><Button size="sm" variant="outline" disabled={(audio?.files ?? 0) === 0} onClick={() => void deleteAudio()}>{copy.dictationDeleteAllAudio(locale)}</Button></Row>
       </RowGroup>
-      {problem && <Alert variant="destructive"><AlertDescription>{problem}</AlertDescription></Alert>}
+      {problem && <Problem>{problem}</Problem>}
       <div className="flex gap-2">
         <Input type="search" aria-label={copy.dictationSearch(locale)} placeholder={copy.dictationSearch(locale)} value={query} onChange={({ target }) => setQuery(target.value)} />
         <ChoiceSelect label={copy.dictationOutcomeName(locale)} value={outcome} choices={[{ value: 'all' as const, words: copy.dictationFilterAll(locale) }, ...outcomes.map((which) => ({ value: which, words: copy.dictationOutcome(locale, { which: which === 'pasted' ? 'copied' : which }) }))]} choose={(next) => setOutcome(next)} />
       </div>
       {value && days.length === 0 && (
-        <Empty><EmptyHeader><EmptyTitle>{entries.length === 0 ? copy.dictationNoDictationsYet(locale) : copy.dictationNothingMatches(locale)}</EmptyTitle><EmptyDescription>{entries.length > 0 ? copy.dictationNoMatchLine(locale) : keepsText ? copy.dictationEmptyLine(locale) : copy.dictationEmptyKeepOff(locale)}</EmptyDescription></EmptyHeader></Empty>
+        <EmptyState icon={<HistoryIcon />} title={entries.length === 0 ? copy.dictationNoDictationsYet(locale) : copy.dictationNothingMatches(locale)} line={entries.length > 0 ? copy.dictationNoMatchLine(locale) : keepsText ? copy.dictationEmptyLine(locale) : copy.dictationEmptyKeepOff(locale)} />
       )}
       {days.map(({ day, entries: some }) => (
         <RowGroup key={day} title={dayWords(new Date(some[0]!.started))}>{some.map((entry) => <Entry key={entry.id} entry={entry} time={clockWords(Date.parse(entry.started), chosen, locale)} recording={recording} remove={() => void remove(entry.id)} />)}</RowGroup>

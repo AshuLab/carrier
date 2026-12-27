@@ -1,7 +1,7 @@
+import { Problem } from '@/components/Notice';
 import { useAsk } from '@/components/Ask';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { identityOfProfile } from '../../../core/settings/identities.ts';
@@ -48,7 +48,7 @@ export function RoleScreen(props: SettingsProps & { config: FleetConfig; row: Ro
   return (
     <>
       <h2 className="px-1 text-base font-medium">{name}</h2>
-      {row.problems.length > 0 && <Alert variant="destructive"><AlertDescription>{row.problems.map((what) => <p key={what}>{copy.rolesProblemLine(locale, { role: name, text: problemWords(what, row) })}</p>)}</AlertDescription></Alert>}
+      {row.problems.length > 0 && <Problem>{row.problems.map((what) => <p key={what}>{copy.rolesProblemLine(locale, { role: name, text: problemWords(what, row) })}</p>)}</Problem>}
       <RowGroup title={copy.rolesGroupWho(locale)}>
         {own && <Row title={copy.rolesExtraNameTitle(locale)} detail={copy.rolesExtraNameDetail(locale)} problem={problem('name')}><SaveField label={copy.rolesExtraNameTitle(locale)} className="w-56" maxLength={40} value={own.name} save={(next) => edit('name', { name: next })} /></Row>}
         {own && <Row title={copy.rolesExtraTypeTitle(locale)} detail={copy.rolesExtraTypeDetail(locale)} problem={problem('type')}><SaveField label={copy.rolesExtraTypeTitle(locale)} className="w-56" maxLength={40} value={own.type} save={(next) => edit('type', { type: next })} /></Row>}

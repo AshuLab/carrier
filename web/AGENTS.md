@@ -91,6 +91,7 @@ What `core` has, a folder for each part of the app:
 `web/components.json` is what shadcn reads. From `web/`, `pnpm dlx shadcn@latest add <name>` adds one, and `--diff` shows what changed in one that is here.
 
 - Every component is over Base UI. One that brings another base is not added: `command` brings Radix, so the palette is made with `combobox`, and the notices use `toast` and not `sonner`.
+- Carrier's own pieces (empty states, notices, folding cards, rows, marks) are in [COMPONENTS.md](COMPONENTS.md): look there before drawing one, and add a new one to it.
 - A new component is shown in `src/gallery/`.
 - A confirmation asks with `useAsk` (`components/Ask.tsx`) and never with `window.confirm`.
 - The page's policy refuses a `<style>` put in it by a script, so `Providers` tells Base UI to put none and `index.css` has those rules.

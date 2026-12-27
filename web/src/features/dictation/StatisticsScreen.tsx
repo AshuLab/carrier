@@ -1,10 +1,11 @@
+import { BarChart3Icon } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { useAsk } from '@/components/Ask';
 import { Bars, Figure } from '@/components/Bars';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { busiest, changeFrom, figures, hoursOfDay, records, timeSaved, type Best, type StatisticsRange } from '../../core/dictation/statistics.ts';
@@ -38,7 +39,7 @@ export function StatisticsScreen({ preferences, dictation }: SettingsProps) {
   const [metric, setMetric] = useState<Metric>('words');
   const [problem, setProblem] = useState<string>();
   const counts = value?.counts ?? [];
-  if (value && counts.length === 0) return <Empty><EmptyHeader><EmptyTitle>{copy.dictationNoStats(locale)}</EmptyTitle><EmptyDescription>{copy.dictationNoStatsLine(locale)}</EmptyDescription></EmptyHeader></Empty>;
+  if (value && counts.length === 0) return <EmptyState icon={<BarChart3Icon />} title={copy.dictationNoStats(locale)} line={copy.dictationNoStatsLine(locale)} />;
   const now = new Date();
   const { total, before, bars } = figures(counts, range, now);
   const hours = hoursOfDay(counts, range, now);

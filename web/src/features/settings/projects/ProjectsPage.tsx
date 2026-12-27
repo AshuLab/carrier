@@ -1,11 +1,11 @@
-import { FolderGitIcon, PinIcon, PlusIcon, XIcon } from 'lucide-react';
+import { FolderIcon, FolderGitIcon, PinIcon, PlusIcon, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { EmptyState } from '@/components/EmptyState';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -77,7 +77,7 @@ function HostProjects({ host, isOnly, words, startsAdding, open }: SettingsProps
         const chips = [...(project.tags ?? []).slice(0, 3).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>), project.hidden && <Badge key="hidden" variant="outline">{copy.projectsHidden(locale)}</Badge>, project.status === 'notFound' && <Badge key="gone" variant="destructive">{copy.projectsFolderNotFound(locale)}</Badge>, project.pinned && <PinIcon key="pin" aria-label={copy.projectsPinned(locale)} className="size-3.5" />];
         return <LinkRow key={project.path} icon={image ? <img src={image} alt="" className="size-8 rounded-lg" /> : <FolderGitIcon />} title={projectName(project)} detail={project.repo ? `${project.repo} · ${project.path}` : project.path} value={<>{chips}</>} open={() => open(place(project.path))} />;
       })}
-      {shown.length === 0 && clones.length === 0 && <Empty><EmptyHeader><EmptyTitle>{projects.length === 0 ? copy.projectsNoneYet(locale) : copy.projectsNothingMatches(locale)}</EmptyTitle><EmptyDescription>{projects.length === 0 ? copy.projectsNoneYetLine(locale) : copy.projectsNothingMatchesLine(locale)}</EmptyDescription></EmptyHeader></Empty>}
+      {shown.length === 0 && clones.length === 0 && <EmptyState icon={<FolderIcon />} title={projects.length === 0 ? copy.projectsNoneYet(locale) : copy.projectsNothingMatches(locale)} line={projects.length === 0 ? copy.projectsNoneYetLine(locale) : copy.projectsNothingMatchesLine(locale)} />}
       <Row title={copy.projectsClonesGoTo(locale)} detail={info?.projectsFolder} problem={problems.folder?.message}><Button size="sm" variant="outline" title={copy.projectsChangeHelp(locale)} onClick={() => setAsking('folder')}>{copy.projectsChange(locale)}</Button></Row>
       <Dialog open={asking !== undefined} onOpenChange={(isOpen) => isOpen || close()}>
         <DialogContent className="sm:max-w-xl">

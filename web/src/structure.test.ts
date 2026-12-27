@@ -9,6 +9,10 @@ test('no file has more than 400 lines, but the ones shadcn writes', () => {
   expect(files.filter((path) => path.startsWith('components/ui/') === false && textOf(path).split('\n').length > 401)).toEqual([]);
 });
 
+test('a screen takes its empty states and its notices from the shared pieces', () => {
+  expect(files.filter((path) => path.startsWith('features/') && /components\/ui\/(empty|alert)'/.test(textOf(path)))).toEqual([]);
+});
+
 test('core knows nothing of the screens, of React or of the browser', () => {
   const wrong = files.filter((path) => path.startsWith('core/') && /from '(react|[^']*\/features\/[^']*|[^']*\/connection\/browser\.ts)'|\b(window|document|localStorage)\./.test(textOf(path)));
   expect(wrong).toEqual([]);

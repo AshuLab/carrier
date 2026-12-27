@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { Notice } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -25,11 +25,7 @@ export function NotificationsPage({ preferences, platform, permission }: Setting
   return (
     <>
       {isAllowed || (
-        <Alert>
-          <AlertTitle>{copy.permissionsNotificationsDeniedTitle(locale)}</AlertTitle>
-          <AlertDescription>{copy.permissionsNotificationsDetail(locale)}</AlertDescription>
-          <AlertAction><Button size="sm" variant="outline" onClick={() => void permission.askToNotify().then(setAllowed)}>{copy.notificationsAllow(locale)}</Button></AlertAction>
-        </Alert>
+        <Notice title={copy.permissionsNotificationsDeniedTitle(locale)} action={<Button size="sm" variant="outline" onClick={() => void permission.askToNotify().then(setAllowed)}>{copy.notificationsAllow(locale)}</Button>}>{copy.permissionsNotificationsDetail(locale)}</Notice>
       )}
       <RowGroup title={copy.notificationsGroupChat(locale)}>
         <SwitchRow preferences={preferences} name="notify.chatNeedsAttention" title={copy.notificationsNeedsAttention(locale)} detail={copy.notificationsChatNeedsAttentionDetail(locale)} />

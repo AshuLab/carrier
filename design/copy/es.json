@@ -5546,5 +5546,9 @@
   "projectsFolderClash": "Sus worktrees compartirían carpeta con los de {project}",
   "projectsDeleteOnDisk": "Borra {path} y sus worktrees del disco. No se puede deshacer.",
   "projectsRefsScope": "{which, select, all {Todos} sessions {Sesiones} epics {Épicas} other {Otros}}",
-  "aboutWelcomeAgain": "Volver a hacerla"
+  "aboutWelcomeAgain": "Volver a hacerla",
+  "webConnecting": "Conectando…",
+  "webHostStatus": "{which, select, denied {Esta página no tiene acceso. Ejecuta `carrier web` otra vez para abrirla.} unknownHost {Este host ya no está en la lista.} needsToken {Este host no aceptó su token.} blocked {Este host bloqueó esta máquina.} unreachable {Este host no responde. Intentando de nuevo…} noService {El servidor de sesiones no está corriendo. Intentando de nuevo…} otherVersion {Esta página es de otra versión de Carrier. Vuelve a cargarla.} other {Carrier no responde. Intentando de nuevo…}}",
+  "chatGoneTitle": "Esta sesión se borró",
+  "chatGoneDetail": "Lo que se leyó de ella queda aquí."
 }

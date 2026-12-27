@@ -1,10 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Notice } from '@/components/Notice';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { CopyLine } from '@/components/CopyLine';
 import { QrCode } from '@/components/QrCode';
 import { Row, RowGroup } from '@/components/Rows';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import type { Sharing } from '../../../connection/protocol.ts';
@@ -20,7 +20,7 @@ export function MobileScreen({ value: { code }, sharing }: Props) {
   const shown = useToken(sharing);
   const { problems } = useSyncExternalStore(sharing.changes.subscribe, sharing.changes.state);
   useEffect(() => sharing.token.hide, [sharing]);
-  if (code === null) return <Alert><AlertDescription>{copy.serverCodeLoopback(locale)}</AlertDescription></Alert>;
+  if (code === null) return <Notice>{copy.serverCodeLoopback(locale)}</Notice>;
   const link = shown?.link ?? code.link;
   return (
     <>

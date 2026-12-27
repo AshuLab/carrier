@@ -1,9 +1,9 @@
 import { useId, useSyncExternalStore } from 'react';
+import { Problem } from '@/components/Notice';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -44,7 +44,7 @@ export function HostScreen({ host, hosts, preferences, open }: SettingsProps & {
         <Row title={says} detail={help} />
         {host.sameAs !== undefined && <Row title={copy.serversSameServerAs(locale, { server: same?.record?.name ?? copy.serversThisMac(locale) })} />}
       </RowGroup>
-      {problems[id] && <Alert variant="destructive"><AlertDescription>{problems[id].message}</AlertDescription></Alert>}
+      {problems[id] && <Problem>{problems[id].message}</Problem>}
       <RowGroup title={copy.serversHostDetails(locale)}>
         <Row title={copy.serversNameTitle(locale)} detail={copy.serversNameHelp(locale)}><SaveField label={copy.serversNameTitle(locale)} className="w-64" maxLength={100} value={record.name} save={(name) => void hosts.edit(id, { name })} /></Row>
         <Row title={copy.serversAddressTitle(locale)} detail={copy.serversAddressDetail(locale)}><SaveField label={copy.serversAddressTitle(locale)} className="w-64" value={record.url} save={(address) => void hosts.edit(id, { address })} /></Row>

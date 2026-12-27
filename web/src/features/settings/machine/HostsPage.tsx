@@ -1,10 +1,10 @@
 import { PlusIcon, ServerIcon } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Problem } from '@/components/Notice';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
 import { LOCAL, type Host } from '../../../core/app/hosts.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
@@ -31,10 +31,10 @@ export function HostsPage(props: SettingsProps) {
   const others = all.filter((host) => host.id !== LOCAL);
   return (
     <>
-      {problem && <Alert variant="destructive"><AlertDescription>{problem.message}</AlertDescription></Alert>}
+      {problem && <Problem>{problem.message}</Problem>}
       <RowGroup title={copy.serversGroupHosts(locale)} note={copy.serversFooter(locale)} action={isAdding || <Button size="sm" variant="outline" onClick={() => setAdding(true)}><PlusIcon />{copy.serversAddHost(locale)}</Button>}>
         {others.map((host) => <HostRow key={host.id} host={host} open={() => open(`hosts/${encodeURIComponent(host.id)}`)} />)}
-        {others.length === 0 && <Empty><EmptyHeader><EmptyTitle>{copy.serversEmptyTitle(locale)}</EmptyTitle><EmptyDescription>{copy.serversEmptyDetail(locale)}</EmptyDescription></EmptyHeader></Empty>}
+        {others.length === 0 && <EmptyState icon={<ServerIcon />} title={copy.serversEmptyTitle(locale)} line={copy.serversEmptyDetail(locale)} />}
       </RowGroup>
       {isAdding && <AddHost hosts={hosts} close={() => setAdding(false)} />}
     </>

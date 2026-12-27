@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { SearchIcon } from 'lucide-react';
 import { useState } from 'react';
+import { EmptyLine } from '@/components/EmptyState';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { fold } from '../../core/base/fold.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -39,7 +40,7 @@ export function SettingsNav({ isDesktop, pages, page, open }: Props) {
               {title}<span className="text-xs text-muted-foreground">{pageNames[one].title}</span>
             </button>
           ))}
-          {foundPages.length + foundRows.length === 0 && <p role="status" className="px-2 text-sm text-muted-foreground">{copy.projectsNothingMatches(locale)}</p>}
+          {foundPages.length + foundRows.length === 0 && <EmptyLine>{copy.projectsNothingMatches(locale)}</EmptyLine>}
         </div>
       )}
     </nav>

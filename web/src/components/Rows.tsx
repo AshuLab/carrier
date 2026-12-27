@@ -1,5 +1,6 @@
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
+import { Tile } from './Tile.tsx';
 
 /** A card of rows with its title over it and a note under it. */
 export function RowGroup({ title, action, note, className, children }: { title?: ReactNode; /** At the end of the title. */ action?: ReactNode; note?: ReactNode; className?: string; children: ReactNode }) {
@@ -18,7 +19,7 @@ export function Row({ icon, title, detail, problem, htmlFor, children, below }: 
   return (
     <div className="px-4 py-3 text-sm">
       <div className="flex min-h-7 items-center gap-3">
-        {icon && <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-4">{icon}</span>}
+        {icon && <Tile>{icon}</Tile>}
         <div className="min-w-0 flex-1">
           <Title {...(htmlFor && { htmlFor })} className="block font-medium">{title}</Title>
           {detail && <div className="text-xs wrap-anywhere text-muted-foreground">{detail}</div>}

@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { Problem } from '@/components/Notice';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Spinner } from '@/components/ui/spinner';
 import { LOCAL } from '../../core/app/hosts.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { useResource } from '../useResource.ts';
@@ -24,7 +24,7 @@ export function SessionsPage({ settings, hosts }: SettingsProps) {
   const { offers } = useSyncExternalStore(catalog.subscribe, catalog.state);
   const now = value?.settings;
   const options = useAgentOptions(connection, now?.newSession.agent);
-  if (now === undefined) return refused ? <Alert variant="destructive"><AlertDescription>{copy.sessionsSettingsUnreadable(locale, { error: refused.message })}</AlertDescription></Alert> : <Spinner />;
+  if (now === undefined) return refused ? <Problem>{copy.sessionsSettingsUnreadable(locale, { error: refused.message })}</Problem> : <EmptyState isLoading title={copy.chatLoading(locale)} />;
   type Changes = Parameters<typeof settings.change<'editSessionsSettings'>>[2]['changes'];
   const change = (key: string, changes: Changes) => void settings.change(key, 'editSessionsSettings', { changes }).then(() => catalog.refresh());
   const problem = (key: string) => problems[key] && copy.sessionsSettingsSaveFailed(locale, { error: problems[key].message });

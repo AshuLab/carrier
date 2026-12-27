@@ -129,6 +129,7 @@ export function renderDashboard(s: PanelSnapshot, { columns = 80, rows: rowsGive
   ].filter(Boolean) as string[];
   if (summary.length > 0) add(`   ${summary.join(paint(' · ', 'dim'))}`);
   if (s.problem) add(`   ${paint(`▲ ${printable(s.problem)}`, 'yellow')}`);
+  if (s.stopping) add(`   ${paint('▲ STOPPING: Carrier stops when the agents that are working finish', 'yellow')}`);
   if (s.paused) add(`   ${paint('▲ PAUSED: new epics wait in the queue (p to unpause)', 'yellow')}`);
   add();
   const dots = Array.from({ length: s.slots.total }, (_, i) => (i < s.slots.busy ? paint('●', 'green') : paint('○', 'dim'))).join('');

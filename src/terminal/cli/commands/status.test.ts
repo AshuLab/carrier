@@ -45,7 +45,7 @@ test('status draws the kind of a failed stage in the history, and a failed stage
   const controls = {
     poll: () => {}, setPaused: () => {}, logs: () => [],
     sessions: (_repo: string, issue: number) => ({ sessions: [issue === 1 ? killed : failed] }),
-    events: () => null, epic: () => null, files: () => null, fileDiff: () => null, availableRepos: () => Promise.resolve({ repos: [], hasMore: false }), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {},
+    events: () => null, epic: () => null, files: () => null, fileDiff: () => null, availableRepos: () => Promise.resolve({ repos: [], hasMore: false }), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), waitForQuota: () => Promise.resolve(), stopWhenFinished: () => false, keepRunning: () => {}, dismissEpic: () => {}, reload: () => {},
   };
   closers.push((await startControlServer({ stateDir: join(root, 'engine', 'state'), snapshot: () => snapshot, startedAt: 1, controls, stop: async () => {} })).close);
   const { text } = await printed();
@@ -60,7 +60,7 @@ test('a sessions request that errors or answers unknown epic leaves that epic wi
       if (issue === 1) return null; // unknown epic
       return stages(7);
     },
-    events: () => null, epic: () => null, files: () => null, fileDiff: () => null, availableRepos: () => Promise.resolve({ repos: [], hasMore: false }), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {},
+    events: () => null, epic: () => null, files: () => null, fileDiff: () => null, availableRepos: () => Promise.resolve({ repos: [], hasMore: false }), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), waitForQuota: () => Promise.resolve(), stopWhenFinished: () => false, keepRunning: () => {}, dismissEpic: () => {}, reload: () => {},
   };
   closers.push((await startControlServer({ stateDir: join(root, 'engine', 'state'), snapshot: () => snapshot, startedAt: 1, controls, stop: async () => {} })).close);
   const { code, text } = await printed();

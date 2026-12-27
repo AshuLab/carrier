@@ -142,7 +142,7 @@ export type EpicReply = {
   /** The agent of the lead reviewer; only an epic that has one. */
   lead?: PanelAgent;
   /** What a person answered to its stops (ADR 0116), oldest first, at most the last fifty; only an epic that has one. `slot` is the reviewer that asked, null for the author; `files` are names, never paths. */
-  answers?: { at: number; stage: 'triage' | 'refine' | 'ship' | 'review' | 'fix' | 'lead'; round: number | null; slot: string | null; text: string | null; option: string | null; files: string[] }[];
+  answers?: { at: number; stage: 'triage' | 'refine' | 'ship' | 'review' | 'fix' | 'lead'; round: number | null; slot: string | null; text: string | null; option: string | null; files: string[]; side: 'author' | 'reviewer' | 'more' | null }[];
   /** A cache of GitHub, never read to decide anything (ADR 0008). */
   slices: {
     number: number;

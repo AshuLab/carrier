@@ -76,3 +76,15 @@ export function latestLeadBlockers(db: Pick<Db, 'select'>, epicId: number) {
   const last = rows.find(({ stage, outcome }) => stage === 'review' || outcome !== null); // a review of the reviewers closes the lead's blockers; so does a lead result with none
   return last?.stage === 'lead' && last.outcome === 'changes_requested' ? (JSON.parse(last.result!) as Extract<CallerResult, { outcome: 'changes_requested' }>).blockers : [];
 }
+
+/** What the author last said it did: the summary of its newest `ship` or `fix` result of the current attempt, null without one. */
+export function latestAuthorSummary(db: Pick<Db, 'select'>, epic: Attempt): string | null {
+  const row = db
+    .select({ result: callerResults.result })
+    .from(callerResults)
+    .innerJoin(executions, eq(executions.executionId, callerResults.executionId))
+    .where(and(eq(executions.epicId, epic.id), inArray(executions.stage, ['ship', 'fix']), eq(callerResults.outcome, 'completed'), gte(executions.startedAt, attemptStart(db, epic))))
+    .orderBy(desc(sql`executions.rowid`))
+    .get();
+  return row ? ((JSON.parse(row.result) as { summary?: string }).summary ?? null) : null;
+}

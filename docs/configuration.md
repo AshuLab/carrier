@@ -140,8 +140,12 @@ The accounts the roles name (`claude` and `codex` here) are declared in `provide
 | `limits.maxExecutionHours` | no | `4` | Time limit of one agent execution, or `"unlimited"`. `0` does not mean infinite. |
 | `limits.githubCallTimeoutSeconds` | no | `30` | Limit for each short call to GitHub or Forge. |
 | `limits.idleMinutes` | no | none | A whole number of minutes. An agent process that writes nothing to stdout or stderr for that long is killed, and the execution is retried with its session as a technical failure (kind `killed`, detail `no output for N seconds`). Without it a silent process is never touched. A reload applies it to the next execution; one already running keeps what it started with. Zero, negatives and fractions are refused. |
-| `limits.autoResume` | no | `false` | `true` or `false`. When an epic stops in `usage_limit` and the provider's quota check says when the exhausted window comes back, the epic keeps that time as `resumeAt`, shown in the panel, `carrier status` and the control snapshot, and records an `auto_resume_scheduled` event. It is off because resuming later spends credits with nobody watching. At the first check after `resumeAt` the engine reads the quota again and, when the window is below 100%, resumes the epic from the stage where it stopped (an `auto_resumed` event), at most three times in a row; with the engine paused nothing resumes. A reload applies it to the next stop, and turning it off stops the wake-ups of epics already scheduled. |
+| `limits.autoResume` | no | `false` | `true` or `false`. Every `usage_limit` stop asks the provider's quota check when the exhausted window comes back, and the snapshot carries it as `quotaBackAt`. With this on and that time known, the epic also keeps it as `resumeAt`, shown in the panel, `carrier status` and the control snapshot, and records an `auto_resume_scheduled` event. It is off because resuming later spends credits with nobody watching. At the first check after `resumeAt` the engine reads the quota again and, when the window is below 100%, resumes the epic from the stage where it stopped (an `auto_resumed` event), at most three times in a row; with the engine paused nothing resumes. A reload applies it to the next stop, and turning it off stops the wake-ups of epics already scheduled. With it off, or past what it schedules, a person can still ask one epic to wait (the `waitForQuota` request): it wakes once, not bound by `limits.autoResumeMaxHours` nor by the three in a row, and its next stop schedules itself only with this on. |
 | `limits.autoResumeMaxHours` | no | `12` | A positive number of hours. A window that comes back later than this is not scheduled: the epic stays stopped and its reason says when the window comes back (12 covers a 5-hour window and not a weekly one). Zero and negatives are refused. A reload applies it to the next stop. |
+
+A front-end can ask Carrier to stop when its agents finish (the `stopWhenFinished` request): nothing new is launched, what is running ends and is imported, and Carrier stops after the last run.
+An epic waiting for a retry does not hold it, `keepRunning` goes back to normal and launches what was held, and `stop` stops at once.
+It is kept in memory only, so a Carrier started again runs as usual, and each epic goes on at its next stage.
 
 ## Labels
 
@@ -432,6 +436,11 @@ Two kinds of stop belong to this, each with its optional label under `labels.rea
 
 Resume the epic after reading the reason, as for the other kinds.
 For `lead_limit`, read the lead's blockers in the reason, fix them yourself or raise `limits.maxLeadRounds`, and resume the epic.
+
+`review_limit` and `lead_limit` are disagreements, and a resume with an answer can decide one (the answer's `side`).
+With `reviewer` or `more` (no side, more reviews) the epic goes on at the author's fix, and with `author` it goes on at the review, on the reviewers first also after `lead_limit`.
+Each grants `limits.maxReviews` more rounds, and the lead's rounds start over.
+The author's fixes and every review of the reviewers and the lead are told the decision until the epic starts again from `ship`.
 
 The other stops that name the lead are the ordinary kinds of any role: `agent_needs_human` when it cannot conclude (the reason begins "the lead reviewer cannot conclude"), `retries_exhausted` when its retries are out (counted for the lead alone) and `usage_limit` when its failover is.
 The lead moves through `failover.roles.leadReviewer` when its quota runs out, or through `failover.roles.reviewer` when it declares none, and a `usage_limit` stop of the lead wakes up by itself (see `limits.autoResume`) at the lead's stage, with its lead round kept and no review round repeated.

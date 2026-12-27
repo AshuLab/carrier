@@ -298,3 +298,15 @@ test.each(['triage', 'refine', 'ship', 'review', 'fix', 'lead'] as const)('the %
   expect(plain).not.toContain('A person answered');
   if (stage === 'triage') expect(lines.join('\n')).toContain('Write your route label again');
 });
+
+test.each([
+  ['fix', 'author', 'do not make the changes asked for on these points'],
+  ['fix', 'reviewer', 'make the changes it asked for on these points'],
+  ['fix', 'more', 'keep answering what is still open'],
+  ['review', 'author', 'do not ask for these changes again'],
+  ['review', 'reviewer', 'the author has to make these changes'],
+  ['review', 'more', 'keep reviewing what is still open'],
+] as const)('a disagreement decided for %s reads by the role that gets it (%s)', (stage, side, words) => {
+  const prompt = buildPrompt(task(stage, { pr: { number: 50, headSha: 'abc' }, decisions: [{ side, of: 'lead', blockers: ['rename it'], text: 'why', option: 'O', files: ['/s/a.png'] }] }));
+  for (const part of [words, 'the lead reviewer', '- rename it', '> why', 'The option they chose: O', '- /s/a.png']) expect(prompt).toContain(part);
+});

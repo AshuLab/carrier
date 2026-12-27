@@ -32838,6 +32838,57 @@
         }
       }
     },
+    "epicsSessionAgentOf %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agente de %1$@"
+          }
+        }
+      }
+    },
+    "epicsSessionNoTranscript": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The transcript of this session was not kept."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se guardó la transcripción de esta sesión."
+          }
+        }
+      }
+    },
+    "epicsSessionReadOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session is read-only."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión es de solo lectura."
+          }
+        }
+      }
+    },
     "epicsSince %@": {
       "extractionState": "manual",
       "localizations": {
@@ -36408,6 +36459,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volver a la salida del agente"
+          }
+        }
+      }
+    },
+    "epicsToolbarBackToSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a la sesión"
           }
         }
       }
@@ -79060,23 +79128,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayer"
-          }
-        }
-      }
-    },
-    "sessionHintFold": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Folds this session"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pliega esta sesión"
           }
         }
       }

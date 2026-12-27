@@ -15,6 +15,7 @@ extension WindowController {
 
     /// For `--fixture-epic`.
     func selectEpic(repo: String, issue: Int) { model.shell.selection = .epic(repo: repo, issue: issue) }
+    func selectAgent(_ session: String, repo: String, issue: Int) { model.shell.selection = .agent(repo: repo, issue: issue, session: session) }
 
     /// For `--smoke-window`: selects the first session the sessions service lists, so its conversation is on screen.
     func selectFirstSession() {

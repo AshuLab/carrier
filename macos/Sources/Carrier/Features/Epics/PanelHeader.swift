@@ -7,6 +7,18 @@ import SwiftUI
 /// ‹ Back) and the title at the left (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's links and inspector, a session's capsule and terminal, Usage's check, Carrier's controls,
 /// and for the pages that keep their own state (Sessions, Archive, Terminal) what they put there with `windowHeaderTrailing`.
 extension PanelView {
+    /// The session of the agent that is open over the epic's timeline, by the execution id it was opened with.
+    var agentId: String? {
+        if case .agent(_, _, let session) = model.shell.selection { session } else { nil }
+    }
+
+    /// The open session as the header says it; nil on any other page, and until `sessions` answered.
+    var agentPage: AgentSession? {
+        guard let agentId, let epic else { return nil }
+        let data = model.epics.data[EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)]
+        return agentSession(agentId, epic.subject, sessions: data?.sessions, reply: data?.epic, now: epic.now)
+    }
+
     func header(pageItems: AnyView?) -> some View {
         WindowHeader(leadingInset: HeaderMetrics.leadingInset(sidebarShown: model.shell.sidebarShown, fullScreen: chrome.isFullScreen)) {
             navigationButtons
@@ -25,6 +37,8 @@ extension PanelView {
             // a slice card's subagent view wears the same header as a conversation's, with the epic in its subtitle
             let owner = epic?.header.title ?? openSession.map { conversationTitle($0) } ?? ""
             HeaderTitle(title: open.title, subtitle: open.subtitle(of: owner))
+        } else if agentId != nil, let epic {
+            HeaderTitle(title: agentPage?.title ?? title, subtitle: Copy.epicsSessionAgentOf(title: epic.header.title))
         } else {
             HeaderTitle(title: title, subtitle: subtitle)
         }
@@ -33,7 +47,13 @@ extension PanelView {
     /// What the selection puts at the right of the header itself; the pages that hold state of their own add theirs after it.
     @ViewBuilder private var trailingItems: some View {
         let shell = model.shell
-        if let epic {
+        if let epic, agentId != nil {
+            // read only: the state of a session with subagents, and nothing else
+            let transcripts = model.epics.data[EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)]?.transcripts ?? [:]
+            if let header = shell.subagentHeader ?? agentPage?.subagentsHeader(transcripts) {
+                SubagentStateSegment(header: header).glassSurface(in: .capsule)
+            }
+        } else if let epic {
             if let open = shell.subagentHeader {
                 // a slice card's subagent view: its state in a glass capsule like the conversation's (the session's counts are not this epic's)
                 SubagentStateSegment(header: open).glassSurface(in: .capsule)
@@ -82,7 +102,7 @@ extension PanelView {
         let shell = model.shell
         CarrierButtonGroup {
             if shell.subagentHeader != nil {
-                IconButton(icon: .chevronLeft, name: epic == nil ? Copy.epicsToolbarBackToConversation() : Copy.epicsToolbarBackToOutput(), size: .large) { shell.leaveSubagent() }
+                IconButton(icon: .chevronLeft, name: epic == nil ? Copy.epicsToolbarBackToConversation() : Copy.epicsToolbarBackToSession(), size: .large) { shell.leaveSubagent() }
             } else {
                 IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBack(), enabled: shell.history.canGoBack, size: .large) { shell.goBack() }
                 IconButton(icon: .chevronRight, name: Copy.epicsToolbarForward(), enabled: shell.history.canGoForward, size: .large) { shell.goForward() }

@@ -41,7 +41,7 @@ struct PanelView: View {
 
     /// The selected epic when it is in the snapshot.
     var epic: (subject: EpicSubject, header: EpicHeader, now: Int)? {
-        guard case .epic(let repo, let issue) = model.shell.selection, let snapshot,
+        guard case .epic(let repo, let issue) = model.shell.selection.page, let snapshot,
             let subject = snapshot.subject(repo: repo, issue: issue)
         else { return nil }
         return (subject, epicHeader(subject), snapshot.now)
@@ -58,7 +58,7 @@ struct PanelView: View {
         let ref = EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)
         var running = false
         if case .active(let active) = epic.subject { running = active.status == .running }
-        var focus = epicFocus(ref, running: running, data: model.epics.data[ref], folds: model.epics.folds, filesShown: model.epics.filesTabShown)
+        var focus = epicFocus(ref, running: running, data: model.epics.data[ref], agent: agentId, filesShown: model.epics.filesTabShown)
         focus.openFiles = model.epics.filesTabShown ? model.epics.openFiles[ref] ?? [] : []
         return focus
     }
@@ -176,8 +176,8 @@ struct PanelView: View {
                             let over: Bool = if case .ended = epic.subject { true } else { false }
                             EpicView(
                                 subject: epic.subject, reply: data?.epic, filesChanged: data?.filesChanged.fileCount ?? 0,
-                                sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: epic.now, resumable: over == false, folds: epics.folds),
-                                sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.slots, now: epic.now, folds: $epics.folds, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
+                                sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: epic.now, resumable: over == false, open: agentId.map { agentRunIds($0, in: data?.sessions) } ?? []),
+                                sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.slots, now: epic.now, agent: agentId, open: { shell.selection = .agent(repo: ref.repo, issue: ref.issue, session: $0) }, back: { shell.goBack() }, escapes: shell.paletteOpen == false && shell.isTerminalDrawerOpen(for: .epic(repo: ref.repo, issue: ref.issue)) == false, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
                                 resume: resumeCard(epic.subject).map { ($0, model.epics) },
                                 fileDiffs: epics.canOpenFiles ? FileDiffs(open: Binding(get: { epics.openFiles[ref] ?? [] }, set: { epics.openFiles[ref] = $0 }), shown: $epics.filesTabShown, fragments: data?.fragments ?? [:]) : nil,
                                 onContinueInTerminal: { section, resume in

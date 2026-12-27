@@ -150,7 +150,7 @@ struct SidebarView: View {
                         .accessibilityHint(expanded ? Copy.sidebarFoldGroup() : Copy.sidebarUnfoldGroup())
                         if expanded {
                             ForEach(group.rows, id: \.selection) { row in
-                                SidebarRowView(row: row).selectableSidebarRow(selected: selection == row.selection) { selection = row.selection }
+                                SidebarRowView(row: row).selectableSidebarRow(selected: selection.page == row.selection) { selection = row.selection }
                             }
                         }
                     }

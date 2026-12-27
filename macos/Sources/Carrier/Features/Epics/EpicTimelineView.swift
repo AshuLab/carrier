@@ -11,11 +11,10 @@ struct EpicTimelineView: View {
 
     let subject: EpicSubject
     let steps: [TimelineStep]
-    let sessions: SessionList
     var reply: EpicReply?
-    @Binding var folds: SessionFolds
     var resume: (card: ResumeCard, store: EpicStore)?
-    let onContinueInTerminal: (SessionSection, ValidResume) -> Void
+    /// Opens the session of an agent, by execution id.
+    let open: (String) -> Void
     /// The done steps the person opened.
     @State private var opened: Set<Int> = []
 
@@ -98,17 +97,52 @@ struct EpicTimelineView: View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             ForEach(Array(step.agents.enumerated()), id: \.element.id) { index, agent in
                 if index > 0 { Divider() }
-                TimelineAgentView(agent: agent, open: folds.isOpen(id: agent.id)) { folds.toggle(id: agent.id) }
+                TimelineAgentView(agent: agent) { open(agent.id) }
                     .padding(.vertical, Tokens.Space.s12)
-                if folds.isOpen(id: agent.id), let section = sessions.sections.first(where: { $0.id == agent.id }) {
-                    SessionContentView(
-                        section: section, list: sessions, reply: reply, reviewer: agent.identity ?? agentName(agent.harness), folds: $folds,
-                        onContinueInTerminal: onContinueInTerminal
-                    )
-                    .padding(.bottom, Tokens.Space.s12)
-                }
             }
         }
+    }
+}
+
+/// The avatar of an agent: its account's mark, or its tool's.
+struct AgentAvatar: View {
+    let agent: TimelineAgent
+
+    var body: some View {
+        Avatar(size: AvatarSize(28), shape: .circle) { side in
+            // the epic's sessions are This Mac's engine's, and so are their accounts
+            if let account = agent.account {
+                AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: agentName(agent.harness), size: side)
+            } else {
+                ProviderMark(name: agentName(agent.harness), size: side)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The account, the model, the effort and the GitHub identity: only what is set.
+struct AgentIdentityLine: View {
+    let agent: TimelineAgent
+
+    var body: some View {
+        let account = agent.account.map { ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id) } ?? agentName(agent.harness)
+        HStack(spacing: Tokens.Space.s6) {
+            Text(account).fontWeight(.medium)
+            ForEach([agent.model, effort].compactMap { $0 }.filter { $0.isEmpty == false }, id: \.self) { part in
+                Text("· \(part)").foregroundStyle(.secondary)
+            }
+            if let identity = agent.identity {
+                Text("·").foregroundStyle(.secondary)
+                Glyph(.robot, size: 12).foregroundStyle(.secondary)
+                Text(identity).foregroundStyle(.secondary)
+            }
+        }
+        .scaledFont(12.5).lineLimit(1).truncationMode(.tail)
+    }
+
+    private var effort: String? {
+        agent.effort.map { id in effortSteps().first { $0.id == id }?.label.lowercased() ?? id }
     }
 }
 
@@ -171,21 +205,18 @@ private struct TimelineLine: View {
 /// Who worked and what it said, the whole of it the button that opens its session; while it works, one card under it with its latest action.
 private struct TimelineAgentView: View {
     let agent: TimelineAgent
-    let open: Bool
     let toggle: () -> Void
     @State private var hovered = false
 
     var body: some View {
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
-            Avatar(size: AvatarSize(28), shape: .circle) { side in mark(side) }
-                .accessibilityHidden(true)
+            AgentAvatar(agent: agent)
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 Button(action: toggle) { words }
                     .buttonStyle(.plain)
                     .onHover { hovered = $0 }
-                    .accessibilityHint(open ? Copy.sessionHintFold() : Copy.sessionHintOpen())
-                // an open session shows the run itself: one live card at a time
-                if agent.working, open == false { action }
+                    .accessibilityHint(Copy.sessionHintOpen())
+                if agent.working { action }
             }
         }
     }
@@ -198,45 +229,15 @@ private struct TimelineAgentView: View {
                 Spacer(minLength: Tokens.Space.s8)
                 if let badge = agent.badge { Badge(badge.text, tone: tone(badge.tone)) }
                 if let time = agent.time { Text(time).scaledFont(12).foregroundStyle(.secondary) }
-                CardChevron(open: open)
+                CardChevron(open: false)
             }
-            identity
+            AgentIdentityLine(agent: agent)
             if let says = agent.says, says.isEmpty == false {
                 Text(says).scaledFont(13.5).lineLimit(2).help(says).padding(.top, Tokens.Space.s2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
-    }
-
-    /// The account, the model, the effort and the GitHub identity: only what is set.
-    private var identity: some View {
-        let account = agent.account.map { ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id) } ?? agentName(agent.harness)
-        return HStack(spacing: Tokens.Space.s6) {
-            Text(account).fontWeight(.medium)
-            ForEach([agent.model, effort].compactMap { $0 }.filter { $0.isEmpty == false }, id: \.self) { part in
-                Text("· \(part)").foregroundStyle(.secondary)
-            }
-            if let identity = agent.identity {
-                Text("·").foregroundStyle(.secondary)
-                Glyph(.robot, size: 12).foregroundStyle(.secondary)
-                Text(identity).foregroundStyle(.secondary)
-            }
-        }
-        .scaledFont(12.5).lineLimit(1).truncationMode(.tail)
-    }
-
-    private var effort: String? {
-        agent.effort.map { id in effortSteps().first { $0.id == id }?.label.lowercased() ?? id }
-    }
-
-    @ViewBuilder private func mark(_ side: CGFloat) -> some View {
-        // the epic's sessions are This Mac's engine's, and so are their accounts
-        if let account = agent.account {
-            AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: agentName(agent.harness), size: side)
-        } else {
-            ProviderMark(name: agentName(agent.harness), size: side)
-        }
     }
 
     private var action: some View {

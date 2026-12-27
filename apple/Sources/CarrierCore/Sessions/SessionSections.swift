@@ -4,31 +4,6 @@ import Foundation
 
 // MARK: sections
 
-/// The sessions the user opened; every one starts folded.
-public struct SessionFolds: Equatable {
-    private var open: Set<String> = []
-    /// The sections whose result row is open.
-    private var resultOpen: Set<String> = []
-
-    public init() {}
-
-    public func isResultOpen(_ section: SessionSection) -> Bool { resultOpen.contains(section.id) }
-
-    public mutating func toggleResult(_ section: SessionSection) {
-        if resultOpen.insert(section.id).inserted == false { resultOpen.remove(section.id) }
-    }
-
-    public func isOpen(id: String) -> Bool { open.contains(id) }
-
-    public func isOpen(_ section: SessionSection) -> Bool { isOpen(id: section.id) }
-
-    public mutating func toggle(id: String) {
-        if open.insert(id).inserted == false { open.remove(id) }
-    }
-
-    public mutating func toggle(_ section: SessionSection) { toggle(id: section.id) }
-}
-
 public struct SessionSection: Equatable, Identifiable {
     public enum State: Equatable { case running, stopped, done }
 
@@ -56,6 +31,12 @@ public struct SessionSection: Equatable, Identifiable {
     /// What shows under the header when it is open: the main rows and the subagents (read-only, the resume above covers the whole
     /// session) in the order the events happened.
     public var body: TranscriptBody = .items([])
+
+    /// Whether its transcript has a row that says what went wrong.
+    public var showsError: Bool {
+        guard case .items(let items) = body else { return false }
+        return items.contains { if case .error = $0 { true } else { false } }
+    }
 }
 
 // MARK: result
@@ -134,13 +115,13 @@ func sessionState(_ status: String) -> SessionSection.State {
 }
 
 /// The reply is newest first; the list is the other way round, like a chat. `transcripts` holds the events fetched so far, by execution id.
-/// `resumable` is false for an epic that ended: its sessions are over and Continue in Terminal is not offered. Given `folds`,
-/// only the sessions that are open get their body built: a folded one is not drawn, and building every transcript at every update
+/// `resumable` is false for an epic that ended: its sessions are over and Continue in Terminal is not offered. Given `open`,
+/// only those runs get their body built: the others are not drawn, and building every transcript at every update
 /// (once a second, with the clock) is what made an epic with many sessions slow.
 public func sessionList(
     _ reply: SessionsReply?, transcripts: [String: Transcript] = [:], slices: [EpicReply.Slice] = [],
     now: Int = Int(Date().timeIntervalSince1970 * 1000), time: TimeFormat = .stored(), resumable: Bool = true,
-    folds: SessionFolds? = nil, bundle: Bundle? = nil, locale: Locale = .current
+    open: Set<String>? = nil, bundle: Bundle? = nil, locale: Locale = .current
 ) -> SessionList {
     let all = reply?.sessions ?? []
     let built = all.map { session -> SessionSection in
@@ -162,7 +143,7 @@ public func sessionList(
             model: session.agent.model,
             body: .items([])
         )
-        if folds?.isOpen(section) ?? true {
+        if open?.contains(section.id) ?? true {
             section.body = transcriptBody(transcript, slices: slices, running: state == .running, now: now, time: time, bundle: bundle, locale: locale)
         }
         return section
@@ -170,15 +151,22 @@ public func sessionList(
     return SessionList(loaded: reply != nil, sections: built.reversed())
 }
 
-/// What the poller should ask for to fill the timeline: the events of the open running session (live) and, once, those of the open finished ones.
-public func epicFocus(_ epic: EpicRef, running: Bool, data: EpicData?, folds: SessionFolds, filesShown: Bool) -> EpicFocus {
-    let list = sessionList(data?.sessions)
+/// What the poller should ask for: of the session the person has open (`agent`, any of its runs), the events of the running run (live)
+/// and, once, those of the others, the newest first.
+public func epicFocus(_ epic: EpicRef, running: Bool, data: EpicData?, agent: String?, filesShown: Bool) -> EpicFocus {
+    let history = (data?.sessions?.sessions ?? []).reversed() as [SessionsReply.Session]
+    let runs = agent.flatMap { agentRuns($0, in: history) }?.runs.reversed() ?? []
     return EpicFocus(
         epic: epic,
         epicRunning: running,
         // the tab's count shows before the tab is opened, so the files are asked until a reply with its totals came (an epic with no worktree yet has none); after that, only while the tab is on screen
         filesTabVisible: filesShown || data?.files?.total == nil,
-        transcript: list.sections.first { $0.state == .running && folds.isOpen($0) }?.id,
-        counting: list.sections.filter { $0.state != .running && folds.isOpen($0) }.map(\.id)
+        transcript: runs.first { sessionState($0.status) == .running }?.executionId,
+        counting: runs.filter { sessionState($0.status) != .running }.map(\.executionId)
     )
+}
+
+/// The ids of the runs of the session `agent` is one of.
+public func agentRunIds(_ agent: String, in reply: SessionsReply?) -> Set<String> {
+    Set(agentRuns(agent, in: (reply?.sessions ?? []).reversed())?.runs.map(\.executionId) ?? [])
 }

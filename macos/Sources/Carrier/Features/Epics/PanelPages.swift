@@ -10,7 +10,7 @@ struct Running: View {
         switch selection {
         case .carrier:
             Overview(snapshot: snapshot, selection: $selection)
-        case .epic(let repo, let issue):
+        case .epic(let repo, let issue), .agent(let repo, let issue, _):
             // not in the snapshot (any more)
             Text("\(repo) #\(issue)")
         case .sessions, .session, .newSession, .terminals, .terminal, .archive, .usage:

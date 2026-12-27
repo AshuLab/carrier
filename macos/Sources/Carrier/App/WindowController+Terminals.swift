@@ -21,7 +21,7 @@ extension WindowController {
     @MainActor
     func terminalDrawerToggleState() -> (isOpen: Bool, toggle: @MainActor () -> Void)? {
         guard window?.isVisible == true, onboardingShows == false else { return nil }
-        switch model.shell.selection {
+        switch model.shell.selection.page {
         case .session(let key):
             guard let session = model.sessions.rows.first(where: { $0.key == key }), sessionTerminalAvailable(host: session.host) == .available else { return nil }
             let owner = TerminalOwner.session(session.key)
@@ -56,7 +56,7 @@ extension WindowController {
     /// Active standalone or drawer terminal owner visible in the main window, if any.
     var preferredTerminalOwner: TerminalOwner? {
         guard window?.isVisible == true, onboardingShows == false else { return nil }
-        switch model.shell.selection {
+        switch model.shell.selection.page {
         case .terminal(let id):
             return .terminal(id)
         case .session(let key):

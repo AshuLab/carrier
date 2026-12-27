@@ -14,12 +14,26 @@ A review set aside because the head moved, or run again by a resume, decides no 
 The pass after an approval says "Working on the 2 suggestions", and its done step "approved, 2 suggestions".
 The page never waits for `sessions`: while it is missing or failing the timeline draws what the snapshot and `epic` say, the resume card included.
 An agent shows its role, account, model, effort and GitHub identity, only what is set; while it works, one card under it shows its latest action.
-Clicking an agent opens its session under it, and sessions start closed.
+Clicking an agent opens [its whole session](#an-agents-session) in the centre.
 An engine that does not send the newer reply fields (the review slot, the other reviewers' blockers, the lead, what a preparation does) gives the same steps with less in them.
 A queued epic shows when it starts and no Triage or Final review, which are not known before it starts.
 The engine's `sessions` reply gives the key of `profiles` a session acted as (`profile`), and the app reads `engine.json` to say whose account that is (`RoleIdentities`): a `forge` profile is named by its Agent Forge bot, a `gh` profile has no name in the file, and a key the file does not have stays as sent.
 An engine that sends no key gets the bot of `agents.author` or `agents.reviewer`, and the role's `effort` when the session ran on the role's model.
 A repository's own `agents` override is not read.
+
+## An agent's session
+
+It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header, Back to Agent output under the session and Esc return to it where it was, scroll and folds included.
+It is a place of the window's history (`Selection.agent`), so › opens it again.
+Esc does nothing while the epic's terminal drawer or the command palette is open.
+The builder has one session through its ship and fix runs, with a cut before each run that answers a review ("Review 1 · 2 changes").
+A reviewer, the lead reviewer, triage and refine have one for each review, and a run that resumes after a question goes on in the same session.
+A run that ends badly or changes account or tool ends the session: the next run is a session of its own ("2nd attempt").
+The header says the agent's role (and the review, for a reviewer) over "Agent of <epic>", and at the right only the state of a session that has subagents.
+A running session opens at its end and follows it, a finished one opens at its start.
+Only the runs of the open session are read, a page at a time: the running one live, the others newest first.
+A run that ended with no events says its transcript was not kept.
+`CarrierCore/Epics/AgentSession.swift` decides the runs, the cuts and the header (`AgentSessionTests`), and `Carrier/Features/Epics/AgentSessionView.swift` draws it.
 
 ## Resume card
 
@@ -30,8 +44,8 @@ Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with
 ## Slices and findings in an epic's log
 
 In the builder's session each slice is a glass card of its own, in the order it happened between what the builder said and did: its state, `#730` and title, a quiet line (the step it is on while it works, calls, edits, test runs, errors, the lane, when it ran) and its pull request with a dot for its state (merged, open, draft), which opens GitHub.
-Tapping the card opens that subagent's **Subagent view** over the Agent output tab, the one a row of the Subagents list opens in a conversation (`subagentWork(lane:in:epic:)` gives it the lane's own call groups, thoughts and messages, all the runs of a resumed subagent in one view, and `brief: nil`, wearing the same Brief card when a brief is present and none without one).
-The window's header then has a ‹ Back button next to the sidebar's, the slice's title as the title (the subagent's own description when the slice is not in the epic's list), "<Builder or Reviewer> · <the epic's title>" under it and the state (Running with a timer, or alone while the lane's start has not arrived; Finished with its duration; Failed) where the epic's links are, with no Stop button; Back, or the ‹ Back to Agent output button where the message box would be, returns to the tab as it was.
+Tapping the card opens that subagent's **Subagent view** over the session, the one a row of the Subagents list opens in a conversation (`subagentWork(lane:in:epic:)` gives it the lane's own call groups, thoughts and messages, all the runs of a resumed subagent in one view, and `brief: nil`, wearing the same Brief card when a brief is present and none without one).
+The window's header then has a ‹ Back button next to the sidebar's, the slice's title as the title (the subagent's own description when the slice is not in the epic's list), "<Builder or Reviewer> · <the epic's title>" under it and the state (Running with a timer, or alone while the lane's start has not arrived; Finished with its duration; Failed) where the epic's links are, with no Stop button; Back, or the ‹ Back to the session button where the message box would be, returns to the session.
 In a reviewer's session a second card shows the review: its verdict ("Ready", "Changes requested"), the round and the reviewer's name, its blockers first and then its suggestions, each with its kind as a word, its id, a line, whether it is new, carried (still open) or fixed (verified by the next round, dimmed), and the whole row opens the discussion on GitHub.
 An approval's suggestions wait behind one line ("4 suggestions").
 The reviewer's verification (CI passed or no CI) is the foot of that card and opens on its evidence, so the reviewer's session has no separate "Completed" row (a stop keeps its row); the engine sends no commit, so the foot names none.
@@ -41,7 +55,7 @@ How they are drawn is in [the look of the app](../ui.md#cards-in-the-feed).
 
 ## The epic's Agent output
 
-An open session of the timeline draws the agent's work with these same views.
+An agent's session draws its work with these same views.
 The engine's events (`ExecEvent`, from the harness parser) are turned into the chat's `ToolCall`s and `ToolGroup`s by `Transcript` and `flowItems` (`CarrierCore/Chat/TranscriptItems.swift`, `CarrierCore/Dictation/TranscriptFlow.swift`), so a run reads the same as in a session: one work card per run of calls, folded until opened (open already when Settings has Tool output on expanded), the agent's text as markdown, an error as the red banner.
 An edit with a diff shows as a call with its diff inside the card, as in a session.
 The newest run of a running session is live (shimmer, ring, glow), and a call that never ended in a session that is over shows as stopped.

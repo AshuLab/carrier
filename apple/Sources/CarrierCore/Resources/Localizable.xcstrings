@@ -100976,23 +100976,6 @@
         }
       }
     },
-    "text.engine.shuttingDown": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier is already shutting down."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier ya se está apagando."
-          }
-        }
-      }
-    },
     "text.epic.stop.agentNeedsHuman %@": {
       "extractionState": "manual",
       "localizations": {
@@ -103417,6 +103400,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardado. Fleet se está deteniendo y esto sigue cuando vuelva a estar en marcha. No hace falta enviarlo de nuevo."
+          }
+        }
+      }
+    },
+    "text.resume.shuttingDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is already shutting down."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier ya se está apagando."
           }
         }
       }

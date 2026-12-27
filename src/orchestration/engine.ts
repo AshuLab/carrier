@@ -2339,7 +2339,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     },
     /** Goes back to normal and launches what was held. Rejects with ResumeRefused once the stop is under way. */
     keepRunning() {
-      if (leaving()) throw new ResumeRefused('engine.shuttingDown', 'shutting down');
+      if (leaving()) throw new ResumeRefused('resume.shuttingDown', 'shutting down');
       if (!finishing) return;
       finishing = false;
       onFinished = null;

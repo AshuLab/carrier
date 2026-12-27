@@ -71,20 +71,24 @@ public enum ResumeResult: Equatable {
     case stopped
     /// an engine that does not list `resumeEpic`
     case unsupported
+    /// an answer was sent and no reply came: whether the engine took it is not known
+    case unanswered
 }
 
 /// Asks the engine at `socketPath`. Blocks (the engine answers when the epic has started, up to thirty seconds): call it off the
 /// main thread.
-public func resumeEpic(socketPath: String, repo: String, issue: Int) -> ResumeResult {
+public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: EpicAnswer? = nil) -> ResumeResult {
     guard let client = ControlClient.connect(path: socketPath, timeout: 45) else { return .stopped }
     defer { client.close() }
+    var asked = false
     do {
         _ = try client.hello()
-        return try client.resumeEpic(repo: repo, issue: issue) ? .resumed : .unsupported
+        asked = true
+        return try client.resumeEpic(repo: repo, issue: issue, answer: answer) ? .resumed : .unsupported
     } catch ControlError.remote(let reason) {
         return .refused(reason)
     } catch {
-        return .stopped
+        return asked && answer != nil ? .unanswered : .stopped
     }
 }
 
@@ -92,10 +96,13 @@ public func resumeEpic(socketPath: String, repo: String, issue: Int) -> ResumeRe
 public func resumeFailureWords(_ result: ResumeResult, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     switch result {
     case .resumed: nil
+    // the engine's words for a file say it all
+    case .refused(let refusal) where refusal.has("resume.answerFileRefused") || refusal.has("resume.answerFileTooLarge"): refusal.shown(bundle: bundle, locale: locale)
     case .refused(let refusal):
         refusal.code.flatMap(ResumeRefusal.init(rawValue:))?.words(bundle: bundle, locale: locale)
             ?? Copy.epicsResumeFailed(reason: refusal.shown(bundle: bundle, locale: locale), bundle: bundle, locale: locale)
     case .stopped: Copy.epicsResumeStopped(bundle: bundle, locale: locale)
+    case .unanswered: Copy.epicsAnswerChecking(bundle: bundle, locale: locale)
     case .unsupported: Copy.epicsResumeUnsupported(bundle: bundle, locale: locale)
     }
 }

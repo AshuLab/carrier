@@ -15,6 +15,8 @@ struct EpicTimelineView: View {
     var reply: EpicReply?
     @Binding var folds: SessionFolds
     var resume: (card: ResumeCard, store: EpicStore)?
+    /// The question of a stopped epic, which the box under it answers.
+    var answer: AnswerPiece?
     let onContinueInTerminal: (SessionSection, ValidResume) -> Void
     /// The done steps the person opened.
     @State private var opened: Set<Int> = []
@@ -59,7 +61,7 @@ struct EpicTimelineView: View {
     private func done(_ step: TimelineStep) -> some View {
         let open = opened.contains(step.id)
         return FoldCard(
-            label: step.spoken, open: open, foldable: step.agents.isEmpty == false,
+            label: step.spoken, open: open, foldable: step.rows.isEmpty == false,
             toggle: { opened.formSymmetricDifference([step.id]) }, summary: step.line, title: step.title
         ) {
             agents(step)
@@ -85,29 +87,48 @@ struct EpicTimelineView: View {
                 Button { NSWorkspace.shared.open(url) } label: { Label(Copy.epicsTimelineOpenPr(), icon: .gitPullRequest) }
                     .buttonStyle(CarrierButtonStyle(.primary)).labelStyle(.titleAndIcon)
             }
-            if step.agents.isEmpty == false {
+            if step.rows.isEmpty == false {
                 agents(step)
             } else if step.state == .current, case .active(let epic) = subject, isStarting(epic) {
                 StartingView(epic: epic, reply: reply)
             }
-            if let resume, case .stopped = step.state { ResumeCardView(card: resume.card, store: resume.store, epic: EpicRef(repo: subject.repo, issue: subject.issue)) }
+            if case .stopped = step.state { stop(step) }
+        }
+    }
+
+    /// A stopped step ends in the question and its box, or in the resume card.
+    @ViewBuilder private func stop(_ step: TimelineStep) -> some View {
+        let epic = EpicRef(repo: subject.repo, issue: subject.issue)
+        if let answer, EpicAnswers.standard.answered(epic, stop: answer.stop) == false {
+            AnswerPieceView(piece: answer, epic: epic, asker: step.agents.first, resume: resume).id("\(epic.repo)#\(epic.issue) \(answer.stop)")
+        } else if let answer, let note = EpicAnswers.standard.note(epic, stop: answer.stop) {
+            Text(note).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        } else if answer == nil, let resume {
+            ResumeCardView(card: resume.card, store: resume.store, epic: epic)
         }
     }
 
     private func agents(_ step: TimelineStep) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            ForEach(Array(step.agents.enumerated()), id: \.element.id) { index, agent in
+            ForEach(Array(step.rows.enumerated()), id: \.element.id) { index, row in
                 if index > 0 { Divider() }
-                TimelineAgentView(agent: agent, open: folds.isOpen(id: agent.id)) { folds.toggle(id: agent.id) }
-                    .padding(.vertical, Tokens.Space.s12)
-                if folds.isOpen(id: agent.id), let section = sessions.sections.first(where: { $0.id == agent.id }) {
-                    SessionContentView(
-                        section: section, list: sessions, reply: reply, reviewer: agent.identity ?? agentName(agent.harness), folds: $folds,
-                        onContinueInTerminal: onContinueInTerminal
-                    )
-                    .padding(.bottom, Tokens.Space.s12)
+                switch row {
+                case .you(let answer): TimelineAnswerView(answer: answer).padding(.vertical, Tokens.Space.s12)
+                case .agent(let agent): worker(agent)
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func worker(_ agent: TimelineAgent) -> some View {
+        TimelineAgentView(agent: agent, open: folds.isOpen(id: agent.id)) { folds.toggle(id: agent.id) }
+            .padding(.vertical, Tokens.Space.s12)
+        if folds.isOpen(id: agent.id), let section = sessions.sections.first(where: { $0.id == agent.id }) {
+            SessionContentView(
+                section: section, list: sessions, reply: reply, reviewer: agent.identity ?? agentName(agent.harness), folds: $folds,
+                onContinueInTerminal: onContinueInTerminal
+            )
+            .padding(.bottom, Tokens.Space.s12)
         }
     }
 }
@@ -263,5 +284,29 @@ private struct TimelineAgentView: View {
         case .bad: .danger
         case .neutral: .neutral
         }
+    }
+}
+
+/// What the person answered, among the agents of its step.
+private struct TimelineAnswerView: View {
+    let answer: TimelineAnswer
+    @Environment(\.pieceTheme) private var theme
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Tokens.Space.s12) {
+            Glyph(.user, size: 15).foregroundStyle(.white).frame(width: 28, height: 28).background(Circle().fill(theme.accent))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Tokens.Space.s3) {
+                Text(Copy.epicsAnswerYou()).scaledFont(13.5, weight: .semibold)
+                if let side = answer.side { Text(side).scaledFont(13.5, weight: .medium) }
+                if let option = answer.option { Text(option).scaledFont(13.5, weight: .medium) }
+                if let text = answer.text { Text(text).scaledFont(13.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+                if answer.files.isEmpty == false {
+                    Label(answer.files.joined(separator: ", "), icon: .file).labelStyle(.titleAndIcon).scaledFont(12).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

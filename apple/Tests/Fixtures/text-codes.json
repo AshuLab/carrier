@@ -706,6 +706,9 @@
   "resume.roleUnknown": {
     "params": {}
   },
+  "resume.savedNotRestarted": {
+    "params": {}
+  },
   "resume.savedWhileStopping": {
     "params": {}
   },

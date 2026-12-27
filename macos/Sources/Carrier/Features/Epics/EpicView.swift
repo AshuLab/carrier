@@ -27,6 +27,8 @@ struct EpicView: View {
     var filesModel = FilesChangedModel.empty
     /// The reason and the Resume button of a stopped epic, with the store that remembers a Resume in flight; nil for any other.
     var resume: (card: ResumeCard, store: EpicStore)?
+    /// Whether the running engine takes an answer.
+    var canAnswer = false
     /// The file rows that are open and their fragments; nil when the engine cannot be asked (the rows do not open).
     var fileDiffs: FileDiffs?
     var onContinueInTerminal: (SessionSection, ValidResume) -> Void = { _, _ in }
@@ -94,10 +96,15 @@ struct EpicView: View {
 
     // never waits for `sessions`: a stopped epic's reason and Resume come from the snapshot
     private var timeline: some View {
-        EpicTimelineView(
-            subject: subject,
-            steps: epicTimeline(subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, off: fleetOff, now: now),
-            sessions: sessions, reply: reply, folds: $folds, resume: resume, onContinueInTerminal: onContinueInTerminal
+        let ref = EpicRef(repo: subject.repo, issue: subject.issue)
+        let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: fleetOff == false) } else { nil }
+        let answered = piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) } ?? false
+        let steps = epicTimeline(
+            subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),
+            answering: piece != nil && answered == false, answered: answered, off: fleetOff, now: now
+        )
+        return EpicTimelineView(
+            subject: subject, steps: steps, sessions: sessions, reply: reply, folds: $folds, resume: resume, answer: piece, onContinueInTerminal: onContinueInTerminal
         )
     }
 }

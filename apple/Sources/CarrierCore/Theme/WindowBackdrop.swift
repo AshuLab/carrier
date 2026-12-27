@@ -31,3 +31,8 @@ public func windowBackdrop(_ theme: Theme, scheme: ThemeScheme, tint: Tint, tran
         color: themeSurfaces(theme, scheme: scheme, tint: tint, translucent: false).window,
         blurs: translucent && reduceTransparency == false && hasPicture == false)
 }
+
+/// What the sidebar rests on when Settings > Appearance > Layout > Sidebar is Solid: the theme's own sidebar color (the tint included), opaque whatever the window is.
+public func solidSidebarBackdrop(_ theme: Theme, scheme: ThemeScheme, tint: Tint) -> WindowBackdrop {
+    WindowBackdrop(color: themeSurfaces(theme, scheme: scheme, tint: tint, translucent: false).sidebar, blurs: false)
+}

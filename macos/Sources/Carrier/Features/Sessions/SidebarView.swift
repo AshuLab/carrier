@@ -138,7 +138,7 @@ struct SidebarView: View {
                             HStack {
                                 Text(group.title)
                                 Spacer(minLength: 0)
-                                Text("\(group.count)").monospacedDigit()
+                                Text(group.countLabel()).monospacedDigit()
                                 Glyph(.chevronRight, size: 11).rotationEffect(.degrees(expanded ? 90 : 0))
                                     .opacity(queried ? 0 : 1)
                             }

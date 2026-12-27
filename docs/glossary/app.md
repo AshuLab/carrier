@@ -41,7 +41,7 @@ _Avoid_: stage, phase, round (the engine's word, never shown).
 **Running epic card** - The Carrier home's card for an epic that is running: its progress and one row for each agent working on it. A dashed card after the running ones stands for free room and names the next queued epic.
 _Avoid_: slot tile, agent list.
 
-**Sidebar group** - A section of the Carrier section's list in the app's sidebar that collects epics by state (Needs you, Running, Up next, Ready for test, Done, Cancelled) or, when asked, by repository. Every group collapses; Done and Cancelled start collapsed.
+**Sidebar group** - A section of the Carrier section's list in the app's sidebar that collects epics by state (Needs you, Ready for test, Working, Up next, Finished) or, when asked, by repository. Every group collapses; Finished starts collapsed.
 _Avoid_: category, folder.
 
 **Carrier home** - (The Fleet home on screen.) The page of the Carrier world, opened by selecting the Carrier section: what the Overview was (Your turn, the running epic cards, up next, the watched repositories) and the engine's controls (Check now, Pause, Stop). The Sessions world has its own, the Sessions home.

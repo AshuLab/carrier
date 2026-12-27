@@ -86074,6 +86074,23 @@
         }
       }
     },
+    "sidebarAsks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te pregunta"
+          }
+        }
+      }
+    },
     "sidebarCancelled": {
       "extractionState": "manual",
       "localizations": {
@@ -86138,6 +86155,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conectando"
+          }
+        }
+      }
+    },
+    "sidebarDecide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You decide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide tú"
+          }
+        }
+      }
+    },
+    "sidebarFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló"
           }
         }
       }
@@ -86210,36 +86261,19 @@
         }
       }
     },
-    "sidebarGroupCancelled": {
+    "sidebarGroupCountOf %lld %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancelled"
+            "value": "%1$lld of %2$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancelados"
-          }
-        }
-      }
-    },
-    "sidebarGroupDone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hechos"
+            "value": "%1$lld de %2$lld"
           }
         }
       }
@@ -86261,19 +86295,53 @@
         }
       }
     },
+    "sidebarGroupFinished": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finished"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminados"
+          }
+        }
+      }
+    },
     "sidebarGroupNeedsAttention": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needs attention"
+            "value": "Needs you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requieren atención"
+            "value": "Te necesitan"
+          }
+        }
+      }
+    },
+    "sidebarGroupPaused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waits until you resume"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera a que reanudes"
           }
         }
       }
@@ -86307,7 +86375,24 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "A continuación"
+            "value": "En cola"
+          }
+        }
+      }
+    },
+    "sidebarGroupWorking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajando"
           }
         }
       }
@@ -86550,6 +86635,67 @@
         }
       }
     },
+    "sidebarNoAgreement %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg review, no agreement"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg reviews, no agreement"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg revisión sin acuerdo"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg revisiones sin acuerdo"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "sidebarNoEpicsToSearch": {
       "extractionState": "manual",
       "localizations": {
@@ -86563,6 +86709,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "No hay epics que buscar"
+          }
+        }
+      }
+    },
+    "sidebarNoQuota": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No quota"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin cuota"
+          }
+        }
+      }
+    },
+    "sidebarPauseFleet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar Fleet"
           }
         }
       }
@@ -86601,23 +86781,6 @@
         }
       }
     },
-    "sidebarPrMerged %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PR #%1$@ merged"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PR #%1$@ fusionado"
-          }
-        }
-      }
-    },
     "sidebarProblem": {
       "extractionState": "manual",
       "localizations": {
@@ -86631,6 +86794,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Problema"
+          }
+        }
+      }
+    },
+    "sidebarQueuePlace.few %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@rd"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@.º"
+          }
+        }
+      }
+    },
+    "sidebarQueuePlace.one %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@st"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@.º"
+          }
+        }
+      }
+    },
+    "sidebarQueuePlace.other %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@th"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@.º"
+          }
+        }
+      }
+    },
+    "sidebarQueuePlace.two %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@nd"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@.º"
           }
         }
       }
@@ -86665,6 +86896,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambiar el ancho de la barra lateral"
+          }
+        }
+      }
+    },
+    "sidebarResumeFleet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume Fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reanudar Fleet"
           }
         }
       }
@@ -87145,6 +87393,23 @@
         }
       }
     },
+    "sidebarSingleIssue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "single issue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "issue suelto"
+          }
+        }
+      }
+    },
     "sidebarSlotsBusy %lld %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -87168,13 +87433,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "fix"
+            "value": "fixing"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "corrección"
+            "value": "arreglando"
           }
         }
       }
@@ -87185,13 +87450,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "review"
+            "value": "reviewing"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "revisión"
+            "value": "revisando"
           }
         }
       }
@@ -87219,13 +87484,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ship"
+            "value": "building"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ship"
+            "value": "construyendo"
           }
         }
       }
@@ -87236,13 +87501,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · %2$lld/%3$lld slices"
+            "value": "%1$@ · %2$lld of %3$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · %2$lld/%3$lld slices"
+            "value": "%1$@ · %2$lld de %3$lld"
           }
         }
       }
@@ -87260,6 +87525,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "iniciando"
+          }
+        }
+      }
+    },
+    "sidebarStartFleet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar Fleet"
           }
         }
       }
@@ -87328,23 +87610,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uso"
-          }
-        }
-      }
-    },
-    "sidebarWaitingForSlot": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "waiting for a slot"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "esperando un slot"
           }
         }
       }

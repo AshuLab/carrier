@@ -12,7 +12,7 @@ struct Running: View {
             Overview(snapshot: snapshot, selection: $selection)
         case .epic(let repo, let issue):
             // not in the snapshot (any more)
-            Text("\(repo) #\(issue)")
+            Text(verbatim: "\(repo) #\(issue)")
         case .sessions, .session, .newSession, .terminals, .terminal, .archive, .usage:
             EmptyView()  // PanelView shows these pages
         }

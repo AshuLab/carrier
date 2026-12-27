@@ -67,8 +67,7 @@ public func epicMenu(_ snapshot: PanelSnapshot, showEpics: Bool, bundle: Bundle?
         let badge = inReview ? roundBadge(epic) ?? slicesBadge(epic.slices) : slicesBadge(epic.slices)
         return EpicMenuItem(
             repo: epic.repo, issue: epic.issue, state: .running, title: name(epic.repo, epic.issue),
-            detail: [epic.stage.map { stageName($0, bundle: bundle, locale: locale) }, roundLine(epic, bundle: bundle, locale: locale)].compactMap { $0 }.joined(separator: " · ").nilIfEmpty
-                ?? Copy.sidebarStageStarting(bundle: bundle, locale: locale),
+            detail: runningLine(epic, bundle: bundle, locale: locale),
             badge: badge
         )
     }

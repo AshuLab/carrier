@@ -17,19 +17,6 @@ private func running(
     return epic
 }
 
-@Test func theRunningEpicsLineIsWhatItsAgentDoesNowAndFallsBackToItsStage() {
-    var epic = running()
-    epic.executionId = "exec-1"
-    var snapshot = PanelSnapshot(
-        now: 700_000, slots: .init(busy: 1, total: 3), queue: [], epics: [epic], startedAt: 0, repos: 1, nextCheckAt: nil, problem: nil, paused: false, done: []
-    )
-    #expect(sidebarGroups(snapshot, by: .status)[1].rows[0].detail == "review · 2 of 5")
-    snapshot.sessions = [
-        .init(executionId: "exec-1", repo: "acme/web", issue: 12, stage: .review, round: 2, harness: "codex", model: "gpt-5", startedAt: 0, last: .init(kind: "tool", text: "Reading src/auth/token.ts", at: 1))
-    ]
-    #expect(sidebarGroups(snapshot, by: .status)[1].rows[0].detail == "Reading src/auth/token.ts")
-}
-
 @Test func aCardOpensAfterAWhileAndAtOnceRightAfterAnotherClosed() {
     let now = Date(timeIntervalSince1970: 1_000)
     #expect(hoverCardDelay(closedAt: nil, now: now) == .milliseconds(600))

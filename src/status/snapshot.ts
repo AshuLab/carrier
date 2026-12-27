@@ -94,8 +94,8 @@ export function buildSnapshot(
   },
 ): ControlSnapshot {
   const busy = db.select({ n: count() }).from(epics).where(eq(epics.status, 'running')).get()!.n;
-  const queue = db.select({ repo: epics.repo, issue: epics.issue, title: epics.title, queuedAt: epics.queuedAt }).from(epics).where(eq(epics.status, 'queued')).orderBy(...queueOrder).all()
-    .map((q) => ({ repo: q.repo, issue: q.issue, title: q.title, queuedAt: q.queuedAt }));
+  const queue = db.select({ repo: epics.repo, issue: epics.issue, title: epics.title, labels: epics.labels, queuedAt: epics.queuedAt }).from(epics).where(eq(epics.status, 'queued')).orderBy(...queueOrder).all()
+    .map((q) => ({ repo: q.repo, issue: q.issue, title: q.title, labels: q.labels ?? [], queuedAt: q.queuedAt }));
   const shown = db.select().from(epics).where(inArray(epics.status, ['running', 'needs_human'])).orderBy(asc(epics.id)).all();
   // The execution an epic names is the newest of the author or of the mandatory reviewer: which other reviewer ended last does not move it.
   const lastExecution = (epicId: number) => db.select({ id: executions.executionId }).from(executions).where(and(eq(executions.epicId, epicId), or(isNull(executions.reviewer), eq(executions.reviewer, 'reviewer')))).orderBy(desc(executions.startedAt), sql`rowid desc`).limit(1).get()?.id ?? null;

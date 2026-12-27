@@ -56,12 +56,18 @@
       "repo": "acme/web",
       "issue": 20,
       "title": "Issue 20 of acme/web",
+      "labels": [
+        "solve:epic"
+      ],
       "queuedAt": 20000
     },
     {
       "repo": "acme/api",
       "issue": 21,
       "title": "Issue 21 of acme/api",
+      "labels": [
+        "solve:epic"
+      ],
       "queuedAt": 21000
     }
   ],

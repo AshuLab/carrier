@@ -2802,20 +2802,70 @@ public enum Copy {
         String(localized: "sidebarGroupUpNext", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sidebarGroupWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarGroupWorking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarGroupPaused(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarGroupPaused", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarGroupFinished(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarGroupFinished", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarGroupCountOf(count: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarGroupCountOf \(count) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarAsks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarAsks", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarDecide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarDecide", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarNoQuota(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarNoQuota", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarNoAgreement(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarNoAgreement \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarSingleIssue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarSingleIssue", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum SidebarQueuePlace: Sendable { case one; case two; case few; case other }
+    public static func sidebarQueuePlace(kind: SidebarQueuePlace, place: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch kind {
+        case .one: return String(localized: "sidebarQueuePlace.one \(place)", bundle: bundle ?? carrierResources, locale: locale)
+        case .two: return String(localized: "sidebarQueuePlace.two \(place)", bundle: bundle ?? carrierResources, locale: locale)
+        case .few: return String(localized: "sidebarQueuePlace.few \(place)", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "sidebarQueuePlace.other \(place)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func sidebarStartFleet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarStartFleet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarPauseFleet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarPauseFleet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarResumeFleet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarResumeFleet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sidebarGroupReadyForTest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarGroupReadyForTest", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sidebarGroupDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sidebarGroupDone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sidebarGroupCancelled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sidebarGroupCancelled", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sidebarPrMerged(number: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sidebarPrMerged \(number)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func sidebarMerged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -2824,10 +2874,6 @@ public enum Copy {
 
     public static func sidebarCancelled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarCancelled", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sidebarWaitingForSlot(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sidebarWaitingForSlot", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func sidebarPr(number: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -109,6 +109,17 @@ struct ControlsWhileRunning<Page: View>: View {
     }
 }
 
+extension FleetButton {
+    /// What the ones that start or pause Fleet do, for the block and for the sidebar's row.
+    @MainActor func press() {
+        switch self {
+        case .pause, .resume: MenuControls.shared.pauseOrResume()
+        case .start, .retry: StartController.shared.start(alert: false)
+        default: break
+        }
+    }
+}
+
 /// State, one sentence and the buttons, in the same place whatever Fleet is doing.
 struct FleetControlBlock: View {
     let control: FleetControl
@@ -167,15 +178,15 @@ struct FleetControlBlock: View {
                 .help(Copy.epicsToolbarCheckGithub())
             }
         case .pause:
-            plain(Copy.lifecycleIntakePause(), .pauseFilled) { MenuControls.shared.pauseOrResume() }.help(Copy.epicsToolbarPauseIntake())
+            plain(Copy.lifecycleIntakePause(), .pauseFilled) { button.press() }.help(Copy.epicsToolbarPauseIntake())
         case .resume:
-            primary(Copy.lifecycleIntakeResume(), .playFilled) { MenuControls.shared.pauseOrResume() }.help(Copy.epicsToolbarResumeIntake())
+            primary(Copy.lifecycleIntakeResume(), .playFilled) { button.press() }.help(Copy.epicsToolbarResumeIntake())
         case .stop:
             plain(Copy.epicsToolbarStop(), .stopFilled) { MenuControls.shared.stopCarrier() }.help(Copy.epicsToolbarStopCarrier())
         case .start:
-            primary(Copy.lifecycleStart(), .playFilled) { StartController.shared.start(alert: false) }.disabled(control.canStart == false)
+            primary(Copy.lifecycleStart(), .playFilled) { button.press() }.disabled(control.canStart == false)
         case .retry:
-            primary(Copy.updatesActionRetry(), .refresh) { StartController.shared.start(alert: false) }.disabled(control.canStart == false)
+            primary(Copy.updatesActionRetry(), .refresh) { button.press() }.disabled(control.canStart == false)
         case .cancel:
             plain(Copy.epicsCancel(), .close) { StartController.shared.cancel() }
         case .settings:

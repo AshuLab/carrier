@@ -15,6 +15,7 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
         public var issue: Int
         public var title: String?
         public var queuedAt: Int?
+        public var labels: [String]?
     }
 
     public struct Agent: Codable, Equatable, Sendable {
@@ -87,6 +88,7 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
         public var title: String?
         /// Absent when none were left, and from an engine that predates the field.
         public var unansweredObservations: UnansweredObservations?
+        public var labels: [String]?
     }
 
     /// A merged or cancelled epic that ended inside the engine's finished window.
@@ -108,7 +110,7 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
 
         /// The same epic as a ready-for-test one, for what is drawn from a `DoneEpic` (links, the details tab).
         public var asDone: DoneEpic {
-            DoneEpic(repo: repo, issue: issue, prNumber: prNumber, finishedAt: finishedAt, executionId: executionId, title: title)
+            DoneEpic(repo: repo, issue: issue, prNumber: prNumber, finishedAt: finishedAt, executionId: executionId, title: title, labels: labels)
         }
     }
 
@@ -127,6 +129,13 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
     public var sessions: [Session]?
     /// Newest first. An engine that predates the field sends none: decoded as empty.
     public var finished: [FinishedEpic] = []
+    /// The names the engine gives its labels; the two that tell a single issue apart.
+    public var labels: Labels?
+
+    public struct Labels: Codable, Equatable, Sendable {
+        public var triage: String?
+        public var triageFull: String?
+    }
 }
 
 extension PanelSnapshot {
@@ -146,6 +155,7 @@ extension PanelSnapshot {
         watched = try c.decodeIfPresent([Watched].self, forKey: .watched)
         sessions = try c.decodeIfPresent([Session].self, forKey: .sessions)
         finished = try c.decodeIfPresent([FinishedEpic].self, forKey: .finished) ?? []
+        labels = try c.decodeIfPresent(Labels.self, forKey: .labels)
     }
 }
 

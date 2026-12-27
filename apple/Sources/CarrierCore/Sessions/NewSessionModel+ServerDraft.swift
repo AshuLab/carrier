@@ -224,7 +224,7 @@ extension NewSessionModel {
             agent = wantedAgent
         }
         if let branch = plan.branch {
-            picked = branch
+            restorePick(branch, worktree: plan.worktree ?? worktree)
         }
         if let side = plan.startFrom {
             chosenStart = side == .local ? .local : .remote

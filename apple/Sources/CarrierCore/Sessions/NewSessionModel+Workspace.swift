@@ -105,6 +105,13 @@ extension NewSessionModel {
 
     public func choose(startBranch branch: String) { picked = branch }
 
+    /// The branch of a kept plan is a pick only when it is not the one the draft has by itself: kept as a pick, the default of a worktree would switch the base folder,
+    /// and the base folder's branch would be where a worktree starts.
+    func restorePick(_ branch: String, worktree: Bool) {
+        let own = picked ?? (worktree ? workspace.flatMap(defaultStartBranch) : workspace?.branch)
+        if own != branch, worktree == false || own != "origin/\(branch)" { picked = branch }
+    }
+
     /// Where the worktree is cut from: the branch and the side of it, nil while no branch is known.
     public var startPoint: StartPoint? {
         workspace.flatMap { CarrierCore.startPoint(picked: picked, in: $0, choice: chosenStart, setting: settingStart, cloned: toClone) }

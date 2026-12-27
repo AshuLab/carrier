@@ -7,12 +7,13 @@ import SwiftUI
 struct YourTurnView: View {
     private let timeChanges = TimeFormatChanges()
     let snapshot: PanelSnapshot
+    var title = Copy.epicsYourTurn()
     @Binding var selection: Selection
 
     var body: some View {
         let items = yourTurn(snapshot)
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            OverviewTitle(title: Copy.epicsYourTurn(), detail: items.isEmpty ? nil : Copy.epicsItems(count: items.count))
+            OverviewTitle(title: title, detail: items.isEmpty ? nil : Copy.epicsItems(count: items.count))
             OverviewCard {
                 if items.isEmpty {
                     EmptyStateView(state: .nothingNeedsYou).frame(minHeight: 170)

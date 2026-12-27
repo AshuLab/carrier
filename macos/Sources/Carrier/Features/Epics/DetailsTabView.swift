@@ -9,9 +9,10 @@ struct DetailsTabView: View {
     let subject: EpicSubject?
     let reply: EpicReply?
     let sessions: SessionsReply?
+    var fleetOff = false
 
     var body: some View {
-        let model = detailsTab(subject, reply: reply, sessions: sessions, now: Int(Date().timeIntervalSince1970 * 1000))
+        let model = detailsTab(subject, reply: reply, sessions: sessions, off: fleetOff, now: Int(Date().timeIntervalSince1970 * 1000))
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s22) {
                 ForEach(model.groups, id: \.title) { group in

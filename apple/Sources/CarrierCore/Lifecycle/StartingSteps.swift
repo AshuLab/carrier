@@ -10,7 +10,7 @@ public struct StartStep: Equatable {
     /// What is known about the step; nil when nothing is.
     public var detail: String?
     /// The time at the right of the step: when it began, or how long it has been going; nil when there is none to show.
-    public var clock: String?
+    public var clock: String? = nil
 }
 
 /// Whether the epic is running its ship stage: until an agent has output, the tab shows `startingSteps`.

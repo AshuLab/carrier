@@ -27,7 +27,7 @@ public struct EpicCard: Equatable {
     public var repo: String
 }
 
-public func epicCard(_ subject: EpicSubject, now: Int, bundle: Bundle? = nil, locale: Locale = .current) -> EpicCard {
+public func epicCard(_ subject: EpicSubject, now: Int, off: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> EpicCard {
     let header = epicHeader(subject, bundle: bundle, locale: locale)
     var steps: [EpicCard.Step] = []
     var facts: [EpicCard.Fact] = []
@@ -41,6 +41,7 @@ public func epicCard(_ subject: EpicSubject, now: Int, bundle: Bundle? = nil, lo
     case .queued(let epic, _):
         ago(.queued, epic.queuedAt)
     case .active(let epic):
+        let halted = off && epic.status == .running
         steps = pipelineSteps(subject, bundle: bundle, locale: locale).dropFirst().enumerated().map { index, step in
             // Ship, Review / Fix, then Ready
             let progress: Double? = switch index {
@@ -48,15 +49,18 @@ public func epicCard(_ subject: EpicSubject, now: Int, bundle: Bundle? = nil, lo
             case 1: epic.round.map { Double($0) / Double(max(epic.maxReviews, 1)) }
             default: nil
             }
-            return EpicCard.Step(name: step.name, state: step.state, progress: step.state == .done || step.state == .waiting ? nil : progress)
+            let state = halted && step.state == .current ? .waiting : step.state
+            return EpicCard.Step(name: step.name, state: state, progress: state == .done || state == .waiting ? nil : progress)
         }
-        facts.append(.init(label: say(Copy.epicsCardInThisStep), value: formatDuration(now - epic.stageSince)))
+        if halted == false { facts.append(.init(label: say(Copy.epicsCardInThisStep), value: formatDuration(now - epic.stageSince))) }
         if let round = roundLine(epic, bundle: bundle, locale: locale) { facts.append(.init(label: say(Copy.epicsCardReview), value: round)) }
         if let slices = epic.slices, slices.total > 0 {
             facts.append(.init(label: say(Copy.epicsDetailsLabelSlices), value: Copy.epicsCardClosed(done: slices.done, total: slices.total, bundle: bundle, locale: locale)))
         }
-        ago(.queued, epic.queuedAt)
-        ago(.started, epic.startedAt)
+        if halted == false {
+            ago(.queued, epic.queuedAt)
+            ago(.started, epic.startedAt)
+        }
     case .finished(let done):
         steps = pipelineSteps(subject, bundle: bundle, locale: locale).dropFirst().map { EpicCard.Step(name: $0.name, state: $0.state, progress: nil) }
         ago(.finished, done.finishedAt)

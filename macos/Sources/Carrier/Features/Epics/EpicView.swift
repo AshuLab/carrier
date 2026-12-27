@@ -16,6 +16,8 @@ struct EpicView: View {
     let slots: PanelSnapshot.Slots?
     /// The snapshot's time, ms since epoch.
     let now: Int
+    /// Fleet is stopped and this is what was kept of it: nothing here asks the engine.
+    var fleetOff = false
     @Binding var folds: SessionFolds
     /// The subagent views open over the tab, the window's (`WindowShell.subagents`; a slice card opens the one of its lane), and what the
     /// window's header says of it.
@@ -69,7 +71,7 @@ struct EpicView: View {
     private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s18) {
-                EpicHeaderView(header: epicHeader(subject, reply: reply))
+                EpicHeaderView(header: epicHeader(subject, reply: reply, off: fleetOff))
                 UnderlineTabs(
                     items: EpicTab.allCases.map { item in
                         UnderlineTabs.Item(id: item, title: item.title(), icon: item.icon, count: item == .filesChanged && filesChanged > 0 ? "\(filesChanged)" : nil)
@@ -95,11 +97,11 @@ struct EpicView: View {
     // never waits for `sessions`: a stopped epic's reason and Resume come from the snapshot
     private var timeline: some View {
         let ref = EpicRef(repo: subject.repo, issue: subject.issue)
-        let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: true) } else { nil }
+        let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: fleetOff == false) } else { nil }
         let answered = piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) } ?? false
         let steps = epicTimeline(
             subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),
-            answering: piece != nil && answered == false, answered: answered, now: now
+            answering: piece != nil && answered == false, answered: answered, off: fleetOff, now: now
         )
         return EpicTimelineView(
             subject: subject, steps: steps, sessions: sessions, reply: reply, folds: $folds, resume: resume, answer: piece, onContinueInTerminal: onContinueInTerminal

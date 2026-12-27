@@ -54,7 +54,7 @@ struct EpicTimelineView: View {
             }
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
-        case .current, .stopped, .ready, .queued: large(step)
+        case .current, .stopped, .halfway, .ready, .queued: large(step)
         }
     }
 
@@ -147,7 +147,7 @@ private struct TimelineNode: View {
             case .ready: disc(.green, .check).overlay(Circle().stroke(Color.green.opacity(0.25), lineWidth: 4))
             case .cancelled: disc(.gray, .close)
             case .stopped(let attention): Disc(color: attention == .error ? .red : .orange, mark: "!", shape: .needsAttention, size: Self.side)
-            case .queued: disc(Color.secondary.opacity(0.25), .pauseFilled)
+            case .queued, .halfway: disc(Color.secondary.opacity(0.25), .pauseFilled)
             case .current:
                 Circle().strokeBorder(theme.accent, lineWidth: 2)
                 Circle().fill(theme.accent).frame(width: 8, height: 8)
@@ -170,6 +170,7 @@ private struct TimelineNode: View {
         case .toCome, .queued: Copy.epicsStepSpokenWaiting()
         case .stopped(let attention): attention == .error ? Copy.epicsStepSpokenError() : Copy.epicsStepSpokenInput()
         case .cancelled: Copy.epicsStepSpokenCancelled()
+        case .halfway: Copy.fleetOffHalfway()
         }
     }
 }

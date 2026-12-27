@@ -13,6 +13,8 @@ extension View {
 
 struct SidebarRowView: View {
     let row: SidebarRow
+    /// Fleet is stopped: the row is what was kept, dimmed and still.
+    var off = false
     @AppStorage(Preference.appearanceDensity) private var density
     private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15
 
@@ -23,7 +25,7 @@ struct SidebarRowView: View {
 
     var body: some View {
         HStack(spacing: SidebarMetrics.inset) {
-            ProjectIcon(repo: row.repo, name: row.name, colorKey: projectColorKey(row.repo), working: row.state == .running)
+            ProjectIcon(repo: row.repo, name: row.name, colorKey: projectColorKey(row.repo), working: row.state == .running && off == false)
             VStack(alignment: .leading, spacing: SidebarMetrics.lineGap) {
                 // two lines before the ellipsis: a title is a sentence, and the number no longer takes room from it
                 Text(row.title ?? row.name).sidebarFont(.item).lineLimit(2)
@@ -35,9 +37,10 @@ struct SidebarRowView: View {
                 .frame(height: Self.titleLine).frame(maxHeight: .infinity, alignment: .top)
         }
         .padding(.horizontal, density.rowPadding).padding(.vertical, density.rowPadding)
+        .opacity(off ? 0.55 : 1)
         .hoverCard { EpicCardView(card: row.card) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([row.title ?? row.name, row.state.label(), row.detail] + (row.age.isEmpty ? [] : [row.age])).joined(separator: ", "))
+        .accessibilityLabel(row.spoken())
     }
 }
 

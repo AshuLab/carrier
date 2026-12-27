@@ -70,6 +70,33 @@ With no execution in flight (the snapshot's `sessions`) the app stops it, waits 
 With executions in flight the app pauses intake, reads the snapshot every 5 seconds without blocking, and replaces the engine when the last one ends; intake the person had paused is paused again on the new engine, intake the person resumes during the wait is left resumed, and an engine that stops answering ends the wait.
 Known edges: an execution that starts between the last read and the stop is closed with the engine, and an app that quits during the wait leaves intake paused (the next launch reads that as the person's).
 
+## The Fleet home while the engine starts, stops and is off
+
+The [block of controls](../ui.md) is the first thing on the Fleet home in every state (`fleetControl`, `CarrierCore/Fleet/FleetControl.swift`, `FleetControlTests`): Running, Idle, Paused, Starting, Stopped, Problem, and a start that failed.
+Stop does what the menu's Stop does.
+The setup page and the page of a file that does not load keep the block while the engine still runs.
+While no engine answers, the home's subtitle counts the repositories of `engine.json`.
+
+A start is from the spawn until the socket answers.
+Under the block are the steps the app can see (`fleetStartSteps`): programs, Fleet opening, what was left halfway and looking for new work.
+The first says only that the app found what it runs: it does not check the accounts before a start.
+The sidebar's badge says Starting or Could not start, as the block does.
+Cancel ends the process that start spawned, and only that one.
+A second press does nothing from the first one on.
+A start that fails marks its step with the last line of `app-start.log` and offers Retry, with the end of the log under the steps when it has more than that line.
+A running engine that is heard, however it was started, clears the failure.
+A start from the block says it there; one from the menu, or at open, still shows the alert.
+
+The app keeps the engine's last snapshot in `<folder>/app/state/fleet-snapshot.json` (`SnapshotKeeper`, `KeptSnapshotTests`), readable by this account only and replaced in one step.
+It holds only what is drawn while the engine is off: no session, no engine or repository facts, no error or blocker text, and no last activity of a running epic.
+It is written when something in it changes, and once a minute when only the clock moved.
+It is not shown when it cannot be decoded, is of another format or was written for another Carrier folder.
+While the engine is stopped the window draws it: the sidebar's rows dimmed and still, "Left halfway" with the epics that were running, what needs the person and what is ready, and each epic's timeline with its current step halfway and its agent "cut".
+Nothing of an epic left halfway has an age or a step time: not its sidebar row, its card, its timeline or its Details.
+Before the app has heard from the engine it draws neither, so a launch over a running engine never reads as stopped.
+Nothing drawn from it offers Resume, Check now, Pause or Stop, and a live snapshot always replaces it.
+The finished steps of an epic's timeline come from the `sessions` and `epic` replies, which are not kept: after the app opens again it has the current step and what is to come.
+
 ## Where it lives in the code
 
 Where `carrier` is, which one it is and the engine inside the app are `CarrierCore/Lifecycle/SetupDetection.swift` (`carrierPath`, `embeddedCarrierPath`, `carrierSource`; `SetupDetectionTests`, pure, the embedded path is given), and the Node.js version a script needs is `NodeVersion.swift` (`parseNodeVersion`, `NodeVersionTests`: `v22.0.0`, `v21.9.0`, `v26.12.0` and what is not a version); the refusal of an old node is `CarrierLauncher` (`CarrierLauncherTests`).

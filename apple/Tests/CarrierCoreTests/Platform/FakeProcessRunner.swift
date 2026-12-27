@@ -12,13 +12,16 @@ final class FakeProcessRunner: ProcessRunner, @unchecked Sendable {
 
     private final class Spawned: SpawnedProcess, @unchecked Sendable {
         let exitCode: Int32?
-        init(_ exitCode: Int32?) { self.exitCode = exitCode }
+        let ended: @Sendable () -> Void
+        init(_ exitCode: Int32?, ended: @escaping @Sendable () -> Void) { (self.exitCode, self.ended) = (exitCode, ended) }
+        func terminate() { ended() }
     }
 
     private let lock = NSLock()
     private var asked: [ProcessCommand] = []
     private var started: [(command: ProcessCommand, log: String)] = []
     private var detections = 0
+    private var terminations = 0
     private let runResults: [Result<ProcessResult, Error>]
     private let spawns: [Spawn]
     private let detection: Detection?
@@ -29,6 +32,7 @@ final class FakeProcessRunner: ProcessRunner, @unchecked Sendable {
 
     var ran: [ProcessCommand] { lock.withLock { asked } }
     var spawned: [(command: ProcessCommand, log: String)] { lock.withLock { started } }
+    var terminated: Int { lock.withLock { terminations } }
     var shellAsked: Int { lock.withLock { detections } }
 
     func run(_ command: ProcessCommand) async throws -> ProcessResult {
@@ -45,7 +49,7 @@ final class FakeProcessRunner: ProcessRunner, @unchecked Sendable {
             return spawns[min(started.count, spawns.count) - 1]
         }
         try Data(spawn.log.utf8).write(to: URL(fileURLWithPath: log))
-        return Spawned(spawn.exitCode)
+        return Spawned(spawn.exitCode) { [self] in lock.withLock { terminations += 1 } }
     }
 
     func detectShell() async -> Detection? {

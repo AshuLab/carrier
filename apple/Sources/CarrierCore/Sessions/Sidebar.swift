@@ -132,6 +132,14 @@ public struct SidebarRow: Equatable {
     public var attention: Attention?
     /// What opens when the pointer rests on the row.
     public var card: EpicCard
+    /// It was running when Fleet was stopped.
+    public var halfway = false
+
+    /// What VoiceOver says of the row.
+    public func spoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        let said = halfway ? Copy.sidebarStopped(bundle: bundle, locale: locale) : state.label(bundle: bundle, locale: locale)
+        return ([title ?? name, said, detail] + (age.isEmpty ? [] : [age])).joined(separator: ", ")
+    }
 
     public var selection: Selection { .epic(repo: repo, issue: issue) }
 }
@@ -194,9 +202,10 @@ public struct SidebarCollapse: Equatable {
 /// A non-empty `query` keeps the rows whose title, issue number (with or without `#`) or `owner/name` contain it, ignoring case, and
 /// hides the groups left empty; an empty one changes nothing. Grouped by repository, a query also looks through the finished epics,
 /// so Done and Cancelled are reachable in both groupings.
-public func sidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, query: String = "", bundle: Bundle? = nil, locale: Locale = .current) -> [SidebarGroup] {
+/// `off`: Fleet is stopped and the snapshot is the kept one, so what was running is left halfway and has no age.
+public func sidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, query: String = "", off: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> [SidebarGroup] {
     let needle = query.trimmingCharacters(in: .whitespaces)
-    let groups = allSidebarGroups(snapshot, by: groupBy, withFinished: needle.isEmpty == false, bundle: bundle, locale: locale)
+    let groups = allSidebarGroups(snapshot, by: groupBy, withFinished: needle.isEmpty == false, off: off, bundle: bundle, locale: locale)
     guard needle.isEmpty == false else { return groups }
     let number = needle.hasPrefix("#") ? String(needle.dropFirst()) : needle
     func matches(_ row: SidebarRow) -> Bool {
@@ -211,7 +220,7 @@ public func sidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, query:
 }
 
 /// `withFinished` adds the finished epics to the repository sections; the status grouping always has them as Done and Cancelled.
-private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, withFinished: Bool, bundle: Bundle?, locale: Locale) -> [SidebarGroup] {
+private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, withFinished: Bool, off: Bool, bundle: Bundle?, locale: Locale) -> [SidebarGroup] {
     let titles = Dictionary(
         uniqueKeysWithValues: (snapshot.epics.map { (key($0.repo, $0.issue), $0.title) } + snapshot.queue.map { (key($0.repo, $0.issue), $0.title) })
     )
@@ -223,7 +232,7 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
         return SidebarRow(
             repo: repo, issue: issue, state: state, title: title, name: shortName(repo), detail: detail,
             age: since.map { timeText(Date(ms: $0), now: Date(ms: snapshot.now), bundle: bundle) } ?? "",
-            attention: attention, card: epicCard(subject, now: snapshot.now)
+            attention: attention, card: epicCard(subject, now: snapshot.now, off: off)
         )
     }
     func finished(_ status: PanelSnapshot.FinishedEpic.Status) -> [SidebarRow] {
@@ -244,8 +253,11 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
     let needsYou = snapshot.epics.filter { $0.status == .needsHuman }.map {
         row(.active($0), .needsYou, interventionLine($0, bundle: bundle, locale: locale), since: $0.stageSince, attention: Attention(kind: $0.needsHumanKind))
     }
-    let running = snapshot.epics.filter { $0.status == .running }.map {
-        row(.active($0), .running, doing($0) ?? runningLine($0, bundle: bundle, locale: locale), since: $0.stageSince)
+    let running = snapshot.epics.filter { $0.status == .running }.map { epic in
+        guard off else { return row(.active(epic), .running, doing(epic) ?? runningLine(epic, bundle: bundle, locale: locale), since: epic.stageSince) }
+        var halted = row(.active(epic), .running, Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale), since: nil)
+        halted.halfway = true
+        return halted
     }
     let waiting = snapshot.queue.enumerated().map {
         row(.queued($1, position: $0 + 1), .waiting, Copy.sidebarWaitingForSlot(bundle: bundle, locale: locale), since: $1.queuedAt)
@@ -263,7 +275,7 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
         ].filter { $0.rows.isEmpty == false }
         return [
             SidebarGroup(title: Copy.sidebarGroupNeedsAttention(bundle: bundle, locale: locale), rows: needsYou),
-            SidebarGroup(title: Copy.sidebarRunning(bundle: bundle, locale: locale), rows: running),
+            SidebarGroup(title: off ? Copy.fleetOffHalfway(bundle: bundle, locale: locale) : Copy.sidebarRunning(bundle: bundle, locale: locale), rows: running),
             SidebarGroup(title: Copy.sidebarGroupUpNext(bundle: bundle, locale: locale), rows: waiting),
         ] + hiddenWhenEmpty
     case .repo:

@@ -19,7 +19,8 @@ extension TimelineBuilder {
 
     private func agent(_ session: SessionsReply.Session, in group: Group, attempt: Int, asking: Bool) -> TimelineAgent {
         // a session the engine left marked as running in an epic that is stopped is not working
-        let working = session.status == "running" && epic?.status == .running
+        let working = session.status == "running" && epic?.status == .running && off == false
+        let cut = session.status == "running" && epic?.status == .running && off
         let identity = roles.identity(profile: session.profile, role: session.role, model: session.agent.model)
         var made = TimelineAgent(
             id: session.executionId, role: role(session), harness: session.agent.harness, account: session.agent.provider.flatMap { $0.isEmpty ? nil : $0 },
@@ -29,6 +30,9 @@ extension TimelineBuilder {
         if working {
             made.says = sentence(session, in: group)
             made.action = live.first { $0.executionId == session.executionId }?.last.map(action)
+        } else if cut {
+            made.says = Copy.fleetOffGoesOn(bundle: bundle, locale: locale)
+            made.badge = .init(text: Copy.fleetOffCut(bundle: bundle, locale: locale), tone: .neutral)
         } else {
             let result = session.result
             made.says = result.map { $0.outcome == "needs_human" ? $0.reason ?? $0.summary : $0.summary } ?? session.failure.map { $0.detail.isEmpty ? $0.kind : $0.detail }

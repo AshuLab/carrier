@@ -282,3 +282,18 @@ func anAnsweredStopIsNotWaitingAnyMoreAlthoughTheSnapshotStillSaysStopped(name: 
     let steps = epicTimeline(state("lead").subject, sessions: nil, reply: nil, answers: decoded, now: file.now, bundle: english.bundle, locale: english.locale)
     #expect(steps.flatMap(\.answers).map(\.side) == ["Go with the builder", "Go with the reviewer", "Let them go on with more reviews", "You decided the disagreement"])
 }
+
+@Test func aStoppedFleetLeavesTheWorkingStepHalfwayWithItsAgentCut() {
+    let fixture = state("r2")
+    let steps = epicTimeline(
+        fixture.subject, sessions: SessionsReply(sessions: fixture.sessions!), reply: fixture.reply, live: fixture.live ?? [], off: true, now: file.now,
+        bundle: english.bundle, locale: english.locale
+    )
+    let step = steps.first { $0.state == .halfway }!
+    #expect(step.title == "Review 2 of 5" && step.detail == nil)
+    let agent = step.agents[0]
+    #expect(agent.working == false && agent.action == nil && agent.badge?.text == "cut" && agent.time == nil)
+    #expect(agent.says == "It goes on in the same session when you start Fleet.")
+    let header = epicHeader(fixture.subject, off: true, bundle: english.bundle, locale: english.locale)
+    #expect(header.state == .waiting && header.status.hasPrefix("Stopped at: "))
+}

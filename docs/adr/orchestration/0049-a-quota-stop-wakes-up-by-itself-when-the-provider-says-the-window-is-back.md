@@ -1,6 +1,6 @@
 # 0049 - A quota stop wakes up by itself when the provider says the window is back
 
-- Status: accepted
+- Status: accepted. A person can also ask for one wait of one epic (`waitForQuota`): every stop now asks when the window comes back, and that wait wakes with `limits.autoResume` off, past `limits.autoResumeMaxHours` and past the three in a row, once.
 - Date: 2026-11-23
 
 ## Context

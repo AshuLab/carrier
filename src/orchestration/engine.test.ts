@@ -926,7 +926,7 @@ test('an epic wakes up at most three times in a row: the stop after the third st
   await clock.advance(6 * HOUR);
 
   expect(shipTasks()).toBe(4);
-  expect(fakeQuota.asked).toHaveLength(6); // the fourth stop does not ask
+  expect(fakeQuota.asked).toHaveLength(7); // the fourth stop asks when the window comes back and schedules nothing
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'usage_limit', resumeAt: null, autoResumes: 3 });
   expect(rows(engine.db)[0]?.needsHumanReason).toContain('it already resumed by itself 3 times in a row: it will not again');
   expect(rows(engine.db)[0]).toMatchObject({ needsHumanCode: 'epic.stop.usageLimit', needsHumanParams: { wake: 'spent', times: 3 } });
@@ -2360,6 +2360,8 @@ const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
   'side needs a disagreement': 'resume.sideNeedsDisagreement',
   'side takes no stage': 'resume.sideTakesNoStage',
+  'not stopped on quota': 'resume.notOnQuota',
+  'quota time unknown': 'resume.quotaTimeUnknown',
   'unknown epic': 'epic.unknown',
   'github unavailable': 'github.unavailable',
   'not stopped': 'resume.notStopped',
@@ -5538,4 +5540,78 @@ test('with several reviewers the position is the first one with blockers, by its
   const { slot, blockers } = panelOf(engine.db).positions!.reviewer;
   expect(slot).toBe('reviewer');
   expect(blockers).toEqual([expect.not.stringContaining('ghp_0123'), `Usabilidad: ${disputed}`]);
+});
+
+// --- one epic waits for its quota (ADR 0049) ---
+
+const waitFor = (engine: Awaited<ReturnType<typeof start>>) => engine.waitForQuota('AshuLab/a', 1);
+const autoResumedOf = (db: Db) => eventsOf(db).filter((e) => e.type === 'auto_resumed');
+
+test('with auto-resume off a usage_limit stop carries when the window comes back and schedules nothing', async () => {
+  const engine = await stoppedForQuota({ autoResume: false });
+  expect(rows(engine.db)[0]).toMatchObject({ quotaBackAt: WAKE, resumeAt: null, needsHumanParams: { wake: 'off', when: '' } });
+  expect(panelOf(engine.db)).toMatchObject({ quotaBackAt: WAKE });
+  expect(panelOf(engine.db).resumeAt).toBeUndefined();
+  expect(rows(engine.db)[0]!.needsHumanReason).not.toContain('resumes by itself');
+  expect(eventTypes(engine.db)).toEqual([]);
+  await clock.advance(5 * HOUR);
+  expect(shipTasks()).toBe(1);
+});
+
+test('a time the provider does not give is absent from the snapshot and no wait is offered', async () => {
+  fakeQuota.failing = true;
+  const engine = await stopOnQuota({ autoResume: false });
+  expect(panelOf(engine.db).quotaBackAt).toBeUndefined();
+  expect(await refusal(waitFor(engine))).toBe('quota time unknown');
+  expect(rows(engine.db)[0]!.resumeAt).toBeNull();
+});
+
+test('waiting schedules that epic alone, wakes once, and the next stop does not schedule itself', async () => {
+  const engine = await stoppedForQuota({ autoResume: false, autoResumeMaxHours: 1 });
+  seedEpic(engine.db, 2, { status: 'needs_human', needsHumanKind: 'usage_limit', quotaBackAt: 0 });
+  await waitFor(engine);
+  expect(panelOf(engine.db).resumeAt).toBe(WAKE);
+  expect(rows(engine.db)[0]).toMatchObject({ needsHumanParams: { wake: 'scheduled', when: new Date(WAKE).toISOString() } });
+  expect(rows(engine.db)[0]!.needsHumanReason).toContain(`resumes by itself at ${new Date(WAKE).toISOString()}`);
+  expect(eventsOf(engine.db).at(-1)).toMatchObject({ type: 'auto_resume_scheduled', data: { resumeAt: WAKE, by: 'command' } });
+  runner.behavior = (task) => outOf('claude')(task, { exit: 'hang' });
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  await clock.advance(3 * HOUR);
+  await vi.waitFor(() => expect(shipTasks()).toBe(2));
+  await engine.idle();
+  expect(autoResumedOf(engine.db)).toHaveLength(1);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'usage_limit', resumeAt: null, autoResumes: 0 });
+  expect(rows(engine.db)[1]).toMatchObject({ status: 'needs_human', resumeAt: null });
+});
+
+test('a wait a person asked for is not held by the three automatic resumes in a row, and its reason stops saying it will not resume', async () => {
+  const engine = await stoppedForQuota();
+  engine.db.update(epics).set({ autoResumes: 3, resumeAt: null }).run();
+  const reason = rows(engine.db)[0]!.needsHumanReason!;
+  engine.db.update(epics).set({ needsHumanReason: reason.replace(/ · resumes by itself at [^ ]+/, ' · it already resumed by itself 3 times in a row: it will not again'), needsHumanParams: { ...rows(engine.db)[0]!.needsHumanParams, wake: 'spent', when: '' } }).run();
+  await waitFor(engine);
+  expect(rows(engine.db)[0]!.needsHumanReason).not.toContain('it will not again');
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  await clock.advance(3 * HOUR);
+  expect(shipTasks()).toBe(2);
+});
+
+test('a manual pause holds a wait, and a window that is not back at the wake is waited for again', async () => {
+  const engine = await stoppedForQuota({ autoResume: false });
+  await waitFor(engine);
+  engine.setPaused(true);
+  await clock.advance(3 * HOUR);
+  expect(shipTasks()).toBe(1);
+  await engine.setPaused(false);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeAt: WAKE });
+  fakeQuota.snapshots['/cfg/claude'] = back();
+  await clock.advance(5 * MIN);
+  expect(shipTasks()).toBe(2);
+});
+
+test.each([['an epic it does not know', 9, 'unknown epic'], ['a stop on anything else', 1, 'not stopped on quota']] as const)('waiting on %s is refused', async (_name, issue, reason) => {
+  const engine = await start(0);
+  seedEpic(engine.db, 1, { status: 'needs_human', needsHumanKind: 'agent_needs_human', quotaBackAt: 1 });
+  expect(await refusal(engine.waitForQuota('AshuLab/a', issue))).toBe(reason);
+  expect(rows(engine.db)[0]!.resumeAt).toBeNull();
 });

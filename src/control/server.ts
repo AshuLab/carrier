@@ -47,13 +47,14 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('reload') }),
   z.strictObject({ id, cmd: z.literal('resumeEpic'), repo, issue, author: optionName.optional(), reviewer: optionName.optional(), extraReviewers: extraReviewerOptions.optional(), lead: optionName.optional(), from: z.enum(['ship', 'review', 'fix']).optional(), extraRounds: extraRounds.optional(), answer: resumeAnswer.optional() }),
   z.strictObject({ id, cmd: z.literal('recoverEpic'), repo, issue }),
+  z.strictObject({ id, cmd: z.literal('waitForQuota'), repo, issue }),
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
 ]);
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'recoverEpic' | 'dismissEpic' | 'reload';
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'recoverEpic' | 'dismissEpic' | 'reload';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'recoverEpic', 'dismissEpic', 'reload'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'recoverEpic', 'dismissEpic', 'reload'];
 
 
 /** What the socket does for the client: the same controls the interactive panel's keys use. */
@@ -77,6 +78,8 @@ export type Controls = {
   resumeEpic(repo: string, issue: number, chosen: { author?: string; reviewer?: string; extraReviewers?: Record<string, string>; lead?: string; from?: 'ship' | 'review' | 'fix'; extraRounds?: number; answer?: Answer }): Promise<void>;
   /** Continues one running epic whose agent is not alive and resolves once it was; rejects with RecoverRefused when it could not. It takes no state: the engine reads the epic's own. */
   recoverEpic(repo: string, issue: number): Promise<void>;
+  /** Schedules one epic stopped on its quota for when its window comes back; rejects with ResumeRefused when it cannot. */
+  waitForQuota(repo: string, issue: number): Promise<void>;
   /** Takes a merged or cancelled epic out of the snapshot's finished list for good; throws DismissRefused for an unknown epic or one that is not closed. Nothing else of the epic is touched. */
   dismissEpic(repo: string, issue: number): void;
   /** Reads the settings again and runs on them; throws ReloadRefused, with the settings as they were, when they are not valid. */
@@ -192,6 +195,19 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
         (error): Reply => {
           if (error instanceof ResumeRefused) return refused(replyId, error.code, error.reason, error.params);
           log.error('resumeEpic failed', error);
+          return refused(replyId, 'request.internal', 'internal error');
+        },
+      );
+  }
+  if (parsed.data.cmd === 'waitForQuota') {
+    const { id: replyId, repo, issue } = parsed.data;
+    return Promise.resolve()
+      .then(() => controls.waitForQuota(repo, issue))
+      .then(
+        (): Reply => ({ id: replyId, ok: true }),
+        (error): Reply => {
+          if (error instanceof ResumeRefused) return refused(replyId, error.code, error.reason, error.params);
+          log.error('waitForQuota failed', error);
           return refused(replyId, 'request.internal', 'internal error');
         },
       );

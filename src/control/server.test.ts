@@ -33,7 +33,7 @@ const executionId = '3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c';
 function fakeControls() {
   const state = { paused: false, polls: 0, repoPages: [] as number[] };
   const logs = vi.fn((id: string, count: number) => (id === executionId ? ['one', 'two', 'three'].slice(-count) : []));
-  return { state, logs, controls: { poll: () => void state.polls++, setPaused: (paused: boolean) => void (state.paused = paused), logs, sessions: () => ({ sessions: [] }), events: (_id: string, _after: number, _limit: number): EventsReply | null => ({ events: [], next: 0, running: false, structured: true }), epic: (): EpicReply | null | Promise<EpicReply | null> => ({ stages: [], rounds: [], slices: [], slicesTruncated: false, threads: [], threadsTruncated: false, worktrees: [], branch: null, pr: null }), files: (): FilesReply | null | Promise<FilesReply | null> => ({ sections: [], total: null, truncated: false }), fileDiff: (_repo: string, _issue: number, _section: string, _path: string): FileDiffReply | null | Promise<FileDiffReply | null> => ({ rows: [{ sign: '@', text: '@@ -1 +1 @@' }], truncated: false, note: null }), availableRepos: (page: number) => (state.repoPages.push(page), Promise.resolve({ repos: [{ name: 'AshuLab/carrier', private: true, pushedAt: '2026-10-20T10:00:00Z' }], hasMore: page < 3 })), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {}} };
+  return { state, logs, controls: { poll: () => void state.polls++, setPaused: (paused: boolean) => void (state.paused = paused), logs, sessions: () => ({ sessions: [] }), events: (_id: string, _after: number, _limit: number): EventsReply | null => ({ events: [], next: 0, running: false, structured: true }), epic: (): EpicReply | null | Promise<EpicReply | null> => ({ stages: [], rounds: [], slices: [], slicesTruncated: false, threads: [], threadsTruncated: false, worktrees: [], branch: null, pr: null }), files: (): FilesReply | null | Promise<FilesReply | null> => ({ sections: [], total: null, truncated: false }), fileDiff: (_repo: string, _issue: number, _section: string, _path: string): FileDiffReply | null | Promise<FileDiffReply | null> => ({ rows: [{ sign: '@', text: '@@ -1 +1 @@' }], truncated: false, note: null }), availableRepos: (page: number) => (state.repoPages.push(page), Promise.resolve({ repos: [{ name: 'AshuLab/carrier', private: true, pushedAt: '2026-10-20T10:00:00Z' }], hasMore: page < 3 })), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), waitForQuota: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {}} };
 }
 
 const stop = async () => {};
@@ -78,7 +78,7 @@ async function client() {
 test('a client gets a hello, and the snapshot as JSON when it asks', async () => {
   await open();
   const c = await client();
-  expect(c.hello).toEqual({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'recoverEpic', 'dismissEpic', 'reload'] });
+  expect(c.hello).toEqual({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'recoverEpic', 'dismissEpic', 'reload'] });
   expect(await c.ask('{"id":1,"cmd":"snapshot"}')).toEqual({ id: 1, ok: true, data: snapshotData });
   expect(await c.ask('{"id":7,"cmd":"snapshot"}')).toMatchObject({ id: 7, ok: true });
 });
@@ -503,6 +503,7 @@ const validFields = {
   fileDiff: { repo: 'AshuLab/carrier', issue: 5, section: 'slice-12', path: 'src/a.ts' },
   resumeEpic: { repo: 'AshuLab/carrier', issue: 5, author: 'codex', reviewer: 'claude-ashu', from: 'review', extraRounds: 3, answer: { text: 'go', option: 'B', files: ['/p/a'] } },
   recoverEpic: { repo: 'AshuLab/carrier', issue: 5 },
+  waitForQuota: { repo: 'AshuLab/carrier', issue: 5 },
   dismissEpic: { repo: 'AshuLab/carrier', issue: 5 },
 } as const;
 const badRepos = ['', 'carrier', 'a/b/c', '../b', 'a/..', './b', 'a/.', '/b', 'a/', 'a b/c', 'a/b?x', `${'a'.repeat(200)}/b`, 7, null];
@@ -514,7 +515,7 @@ const invalidRequests: (readonly [string, Record<string, unknown>])[] = [
   ['epic with issue 0', invalid('epic', { issue: 0 })],
   ['epic with a string issue', invalid('epic', { issue: '5' })],
   ['epic with a fractional issue', invalid('epic', { issue: 1.5 })],
-  ...(['sessions', 'files', 'fileDiff', 'resumeEpic', 'recoverEpic', 'dismissEpic'] as const).flatMap((cmd) => [
+  ...(['sessions', 'files', 'fileDiff', 'resumeEpic', 'recoverEpic', 'waitForQuota', 'dismissEpic'] as const).flatMap((cmd) => [
     [`${cmd} with repo "a/b/c"`, invalid(cmd, { repo: 'a/b/c' })] as const,
     [`${cmd} with issue 0`, invalid(cmd, { issue: 0 })] as const,
     [`${cmd} with no issue`, invalid(cmd, { issue: undefined })] as const,
@@ -537,7 +538,7 @@ const invalidRequests: (readonly [string, Record<string, unknown>])[] = [
   ['events with an oversize limit', invalid('events', { limit: 201 })],
   ['events with a negative cursor', invalid('events', { after: -1 })],
   ['events with a string cursor', invalid('events', { after: '1' })],
-  ...(['sessions', 'events', 'epic', 'files', 'fileDiff', 'resumeEpic', 'recoverEpic', 'dismissEpic'] as const).flatMap((cmd) => [
+  ...(['sessions', 'events', 'epic', 'files', 'fileDiff', 'resumeEpic', 'recoverEpic', 'waitForQuota', 'dismissEpic'] as const).flatMap((cmd) => [
     [`${cmd} with an extra field`, invalid(cmd, { extra: 1 })] as const,
     [`${cmd} with no fields`, { id: 3, cmd }] as const,
   ]),
@@ -558,6 +559,7 @@ test('no request takes a status, a stage or a round, and each accepts exactly th
     reload: [],
     resumeEpic: ['answer', 'author', 'extraReviewers', 'extraRounds', 'from', 'issue', 'lead', 'repo', 'reviewer'],
     recoverEpic: ['issue', 'repo'],
+    waitForQuota: ['issue', 'repo'],
     dismissEpic: ['issue', 'repo'],
   });
   expect(Object.values(accepted).flat().filter((field) => ['status', 'stage', 'round', 'rounds'].includes(field))).toEqual([]);
@@ -733,4 +735,14 @@ test.each([
   expect(logged).toContain(full);
   expect(logged).toContain(`${Buffer.byteLength(full)} bytes`);
   expect(() => server.close()).not.toThrow();
+});
+
+test('waitForQuota asks the engine for that repo and issue and answers ok, or the refusal with its code', async () => {
+  const waitForQuota = vi.fn(() => Promise.resolve());
+  await open(undefined, { ...fakeControls().controls, waitForQuota });
+  const c = await client();
+  expect(await c.ask('{"id":4,"cmd":"waitForQuota","repo":"AshuLab/carrier","issue":5}')).toEqual({ id: 4, ok: true });
+  expect(waitForQuota.mock.calls).toEqual([['AshuLab/carrier', 5]]);
+  waitForQuota.mockRejectedValueOnce(new ResumeRefused('resume.quotaTimeUnknown', 'quota time unknown'));
+  expect(await c.ask('{"id":5,"cmd":"waitForQuota","repo":"AshuLab/carrier","issue":5}')).toEqual({ id: 5, ok: false, error: 'quota time unknown', code: 'resume.quotaTimeUnknown', params: {} });
 });

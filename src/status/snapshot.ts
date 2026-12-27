@@ -178,6 +178,7 @@ export function buildSnapshot(
         ...spread('reviewers', reviewersOf(db, e)),
         ...(e.reviewedSha !== null && { reviewedSha: e.reviewedSha }),
         ...(e.approvedSha !== null && { approvedSha: e.approvedSha, ...spread('leadApproval', leadApproval(db, e)) }),
+        ...(e.status === 'needs_human' && e.needsHumanKind === 'usage_limit' && e.quotaBackAt !== null && { quotaBackAt: e.quotaBackAt }),
         ...(e.resumeAt !== null && { resumeAt: e.resumeAt }),
         ...(e.status === 'running' && e.retryAt !== null && { retryAt: e.retryAt }),
       };

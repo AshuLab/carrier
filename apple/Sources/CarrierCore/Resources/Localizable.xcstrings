@@ -102512,6 +102512,23 @@
         }
       }
     },
+    "text.resume.notOnQuota": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The epic is not stopped on its quota, so there is no window to wait for."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El epic no está detenido por cuota, así que no hay ventana que esperar."
+          }
+        }
+      }
+    },
     "text.resume.notShippedYet": {
       "extractionState": "manual",
       "localizations": {
@@ -102593,6 +102610,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "La pull request del epic ya no está abierta, así que no se cambió nada. Reinícialo desde ship, o reabre la pull request."
+          }
+        }
+      }
+    },
+    "text.resume.quotaTimeUnknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The provider did not say when the window comes back, so there is nothing to wait for."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El proveedor no dijo cuándo vuelve la ventana, así que no hay nada que esperar."
           }
         }
       }

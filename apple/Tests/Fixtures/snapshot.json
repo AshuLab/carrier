@@ -316,7 +316,7 @@
       "stage": "fix",
       "round": 5,
       "maxReviews": 5,
-      "blockers": 0,
+      "blockers": 1,
       "stageSince": 8000,
       "lastActivityAt": null,
       "issueUrl": "https://github.com/acme/api/issues/4",
@@ -337,8 +337,19 @@
           "title": "Rename it"
         }
       ],
+      "positions": {
+        "reviewer": {
+          "slot": "reviewer",
+          "blockers": [
+            "Drop the old column"
+          ]
+        },
+        "author": {
+          "summary": "Kept the column: clients still read it."
+        }
+      },
       "slices": null,
-      "executionId": "exec-fix-4",
+      "executionId": "exec-review-4",
       "title": "Issue 4 of acme/api",
       "labels": [
         "solve:epic"
@@ -349,7 +360,9 @@
       "branch": "feat/issue-4/epic",
       "workspace": null,
       "needsHumanKind": "review_limit",
-      "blockerTitles": [],
+      "blockerTitles": [
+        "Drop the old column"
+      ],
       "agents": {
         "author": {
           "harness": "claude",
@@ -647,6 +660,7 @@
           "provider": "ollama"
         }
       },
+      "quotaBackAt": 90000000,
       "resumeAt": 90000000
     },
     {

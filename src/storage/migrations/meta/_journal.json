@@ -281,6 +281,13 @@
       "when": 1798338276579,
       "tag": "0039_spicy_paladin",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798338667168,
+      "tag": "0040_spicy_meteorite",
+      "breakpoints": true
     }
   ]
 }

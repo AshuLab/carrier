@@ -48,7 +48,7 @@ export type EngineSettings = {
   maxExecutionHours: number | 'unlimited';
   /** Minutes a process may write nothing before it is killed and retried; absent: no watchdog. */
   idleMinutes?: number;
-  /** With it on, an epic that stops in `usage_limit` keeps the time its window comes back as `resumeAt`. */
+  /** With it on, an epic that stops in `usage_limit` is resumed by itself when its window comes back (`resumeAt`). */
   autoResume: boolean;
   /** A window that comes back later than this many hours from the stop is not scheduled. */
   autoResumeMaxHours: number;
@@ -528,9 +528,10 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // window below 100% the epic resumes, from the stage where it stopped and on that option. Otherwise it waits for the next poll, and nothing is guessed.
   // The resume is the one of a person (the queue, a slot), made by the engine; with the engine paused, or `autoResume` off now, nothing resumes.
   async function wakeUp() {
-    if (stopping || suspended || paused || !settings().autoResume) return;
+    if (stopping || suspended || paused) return;
+    const { autoResume } = settings();
     const configured = repos().map((r) => r.name);
-    const due = db.select().from(epics).where(and(eq(epics.status, 'needs_human'), eq(epics.needsHumanKind, 'usage_limit'), isNotNull(epics.resumeAt), lte(epics.resumeAt, clock.now()), inArray(epics.repo, configured))).orderBy(asc(epics.id)).all();
+    const due = db.select().from(epics).where(and(eq(epics.status, 'needs_human'), eq(epics.needsHumanKind, 'usage_limit'), isNotNull(epics.resumeAt), lte(epics.resumeAt, clock.now()), inArray(epics.repo, configured), autoResume ? undefined : eq(epics.waitAsked, true))).orderBy(asc(epics.id)).all();
     for (const epic of due) await isolating(epic.id, epic.repo, () => wakeOne(epic));
   }
 
@@ -550,7 +551,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     // A stop at the lead, or at the author's fix of its exchange, resumes at that stage with its lead round kept: only the wake-up sets `lead` (a person's resume starts the lead's exchange over).
     const stage = epic.stage === 'review' || epic.stage === 'fix' || epic.stage === 'lead' ? epic.stage : null;
     const preparing = preparationOf(epic);
-    if (epic.autoResumes >= maxAutoResumes) return;
+    if (!epic.waitAsked && epic.autoResumes >= maxAutoResumes) return;
+    const count = epic.waitAsked ? 0 : epic.autoResumes + 1; // a wait a person asked for starts the count over, like their resume
     // Like a resume from a stage: the pull request must be open with the head the epic stored, or the stage would work on something else.
     if (stage) {
       const refusal = await pullRequestRefusal(epic);
@@ -577,15 +579,23 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const woke = db.transaction((tx) => {
       const queuedAt = queuePosition(tx, clock.now()); // after the epics already waiting, and in this write so none enters between
       const moved = tx.update(epics)
-        .set({ ...(stage ? { ...requeueKeeping(queuedAt), ...((stage === 'lead' || stage === 'fix') && epic.leadRound !== null && { leadRound: epic.leadRound }), resumeStage: stage } : { ...restart(queuedAt), resumeStage: preparing }), autoResumes: epic.autoResumes + 1 })
+        .set({ ...(stage ? { ...requeueKeeping(queuedAt), ...((stage === 'lead' || stage === 'fix') && epic.leadRound !== null && { leadRound: epic.leadRound }), resumeStage: stage } : { ...restart(queuedAt), resumeStage: preparing }), autoResumes: count })
         .where(and(eq(epics.id, epic.id), eq(epics.status, 'needs_human'), eq(epics.resumeAt, epic.resumeAt!))) // a person resumed it, or it ended, while the probe answered
         .returning().get();
-      if (moved) tx.insert(epicEvents).values({ epicId: epic.id, at: queuedAt, type: 'auto_resumed', data: { stage: epic.stage, option: back.run.option ?? null, resumeAt: epic.resumeAt, count: epic.autoResumes + 1 } }).run();
+      if (moved) tx.insert(epicEvents).values({ epicId: epic.id, at: queuedAt, type: 'auto_resumed', data: { stage: epic.stage, option: back.run.option ?? null, resumeAt: epic.resumeAt, count } }).run();
       return moved;
     });
     // The option that came back, always: the requeue freezes the repo's default again, so the one the role holds now (where failover left it) is not kept by itself.
     if (woke && back.run.option) restarts.set(epic.id, { [woken ?? 'author']: back.run.option }); // the role that ran out, the lead included, goes back on the option that came back
   }
+
+  // What a stop's reason says about its wake-up: built in one place, so a wait asked for later can take out what stopped being true.
+  const wakeClause = (kind: string | number, when: string, hours: number) =>
+    kind === 'spent' ? ` · it already resumed by itself ${maxAutoResumes} times in a row: it will not again`
+    : kind === 'unknown' ? ' · it will not resume by itself: the provider did not say when the window comes back'
+    : kind === 'scheduled' ? ` · resumes by itself at ${when}`
+    : kind === 'far' ? ` · the window comes back at ${when}, more than ${hours} h away: it will not resume by itself`
+    : '';
 
   const noStepLeft = (ranOut: string) => (ranOut === '' ? '' : `; no step left in failover, ran out: ${ranOut}`);
 
@@ -608,19 +618,16 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const spent = fresh(epicId).autoResumes >= maxAutoResumes;
     // A server error says nothing about the quota: no window to probe, no promise to resume by itself.
     const serverError = runs.every((run) => run.failureKind === 'api_error' && /\bHTTP 5\d\d\b/.test(run.failureDetail ?? ''));
-    const times = autoResume && !spent && !serverError ? await Promise.all(runs.map(async (run) => resumeAtOf(await probeRanOut(fresh(epicId), run)))) : [];
-    const back = times.length > 0 && times.every((time) => time !== undefined) ? Math.max(...times) : undefined;
+    const times = serverError ? [] : await Promise.all(runs.map(async (run) => resumeAtOf(await probeRanOut(fresh(epicId), run))));
+    const known = times.length > 0 && times.every((time) => time !== undefined) ? Math.max(...times) : undefined;
+    const back = autoResume && !spent ? known : undefined; // only what would be scheduled by itself; a person may still wait for `known`
     if (!stillRunning(epicId)) return; // the probe took time: the epic may have ended or been parked meanwhile
     const { repo, issue } = fresh(epicId);
     const detail = runs.flatMap((run) => (run.failureDetail ? [` · ${run.failureDetail}`] : [])).join('');
     const scheduled = back !== undefined && back - clock.now() <= autoResumeMaxHours * 3_600_000;
     const when = back === undefined ? '' : new Date(back).toISOString();
     const wakeKind = !autoResume || serverError ? 'off' : spent ? 'spent' : back === undefined ? 'unknown' : scheduled ? 'scheduled' : 'far';
-    const wake = !autoResume || serverError ? ''
-      : spent ? ` · it already resumed by itself ${maxAutoResumes} times in a row: it will not again`
-      : back === undefined ? ' · it will not resume by itself: the provider did not say when the window comes back'
-      : scheduled ? ` · resumes by itself at ${when}`
-      : ` · the window comes back at ${when}, more than ${autoResumeMaxHours} h away: it will not resume by itself`;
+    const wake = wakeClause(wakeKind, when, autoResumeMaxHours);
     db.transaction((tx) => {
       const what = runs.map((run) => {
         const role = slotOf(run) ?? 'author';
@@ -636,6 +643,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         // the words of the run that ran out first, the others in `detail`; `when` is empty unless the window is known
         params: { cause: serverError ? 'serverError' : 'quota', runs: runs.length, stage: first.stage, option: first.option ?? first.harness ?? '', role: slotOf(first) ?? 'author', flag: flagOf(slotOf(first) ?? 'author'), repo, issue, wake: wakeKind, when, hours: autoResumeMaxHours, times: maxAutoResumes, detail: runs.flatMap((run) => (run.failureDetail ? [run.failureDetail] : [])).join(' · '), ranOut },
       });
+      tx.update(epics).set({ quotaBackAt: known ?? null, waitAsked: false }).where(eq(epics.id, epicId)).run();
       if (scheduled) {
         tx.update(epics).set({ resumeAt: back }).where(eq(epics.id, epicId)).run();
         tx.insert(epicEvents).values({ epicId, at: clock.now(), type: 'auto_resume_scheduled', data: { resumeAt: back } }).run();
@@ -2196,6 +2204,27 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       }
       // Every resume says what asked for it, as `recover` does; a plain one is from ship.
       db.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'resumed', data: { from: chosen.from ?? preparing ?? keeping ?? 'ship', by: 'command', ...(picked.length > 0 && { options: Object.fromEntries(picked) }), ...(adopted && { headAdopted: { from: epic.prHeadSha, to: adopted } }) } }).run();
+    },
+    /**
+     * Schedules one epic stopped on its quota for when the provider says the window comes back, whatever `limits.autoResume` says. It wakes once:
+     * the next stop schedules itself only with `autoResume` on. Rejects with ResumeRefused, with nothing changed.
+     */
+    async waitForQuota(repo: string, issue: number) {
+      const epic = db.select().from(epics).where(and(eq(epics.repo, repo), eq(epics.issue, issue))).get();
+      if (!epic) throw new ResumeRefused('epic.unknown', 'unknown epic');
+      if (epic.status !== 'needs_human' || epic.needsHumanKind !== 'usage_limit') throw new ResumeRefused('resume.notOnQuota', 'not stopped on quota');
+      const back = epic.quotaBackAt;
+      if (back === null) throw new ResumeRefused('resume.quotaTimeUnknown', 'quota time unknown');
+      const when = new Date(back).toISOString();
+      const stored = epic.needsHumanParams;
+      // The reason may say it will not resume by itself: that clause goes, and the one that is true now comes.
+      const reason = stored && stored.wake !== 'scheduled' && epic.needsHumanReason !== null
+        ? { needsHumanReason: epic.needsHumanReason.replace(wakeClause(stored.wake!, String(stored.when), Number(stored.hours)), () => '') + wakeClause('scheduled', when, 0), needsHumanParams: { ...stored, wake: 'scheduled', when } }
+        : {};
+      db.transaction((tx) => {
+        tx.update(epics).set({ resumeAt: back, waitAsked: true, ...reason }).where(eq(epics.id, epic.id)).run();
+        tx.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'auto_resume_scheduled', data: { resumeAt: back, by: 'command' } }).run();
+      });
     },
     /**
      * Takes a merged or cancelled epic out of the finished lists of the snapshot, for good: it keeps its row, logs, sessions and events, and GitHub is not written.

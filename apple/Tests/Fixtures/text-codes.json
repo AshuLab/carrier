@@ -676,6 +676,9 @@
   "resume.noPullRequest": {
     "params": {}
   },
+  "resume.notOnQuota": {
+    "params": {}
+  },
   "resume.notShippedYet": {
     "params": {}
   },
@@ -689,6 +692,9 @@
     "params": {}
   },
   "resume.pullRequestNotOpen": {
+    "params": {}
+  },
+  "resume.quotaTimeUnknown": {
     "params": {}
   },
   "resume.reviewersWithoutKey": {

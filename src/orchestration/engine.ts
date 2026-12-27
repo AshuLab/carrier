@@ -1295,8 +1295,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       // The verdict judged a head that is not the pull request's any more: kept as the execution it is, never read by a later round (a resume at review included).
       if (superseded) tx.update(callerResults).set({ outcome: supersededOutcome }).where(eq(callerResults.executionId, execution.executionId)).run();
       const answered = pendingAnswer(tx, epic.id);
-      // The run that got the answer ended: a verdict set aside is made again and still needs it.
-      if (answered?.stage === execution.stage && !superseded && (slotOf(execution) === answered.slot || !slots.includes(answered.slot!))) closeAnswers(tx, epic.id, clock.now());
+      // The run that got the answer ended: a verdict set aside is made again and still needs it, and so does a round of several until it is decided.
+      if (answered?.stage === execution.stage && !superseded && (slots.length === 1 || execution.stage !== 'review' || (round && round.kind !== 'waiting'))) closeAnswers(tx, epic.id, clock.now());
       if (result.outcome === 'needs_human') {
         if (!asNone) toNeedsHuman(tx, epic.id, 'agent_needs_human', execution.stage === 'lead' ? { code: 'epic.stop.leadCannotConclude', text: `the lead reviewer cannot conclude: ${result.reason}`, params: { reason: result.reason } } : { code: 'epic.stop.agentNeedsHuman', text: result.reason, params: { reason: result.reason } }, result.options);
         else if (round && round.kind !== 'waiting') quotaStop = applyRound(tx, now, round, head);
@@ -1931,7 +1931,11 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
           const goesOn = preparing !== null && hasLabel(epic.labels, settings().labels.triage);
           if (known.status === 'needs_human' && !known.labelPending && (goesOn || (hasLabel(epic.labels, settings().labels.ready) && known.needsHumanKind !== 'triage_human'))) {
             const queuedAt = queuePosition(tx, clock.now());
-            const answered = pendingAnswer(tx, known.id);
+            const given = pendingAnswer(tx, known.id);
+            // A run already got it and died: it goes again to its own stage, and it changes nothing of how the epic is resumed.
+            const handed = given && tx.select({ id: executions.executionId }).from(executions).where(and(eq(executions.epicId, known.id), eq(executions.stage, given.stage), gte(executions.startedAt, given.at), ne(executions.executionId, given.executionId ?? ''))).get();
+            if (handed && given.stage !== (known.resumeStage ?? 'ship')) closeAnswers(tx, known.id, clock.now());
+            const answered = handed ? undefined : given;
             // An answered epic goes on where it stands: `ship` keeps its worktree and pull request, the lead's exchange keeps its round (a spent one starts over).
             const keeps = known.resumeStage ? !preparing : answered?.stage === 'ship' && (known.stage ?? 'ship') === 'ship';
             const leadRound = answered && (known.resumeStage === 'lead' || known.resumeStage === 'fix') && known.leadRound !== null ? { leadRound: known.needsHumanKind === 'lead_limit' ? 1 : known.leadRound } : {};
@@ -2140,8 +2144,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         });
       } catch (e) {
         dropFiles();
-        // Never the database's own words: they quote the values of the write, the answer among them.
-        throw answer ? new Error('could not store the answer') : e;
+        throw e;
       }
       if (!saved) {
         dropFiles();

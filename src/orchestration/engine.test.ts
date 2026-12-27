@@ -5167,6 +5167,94 @@ test('with several reviewers only the slot that asked continues its session', as
   expect(runner.tasks.map((t) => t.context.answer?.text)).toEqual([said.text, said.text, said.text]);
 });
 
+test('with several reviewers the answer stays until the round is decided: a slot relaunched after the one that asked ended still gets it', async () => {
+  const engine = await start(1, everyRole(false));
+  askedAt(engine.db, 'review', { epic: { config: everyRole(false)[0] } });
+  let failed = false;
+  runner.behavior = (task) => {
+    if (task.reviewer === 'reviewer') return { write: result(task, { ...ok, pr: { number: 50, headSha: task.context.pr!.headSha } }) };
+    if (task.reviewer !== 'usabilidad' || failed) return { exit: 'hang' };
+    failed = true;
+    return { exit: 'session_unavailable' };
+  };
+  await answerResume(engine, said);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(4));
+  expect(runner.tasks[3]).toMatchObject({ reviewer: 'usabilidad', context: { answer: said } });
+  expect(storedAnswers(engine.db)[0]!.doneAt).toBeNull();
+});
+
+// The run that got the answer at `stage` timed out, and a person resumes with no answer.
+async function resumedAfterItsRunDied(stage: Stage, from?: 'ship' | 'review' | 'fix') {
+  const engine = await start(1, [withLead()]);
+  askedAt(engine.db, stage, { epic: { ...(stage === 'fix' && { leadRound: 2 }) } });
+  const run = lateOpen();
+  runner.behavior = () => ({ when: run.when, exit: 'timed_out' });
+  await answerResume(engine, said);
+  github.ready = {}; // Carrier took the label off
+  run.open();
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'timeout' });
+  github.ready = { 'AshuLab/a': ready(1) };
+  runner.behavior = () => ({ exit: 'hang' });
+  runner.tasks = [];
+  const again = engine.resumeEpic('AshuLab/a', 1, { ...(from && { from }) });
+  await flush();
+  await clock.advance(1000);
+  await again;
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  return engine;
+}
+
+test('a resume with no answer hands the one whose run died to its own stage, and resumes the epic as if there was none', async () => {
+  const engine = await resumedAfterItsRunDied('fix', 'fix');
+  expect(runner.tasks[0]).toMatchObject({ stage: 'fix', context: { answer: said } });
+  expect(rows(engine.db)[0]!.leadRound).toBeNull();
+});
+
+test('a resume with no answer that goes to another stage drops the one whose run died', async () => {
+  const engine = await resumedAfterItsRunDied('fix');
+  expect(runner.tasks[0]!.stage).toBe('ship');
+  expect(runner.tasks[0]!.context.answer).toBeUndefined();
+  expect(storedAnswers(engine.db)[0]!.doneAt).not.toBeNull();
+});
+
+test('a triage that ends with the answer closes it', async () => {
+  labelled('carrier:triage');
+  runner.behavior = (task) => ({ write: result(task, { outcome: 'needs_human', reason: 'which?' }) });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  runner.behavior = (task) => (task.stage === 'triage' ? triageLeaves([routes.full])(task) : { exit: 'hang' });
+  runner.tasks = [];
+  await clock.advance(1000);
+  await answerResume(engine, said);
+  await vi.waitFor(() => expect(runner.tasks.map((t) => t.stage)).toEqual(['triage', 'refine']));
+  expect(runner.tasks[1]!.context.answer).toBeUndefined();
+  expect(storedAnswers(engine.db)[0]!.doneAt).not.toBeNull();
+});
+
+test('the text of an answer and the names of its files never reach the log, when it is stored, refused or fails to be stored', async () => {
+  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level).mockImplementation(() => {}));
+  const words: string[] = [];
+  try {
+    const engine = await start(1);
+    askedAt(engine.db, 'review');
+    const answer = { text: 'the-secret-words', files: [pendingFile('secret-name.png')] };
+    const fails = (given: Answer) => engine.resumeEpic('AshuLab/a', 1, { answer: given }).then(() => 'none', (e: Error) => `${e.message} ${String(e.cause)}`);
+    engine.db.$client.exec("create trigger refuse before insert on answers begin select raise(abort, 'no'); end");
+    words.push(await fails(answer));
+    expect(answerFolders()).toEqual([]);
+    engine.db.$client.exec('drop trigger refuse');
+    words.push(await fails({ files: [join(dir, 'pending', 'id1', 'secret-name-gone')] }));
+    await answerResume(engine, answer);
+    expect(words).not.toContain('none');
+    words.push(...spies.flatMap((spy) => spy.mock.calls.flat().map((x) => (x instanceof Error ? `${x.stack} ${String(x.cause)}` : typeof x === 'string' ? x : JSON.stringify(x)))));
+  } finally {
+    for (const spy of spies) spy.mockRestore();
+  }
+  expect(words.join('\n')).not.toMatch(/the-secret-words|secret-name/);
+});
+
 test('a spent lead exchange starts over with the answer', async () => {
   const engine = await start(1, [withLead()]);
   askedAt(engine.db, 'lead', { epic: { needsHumanKind: 'lead_limit', leadRound: 3 } });

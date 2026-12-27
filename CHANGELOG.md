@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Settings › Appearance has the Mac app's themes, layouts, backgrounds, icons and code fonts, and Settings › Sidebar what each session shows: its project's icon, its pull request, the lines it changed and the accounts it used.
   Settings › Server stops the server, keeps it running after you log in, and has the map of who connects to whom.
   Settings › Calls lets you hear each voice, and the desktop app's dictation widget has the Mac app's sizes and themes.
+  A project's page removes several worktrees and branches at once, and Settings › Roles draws the path of an epic and writes a new skill from a template.
   It has no terminals.
 - Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.

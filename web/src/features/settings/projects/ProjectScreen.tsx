@@ -104,7 +104,7 @@ export function ProjectScreen(props: Props) {
         </Row>
         {project.repo && <Row title={copy.projectsGitHub(locale)} detail={project.repo}><Button size="sm" variant="outline" nativeButton={false} render={<a href={`https://github.com/${project.repo}`} target="_blank" rel="noreferrer noopener" />}>{copy.projectsOpenGitHub(locale)}</Button></Row>}
       </RowGroup>
-      {project.isGit && project.status === 'ok' && <ProjectRefs host={host} store={store} project={project} />}
+      {project.isGit && project.status === 'ok' && <ProjectRefs host={host} store={store} project={project} preferences={props.preferences} show={host.id === LOCAL ? (folder) => void ask('showFile', { path: folder }).catch(() => {}) : undefined} />}
       <RowGroup>
         <Row title={copy.projectsRemove(locale)} detail={canDeleteFolder(project) ? copy.projectsRemoveDetailDisk(locale, { name }) : copy.projectsRemoveDetail(locale)} problem={problem('remove')}>
           <Button size="sm" variant="outline" onClick={() => void remove()}>{copy.projectsRemoveEllipsis(locale)}</Button>

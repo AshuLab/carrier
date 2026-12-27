@@ -11,7 +11,7 @@ import { roleSkills, skillAnswer, skillInvocation, type SkillStage, type StageSk
 import type { FleetConfig, RoleRow } from '../../../core/settings/roles.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { useProblem } from './FleetSettings.tsx';
-import { NewSkill } from './NewSkill.tsx';
+import { NewSkill, type SkillGiven } from './NewSkill.tsx';
 
 const locale = navigator.language;
 type List = SessionsReplies['listSkills'];
@@ -31,6 +31,13 @@ export function SkillRows({ settings, config, row, role }: SettingsProps & { con
   useEffect(() => look(false), [look, account]);
   const { list, isFailed, isReading } = read;
   const choose = (stage: SkillStage, name: string | null) => settings.change(`skill ${stage}`, 'editSkills', { role, skills: { [stage]: name } });
+  /** Only a skill the account has is given to a stage: with another the epics would stop. */
+  const give = async (name: string): Promise<SkillGiven> => {
+    const fresh = await settings.skills(role, true).catch(() => undefined);
+    if (fresh) setRead({ list: fresh, isFailed: false, isReading: false });
+    if (fresh === undefined || skillAnswer(fresh, { name, origin: 'role' }) !== 'found') return 'notListed';
+    return (await choose(writing!.stage, name)) === undefined ? 'notChosen' : 'ready';
+  };
   const isLead = row.key === 'leadReviewer' && row.extra === false;
   const words = (stage: SkillStage) => ({ ship: 'first', fix: 'answer', review: isLead ? 'leadReview' : 'review', publish: isLead ? 'leadPost' : 'post' } as const)[stage];
   const line = isReading ? copy.rolesSkillListReading(locale) : isFailed || list === undefined ? copy.rolesSkillListFailed(locale)
@@ -53,10 +60,7 @@ export function SkillRows({ settings, config, row, role }: SettingsProps & { con
           </Row>
         );
       })}
-      {writing && <NewSkill {...{ settings, list }} stage={writing.stage} stageWords={copy.rolesStageTitle(locale, { which: words(writing.stage) })} startName={writing.name} close={() => setWriting(undefined)} created={async (name) => {
-        look(true);
-        return (await choose(writing.stage, name)) !== undefined;
-      }} />}
+      {writing && <NewSkill {...{ settings, list }} stage={writing.stage} stageWords={copy.rolesStageTitle(locale, { which: words(writing.stage) })} startName={writing.name} close={() => setWriting(undefined)} give={give} />}
     </RowGroup>
   );
 }

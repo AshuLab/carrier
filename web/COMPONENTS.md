@@ -39,7 +39,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken | |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |
 | `CopyLine`, `QrCode` | Something to take to another device | |
-| `useAsk` | A question that stops the person before something is lost | |
+| `useAsk` | A question that stops the person before something is lost; `other` offers a second way to do it | |
 
 - `FoldCard` has its slots always in the same order: mark, title, accessory, summary, and at the right alert, time and chevron.
   A button of its own goes in `action`, outside what folds, and what must be seen while it is folded goes in `footer`.

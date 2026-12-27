@@ -8,6 +8,7 @@ import { identityOfProfile } from '../../../core/settings/identities.ts';
 import type { FleetConfig, RoleFields, RoleName, RoleRow } from '../../../core/settings/roles.ts';
 import type { Chosen } from '../ModelChoice.tsx';
 import type { SettingsProps } from '../settings-props.ts';
+import { RoleStrip } from './EpicRail.tsx';
 import { useProblem } from './FleetSettings.tsx';
 import { IdentityRow, ModelRow, PersonaRows } from './role-rows.tsx';
 import { problemWords, roleName } from './role-words.ts';
@@ -17,8 +18,8 @@ const locale = navigator.language;
 type Step = { provider: string; model?: string; effort?: string };
 
 /** A role of every repository: who it is, what it runs with, where it goes when its tokens run out and the skill of each stage. */
-export function RoleScreen(props: SettingsProps & { config: FleetConfig; row: RoleRow }) {
-  const { config, row, settings, open } = props;
+export function RoleScreen(props: SettingsProps & { config: FleetConfig; row: RoleRow; rows: RoleRow[] }) {
+  const { config, row, rows, settings, open } = props;
   const { key, extra, value } = row;
   const ask = useAsk();
   const problem = useProblem(settings);
@@ -48,6 +49,7 @@ export function RoleScreen(props: SettingsProps & { config: FleetConfig; row: Ro
   return (
     <>
       <h2 className="px-1 text-base font-medium">{name}</h2>
+      <RoleStrip config={config} rows={rows} current={key} open={(other) => open(`roles/${encodeURIComponent(other)}`)} />
       {row.problems.length > 0 && <Problem>{row.problems.map((what) => <p key={what}>{copy.rolesProblemLine(locale, { role: name, text: problemWords(what, row) })}</p>)}</Problem>}
       <RowGroup title={copy.rolesGroupWho(locale)}>
         {own && <Row title={copy.rolesExtraNameTitle(locale)} detail={copy.rolesExtraNameDetail(locale)} problem={problem('name')}><SaveField label={copy.rolesExtraNameTitle(locale)} className="w-56" maxLength={40} value={own.name} save={(next) => edit('name', { name: next })} /></Row>}

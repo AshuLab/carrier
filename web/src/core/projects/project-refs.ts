@@ -24,6 +24,10 @@ export type ProjectRefsState = {
   finished: CheckedRef[];
   loading: boolean;
   removing: string[];
+  /** The ones chosen to go together. */
+  picked: string[];
+  /** The last time several went: how many did, how many did not, and what their folders took. */
+  bulk?: { total: number; done: number; failed: number; freed: number };
   /** Why each one that stayed was not removed. */
   failed: Record<string, Error>;
   problem?: Error;
@@ -41,6 +45,10 @@ export function removalOf(ref: CheckedRef, { branch = false, origin = false }: {
     ...(origin && ref.origin !== null && { origin: ref.origin }),
   };
 }
+/** Whether it can be picked to go with others: what one removal asks about with care goes alone. */
+export const canPick = ({ where, locked, open, isDefault }: ProjectRef) => !locked && !open && !isDefault && (where === 'worktree' || where === 'branch');
+/** The main clone only loses a branch that is not the default one. */
+export const canRemove = ({ where, locked, open, isDefault, branch }: ProjectRef) => !locked && (where !== 'main' || (branch !== null && !isDefault && !open));
 /** Several at once: never one that a session works in, nor anything on GitHub. */
 export const removalsOf = (refs: CheckedRef[]): Removal[] => refs.filter(({ unread, open, locked }) => !unread && !open && !locked).map((ref) => removalOf(ref));
 /** The cleanup of finished work: the host leaves any that is not safe any more. */
@@ -48,7 +56,7 @@ export const cleanupOf = (refs: CheckedRef[]): Removal[] =>
   refs.map(({ id, sha, where, session, branch }) => ({ id, sha, safeOnly: true, ...(where === 'worktree' && session === null && branch !== null && { branch: true }) }));
 
 export function projectRefsStore(host: HostConnection, folder: string) {
-  const { state, set, subscribe } = store<ProjectRefsState>({ query: '', checked: {}, finished: [], loading: false, removing: [], failed: {} });
+  const { state, set, subscribe } = store<ProjectRefsState>({ query: '', checked: {}, finished: [], loading: false, removing: [], picked: [], failed: {} });
   let turn = 0;
   let limit = PAGE;
 
@@ -83,7 +91,7 @@ export function projectRefsStore(host: HostConnection, folder: string) {
     load: () => load(),
     show: (scope: Scope | undefined, query = '') => {
       limit = PAGE;
-      set({ scope, query });
+      set({ scope, query, ...(scope !== state().scope && { picked: [] }) });
       return load();
     },
     more: () => {
@@ -103,16 +111,19 @@ export function projectRefsStore(host: HostConnection, folder: string) {
       await check(ids.filter((id) => state().checked[id] === undefined));
       return ids.flatMap((id) => state().checked[id] ?? []);
     },
-    /** Removes what the person accepted. A worktree goes alone, since it takes long, and branches in groups. */
-    remove: async (removals: Removal[]) => {
+    pick: (ids: string[], on: boolean) => set({ picked: on ? [...new Set([...state().picked, ...ids])] : state().picked.filter((id) => ids.includes(id) === false) }),
+    /** Removes what the person accepted. A worktree goes alone, since it takes long, and branches in groups. `sizeOf` is what a folder takes. */
+    remove: async (removals: Removal[], sizeOf: (path: string) => number = () => 0) => {
       const wanted = removals.filter(({ id }) => state().removing.includes(id) === false);
       if (wanted.length === 0) return;
       const ids = new Set(wanted.map(({ id }) => id));
-      const isTree = ({ id }: Removal) => (state().checked[id] ?? state().finished.find((ref) => ref.id === id))?.where === 'worktree';
+      const seen = new Map([...state().finished, ...Object.values(state().checked)].map((ref) => [ref.id, ref]));
+      const isTree = ({ id }: Removal) => seen.get(id)?.where === 'worktree';
       const trees = wanted.filter(isTree);
       const others = wanted.filter((removal) => trees.includes(removal) === false);
       const groups = [...trees.map((tree) => [tree]), ...Array.from({ length: Math.ceil(others.length / REMOVALS_PER_REQUEST) }, (_, at) => others.slice(at * REMOVALS_PER_REQUEST, (at + 1) * REMOVALS_PER_REQUEST))];
-      set({ removing: [...state().removing, ...ids], failed: Object.fromEntries(Object.entries(state().failed).filter(([id]) => ids.has(id) === false)) });
+      if (wanted.length > 1) set({ bulk: { total: wanted.length, done: 0, failed: 0, freed: 0 } });
+      set({ picked: state().picked.filter((id) => ids.has(id) === false), removing: [...state().removing, ...ids], failed: Object.fromEntries(Object.entries(state().failed).filter(([id]) => ids.has(id) === false)) });
       for (const items of groups) {
         let failed: Record<string, Error>;
         try {
@@ -122,6 +133,9 @@ export function projectRefsStore(host: HostConnection, folder: string) {
           failed = Object.fromEntries(items.map(({ id }) => [id, error as Error]));
         }
         const done = new Set(items.map(({ id }) => id));
+        const gone = items.filter(({ id }) => failed[id] === undefined);
+        const { bulk } = state();
+        if (wanted.length > 1 && bulk) set({ bulk: { ...bulk, done: bulk.done + gone.length, failed: bulk.failed + items.length - gone.length, freed: gone.filter(isTree).reduce((sum, { id }) => sum + sizeOf(seen.get(id)?.path ?? ''), bulk.freed) } });
         set({
           failed: { ...state().failed, ...failed },
           removing: state().removing.filter((id) => done.has(id) === false),

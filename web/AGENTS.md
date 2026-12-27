@@ -63,6 +63,7 @@ What `core` has, a folder for each part of the app:
 - `palette/`: the command palette, the rules of [the Mac app's](../docs/macos/palette.md). `entries.ts` is what it lists, `match.ts` how what is typed finds it and `recent.ts` what an empty box shows.
 - `projects/`: `icon-images.ts` has their pictures and `tile.ts` the letters and the color of one with no picture, the same as in the apps; `projects.ts` adds, clones, creates, changes and deletes projects, and has the space they take; `workspace.ts` has the rules of branches and worktrees.
   `project-refs.ts` has the branches and worktrees of one, and removes them. A removal carries what the person saw, so the host refuses it if that changed.
+  `ref-questions.ts` says what is lost before one or several go.
 - `settings/`: `settings.ts` is what a host's settings hold and the one way to change them, `roles.ts` who does each part of Fleet's work and what is missing.
 - `usage/`: what was used and what is left. `usage.ts` reads it with its filter, `quotas.ts` puts the limits of the accounts together, `figures.ts` has the numbers of what was used, `price.ts` checks the price that is given to a model and `limits.ts` tells when a quota ran out.
 - `machine/`: what `carrier web` does on its machine ([`src/machine`](../src/machine/AGENTS.md)): `sharing.ts` lets other devices use it, `network-map.ts` says who connects to whom and where each one is drawn, `checks.ts` says what it lacks for a session to start.

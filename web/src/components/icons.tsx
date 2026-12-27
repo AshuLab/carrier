@@ -84,6 +84,7 @@ export const LayersIcon = both(Lucide.LayersIcon, Tabler.IconStack2);
 export const LeafIcon = both(Lucide.LeafIcon, Tabler.IconLeaf);
 export const ListChevronsDownUpIcon = both(Lucide.ListChevronsDownUpIcon, Tabler.IconArrowsMinimize);
 export const ListFilterIcon = both(Lucide.ListFilterIcon, Tabler.IconFilter);
+export const ListIcon = both(Lucide.ListIcon, Tabler.IconList);
 export const ListTreeIcon = both(Lucide.ListTreeIcon, Tabler.IconListTree);
 export const Loader2Icon = both(Lucide.Loader2Icon, Tabler.IconLoader2);
 export const LockIcon = both(Lucide.LockIcon, Tabler.IconLock);

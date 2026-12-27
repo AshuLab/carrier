@@ -8,10 +8,15 @@ final class MenuControls: NSObject, NSMenuItemValidation {
 
     /// What sends a command to the engine, the confirmation before stopping and the preference that asks for it: the tests put their own.
     var deliver: (Command) -> Void = { command in
-        let path = controlSocketPath()
+        MenuControls.deliver(command, socketPath: controlSocketPath()) { alert in StartController.showAlert(title: alert.title, reason: alert.message ?? "", tail: "") }
+    }
+
+    /// Sends off the main thread. A Keep running that fails is shown, as Fleet may then stop.
+    static func deliver(_ command: Command, socketPath: String, show: @escaping (AlertText) -> Void) {
         DispatchQueue.global().async {
-            do { try send(command, socketPath: path) } catch {
+            do { try send(command, socketPath: socketPath) } catch {
                 FileHandle.standardError.write(Data("carrier: \(command.rawValue) failed: \(error)\n".utf8))
+                if command == .keepRunning { DispatchQueue.main.async { show(keepRunningFailedAlert(error)) } }
             }
         }
     }
@@ -120,7 +125,10 @@ final class MenuControls: NSObject, NSMenuItemValidation {
         if stopping == false { deliver(.checkNow) }
     }
 
-    @objc func keepRunning() { deliver(.keepRunning) }
+    @objc func keepRunning() {
+        AppNotifications.engine.expectRunning()
+        deliver(.keepRunning)
+    }
 
     /// The Review tab opened: its threads are as old as the last poll, so GitHub is checked now (at most every thirty seconds).
     func reviewTabOpened() {
@@ -132,9 +140,9 @@ final class MenuControls: NSObject, NSMenuItemValidation {
     @objc func stopCarrier() {
         guard case .running(let snapshot) = state else { return }
         var command = Command.stop
-        if snapshot.isStopping == false, asksBeforeStopping(snapshot, switchOn: preferences.confirmStop) {
+        if snapshot.isStopping == false, preferences.confirmStop, let cut = snapshot.stopInterrupts {
             let canWait = snapshot.canStopWhenFinished == true
-            switch confirm(canWait ? snapshot.agentsAtWork : snapshot.runningEpics, canWait) {
+            switch confirm(canWait ? cut.agents : cut.epics, canWait) {
             case .whenFinished: command = .stopWhenFinished
             case .now: break
             case .cancel: return

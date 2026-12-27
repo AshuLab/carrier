@@ -83,7 +83,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         controls.confirm = { _, canWait in box.asked += 1; box.offeredWait = canWait; return box.answer }
         var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
         (snapshot.paused, snapshot.stopping) = (false, nil)
-        if epicsRunning == false { snapshot.epics = [] }
+        if epicsRunning == false { (snapshot.epics, snapshot.sessions) = ([], []) }
         controls.react(to: running ? .running(snapshot) : .stopped)
         return (controls, box)
     }
@@ -170,6 +170,22 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         controls.keepRunning()
         controls.stopCarrier()
         #expect(box.asked == 0 && box.sent == [.keepRunning, .stop])
+    }
+
+    @Test func aStopRightAfterKeepRunningIsNotified() throws {
+        let (controls, _) = try controls(running: true)
+        var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
+        snapshot.stopping = true
+        _ = AppNotifications.engine.observe(.running(snapshot))
+        controls.keepRunning()
+        #expect(AppNotifications.engine.observe(.stopped).events.count == 1)
+    }
+
+    @Test func aKeepRunningThatFailsIsShown() async {
+        let shown = await withCheckedContinuation { next in
+            MenuControls.deliver(.keepRunning, socketPath: "/tmp/cc-nobody.sock") { next.resume(returning: $0) }
+        }
+        #expect(shown.message?.isEmpty == false)
     }
 
     @Test func terminalMenuControlsValidateAndDispatchPaneActions() throws {

@@ -300,7 +300,7 @@ struct TimelineBuilder {
     // MARK: queued, ready and ended
 
     private func queued(_ position: Int) -> [TimelineStep] {
-        let line = slots.map { slots in
+        let line = stopping ? Copy.fleetStoppingRoom(bundle: bundle, locale: locale) : slots.map { slots in
             slots.busy < slots.total
                 ? Copy.epicsTimelineQueuedRoom(busy: slots.busy, total: slots.total, bundle: bundle, locale: locale)
                 : Copy.epicsTimelineQueuedFull(busy: slots.busy, total: slots.total, bundle: bundle, locale: locale)

@@ -44,10 +44,13 @@ struct StoppingTests {
         #expect(room.line == "Nothing new starts: Fleet is stopping.")
         #expect(overviewSubtitle(snapshot, repos: 1, bundle: english.bundle, locale: english.locale).contains("check") == false)
         #expect(carrierBox(snapshot, bundle: english.bundle, locale: english.locale).rows.contains { $0.label == Copy.lifecycleBoxNextCheck(bundle: english.bundle, locale: english.locale) } == false)
-        #expect(sidebarGroups(snapshot, by: .status, bundle: english.bundle, locale: english.locale).first { $0.id == "upNext" }?.title == "Waits until you resume")
+        #expect(sidebarGroups(snapshot, by: .status, bundle: english.bundle, locale: english.locale).first { $0.id == "upNext" }?.title == "Waits until you start")
+        let queued = try #require(snapshot.queue.first)
+        let page = epicTimeline(.queued(queued, position: 1), sessions: nil, reply: nil, stopping: true, now: snapshot.now, bundle: english.bundle, locale: english.locale)
+        #expect(page.first?.line == "Nothing new starts: Fleet is stopping.")
         let stopped = try #require(snapshot.epics.first { $0.status == .needsHuman })
         let card = try #require(resumeCard(stopped, canResume: true, stopping: true, bundle: english.bundle, locale: english.locale))
-        #expect(card.showsButton == false && card.words.contains("stopping"))
+        #expect(card.showsButton == false && card.words.hasSuffix("Fleet is stopping: you can resume it once it starts again."))
     }
 
     @Test func theCurrentStepSaysItEndsAndTheNextOneWaits() throws {
@@ -73,6 +76,38 @@ struct StoppingTests {
         let source = EngineNotificationSource(bundle: english.bundle, locale: english.locale)
         _ = source.observe(.running(try snapshot()))
         #expect(source.observe(.stopped).events.isEmpty)
+    }
+
+    @Test func theQuestionCountsLiveAgentsAndAsksWithoutANumberWhenTheyAreUnknown() throws {
+        var live = try snapshot(stopping: false)
+        let sessions = try #require(live.sessions)
+        #expect(live.stopInterrupts?.agents == sessions.count && live.runningEpics > 0)
+        live.sessions = []
+        #expect(live.stopInterrupts == nil && live.stopNeedsConfirmation == false)
+        live.sessions = nil
+        #expect(live.stopInterrupts?.agents == 0)
+        let unknown = stopCarrierAlert(interrupting: 0, canWait: true, bundle: english.bundle, locale: english.locale)
+        #expect(unknown.message?.hasPrefix("Agents are working.") == true)
+        #expect(stopCarrierAlert(interrupting: 0, bundle: spanish.bundle, locale: spanish.locale).message?.hasPrefix("Hay agentes trabajando") == true)
+    }
+
+    @Test func aStopThatFollowsAFailedKeepRunningIsSaid() throws {
+        let source = EngineNotificationSource(bundle: english.bundle, locale: english.locale)
+        source.expectStop()
+        _ = source.observe(.running(try snapshot()))
+        source.expectRunning()
+        _ = source.observe(.running(try snapshot()))
+        #expect(source.observe(.stopped).events.count == 1)
+        source.expectRunning()
+        _ = source.observe(.running(try snapshot(stopping: false)))
+        _ = source.observe(.running(try snapshot()))
+        #expect(source.observe(.stopped).events.isEmpty)
+    }
+
+    @Test func aRefusedKeepRunningAndALostReplyAreBothSaid() {
+        let refused = keepRunningFailedAlert(ControlError.remote(Refusal(code: "resume.shuttingDown", text: "shutting down")), bundle: english.bundle, locale: english.locale)
+        #expect(refused.title == "Fleet could not keep running" && refused.message == "Carrier is already shutting down.")
+        #expect(keepRunningFailedAlert(ControlError.closed, bundle: english.bundle, locale: english.locale).message == "Fleet did not answer, so it may still stop.")
     }
 
     @Test func theQuestionOffersWaitingFirstOnlyWhenTheEngineCan() {

@@ -67,6 +67,7 @@ A build under development keeps the same version, so there the host is restarted
 The engine gets the same comparison (`engineReplacement`, and the sequence `replaceEngine` in `CarrierCore/Lifecycle/EngineReplacement.swift`), right after the host, with the version read after any Homebrew upgrade.
 It is replaced only if it was running: a stopped engine stays stopped.
 With no execution in flight (the snapshot's `sessions`) the app stops it, waits for its socket to go and starts the installed `carrier` with the Start Carrier path (a failed start keeps its alert).
+An engine that is stopping when its agents finish is neither paused nor replaced: the app waits, and once it exits it stays stopped.
 With executions in flight the app pauses intake, reads the snapshot every 5 seconds without blocking, and replaces the engine when the last one ends; intake the person had paused is paused again on the new engine, intake the person resumes during the wait is left resumed, and an engine that stops answering ends the wait.
 Known edges: an execution that starts between the last read and the stop is closed with the engine, and an app that quits during the wait leaves intake paused (the next launch reads that as the person's).
 
@@ -78,12 +79,16 @@ Stop does what the menu's Stop does.
 ### Stop when the agents finish
 
 With agents working, every Stop asks ([ui](../ui.md)): When they finish, Stop now or Cancel.
+An engine that does not say which agents are working asks while an epic is running, with no number.
 When they finish sends `stopWhenFinished`: each agent ends the step it is in, not the whole epic, and then the engine stops, whether the app is open or not.
 With nobody working it stops at once, as it does with "Ask before stopping Fleet" off, and an engine without the `stopWhenFinished` capability is asked the old Stop question.
 While the snapshot says `stopping` the block, the sidebar's badge and the menu bar say so and offer Keep running (`keepRunning`) and Stop now.
 Nothing that starts work is offered or promised meanwhile: no Check now, Pause or Resume, no Resume on an epic, and the free slot, the queue and each epic's current step say that nothing new starts.
 The answer box stays; an engine that is stopping refuses the answer, so the box keeps the draft and says why.
 The stop that ends the wait raises no "Fleet stopped" notification, and the Fleet home shows the kept snapshot.
+The engine does not say why it went away, so a crash during the wait is silent too.
+A Keep running that is refused, or whose reply is lost, shows an alert, and a stop that follows it is notified.
+The queue is headed "Waits until you start" meanwhile.
 Tested in `StoppingTests` and `MainMenuShortcutsTests`.
 The setup page and the page of a file that does not load keep the block while the engine still runs.
 While no engine answers, the home's subtitle counts the repositories of `engine.json`.

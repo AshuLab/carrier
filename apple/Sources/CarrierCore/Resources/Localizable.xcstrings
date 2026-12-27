@@ -474,6 +474,12 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Agents are working and will be interrupted. Their epics resume on the next start, but what they were doing right now is lost."
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
@@ -502,6 +508,12 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Hay agentes trabajando y se van a interrumpir. Sus epics se reanudan en el próximo inicio, pero lo que estaban haciendo ahora mismo se pierde."
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
@@ -42751,13 +42763,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet is stopping. Resume it once Fleet runs again."
+            "value": "Fleet is stopping: you can resume it once it starts again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet se está deteniendo. Reanúdalo cuando Fleet vuelva a estar en marcha."
+            "value": "Fleet se está deteniendo: podrás reanudarlo cuando vuelva a iniciar."
           }
         }
       }
@@ -87906,6 +87918,23 @@
         }
       }
     },
+    "sidebarGroupStopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waits until you start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera a que inicies"
+          }
+        }
+      }
+    },
     "sidebarGroupUpNext": {
       "extractionState": "manual",
       "localizations": {
@@ -90101,6 +90130,12 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Agents are working."
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
@@ -90129,6 +90164,12 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Hay agentes trabajando."
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
@@ -90161,6 +90202,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener ahora"
+          }
+        }
+      }
+    },
+    "stopKeepFailedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet could not keep running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet no pudo seguir en marcha"
+          }
+        }
+      }
+    },
+    "stopKeepNoAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet did not answer, so it may still stop."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet no respondió, así que puede que se detenga igual."
           }
         }
       }

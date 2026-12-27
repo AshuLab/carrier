@@ -10,6 +10,8 @@ public final class EngineNotificationSource: NotificationSource {
     private var previous: PanelSnapshot?
     /// Until when a stop is the app's own (Stop in the menu, the start of the chat host); nil when none was asked for.
     private var expectedStopUntil: Date?
+    /// The person asked Carrier to keep running and no snapshot has said it does: a stop now is news.
+    private var keepRunningAsked = false
 
     public init(now: @escaping () -> Date = Date.init, bundle: Bundle? = nil, locale: Locale = .current) {
         self.now = now
@@ -20,7 +22,13 @@ public final class EngineNotificationSource: NotificationSource {
     /// The app is about to stop Carrier itself: the stop that follows is not a problem. It lapses after `seconds`, so a stop that never happens does
     /// not hide a crash later.
     public func expectStop(for seconds: TimeInterval = 30) {
+        keepRunningAsked = false
         expectedStopUntil = now().addingTimeInterval(seconds)
+    }
+
+    public func expectRunning() {
+        keepRunningAsked = true
+        expectedStopUntil = nil
     }
 
     public func observe(_ state: ConnectionState) -> Reading {
@@ -28,7 +36,7 @@ public final class EngineNotificationSource: NotificationSource {
             var events: [AppNotification] = []
             if case .stopped = state, previous != nil {
                 // a stop when finished was asked for, maybe hours ago and by another front-end
-                let asked = previous?.isStopping == true || expectedStopUntil.map { now() < $0 } == true
+                let asked = keepRunningAsked == false && (previous?.isStopping == true || expectedStopUntil.map { now() < $0 } == true)
                 expectedStopUntil = nil
                 if asked == false { events.append(stoppedNotification()) }
             }
@@ -37,6 +45,7 @@ public final class EngineNotificationSource: NotificationSource {
         }
         let events = events(from: previous, to: snapshot)
         previous = snapshot
+        if snapshot.isStopping == false { keepRunningAsked = false }
         return Reading(events: events, waiting: waiting(in: snapshot))
     }
 

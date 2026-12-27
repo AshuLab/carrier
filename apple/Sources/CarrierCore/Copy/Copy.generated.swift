@@ -2846,6 +2846,10 @@ public enum Copy {
         String(localized: "sidebarGroupPaused", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sidebarGroupStopping(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarGroupStopping", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sidebarGroupFinished(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarGroupFinished", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -18578,6 +18582,14 @@ public enum Copy {
 
     public static func stopChoiceNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "stopChoiceNow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func stopKeepFailedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "stopKeepFailedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func stopKeepNoAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "stopKeepNoAnswer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func alertCancel(bundle: Bundle? = nil, locale: Locale = .current) -> String {

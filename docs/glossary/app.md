@@ -28,7 +28,7 @@ _Avoid_: brief bubble, prompt.
 The timer beside it is the running call's.
 _Avoid_: badge, tag, status.
 
-**Your turn** - The Carrier home's list of what needs the person: epics in human intervention, finished epics waiting to be tested, and engine problems, each with its action. It is not a status list; the sidebar already says which epics exist.
+**Your turn** - The Carrier home's list of what needs the person: epics in human intervention and engine problems, each with its action, with the finished epics waiting to be tested under their own title, Ready for test. It is not a status list; the sidebar already says which epics exist.
 _Avoid_: inbox, notifications, to-do.
 
 **Epic timeline** - The page of an epic as one vertical line of timeline steps, read from the bottom up: done ones folded, the current one large, what is to come on top.
@@ -44,7 +44,7 @@ _Avoid_: slot tile, agent list.
 **Sidebar group** - A section of the Carrier section's list in the app's sidebar that collects epics by state (Needs you, Ready for test, Working, Up next, Finished) or, when asked, by repository. Every group collapses; Finished starts collapsed.
 _Avoid_: category, folder.
 
-**Carrier home** - (The Fleet home on screen.) The page of the Carrier world, opened by selecting the Carrier section: what the Overview was (Your turn, the running epic cards, up next, the watched repositories) and the engine's controls (Check now, Pause, Stop). The Sessions world has its own, the Sessions home.
+**Carrier home** - (The Fleet home on screen.) The page of the Carrier world, opened by selecting the Carrier section: what the Overview was (Your turn, Ready for test, the running epic cards, up next, the watched repositories) and the engine's controls (Check now, Pause, Stop). The Sessions world has its own, the Sessions home.
 _Avoid_: Overview (its old name), dashboard.
 
 **Sessions home** - The page of the Sessions world, opened by selecting the Sessions row. An empty state ("No sessions yet") until user sessions exist. The Carrier world has its own, the Carrier home.

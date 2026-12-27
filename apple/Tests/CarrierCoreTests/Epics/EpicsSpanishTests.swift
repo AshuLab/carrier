@@ -97,7 +97,7 @@ private func epic(
     #expect(ended.compactMap(\.label) == ["cancelado"])
     #expect(pipelineSteps(.active(snapshot.epics[2]), bundle: b, locale: l).compactMap(\.label) == ["límite de revisiones alcanzado"])
     let states: [EpicMenuState] = [.needsYou, .running, .waiting, .ready, .done, .cancelled]
-    #expect(states.map { $0.label(bundle: b, locale: l) } == ["Requiere atención", "En marcha", "A continuación", "Listo para probar", "Hecho", "Cancelado"])
+    #expect(states.map { $0.label(bundle: b, locale: l) } == ["Requiere atención", "En marcha", "En cola", "Listo para probar", "Hecho", "Cancelado"])
     #expect(EpicMenuState.ready.glyphLook(bundle: b, locale: l).label == "Listo para probar")
     #expect(EpicTab.allCases.map { $0.title(bundle: b, locale: l) } == ["Salida del agente", "Archivos modificados"])
     #expect(EpicTab.filesChanged.title(filesChanged: 3, bundle: b, locale: l) == "Archivos modificados · 3")

@@ -67,6 +67,8 @@ public func sidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, query:
     return groups.compactMap { group in
         var kept = group
         kept.rows = group.rows.filter(matches)
+        // the slots count every epic at work, not the ones found
+        kept.room = nil
         return kept.rows.isEmpty ? nil : kept
     }
 }
@@ -76,10 +78,6 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
     let titles = Dictionary(
         uniqueKeysWithValues: (snapshot.epics.map { (key($0.repo, $0.issue), $0.title) } + snapshot.queue.map { (key($0.repo, $0.issue), $0.title) })
     )
-    func isSingle(_ labels: [String]?) -> Bool {
-        func has(_ name: String) -> Bool { labels?.contains { $0.caseInsensitiveCompare(name) == .orderedSame } ?? false }
-        return has(snapshot.labels?.triage ?? "carrier:triage") && has(snapshot.labels?.triageFull ?? "solve:triage:needs-shaping") == false
-    }
     func row(
         _ subject: EpicSubject, _ state: EpicMenuState, _ detail: String = "", age: String, single: Bool, title own: String? = nil, bar: SidebarBar? = nil,
         providers: [String] = [], attention: Attention? = nil
@@ -96,13 +94,13 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
         let words = epic.status == .merged
             ? sentenceCased(Copy.sidebarMerged(bundle: bundle, locale: locale))
             : epic.cancelReason.flatMap { $0.isEmpty ? nil : $0 } ?? sentenceCased(Copy.sidebarCancelled(bundle: bundle, locale: locale))
-        return row(.ended(epic), epic.status == .merged ? .done : .cancelled, words, age: ago(epic.finishedAt), single: isSingle(epic.labels), title: epic.title)
+        return row(.ended(epic), epic.status == .merged ? .done : .cancelled, words, age: ago(epic.finishedAt), single: epic.single == true, title: epic.title)
     }
 
-    /// Which of the bar's stages an epic is on; a single issue builds after its triage.
+    /// Which of the bar's stages an epic is on: preparing is the first, and a single issue builds after its triage.
     func stage(_ epic: PanelEpic, single: Bool) -> Int {
-        if let preparing = epic.preparing { return preparing == "refine" ? 1 : 0 }
-        if epic.lead == true { return 2 }
+        if epic.preparing != nil { return 0 }
+        if epic.lead == true || epic.leadFix == true { return 2 }
         return epic.stage == .review || epic.stage == .fix ? 1 : single ? 1 : 0
     }
     /// The agents on it now; between two runs, stopped or with Fleet off, the one of its stage.
@@ -113,7 +111,7 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
         return names.filter { providerIconURL($0) != nil && seen.insert($0).inserted }
     }
     func active(_ epic: PanelEpic) -> SidebarRow {
-        let single = epic.preparing != nil || (isSingle(epic.labels) && (epic.slices?.total ?? 0) == 0)
+        let single = epic.single == true
         let at = stage(epic, single: single)
         guard epic.status == .needsHuman else {
             let line = runningLine(epic, bundle: bundle, locale: locale)
@@ -131,10 +129,10 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
     let needsYou = snapshot.epics.filter { $0.status == .needsHuman }.map(active)
     let running = snapshot.epics.filter { $0.status == .running }.map(active)
     let waiting = snapshot.queue.enumerated().map {
-        row(.queued($1, position: $0 + 1), .waiting, age: queueOrdinal($0 + 1, bundle: bundle, locale: locale), single: isSingle($1.labels))
+        row(.queued($1, position: $0 + 1), .waiting, age: queueOrdinal($0 + 1, bundle: bundle, locale: locale), single: $1.single == true)
     }
     let ready = snapshot.done.map {
-        row(.finished($0), .ready, age: ago($0.finishedAt), single: isSingle($0.labels), title: $0.title, bar: SidebarBar(done: SidebarBar.stages))
+        row(.finished($0), .ready, age: ago($0.finishedAt), single: $0.single == true, title: $0.title, bar: SidebarBar(done: SidebarBar.stages))
     }
 
     switch groupBy {
@@ -143,16 +141,16 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
         let next = snapshot.paused && off == false
             ? Copy.sidebarGroupPaused(bundle: bundle, locale: locale) : Copy.sidebarGroupUpNext(bundle: bundle, locale: locale)
         return [
-            SidebarGroup(title: Copy.sidebarGroupNeedsAttention(bundle: bundle, locale: locale), rows: needsYou),
-            SidebarGroup(title: Copy.sidebarGroupReadyForTest(bundle: bundle, locale: locale), rows: ready),
-            SidebarGroup(title: working, rows: running, room: off ? nil : snapshot.slots.total),
-            SidebarGroup(title: next, rows: waiting),
-            SidebarGroup(title: Copy.sidebarGroupFinished(bundle: bundle, locale: locale), rows: finished, startsCollapsed: true),
+            SidebarGroup(id: "needsYou", title: Copy.sidebarGroupNeedsAttention(bundle: bundle, locale: locale), rows: needsYou),
+            SidebarGroup(id: "ready", title: Copy.sidebarGroupReadyForTest(bundle: bundle, locale: locale), rows: ready),
+            SidebarGroup(id: "working", title: working, rows: running, room: off ? nil : snapshot.slots.total),
+            SidebarGroup(id: "upNext", title: next, rows: waiting),
+            SidebarGroup(id: "finished", title: Copy.sidebarGroupFinished(bundle: bundle, locale: locale), rows: finished, startsCollapsed: true),
         ].filter { $0.rows.isEmpty == false }
     case .repo:
         let byRepo = Dictionary(grouping: needsYou + running + waiting + ready + (withFinished ? finished : []), by: \.repo)
         return byRepo.keys.sorted { (shortName($0).lowercased(), $0) < (shortName($1).lowercased(), $1) }.map { repo in
-            SidebarGroup(title: shortName(repo), rows: byRepo[repo]!.sorted { $0.issue < $1.issue })
+            SidebarGroup(id: repo, title: shortName(repo), rows: byRepo[repo]!.sorted { $0.issue < $1.issue })
         }
     }
 }

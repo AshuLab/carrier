@@ -942,6 +942,10 @@ public enum Copy {
         String(localized: "fleetOffYourTurn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func fleetPausedFinishing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetPausedFinishing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func fleetOffCut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "fleetOffCut", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2184,10 +2188,6 @@ public enum Copy {
 
     public static func sessionRoleFix(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionRoleFix", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionPlaceShip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceShip", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func sessionPlaceFix(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -94,16 +94,22 @@ export function buildSnapshot(
   },
 ): ControlSnapshot {
   const busy = db.select({ n: count() }).from(epics).where(eq(epics.status, 'running')).get()!.n;
-  const queue = db.select({ repo: epics.repo, issue: epics.issue, title: epics.title, labels: epics.labels, queuedAt: epics.queuedAt }).from(epics).where(eq(epics.status, 'queued')).orderBy(...queueOrder).all()
-    .map((q) => ({ repo: q.repo, issue: q.issue, title: q.title, labels: q.labels ?? [], queuedAt: q.queuedAt }));
+  // What triage decided, from the stages that ran and the one asked for: came in through triage and never went on to refine.
+  const single = (e: { id: number; stage: string | null; resumeStage: string | null }) => {
+    const stages = [e.stage, e.resumeStage, ...db.selectDistinct({ stage: executions.stage }).from(executions).where(and(eq(executions.epicId, e.id), inArray(executions.stage, ['triage', 'refine']))).all().map((x) => x.stage)];
+    return stages.includes('triage') && !stages.includes('refine') ? { single: true as const } : {};
+  };
+  const stagesOf = { id: epics.id, stage: epics.stage, resumeStage: epics.resumeStage };
+  const queue = db.select({ ...stagesOf, repo: epics.repo, issue: epics.issue, title: epics.title, queuedAt: epics.queuedAt }).from(epics).where(eq(epics.status, 'queued')).orderBy(...queueOrder).all()
+    .map(({ repo, issue, title, queuedAt, ...e }) => ({ repo, issue, title, queuedAt, ...single(e) }));
   const shown = db.select().from(epics).where(inArray(epics.status, ['running', 'needs_human'])).orderBy(asc(epics.id)).all();
   // The execution an epic names is the newest of the author or of the mandatory reviewer: which other reviewer ended last does not move it.
   const lastExecution = (epicId: number) => db.select({ id: executions.executionId }).from(executions).where(and(eq(executions.epicId, epicId), or(isNull(executions.reviewer), eq(executions.reviewer, 'reviewer')))).orderBy(desc(executions.startedAt), sql`rowid desc`).limit(1).get()?.id ?? null;
-  const done = db.select({ id: epics.id, repo: epics.repo, issue: epics.issue, title: epics.title, labels: epics.labels, prNumber: epics.prNumber, finishedAt: epics.finishedAt, unansweredObservations: epics.unansweredObservations, unansweredReason: epics.unansweredReason, startedAt: epics.startedAt, config: epics.config, reviewedSha: epics.reviewedSha, approvedSha: epics.approvedSha }).from(epics).where(eq(epics.status, 'ready_for_test')).orderBy(desc(epics.finishedAt)).limit(5).all()
-    .map(({ id, labels, unansweredObservations, unansweredReason, startedAt, config, reviewedSha, approvedSha, ...rest }) => ({ ...rest, labels: labels ?? [], executionId: lastExecution(id), ...(reviewedSha !== null && { reviewedSha }), ...(approvedSha !== null && { approvedSha, ...spread('leadApproval', leadApproval(db, { id, startedAt })) }), ...(unansweredObservations !== null && unansweredReason !== null && { unansweredObservations: { count: unansweredObservations, reason: unansweredReason } }), ...spread('reviewers', reviewersOf(db, { id, startedAt, config })) }));
-  const finished = db.select({ id: epics.id, repo: epics.repo, issue: epics.issue, title: epics.title, labels: epics.labels, prNumber: epics.prNumber, finishedAt: epics.finishedAt, status: epics.status, cancelReason: epics.cancelReason }).from(epics)
+  const done = db.select({ ...stagesOf, repo: epics.repo, issue: epics.issue, title: epics.title, labels: epics.labels, prNumber: epics.prNumber, finishedAt: epics.finishedAt, unansweredObservations: epics.unansweredObservations, unansweredReason: epics.unansweredReason, startedAt: epics.startedAt, config: epics.config, reviewedSha: epics.reviewedSha, approvedSha: epics.approvedSha }).from(epics).where(eq(epics.status, 'ready_for_test')).orderBy(desc(epics.finishedAt)).limit(5).all()
+    .map(({ id, stage, resumeStage, labels, unansweredObservations, unansweredReason, startedAt, config, reviewedSha, approvedSha, ...rest }) => ({ ...rest, ...single({ id, stage, resumeStage }), labels: labels ?? [], executionId: lastExecution(id), ...(reviewedSha !== null && { reviewedSha }), ...(approvedSha !== null && { approvedSha, ...spread('leadApproval', leadApproval(db, { id, startedAt })) }), ...(unansweredObservations !== null && unansweredReason !== null && { unansweredObservations: { count: unansweredObservations, reason: unansweredReason } }), ...spread('reviewers', reviewersOf(db, { id, startedAt, config })) }));
+  const finished = db.select({ ...stagesOf, repo: epics.repo, issue: epics.issue, title: epics.title, labels: epics.labels, prNumber: epics.prNumber, finishedAt: epics.finishedAt, status: epics.status, cancelReason: epics.cancelReason }).from(epics)
     .where(and(inArray(epics.status, ['merged', 'cancelled']), gte(epics.finishedAt, now - finishedWindowDays * 86_400_000), or(isNull(epics.dismissedAt), lt(epics.dismissedAt, epics.finishedAt)))).orderBy(desc(epics.finishedAt)).all()
-    .map(({ id, labels, finishedAt, status, cancelReason, ...rest }) => ({ ...rest, labels: labels ?? [], finishedAt: finishedAt!, status: status as 'merged' | 'cancelled', cancelReason: status === 'cancelled' ? cancelReason : null, executionId: lastExecution(id) }));
+    .map(({ id, stage, resumeStage, labels, finishedAt, status, cancelReason, ...rest }) => ({ ...rest, ...single({ id, stage, resumeStage }), labels: labels ?? [], finishedAt: finishedAt!, status: status as 'merged' | 'cancelled', cancelReason: status === 'cancelled' ? cancelReason : null, executionId: lastExecution(id) }));
   // A restart marks the role that failed, which says more than the stage when the review had several: the slot of the execution of the attempt that failed, else the last one.
   const optionsWithFailed = (e: Parameters<typeof optionsOf>[0] & { id: number; status: string; startedAt: number | null }) => {
     const options = optionsOf(e);
@@ -153,6 +159,8 @@ export function buildSnapshot(
         issue: e.issue,
         status: e.status as 'running' | 'needs_human',
         ...(e.stage === null ? { stage: null } : shownStage(e.stage)),
+        ...single(e),
+        ...(e.stage === 'fix' && e.leadRound !== null && { leadFix: true as const }),
         round: e.round,
         maxReviews: e.roundLimit ?? maxReviews,
         blockers: blockers.length,

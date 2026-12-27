@@ -91,8 +91,8 @@ private func session(_ issue: Int, _ harness: String) -> PanelSnapshot.Session {
     fixing.blockers = 2
     let found = rows([epic("a/b", 1, stage: nil), refine, triage, lead, fixing, epic("a/b", 6, stage: .fix)])
     #expect(found.map(\.detail) == ["Starting", "Refining", "Triaging", "Final review", "Fixing · 2 changes", "Fixing"])
-    #expect(found.map { $0.bar?.done } == [0, 1, 0, 2, 1, 1])
-    #expect(found.map(\.single) == [false, true, true, false, false, false])
+    #expect(found.map { $0.bar?.done } == [0, 0, 0, 2, 1, 1])
+    #expect(found.map(\.single) == [false, false, false, false, false, false])
 }
 
 @Test func aRowShowsTheProvidersOnItEachOnceAndSaysThemAloud() {
@@ -106,22 +106,43 @@ private func session(_ issue: Int, _ harness: String) -> PanelSnapshot.Session {
     #expect(found[1].spoken(bundle: english.bundle, locale: english.locale).contains("Codex Claude"))
 }
 
-@Test func aSingleIssueIsTheOneThatCameThroughTriageAndHasNoTickets() {
-    func labelled(_ issue: Int, _ labels: [String], slices: PanelEpic.Slices? = nil) -> PanelEpic {
-        var one = epic("a/b", issue, slices: slices)
-        one.labels = labels
-        return one
-    }
+@Test func theEngineSaysWhichRowsAreASingleIssueAtEveryStage() {
+    var one = epic("a/b", 1)
+    one.single = true
     var all = snapshot(
-        [labelled(1, ["carrier:triage", "solve:epic"]), labelled(2, ["solve:epic"]), labelled(3, ["carrier:triage", "solve:triage:needs-shaping"]), labelled(4, ["carrier:triage"], slices: .init(done: 0, total: 2))],
-        queue: [.init(repo: "a/b", issue: 5, title: nil, queuedAt: nil, labels: ["carrier:triage"])]
+        [one, epic("a/b", 2)], queue: [.init(repo: "a/b", issue: 3, title: nil, queuedAt: nil, single: true), queued("a/b", 4)],
+        done: [.init(repo: "a/b", issue: 5, prNumber: 9, finishedAt: 5_000, executionId: nil, single: true)]
     )
-    #expect(groups(all).flatMap(\.rows).map(\.single) == [true, false, false, false, true])
-    let single = groups(all)[0].rows[0]
-    #expect(single.bar == SidebarBar(done: 1, current: true))
-    #expect(single.spoken(bundle: english.bundle, locale: english.locale).contains("single issue, b · #1"))
-    all.labels = .init(triage: "go", triageFull: nil)
-    #expect(groups(all).flatMap(\.rows).contains { $0.single } == false)
+    var merged = ended(6, .merged, at: 100_000)
+    merged.single = true
+    all.finished = [merged, ended(7, .merged, at: 90_000)]
+    let found = groups(all).flatMap(\.rows).sorted { $0.issue < $1.issue }
+    #expect(found.map(\.single) == [true, false, true, false, true, true, false])
+    #expect(found[0].spoken(bundle: english.bundle, locale: english.locale).contains("single issue, b · #1"))
+}
+
+@Test(arguments: [false, true]) func theBarNeverGoesBackThroughANormalLife(single: Bool) {
+    func at(_ stage: PanelEpic.Stage?, preparing: String? = nil, lead: Bool = false, leadFix: Bool = false) -> Int {
+        var one = epic("a/b", 1, stage: stage)
+        (one.preparing, one.lead, one.leadFix, one.single) = (preparing, lead, leadFix, single && preparing != "refine")
+        return rows([one])[0].bar!.done
+    }
+    var life = [at(.ship, preparing: "triage")]
+    if single == false { life.append(at(.ship, preparing: "refine")) }
+    life += [at(.ship), at(.review), at(.fix), at(.review), at(.review, lead: true), at(.fix, leadFix: true), at(.review, lead: true)]
+    life.append(groups(snapshot(done: [.init(repo: "a/b", issue: 1, prNumber: 9, finishedAt: 5_000, executionId: nil)])).flatMap(\.rows)[0].bar!.done)
+    #expect(life == (single ? [0, 1, 1, 1, 1, 2, 2, 2, 4] : [0, 0, 0, 1, 1, 1, 2, 2, 2, 4]))
+}
+
+@Test func aSearchSaysNoSlotCountAndAFoldOutlivesItsGroupsRename() throws {
+    var all = snapshot([epic("a/b", 1, title: "One"), epic("a/b", 2, title: "Two")], queue: [queued("a/b", 3)])
+    let found = sidebarGroups(all, by: .status, query: "one", bundle: english.bundle, locale: english.locale)
+    #expect(found.map { $0.countLabel(bundle: english.bundle, locale: english.locale) } == ["1"])
+    var collapse = SidebarCollapse()
+    collapse.toggle(try #require(groups(all).last), by: .status)
+    all.paused = true
+    let renamed = try #require(groups(all).last)
+    #expect(renamed.title == "Waits until you resume" && collapse.isCollapsed(renamed, by: .status))
 }
 
 @Test func aPausedFleetSaysWhatIsInLineWaits() {

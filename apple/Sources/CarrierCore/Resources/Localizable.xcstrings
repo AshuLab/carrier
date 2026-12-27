@@ -34304,7 +34304,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "A continuación"
+            "value": "En cola"
           }
         }
       }
@@ -34372,7 +34372,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "A continuación · %1$@"
+            "value": "En cola · %1$@"
           }
         }
       }
@@ -37493,7 +37493,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu turno"
+            "value": "Te toca a ti"
           }
         }
       }
@@ -40467,6 +40467,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Te toca a ti cuando inicies"
+          }
+        }
+      }
+    },
+    "fleetPausedFinishing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finishing what they started"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminan lo que empezaron"
           }
         }
       }
@@ -43931,13 +43948,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Running"
+            "value": "Working now"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En marcha"
+            "value": "Trabajando ahora"
           }
         }
       }
@@ -80911,23 +80928,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revisión %1$@"
-          }
-        }
-      }
-    },
-    "sessionPlaceShip": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ship"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ship"
           }
         }
       }

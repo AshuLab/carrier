@@ -23,6 +23,7 @@
       "title": "Issue 30 of acme/web",
       "prNumber": 77,
       "finishedAt": 95000,
+      "single": true,
       "labels": [
         "solve:epic"
       ],
@@ -56,19 +57,14 @@
       "repo": "acme/web",
       "issue": 20,
       "title": "Issue 20 of acme/web",
-      "labels": [
-        "solve:epic"
-      ],
       "queuedAt": 20000
     },
     {
       "repo": "acme/api",
       "issue": 21,
       "title": "Issue 21 of acme/api",
-      "labels": [
-        "solve:epic"
-      ],
-      "queuedAt": 21000
+      "queuedAt": 21000,
+      "single": true
     }
   ],
   "engine": {
@@ -176,6 +172,7 @@
       "issue": 40,
       "title": "Issue 40 of acme/web",
       "prNumber": 88,
+      "single": true,
       "labels": [
         "solve:epic"
       ],
@@ -280,6 +277,7 @@
       "issue": 13,
       "status": "running",
       "stage": "ship",
+      "single": true,
       "round": null,
       "maxReviews": 5,
       "blockers": 0,
@@ -387,7 +385,8 @@
       "repo": "acme/api",
       "issue": 5,
       "status": "needs_human",
-      "stage": "ship",
+      "stage": "fix",
+      "leadFix": true,
       "round": null,
       "maxReviews": 5,
       "blockers": 0,

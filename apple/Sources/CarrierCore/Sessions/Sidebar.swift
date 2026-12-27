@@ -135,6 +135,8 @@ public enum SidebarListState: Equatable {
 }
 
 public struct SidebarGroup: Equatable {
+    /// Stays when the title changes (Up next is renamed while paused): what a fold is remembered by.
+    public var id: String
     public var title: String
     public var rows: [SidebarRow]
     /// Whether the group is collapsed until the user opens it: Finished.
@@ -150,7 +152,7 @@ public struct SidebarGroup: Equatable {
     }
 }
 
-/// What the user collapsed or expanded, by group title and grouping, kept while the app runs (not across launches). A group that
+/// What the user collapsed or expanded, by group id and grouping, kept while the app runs (not across launches). A group that
 /// has no choice yet follows its `startsCollapsed`; a group that leaves the sidebar and returns keeps the choice made.
 public struct SidebarCollapse: Equatable {
     private var chosen: [String: Bool] = [:]
@@ -171,7 +173,7 @@ public struct SidebarCollapse: Equatable {
         chosen[Self.key(group, groupBy)] = !isCollapsed(group, by: groupBy)
     }
 
-    private static func key(_ group: SidebarGroup, _ groupBy: GroupBy) -> String { "\(groupBy.rawValue)/\(group.title)" }
+    private static func key(_ group: SidebarGroup, _ groupBy: GroupBy) -> String { "\(groupBy.rawValue)/\(group.id)" }
 }
 
 /// The Carrier section's state, from what the app knows of the engine (docs/specs/sidebar-home-sessions-carrier.md).

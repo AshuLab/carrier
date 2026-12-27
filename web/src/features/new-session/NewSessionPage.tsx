@@ -45,6 +45,7 @@ export function NewSessionPage({ host, otherHost, where, preferences, aside, sen
             <Problem key={problem.message} action={problem === state.placeProblem && <Button variant="outline" size="xs" onClick={() => void store.retryPlace()}>{copy.epicsTryAgain(locale)}</Button>}>{problem.message}</Problem>
           ))}
           <MessageFrame
+            host={host.connection}
             box={store}
             written={state}
             label={copy.newSessionPlaceholderWrite(locale)}
@@ -61,7 +62,7 @@ export function NewSessionPage({ host, otherHost, where, preferences, aside, sen
             }
             actions={
               <>
-                {isWritten && <InputGroupButton size="icon-sm" aria-label="Save for later" title="Save for later" onClick={() => void store.leave().catch((error: Error) => toast.add({ type: 'error', title: error.message }))}><FileClockIcon /></InputGroupButton>}
+                {isWritten && <InputGroupButton size="icon-sm" aria-label={copy.chatDraftSave(locale)} title={copy.chatDraftSave(locale)} onClick={() => void store.leave().catch((error: Error) => toast.add({ type: 'error', title: error.message }))}><FileClockIcon /></InputGroupButton>}
                 <InputGroupButton type="submit" variant="default" size="icon-sm" aria-label={copy.newSessionSend(locale)} title={copy.newSessionSend(locale)} disabled={canSend(state, has) === false}>{state.sending ? <Spinner /> : <ArrowUpIcon />}</InputGroupButton>
               </>
             }

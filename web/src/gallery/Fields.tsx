@@ -9,10 +9,17 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { SearchSelect } from '@/components/SearchSelect';
+import { useState } from 'react';
 import { Piece } from './Piece.tsx';
 
 const models = [{ label: 'Opus', value: 'opus' }, { label: 'Sonnet', value: 'sonnet' }, { label: 'Haiku', value: 'haiku' }];
 const branches = ['main', 'feat/web', 'feat/desktop', 'fix/audio'];
+
+function LongList() {
+  const [model, setModel] = useState('opus');
+  return <SearchSelect takesTyped label="Model" value={model} choices={models.map(({ value, label }) => ({ value, words: label }))} choose={setModel} />;
+}
 
 export function Fields() {
   return (
@@ -41,13 +48,14 @@ export function Fields() {
           <InputGroupInput aria-label="Search" placeholder="Search sessions" />
         </InputGroup>
       </Piece>
-      <Piece name="Select, Combobox">
+      <Piece name="Select, SearchSelect, Combobox">
         <Select items={models} defaultValue="opus">
           <SelectTrigger className="w-40" aria-label="Model"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectGroup>{models.map(({ label, value }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectGroup>
           </SelectContent>
         </Select>
+        <LongList />
         <Combobox items={branches}>
           <ComboboxInput aria-label="Branch" placeholder="Find a branch" />
           <ComboboxContent>

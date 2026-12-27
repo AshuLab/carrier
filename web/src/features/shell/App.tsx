@@ -3,6 +3,7 @@ import { useCallback, useMemo, useSyncExternalStore, type CSSProperties } from '
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { LOCAL, type Host } from '../../core/app/hosts.ts';
+import { askApart } from '../../core/app/from-session.ts';
 import type { OpenSession } from '../../core/app/navigation.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import { ConversationPage } from '../chat/ConversationPage.tsx';
@@ -76,6 +77,8 @@ function Page({ host, ...props }: Props & { host: Host }) {
   if (view === 'usage') return <UsagePage usage={host.usage} where={where} />;
   if (view === 'settings') return <SettingsView {...props} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);
+  const { rows } = useSyncExternalStore(all.subscribe, all.state);
+  const row = rows.find((one) => one.hostId === host.id && one.session.id === session?.sessionId);
   const setOpen = (next: OpenSession) => where.open(host.id, next);
   if (session === undefined) return <NewSessionPage {...{ host, otherHost, where, preferences, aside }} sent={(made) => where.started(host.id, made)} />;
   return (
@@ -85,6 +88,7 @@ function Page({ host, ...props }: Props & { host: Host }) {
       openSession={session}
       open={(sessionId) => setOpen({ sessionId })}
       openHere={host.id === LOCAL ? ({ do: how, path }) => ask(how === 'open' ? 'openFile' : 'showFile', { path }) : undefined}
+      askApart={row && ((words) => askApart({ hosts, where }, row, words))}
       cancelled={(plan) => {
         where.chooseHost(host.id);
         void host.newSession.restore(plan);

@@ -19,6 +19,8 @@ export type ConversationProps = {
   openSession: OpenSession;
   /** Opens a file of this machine in its program, or shows it in its folder; absent for a session of another. */
   openHere?(action: Extract<LinkAction, { do: 'open' | 'show' }>): Promise<unknown>;
+  /** Asks about these words in a session of its own. */
+  askApart?(words: string): void;
   cancelled(plan: PlanRequest): void;
   open(sessionId: string): void;
 };

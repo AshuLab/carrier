@@ -24,19 +24,21 @@ import { Feed, type FeedProps } from './Feed.tsx';
 import type { ItemActions } from './FeedItem.tsx';
 import { PreparationCard } from './PreparationCard.tsx';
 import { SubagentView } from './SubagentView.tsx';
+import { SelectionPill } from './SelectionPill.tsx';
 import { PersonMessage } from './PersonMessage.tsx';
 
 const locale = navigator.language;
 
 /** What a session said and did, where the next message is written, and its files at the right. */
 export function Conversation(props: ConversationProps & OpenConversation) {
-  const { host, where, preferences, openSession: { sessionId, message }, openHere, open, conversation, box, cleared, files, links } = props;
+  const { host, where, preferences, openSession: { sessionId, message }, openHere, open, askApart, conversation, box, cleared, files, links } = props;
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const explorer = useSyncExternalStore(files.subscribe, files.state);
   const { sessions, calls } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
   const { cleared: gone } = useSyncExternalStore(cleared.subscribe, cleared.state);
+  const { offers } = useSyncExternalStore(host.catalog.subscribe, host.catalog.state);
   const [subagent, setSubagent] = useState<string>();
   const { session, events, streaming, approvals, hasOlder } = state;
   const activity = activityOf(session);
@@ -69,6 +71,11 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     fork: (eventId) => run(conversation.fork(eventId).then(({ session: made }) => open(made.id))),
   }), [host, session?.agent, isBusy, links, files, folder, openHere, open, canWrite, box, conversation, run]);
 
+  const answering = written.agent ?? session?.agent;
+  const reply = (words: string, agent?: string) => {
+    actions.quote?.(words);
+    if (agent) box.chooseAgent(agent);
+  };
   const isFirst = events.every(({ kind }) => kind !== 'user');
   const cards = (after: string | undefined) => steps.filter((one) => one.after === after).map((one) => <PreparationCard key={one.id} preparation={one} />);
   const feed: Omit<FeedProps, 'rows'> = {
@@ -90,6 +97,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
         {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} feed={{ events, chosen, actions: { ...actions, quote: undefined, fork: undefined, send: undefined } }} /> : (
           <>
             <Feed key="feed" rows={rows} {...feed} />
+            <SelectionPill reply={canWrite ? reply : undefined} agents={(offers?.agents ?? []).filter(({ name, found }) => found && name !== answering).map(({ name }) => name)} askApart={askApart} />
             <Dock {...props} context={contextUse(rows)} run={run} />
           </>
         )}

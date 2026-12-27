@@ -10,7 +10,7 @@ import { roleEfforts } from '../../../core/settings/roles.ts';
 import { useResource } from '../../useResource.ts';
 import { ModelChoice, type Chosen } from '../ModelChoice.tsx';
 import type { SettingsProps } from '../settings-props.ts';
-import { useAgentOptions, type AgentModel } from '../useAgentOptions.ts';
+import { useAgentOptions, type AgentModel } from '../../useAgentOptions.ts';
 
 const locale = navigator.language;
 type Reads = Pick<SettingsProps, 'settings' | 'hosts'>;

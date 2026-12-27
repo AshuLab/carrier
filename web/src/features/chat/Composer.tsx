@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { InputGroupButton } from '@/components/ui/input-group';
 import type { OpenConversation } from '../../core/chat/conversations.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import type { HostConnection } from '../../core/host/host.ts';
 import type { Catalog } from '../../core/host/catalog.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import type { SendAction } from '../../core/message/composing.ts';
@@ -19,10 +20,10 @@ import { ContextRing } from './ContextRing.tsx';
 
 const locale = navigator.language;
 const words: Record<SendAction, string> = { send: copy.chatSend(locale), steer: copy.chatSteer(locale), queue: copy.chatQueue(locale), interrupt: copy.chatInterrupt(locale), stop: copy.chatStop(locale) };
-type Props = Pick<OpenConversation, 'box' | 'conversation'> & { sessionId: string; catalog: Catalog; sessions: ListedSession[]; preferences: PreferencesStore; aside: AsideMessages; usage: UsageStore; context?: { tokens: number; window?: number }; otherHost?: string; run(action: Promise<unknown>): void };
+type Props = Pick<OpenConversation, 'box' | 'conversation'> & { host: HostConnection; openUsage?(): void; sessionId: string; catalog: Catalog; sessions: ListedSession[]; preferences: PreferencesStore; aside: AsideMessages; usage: UsageStore; context?: { tokens: number; window?: number }; otherHost?: string; run(action: Promise<unknown>): void };
 
 /** Where the next message of a session is written, with its agent and options. */
-export function Composer({ box, conversation, sessionId, catalog, sessions, preferences, aside, usage, context, otherHost, run }: Props) {
+export function Composer({ host, openUsage, box, conversation, sessionId, catalog, sessions, preferences, aside, usage, context, otherHost, run }: Props) {
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { session } = useSyncExternalStore(conversation.subscribe, conversation.state);
   const { offers } = useSyncExternalStore(catalog.subscribe, catalog.state);
@@ -33,9 +34,17 @@ export function Composer({ box, conversation, sessionId, catalog, sessions, pref
   const whileWorking = chosen['chat.whileWorking'];
   const action = box.action(whileWorking);
   const isEmpty = written.text.trim() === '' && written.files.length === 0;
+  const options = box.options();
+  const agent = written.agent ?? session?.agent;
   const send = () => run(isEmpty ? Promise.resolve() : box.submit(whileWorking));
+  const noteOf = (name: string) => {
+    if (written.agent === undefined && session?.live !== false) return undefined;
+    if (written.offered === undefined) return written.optionProblem ? undefined : copy.chatComposerReading(locale);
+    return written.agent ? copy.chatComposerTakingOver(locale, { agent: name }) : copy.chatComposerNoneListed(locale, { agent: name });
+  };
   return (
     <MessageFrame
+      host={host}
       box={box}
       written={written}
       label={written.quote ? copy.chatReplyPlaceholder(locale) : copy.chatComposerPlaceholder(locale)}
@@ -47,12 +56,12 @@ export function Composer({ box, conversation, sessionId, catalog, sessions, pref
       tools={
         <>
           <AsideList aside={aside} box={box} empty={isEmpty} origin={titleOf(session ?? { title: null })} />
-          <AgentOptions offers={offers} agent={written.agent ?? session?.agent} chooseAgent={box.chooseAgent} options={box.options()} chooseOption={(id, value) => run(box.chooseOption(id, value))} />
+          <AgentOptions offers={offers} agent={agent} chooseAgent={box.chooseAgent} options={options} note={options.length === 0 && agent ? noteOf(agent) : undefined} chooseOption={(id, value) => run(box.chooseOption(id, value))} />
         </>
       }
       actions={
         <>
-          {chosen['chat.showsContextUsage'] && session && <ContextRing context={context} usage={usage} agent={session.agent} />}
+          {chosen['chat.showsContextUsage'] && session && <ContextRing context={context} usage={usage} agent={session.agent} openUsage={openUsage} />}
           {action === 'stop' ? (
             <InputGroupButton variant="default" size="icon-sm" aria-label={words.stop} title={words.stop} onClick={() => run(conversation.stopAll())}><SquareIcon className="fill-current" /></InputGroupButton>
           ) : (

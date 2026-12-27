@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { Button } from '@/components/ui/button';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress, ProgressLabel, ProgressValue } from '@/components/ui/progress';
@@ -11,12 +12,11 @@ const locale = navigator.language;
 const AROUND = 2 * Math.PI * 6;
 
 /** How full the context is and, when it is opened, how much of the account's limits was used. */
-export function ContextRing({ context, usage, agent }: { context?: { tokens: number; window?: number }; usage: UsageStore; agent: string }) {
+export function ContextRing({ context, usage, agent, openUsage }: { context?: { tokens: number; window?: number }; usage: UsageStore; agent: string; /** Absent for a session of another host, whose usage is not the page's. */ openUsage?(): void }) {
   const { quotas } = useSyncExternalStore(usage.subscribe, usage.state);
   const limits = accountUsage(quotas, agent);
   const full = context?.window ? Math.min(1, context.tokens / context.window) : 0;
   const words = context && (context.window ? copy.chatContextOf(locale, { used: tokenWords(context.tokens), window: tokenWords(context.window) }) : copy.chatContextTokens(locale, { count: tokenWords(context.tokens) }));
-  if (context === undefined && limits === undefined) return null;
   return (
     <Popover>
       <PopoverTrigger render={<InputGroupButton size="icon-sm" aria-label={copy.chatSettingsContextAndLimits(locale)} title={words} />}>
@@ -26,11 +26,14 @@ export function ContextRing({ context, usage, agent }: { context?: { tokens: num
         </svg>
       </PopoverTrigger>
       <PopoverContent className="w-72 gap-4" align="end">
-        {words && <Progress value={full * 100}><ProgressLabel>{copy.chatSettingsFooterNumbers(locale)}</ProgressLabel><span className="ml-auto text-sm text-muted-foreground tabular-nums">{words}</span></Progress>}
+        {words === undefined && <p className="text-sm text-muted-foreground">{copy.usageContextUnknown(locale)}</p>}
+        {words && <Progress value={full * 100}><ProgressLabel>{copy.usageContext(locale)}</ProgressLabel><span className="ml-auto text-sm text-muted-foreground tabular-nums">{words}</span></Progress>}
         {limits?.meters.map(({ kind, meter }) => (
           <Progress key={kind} value={Math.round((meter.solid + meter.refilling) * 100)}><ProgressLabel>{copy.usageWindowName(locale, { which: kind })}</ProgressLabel><ProgressValue /></Progress>
         ))}
         {limits === undefined && <p className="text-sm text-muted-foreground">{copy.usageLimitsNone(locale)}</p>}
+        {limits?.stale && <p className="text-xs text-muted-foreground">{copy.usageRingStale(locale)}</p>}
+        {openUsage && <Button variant="outline" size="sm" className="self-end" onClick={openUsage}>{copy.usageOpen(locale)}</Button>}
       </PopoverContent>
     </Popover>
   );

@@ -41,7 +41,7 @@ export function FeedItem({ row, turn, isLast, chosen, actions }: Props): ReactNo
         <Message align="end">
           <MessageContent>
             {row.event.from && <MessageHeader><Button variant="link" size="xs" onClick={() => openSession(row.event.from!.sessionId)}>{copy.chatReferenceSentFrom(locale, { title: row.event.from.title })}</Button></MessageHeader>}
-            <Bubble align="end" variant="secondary"><BubbleContent><SentMessage host={host} message={row.event.command ? `/${row.event.command} ${row.event.text}`.trim() : row.event.text} /></BubbleContent></Bubble>
+            <Bubble align="end" variant="secondary"><BubbleContent><SentMessage host={host} openHere={files.folder === undefined ? undefined : files.openHere} message={row.event.command ? `/${row.event.command} ${row.event.text}`.trim() : row.event.text} /></BubbleContent></Bubble>
           </MessageContent>
         </Message>
       );
@@ -103,9 +103,14 @@ function Compacted({ row: { event }, agent }: { row: Row<'compacted'>; agent: st
   return <Cut icon={<ShrinkIcon />} detail={copy.chatCompactionDetail(locale, { kind: ms === undefined ? kind : `${kind}Took`, agent, duration: durationWords(ms ?? 0) })}>{[copy.chatCompactedTitle(locale), sizes].filter(Boolean).join(' · ')}</Cut>;
 }
 
+const titles: Record<string, string> = {
+  conversationLost: copy.chatNoticeConversationLost(locale), mcpNotStarted: copy.chatNoticeToolsUnavailable(locale), mcpNotUsed: copy.chatNoticeToolsUnavailable(locale), startedFromFetched: copy.chatNoticeOlderStart(locale), startedFromLocal: copy.chatNoticeOlderStart(locale),
+  projectNotAdded: copy.chatNoticeProjectNotAdded(locale), actionsNotRun: copy.chatNoticeActionsNotRun(locale), actionWentOn: copy.chatNoticeActionWentOn(locale), forkedByHandoff: copy.chatNoticeForkByHandoff(locale), forkLeftOut: copy.chatNoticeForkLeftOut(locale), leftOutOfSnapshot: copy.chatNoticeForkWillLack(locale),
+};
 function Notice({ row: { event } }: { row: Row<'notice'> }) {
   const { switched, code = '', text } = event;
   if (switched) return <Cut icon={<ArrowLeftRightIcon />} detail={copy.chatHandoffDetail(locale, { agent: switched.to })}>{switched.from} → {switched.to}</Cut>;
   if (code === 'session.notice.forked') return <Cut icon={<GitForkIcon />} detail={text}>{copy.chatForkedTitle(locale)}</Cut>;
-  return <Cut icon={<InfoIcon />}>{text}</Cut>;
+  const title = titles[code.replace('session.notice.', '')];
+  return title ? <Cut icon={<InfoIcon />} detail={text}>{title}</Cut> : <Cut icon={<InfoIcon />}>{text}</Cut>;
 }

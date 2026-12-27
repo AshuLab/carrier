@@ -1,6 +1,7 @@
 import { ChoiceSelect, type Choice } from '@/components/ChoiceSelect';
+import { SearchSelect } from '@/components/SearchSelect';
 import * as copy from '../../core/copy/copy.generated.ts';
-import type { AgentModel } from './useAgentOptions.ts';
+import type { AgentModel } from '../useAgentOptions.ts';
 
 const locale = navigator.language;
 export type Chosen = { agent?: string; model?: string; effort?: string };
@@ -27,7 +28,7 @@ export function ModelChoice({ label, value: { agent, model, effort }, agents, mo
   return (
     <>
       <ChoiceSelect label={label} disabled={disabled} value={agent ?? none(noAgent)} empty={noAgent ?? copy.rolesChoose(locale)} choices={withNone(noAgent, agents)} choose={(next) => next !== agent && choose({ agent: next || undefined })} />
-      {agent && <ChoiceSelect label={copy.rolesModel(locale)} disabled={disabled} value={model ?? none(noModel)} empty={noModel ?? copy.rolesChoose(locale)} choices={withNone(noModel, models.map(({ id, label: words }) => ({ value: id, words })))} choose={(next) => next !== model && choose({ agent, model: next || undefined })} />}
+      {agent && <SearchSelect takesTyped label={copy.rolesModel(locale)} disabled={disabled} value={model} empty={noModel ?? copy.rolesChoose(locale)} choices={withNone(noModel, models.map(({ id, label: words }) => ({ value: id, words })))} choose={(next) => next !== model && choose({ agent, model: next || undefined })} />}
       {agent && (levels.length > 0 || effort) && <ChoiceSelect label={copy.providersDefaultEffort(locale)} disabled={disabled} value={effort ?? ''} choices={withNone(noEffort, levels.map((level) => ({ value: level, words: level })))} choose={(next) => choose({ agent, model, effort: next || undefined })} />}
     </>
   );

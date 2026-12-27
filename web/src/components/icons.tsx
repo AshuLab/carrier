@@ -91,6 +91,7 @@ export const Loader2Icon = both(Lucide.Loader2Icon, Tabler.IconLoader2);
 export const LockIcon = both(Lucide.LockIcon, Tabler.IconLock);
 export const MessageCircleIcon = both(Lucide.MessageCircleIcon, Tabler.IconMessageCircle);
 export const MessageSquareIcon = both(Lucide.MessageSquareIcon, Tabler.IconMessage);
+export const MinusIcon = both(Lucide.MinusIcon, Tabler.IconMinus);
 export const MessageSquarePlusIcon = both(Lucide.MessageSquarePlusIcon, Tabler.IconMessagePlus);
 export const MessagesSquareIcon = both(Lucide.MessagesSquareIcon, Tabler.IconMessages);
 export const MicIcon = both(Lucide.MicIcon, Tabler.IconMicrophone);

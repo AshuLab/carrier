@@ -53,6 +53,7 @@ What `core` has, a folder for each part of the app:
 - `new-session/`: the session being written, the rules of [the Mac app's](../docs/macos/new-session.md). Nothing exists on the host until `send`, which sends one plan.
   `new-session.ts` is what a screen uses, made of `state.ts`, `place.ts`, `worktree-name.ts`, `agent.ts` and `draft.ts`; `place-options.ts` is what there is to choose from besides the projects, and `prompts.ts` the first messages of the ones before.
 - `chat/`: `conversation.ts` is one session's transcript, its approvals and options, and what the person does (answer, stop, fork, change its agent, go on with a preparation or cancel it); `message-box.ts` is where the next message is written, queued, steered and sent from, with `box-draft.ts` (the copy the host keeps until it is sent) and `next-agent.ts` (who gets it and with what options).
+  `json-message.ts` reads a message that is one JSON object as a report, `text-parts.ts` cuts the text at its `<details>`, and `turn-markers.ts` is a long conversation as its turns.
   `look.ts` is what the Chat page of Settings changes of what is shown.
   `conversations.ts` has the ones in use: one that leaves the screen is followed until what waits in its box is sent and what is written is saved.
   `background.ts` is what a conversation left going: subagents, processes, runs and the sessions it created.

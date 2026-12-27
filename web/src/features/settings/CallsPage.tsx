@@ -17,7 +17,7 @@ import { GlobalKeyRow } from './GlobalKeyRow.tsx';
 import { languageName } from './model-words.ts';
 import { SwitchRow, usePreferences } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';
-import { useAgentOptions } from './useAgentOptions.ts';
+import { useAgentOptions } from '../useAgentOptions.ts';
 
 const locale = navigator.language;
 

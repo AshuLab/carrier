@@ -1,20 +1,24 @@
 import { CheckIcon, CopyIcon, GitForkIcon, ReplyIcon } from '@/components/icons';
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Message, MessageContent, MessageFooter } from '@/components/ui/message';
 import type { Row, TurnSummary } from '../../core/chat/feed/rows.ts';
 import { footerParts } from '../../core/chat/look.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { FileExplorer } from '../../core/files/explorer.ts';
-import { linkAction, type FileLinks, type LinkAction } from '../../core/files/links.ts';
+import { jsonMessage } from '../../core/chat/json-message.ts';
+import { linkAction, type FileLinks } from '../../core/files/links.ts';
 import { fileMentions } from '../../core/files/mentions.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 import { clockWords } from '../../core/preferences/time.ts';
+import type { OpenHere } from '../message/SentFiles.tsx';
 import { durationWords, tokenWords } from './figures.ts';
+import { JsonReport } from './JsonReport.tsx';
 import { Markdown } from './Markdown.tsx';
+import { SAID } from './SelectionPill.tsx';
 
 const locale = navigator.language;
-export type OpenHere = (action: Extract<LinkAction, { do: 'open' | 'show' }>) => void;
 export type FilesOfMessage = { links: FileLinks; files: FileExplorer; /** The session's, when its files are on this machine. */ folder?: string; openHere: OpenHere };
 type Props = FilesOfMessage & { row: Row<'agent'>; /** The end of its turn, when this is what the turn ended with. */ turn?: { summary: TurnSummary; at?: number }; isLast: boolean; chosen: Preferences; quote?(): void; fork?(): void };
 
@@ -25,6 +29,11 @@ function numbersOf({ input = 0, cacheRead = 0, cacheWrite = 0, output, context }
   return [(context ?? read) > 0 && copy.chatContextTokens(locale, { count: tokenWords(context ?? read) }), output !== undefined && copy.chatTokensOut(locale, { count: tokenWords(output) })].filter((one) => one !== false);
 }
 
+/** Each count of the turn, for who stops over the line. */
+function breakdown({ context, input, cacheRead, cacheWrite, output }: TurnSummary): string {
+  const counts = [input !== undefined && copy.chatBreakdownInput(locale, { count: input }), cacheRead !== undefined && copy.chatBreakdownCacheRead(locale, { count: cacheRead }), cacheWrite !== undefined && copy.chatBreakdownCacheWrite(locale, { count: cacheWrite }), output !== undefined && copy.chatBreakdownOutput(locale, { count: output })].filter((one) => one !== false);
+  return [context !== undefined && copy.chatBreakdownContext(locale, { count: context }), counts.length > 0 && copy.chatBreakdownCalls(locale), ...counts].filter(Boolean).join('\n');
+}
 function Action({ words, onClick, children }: { words: string; onClick(): void; children: ReactNode }) {
   return <Button variant="ghost" size="icon-xs" aria-label={words} title={words} onClick={onClick}>{children}</Button>;
 }
@@ -33,9 +42,13 @@ function Action({ words, onClick, children }: { words: string; onClick(): void; 
 export function AgentMessage({ row, turn, isLast, chosen, quote, fork, links, files, folder, openHere }: Props) {
   const { text, writing } = row;
   const names = useMemo(() => (writing ? [] : fileMentions(text)), [text, writing]);
+  const report = useMemo(() => (writing ? undefined : jsonMessage(text)), [text, writing]);
+  const said = useRef<HTMLDivElement>(null);
   const { found } = useSyncExternalStore(links.subscribe, links.state);
   const [isPointed, setPointed] = useState(false);
   const [isCopied, setCopied] = useState(false);
+  const copyWords = isCopied ? copy.chatCopied(locale) : copy.chatCopyMessage(locale);
+  const copyAs = (words: string) => void navigator.clipboard.writeText(words).then(() => setCopied(true));
   useEffect(() => links.ask(names), [links, names]);
   useEffect(() => {
     if (isCopied === false) return;
@@ -57,13 +70,19 @@ export function AgentMessage({ row, turn, isLast, chosen, quote, fork, links, fi
   return (
     <Message onPointerEnter={() => setPointed(true)} onPointerLeave={() => setPointed(false)}>
       <MessageContent>
-        <Markdown text={text} files={linked} openFile={open} />
+        <div ref={said} {...{ [SAID]: '' }}>{report ? <JsonReport message={report} /> : <Markdown text={text} files={linked} openFile={open} />}</div>
         {writing === false && (
           <MessageFooter className={`h-6 gap-1 px-0 focus-within:opacity-100 ${parts ? '' : 'opacity-0'}`}>
-            <Action words={isCopied ? copy.chatCopied(locale) : copy.chatCopyMessage(locale)} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>{isCopied ? <CheckIcon /> : <CopyIcon />}</Action>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={copyWords} title={copyWords} />}>{isCopied ? <CheckIcon /> : <CopyIcon />}</DropdownMenuTrigger>
+              <DropdownMenuContent className="w-44">
+                <DropdownMenuItem onClick={() => copyAs(text)}>{copy.chatCopyAsMarkdown(locale)}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => copyAs(said.current!.innerText)}>{copy.chatCopyAsPlainText(locale)}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             {quote && <Action words={copy.chatReplyToMessage(locale)} onClick={quote}><ReplyIcon /></Action>}
             {fork && <Action words={copy.chatForkFromHere(locale)} onClick={fork}><GitForkIcon /></Action>}
-            <span className="truncate pl-1 font-normal tabular-nums">{details}</span>
+            <span className="truncate pl-1 font-normal tabular-nums" title={turn && breakdown(turn.summary)}>{details}</span>
           </MessageFooter>
         )}
       </MessageContent>

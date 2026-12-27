@@ -25,6 +25,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `WebLink` | Something that opens in the browser: a button or, among words, a tag (`asTag`) | A link inside what an agent wrote (`Markdown`) |
 | `InfoTip` | More about the words beside it, for who wants it | What everyone has to read (`detail` of a `Row`) |
 | `ChoiceSelect` | One of a list | A few short ones that fit side by side (`Segmented`) |
+| `SearchSelect` | One of a long list, found by typing; with `takesTyped`, also a name that is not in it | A short list (`ChoiceSelect`) |
 | `Segmented` | One of a few short ones, all in sight: a range, a metric | More than five, or long words (`ChoiceSelect`) |
 | `SaveField` | A text that is saved when it is left | A form with its own Save |
 | `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |

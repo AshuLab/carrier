@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowLeftIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -23,10 +24,25 @@ export function SubagentView({ work: { subagent, brief, rows }, back, feed }: { 
       <Feed
         {...feed}
         rows={rows}
-        before={brief && <Card size="sm"><CardHeader><CardDescription>{copy.chatSubagentBrief(locale)}</CardDescription></CardHeader><CardContent className="max-h-60 overflow-y-auto whitespace-pre-wrap">{brief}</CardContent></Card>}
+        before={brief && <Brief text={brief} />}
         after={report && <Card size="sm"><CardHeader><CardDescription>{copy.chatSubagentResult(locale)}</CardDescription></CardHeader><CardContent><Markdown text={report} /></CardContent></Card>}
       />
       <p className="shrink-0 border-t p-3 text-center text-xs text-muted-foreground">{copy.chatSubagentReadOnly(locale)}</p>
     </>
+  );
+}
+
+/** What it was asked, folded when it is long. */
+function Brief({ text }: { text: string }) {
+  const [isOpen, setOpen] = useState(false);
+  const isLong = text.length > 400 || text.split('\n').length > 6;
+  return (
+    <Card size="sm">
+      <CardHeader><CardDescription>{copy.chatSubagentBrief(locale)}</CardDescription></CardHeader>
+      <CardContent className="flex flex-col items-start gap-2">
+        <div className={isLong && isOpen === false ? 'line-clamp-6 whitespace-pre-wrap' : 'whitespace-pre-wrap'}>{text}</div>
+        {isLong && <Button variant="outline" size="xs" aria-expanded={isOpen} aria-label={isOpen ? copy.chatSubagentBriefCollapseSpoken(locale) : copy.chatSubagentBriefExpandSpoken(locale)} onClick={() => setOpen(!isOpen)}>{isOpen ? copy.chatSubagentBriefShowLess(locale) : copy.chatSubagentBriefShowMore(locale)}</Button>}
+      </CardContent>
+    </Card>
   );
 }

@@ -1,11 +1,12 @@
 import { useMemo, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from '@/components/ui/message-scroller';
-import { Spinner } from '@/components/ui/spinner';
+import { MessageScroller, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from '@/components/ui/message-scroller';
 import type { TranscriptEvent } from '../../connection/protocol.ts';
 import type { FeedRow } from '../../core/chat/feed/rows.ts';
 import { shownRows } from '../../core/chat/look.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import { Timeline } from './Timeline.tsx';
+import { LEAST_TURNS, turnMarkers } from '../../core/chat/turn-markers.ts';
+import { Older, ToEnd } from './feed-ends.tsx';
 import { FeedItem, type ItemActions, type Turn } from './FeedItem.tsx';
 
 const widths: Record<Preferences['appearance.messageWidth'], string> = { narrow: 'max-w-xl', medium: 'max-w-3xl', wide: 'max-w-4xl', ultraWide: 'max-w-6xl', widest: 'max-w-none' };
@@ -39,13 +40,14 @@ function withTurns(rows: FeedRow[], events: TranscriptEvent[]): Shown[] {
 /** A conversation from top to bottom. It opens at its end and stays there while the person does not go up. */
 export function Feed({ rows, events, chosen, actions, older, before, under = {}, after }: FeedProps) {
   const shown = useMemo(() => withTurns(shownRows(rows, chosen), events), [rows, chosen, events]);
+  const markers = useMemo(() => turnMarkers(rows), [rows]);
   const last = shown.findLast(({ row }) => ['agent', 'stopped', 'error', 'user'].includes(row.row))?.row;
   return (
     <MessageScrollerProvider autoScroll={chosen['chat.followOutput']} defaultScrollPosition="end">
       <MessageScroller className="flex-1">
         <MessageScrollerViewport preserveScrollOnPrepend>
           <MessageScrollerContent className={`${widthOf(chosen)} ${gaps[chosen['chat.messageSpacing']]} px-6 py-6`}>
-            {older && <Button variant="ghost" size="sm" className="self-center" disabled={older.reading} onClick={older.load}>{older.reading && <Spinner />}Earlier messages</Button>}
+            {older && <Older first={events[0]?.id} isReading={older.reading} load={older.load} />}
             {before}
             {shown.map(({ row, turn }) => (
               <MessageScrollerItem key={row.id} messageId={row.id} className="flex flex-col gap-4">
@@ -56,7 +58,8 @@ export function Feed({ rows, events, chosen, actions, older, before, under = {},
             {after}
           </MessageScrollerContent>
         </MessageScrollerViewport>
-        <MessageScrollerButton />
+        {markers.length >= LEAST_TURNS && <Timeline markers={markers} />}
+        <ToEnd rows={rows} />
       </MessageScroller>
     </MessageScrollerProvider>
   );

@@ -1,4 +1,4 @@
-import { ShieldQuestionIcon } from '@/components/icons';
+import { ChevronDownIcon, ShieldQuestionIcon } from '@/components/icons';
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,18 +13,26 @@ type Props = { approval: Approval; /** How many more wait behind it. */ behind: 
 
 /** What the agent asks before it goes on: whether it may use a tool, or questions of its own. */
 export function ApprovalCard({ approval, behind, answer }: Props) {
+  const [isSmall, setSmall] = useState(false);
   const [isAnswering, setAnswering] = useState(false);
   const say = (choiceId: string, answers?: Record<string, string>) => {
     setAnswering(true);
     void answer(choiceId, answers).finally(() => setAnswering(false)); // one that was refused can be answered again
   };
   const { questions, choices, tool, arg } = approval;
-  const more = behind > 0 && <CardAction className="text-xs text-muted-foreground">{copy.chatApprovalMoreWaiting(locale, { count: behind })}</CardAction>;
+  const title = questions ? questions[0]!.question : tool === 'ExitPlanMode' ? copy.chatApprovalPlan(locale) : copy.chatApprovalAllow(locale, { tool: tool || copy.chatApprovalTheTool(locale) });
+  const more = (
+    <CardAction className="flex items-center gap-1 text-xs text-muted-foreground">
+      {behind > 0 && copy.chatApprovalMoreWaiting(locale, { count: behind })}
+      <Button variant="ghost" size="icon-xs" aria-label={copy.chatApprovalMinimize(locale)} title={copy.chatApprovalMinimize(locale)} onClick={() => setSmall(true)}><ChevronDownIcon /></Button>
+    </CardAction>
+  );
+  if (isSmall) return <Button variant="outline" size="sm" className="self-center" aria-label={copy.chatApprovalShow(locale, { title })} onClick={() => setSmall(false)}><ShieldQuestionIcon className="text-amber-500" /><span className="max-w-96 truncate">{title}</span></Button>;
   if (questions) return <Questions questions={questions} more={more} disabled={isAnswering} send={(answers) => say('allow', answers)} skip={() => say('deny')} />;
   return (
     <Card size="sm" role="group" aria-label={copy.chatApprovalAllow(locale, { tool })}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><ShieldQuestionIcon className="size-4 shrink-0 text-amber-500" />{tool === 'ExitPlanMode' ? copy.chatApprovalPlan(locale) : copy.chatApprovalAllow(locale, { tool: tool || copy.chatApprovalTheTool(locale) })}</CardTitle>
+        <CardTitle className="flex items-center gap-2"><ShieldQuestionIcon className="size-4 shrink-0 text-amber-500" />{title}</CardTitle>
         {more}
       </CardHeader>
       {arg && <CardContent><pre className="max-h-60 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs whitespace-pre-wrap">{arg}</pre></CardContent>}

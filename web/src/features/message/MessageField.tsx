@@ -1,6 +1,7 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { InputGroupTextarea } from '@/components/ui/input-group';
 import { returnSends } from '../../core/chat/look.ts';
+import * as copy from '../../core/copy/copy.generated.ts';
 import { putPaste } from '../../core/message/pasted.ts';
 import type { Recall } from '../../core/message/recall.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
@@ -22,6 +23,7 @@ type Props = {
   /** Reads what suggestions show, for who hears the page. */
   controls?: { list: string; option?: string };
 };
+const locale = navigator.language;
 const isMac = navigator.platform.startsWith('Mac');
 
 /** Where a message is written: a long text pasted in it goes as a block, and Up and Down on its first line walk the messages sent before. */
@@ -34,6 +36,15 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
     if (cursor !== undefined) field.current!.setSelectionRange(cursor, cursor);
     setCursor(undefined);
   }, [cursor]);
+  const place = () => {
+    const at = walk.place();
+    return at === undefined ? '' : at.back === 0 ? copy.chatRecallLatest(locale) : copy.chatRecallBack(locale, { count: at.back });
+  };
+  const older = () => {
+    const isTyped = walk.place() === undefined && text.trim() !== '';
+    const slow = setTimeout(() => setNote(copy.chatRecallReading(locale)), 300);
+    void walk.older().then((moved) => setNote(moved ? place() : isTyped ? copy.chatRecallNoMatch(locale) : copy.chatRecallOldest(locale)), () => setNote(copy.chatRecallFailed(locale))).finally(() => clearTimeout(slow));
+  };
   const press = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return; // the key is of who writes with an input method
     if (before?.(event)) return event.preventDefault();
@@ -44,15 +55,16 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
       send();
     } else if (event.key === 'ArrowUp' && (firstLine || walk.place() !== undefined)) {
       event.preventDefault();
-      void walk.older().then((moved) => setNote(moved ? '' : 'No message before this one'));
+      older();
     } else if (event.key === 'ArrowDown' && walk.place() !== undefined) {
       event.preventDefault();
-      setNote('');
       walk.newer();
+      setNote(place());
     } else if (event.key === 'Escape') {
       event.stopPropagation();
       if (walk.place() === undefined) escape?.();
       else walk.cancel();
+      setNote('');
     }
   };
   return (

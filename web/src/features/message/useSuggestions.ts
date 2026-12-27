@@ -6,7 +6,8 @@ import type { ListedSession } from '../../core/sessions/sessions.ts';
 import { titleOf } from '../sessions/session-words.ts';
 
 const MOST = 20;
-export type Suggestion = { id: string; words: string; detail?: string; take(): void };
+export type SuggestionKind = 'skill' | 'command' | 'agent' | 'session';
+export type Suggestion = { id: string; kind: SuggestionKind; words: string; detail?: string; take(): void };
 type Box = { setText(text: string): void; pick(reference: Reference): void };
 type Has = { text: string; references: Reference[]; commands: ChatCommand[]; offers: CatalogState['offers']; sessions: ListedSession[]; current?: string; folder?: string };
 
@@ -14,6 +15,7 @@ type Has = { text: string; references: Reference[]; commands: ChatCommand[]; off
 export function useSuggestions(box: Box, { text, references, commands, offers, sessions, current, folder }: Has) {
   const [cursor, setCursor] = useState(0);
   const [at, setAt] = useState(0);
+  const [tab, setTab] = useState<SuggestionKind>();
   const [closed, setClosed] = useState<string>();
   const list = useId();
   const [command, mention] = [wordAt(text, cursor, '/'), wordAt(text, cursor, '@')];
@@ -29,23 +31,45 @@ export function useSuggestions(box: Box, { text, references, commands, offers, s
     put(reference.token);
   };
   const items: Suggestion[] = word === undefined ? [] : command
-    ? commandMatches(commands, command.query).map(({ id, name, description }) => ({ id, words: `/${name}`, detail: description, take: () => put(`/${name}`) }))
+    ? commandMatches(commands, command.query).map(({ id, kind, name, description }) => ({ id, kind, words: `/${name}`, detail: description, take: () => put(`/${name}`) }))
     : [
-        ...agentMatches(offers?.agents ?? [], mention!.query).map(({ name, harness }) => ({ id: `agent ${name}`, words: name, detail: harness, take: () => refer({ kind: 'agent', agent: name, token: tokenFor(name, name, references) }) })),
-        ...sessionMatches(sessions, mention!.query, { current, folder }).map((session) => ({ id: session.id, words: titleOf(session), detail: session.agent, take: () => refer({ kind: 'session', sessionId: session.id, token: tokenFor(titleOf(session), session.id, references) }) })),
+        ...agentMatches(offers?.agents ?? [], mention!.query).map(({ name, harness }) => ({ id: `agent ${name}`, kind: 'agent' as const, words: name, detail: harness, take: () => refer({ kind: 'agent', agent: name, token: tokenFor(name, name, references) }) })),
+        ...sessionMatches(sessions, mention!.query, { current, folder }).map((session) => ({ id: session.id, kind: 'session' as const, words: titleOf(session), detail: session.agent, take: () => refer({ kind: 'session', sessionId: session.id, token: tokenFor(titleOf(session), session.id, references) }) })),
       ];
   const key = word && `${command ? '/' : '@'}${word.start}`;
-  const shown = key === undefined || key === closed ? [] : items.slice(0, MOST);
+  const isOpen = key !== undefined && key !== closed && (command === undefined || commands.length > 0);
+  const tabs: SuggestionKind[] = command ? ['skill', 'command'] : ['agent', 'session'];
+  const only = tab && tabs.includes(tab) ? tab : undefined;
+  const shown = isOpen ? items.filter(({ kind }) => only === undefined || kind === only).slice(0, MOST) : [];
+  const chooseTab = (next: SuggestionKind | undefined) => {
+    setTab(next);
+    setAt(0);
+  };
   const marked = shown[Math.min(at, shown.length - 1)];
   const press = ({ key: pressed, shiftKey }: KeyboardEvent): boolean => {
+    if (isOpen === false) return false;
+    if (pressed === 'Tab' && shiftKey) {
+      const all = [undefined, ...tabs];
+      chooseTab(all[(all.indexOf(only) + 1) % all.length]);
+      return true;
+    }
+    if (pressed === 'Escape') {
+      setClosed(key);
+      return true;
+    }
     if (marked === undefined) return false;
-    const run = { ArrowDown: () => setAt((at + 1) % shown.length), ArrowUp: () => setAt((at - 1 + shown.length) % shown.length), Enter: marked.take, Tab: marked.take, Escape: () => setClosed(key) }[pressed];
+    const run = { ArrowDown: () => setAt((at + 1) % shown.length), ArrowUp: () => setAt((at - 1 + shown.length) % shown.length), Enter: marked.take, Tab: marked.take }[pressed];
     if (run === undefined || shiftKey) return false;
     run();
     return true;
   };
   return {
     list,
+    isOpen,
+    /** What the list can be narrowed to, and what it is. */
+    tabs,
+    tab: only,
+    chooseTab,
     shown,
     marked,
     press,

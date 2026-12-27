@@ -22,7 +22,7 @@ import { titleOf } from '../../sessions/session-words.ts';
 import { useResource } from '../../useResource.ts';
 import { ModelChoice } from '../ModelChoice.tsx';
 import type { SettingsProps } from '../settings-props.ts';
-import { useAgentOptions } from '../useAgentOptions.ts';
+import { useAgentOptions } from '../../useAgentOptions.ts';
 import { ProjectActions } from './ProjectActions.tsx';
 import { ProjectRefs } from './ProjectRefs.tsx';
 import { markWords, problemOf, projectName } from './project-words.ts';

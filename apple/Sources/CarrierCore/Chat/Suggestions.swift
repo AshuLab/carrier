@@ -134,10 +134,6 @@ public func suggestionKeys(hasRows: Bool, defaults: UserDefaults = .standard, bu
     ].compactMap { $0 }.joined(separator: " · ")
 }
 
-public func nextTab(after tab: Int, of count: Int) -> Int {
-    (tab + 1) % count
-}
-
 public func matchRange(of query: String, in label: String) -> Range<String.Index>? {
     query.isEmpty ? nil : label.range(of: query, options: .caseInsensitive)
 }

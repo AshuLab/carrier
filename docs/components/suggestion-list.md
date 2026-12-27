@@ -48,7 +48,7 @@ An agent picked there runs with its own model and reasoning: the tag has no pane
 
 | Key | Does |
 |---|---|
-| ⇥ (can be changed) | Take the marked row; with no row, nothing |
+| ⇥ (can be changed) | Take the marked row; with no row, go to the next control |
 | ⇧⇥ (can be changed) | Next tab, and from the last one the first |
 | ↑, ↓ | Move the mark |
 | ↵ (the send key), click | Take the row; with no row, ↵ sends |

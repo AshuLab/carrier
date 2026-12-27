@@ -45,11 +45,6 @@ struct SuggestionsTests {
         #expect(keys(true) == "⌘↵ take · ↑↓ move · esc close")
     }
 
-    @Test func theTabKeyGoesAround() {
-        #expect(nextTab(after: 0, of: 3) == 1)
-        #expect(nextTab(after: 2, of: 3) == 0)
-    }
-
     @Test func theTypedLettersAreFoundWhateverTheirCase() {
         #expect(matchRange(of: "LAN", in: "/solve:land").map { String("/solve:land"[$0]) } == "lan")
         #expect(matchRange(of: "", in: "/tdd") == nil)

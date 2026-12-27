@@ -190,6 +190,8 @@ public enum Preference {
     public static let awakeBattery = PreferenceKey<BatteryRule>("awake.battery", default: BatteryRule(rawValue: "below20")!)
     public static let awakeNotify = PreferenceKey<Bool>("awake.notify", default: true)
     public static let awakeShortcut = OptionalPreferenceKey<String>("awake.shortcut")
+    public static let updatesCheck = PreferenceKey<Bool>("updates.check", default: true)
+    public static let updatesInstall = PreferenceKey<Bool>("updates.install", default: false)
     public static let updatesDelayDays = PreferenceKey<Int>("updates.delayDays", default: 0)
     public static let serverStartOnOpen = PreferenceKey<Bool>("server.startOnOpen", default: true)
     public static let engineStartOnOpen = PreferenceKey<Bool>("engine.startOnOpen", default: false)
@@ -484,6 +486,8 @@ public enum Preference {
         "awake.grace": 5,
         "awake.battery": "below20",
         "awake.notify": true,
+        "updates.check": true,
+        "updates.install": false,
         "updates.delayDays": 0,
         "server.startOnOpen": true,
         "engine.startOnOpen": false,

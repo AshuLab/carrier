@@ -5,7 +5,9 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const folder = join(import.meta.dirname, '..');
-const electron = createRequire(import.meta.url)('electron') as unknown as string;
+const packed = process.env.CARRIER_IT_DESKTOP_APP;
+/** The app of this clone, or the packed one the variable names. */
+const [program, args] = packed === undefined ? [createRequire(import.meta.url)('electron') as unknown as string, [folder]] : [packed, []];
 
 const until = async <Value>(look: () => Value | undefined | Promise<Value | undefined>, what: string, most = 20_000): Promise<Value> => {
   for (const end = Date.now() + most; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 100))) {
@@ -48,7 +50,7 @@ async function openPage(debugPort: number) {
 export function desktopApp(home: string) {
   const running = new Set<ChildProcess>();
   const launch = () => {
-    const child = spawn(electron, [folder, '--remote-debugging-port=0', '--mute-audio', '--use-fake-device-for-media-stream'], { env: { ...process.env, CARRIER_HOME: home, CARRIER_DESKTOP_HIDDEN: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
+    const child = spawn(program, [...args, '--remote-debugging-port=0', '--mute-audio', '--use-fake-device-for-media-stream', '--use-mock-keychain'], { env: { ...process.env, CARRIER_HOME: home, CARRIER_DESKTOP_HIDDEN: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
     running.add(child);
     const ended = once(child, 'exit').then(() => void running.delete(child));
     return { pid: child.pid!, ended, kill: (signal: NodeJS.Signals) => void child.kill(signal) };

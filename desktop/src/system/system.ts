@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { app, clipboard } from 'electron';
 import type { Answers, Commands } from '../bridge/bridge.ts';
+import { thisAppsUpdates } from '../update/this-app.ts';
 import { globalKeys } from './global-keys.ts';
 import { holdAwake } from './hold.ts';
 import { autostart } from './login.ts';
@@ -17,6 +18,7 @@ export async function systemParts({ show, pick, hidden }: Outside) {
   const file = autostart(process.env.APPIMAGE ?? process.execPath);
   const hold = holdAwake();
   const keys = globalKeys((key) => pick(`keys/${key}`));
+  const updates = thisAppsUpdates(() => pick('update'));
   let draw: ReturnType<typeof trayItem> | undefined;
   const commands: Commands = {
     show,
@@ -31,13 +33,16 @@ export async function systemParts({ show, pick, hidden }: Outside) {
     globalKeys: (wanted) => keys.set(hidden ? {} : wanted.keys),
     openAtLogin: ({ on }) => (mac ? app.setLoginItemSettings({ openAtLogin: on }) : file.set(on)),
     openSettings: ({ pane }) => mac && openPane(pane),
+    update: ({ step }) => void updates?.[step](),
   };
-  const answers: Answers = { openAtLogin: () => (mac ? app.getLoginItemSettings().openAtLogin : file.read()), refusedKeys: keys.refused, agentPermissions };
+  const answers: Answers = { openAtLogin: () => (mac ? app.getLoginItemSettings().openAtLogin : file.read()), refusedKeys: keys.refused, agentPermissions, update: () => updates?.state() };
   return {
     commands,
     answers,
     /** Whether something is left to open the window again once it is hidden: the Dock, or the tray. */
     canReopen: () => mac || draw !== undefined,
+    /** The last thing before the app ends. */
+    quitting: async () => void (await updates?.atQuit()),
     /** The page is gone, and what it asked for with it. */
     release: () => {
       hold({ system: false, screen: false });

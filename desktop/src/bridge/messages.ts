@@ -34,5 +34,6 @@ export const desktopCommand: z.ZodType<DesktopCommand> = z.discriminatedUnion('d
   z.strictObject({ do: z.literal('globalKeys'), keys: z.strictObject({ keepAwake: combo, call: combo, mute: combo, hangUp: combo, dictate: combo }) }),
   z.strictObject({ do: z.literal('openAtLogin'), on: z.boolean() }),
   z.strictObject({ do: z.literal('openSettings'), pane: z.enum(['notifications', 'fullDiskAccess', 'screenRecording']) }),
+  z.strictObject({ do: z.literal('update'), step: z.enum(['check', 'download', 'install']) }),
 ]);
-export const desktopQuestion = z.enum(['openAtLogin', 'refusedKeys', 'agentPermissions']);
+export const desktopQuestion = z.enum(['openAtLogin', 'refusedKeys', 'agentPermissions', 'update']);

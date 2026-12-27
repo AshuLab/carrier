@@ -5,7 +5,7 @@ import type { AttachedReady, AttachedStart } from '../../../src/connection/web/a
 const START_MS = 20_000;
 const STOP_MS = 3000;
 
-export type Program = { command: string; args: string[] };
+export type Program = { command: string; args: string[]; env?: NodeJS.ProcessEnv };
 export type Run = { url: string; ended: Promise<unknown>; stop: () => Promise<void> };
 
 const readyOf = (line: string): AttachedReady | undefined => {
@@ -18,8 +18,8 @@ const readyOf = (line: string): AttachedReady | undefined => {
 };
 
 /** Starts `carrier web --attached` and gives its page once it is served. It ends by itself when this process does, since its input ends then. */
-export async function runCarrier({ command, args }: Program, port: number, token: string): Promise<Run> {
-  const child = spawn(command, [...args, 'web', '--attached', '--port', String(port)], { stdio: ['pipe', 'pipe', 'pipe'] });
+export async function runCarrier({ command, args, env }: Program, port: number, token: string): Promise<Run> {
+  const child = spawn(command, [...args, 'web', '--attached', '--port', String(port)], { env, stdio: ['pipe', 'pipe', 'pipe'] });
   let said = '';
   child.stderr.setEncoding('utf8').on('data', (text: string) => (said = (said + text).slice(0, 2000)));
   child.stdin.on('error', () => {}); // it ended before it read; `ended` tells

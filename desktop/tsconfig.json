@@ -14,5 +14,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "start.ts"]
+  "include": ["src", "test", "start.ts", "electron-builder.ts"]
 }

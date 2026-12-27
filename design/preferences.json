@@ -126,6 +126,8 @@
   "awake.battery": { "values": ["never", "below30", "below20", "below10", "pluggedIn"], "swift": "BatteryRule", "default": "below20", "page": "keepAwake" },
   "awake.notify": { "type": "bool", "default": true, "page": "keepAwake" },
   "awake.shortcut": { "type": "string", "optional": true, "page": "keepAwake" },
+  "updates.check": { "type": "bool", "default": true, "page": "none" },
+  "updates.install": { "type": "bool", "default": false, "page": "none" },
   "updates.delayDays": { "type": "int", "default": 0, "page": "none" },
   "server.startOnOpen": { "type": "bool", "default": true, "page": "none" },
   "engine.startOnOpen": { "type": "bool", "default": false, "page": "none" },

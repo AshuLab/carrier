@@ -17,17 +17,18 @@ Both run agents and keep the work in a process apart from the window, like Carri
 | A page is not told where a dropped folder is | The bridge says it, only for what the person gave the page (`pathOf`) |
 | A file dropped outside the message box opens in the place of the page | The page refuses it, in the browser too |
 | Checks that take the focus of the person's screen (Orca forbids them) | `CARRIER_DESKTOP_HIDDEN=1` |
+| An app opened from a launcher does not get the PATH of the shell, so `claude`, `codex`, `git` and `gh` are not found (T3 Code asks the login shell with a time limit) | The same (`src/carrier/environment.ts`), as the Mac app does |
+| In an AppImage the program's files go away when the app ends, with a sessions service still running from them | Carrier runs from a copy outside |
+| The updater quits the app its own way, installs a `.deb` with the app blocked, and opens an AppImage too soon | It only finds and downloads; installing and opening again are done here (`src/update/install.ts`) |
 
 ## Waiting for a later stage
 
 | Stage | What to expect |
 | --- | --- |
+| Trying on Linux | Nothing of the installers has run on Linux yet: `scripts/check-desktop.sh` tries both there. The password window of a `.deb`'s update and an AppImage opening again after one need a person at a desktop |
 | Installer | Electron cannot tell whether macOS lets the app notify, so the first run offers the system's settings and does not say it is allowed. Without a signed app macOS may show no notification |
-| Installer | An app opened from the Finder or a launcher does not get the PATH of the shell, so `claude`, `codex`, `git` and `gh` are not found: the Mac app already solves it (`ShellDetector.swift`), and T3 Code asks the login shell with a time limit |
-| Installer | In an AppImage the program's files go away when the app ends, so a sessions service started from inside it would break: Carrier has to run from a copy outside |
 | Installer | Orca holds its native modules to glibc 2.31 (Ubuntu 20.04), or they fail at the start on older systems |
 | Installer | A graphics driver that keeps failing can end the whole app on Linux; T3 Code turns that limit off once Chromium draws without it |
-| Updates | The updater quits the app its own way, and a quit that waits for something can break it |
 
 ## Not taken
 

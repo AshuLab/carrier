@@ -18,6 +18,7 @@ import { settingsStore } from './core/settings/settings.ts';
 import type { TrayActions, TrayFacts } from './core/tray/facts.ts';
 import { trayFace } from './core/tray/icon.ts';
 import { trayMenu } from './core/tray/menu.ts';
+import { updatesStore } from './core/updates/updates.ts';
 import { desktopKeys, desktopTray, watchPower } from './platform/desktop.ts';
 import type { DesktopBridge, GlobalKey } from './platform/desktop-bridge.ts';
 import { showNotice } from './platform/notifications.ts';
@@ -25,7 +26,7 @@ import { showNotice } from './platform/notifications.ts';
 const DRAW_WAIT_MS = 200;
 type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; preferences: PreferencesStore; where: Navigation; calls: Calls; dictation: Dictation };
 
-/** What the client does only in the desktop app: it holds the machine awake and is in the tray. */
+/** What the client does only in the desktop app: it holds the machine awake, is in the tray and updates itself. */
 export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, preferences, where, calls, dictation }: App) {
   const locale = navigator.language;
   const awake = keepAwake({ preferences, locale, hold: (what) => bridge.send({ do: 'hold', ...what }), notify: (words) => showNotice(words, { sound: false }) });
@@ -133,6 +134,11 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
   for (const one of [all, where, fleet, fleet.starting, fleet.snapshot, settings.fleet, settings.setup, awake, preferences, calls, dictation.kept]) one.subscribe(drawSoon);
   dictation.subscribeMissing(drawSoon);
   drawSoon();
-  return { awake, keys, openAtLogin: { read: () => bridge.ask('openAtLogin'), set: (on: boolean) => bridge.send({ do: 'openAtLogin', on }) } };
+  return {
+    awake,
+    keys,
+    openAtLogin: { read: () => bridge.ask('openAtLogin'), set: (on: boolean) => bridge.send({ do: 'openAtLogin', on }) },
+    updates: updatesStore({ bridge, preferences }),
+  };
 }
 export type Desktop = ReturnType<typeof startDesktop>;

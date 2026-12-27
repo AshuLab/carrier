@@ -6,7 +6,7 @@ import { carrierHome, desktopPathsOf } from '../../src/config/places.ts';
 import { openBridge } from './bridge/bridge.ts';
 import { keepCarrier } from './carrier/keep.ts';
 import { portOf } from './carrier/port.ts';
-import { carrierProgram } from './carrier/program.ts';
+import { cloneCarrier, installedCarrier } from './carrier/program.ts';
 import { runCarrier } from './carrier/run.ts';
 import { setMenu } from './menu.ts';
 import { systemParts } from './system/system.ts';
@@ -24,8 +24,9 @@ app.enableSandbox();
 
 function run(): void {
   const token = randomBytes(32).toString('hex');
-  const program = carrierProgram(app.getAppPath());
+  const program = () => (app.isPackaged ? installedCarrier(join(process.resourcesPath, 'carrier'), join(paths.programs, version)) : cloneCarrier(app.getAppPath()));
   let window: MainWindow | undefined;
+  let system: Awaited<ReturnType<typeof systemParts>> | undefined;
   let quitting = false;
   let asking = false;
 
@@ -42,13 +43,13 @@ function run(): void {
     await open();
     window?.reload();
   };
-  const carrier = keepCarrier(async () => runCarrier(program, await portOf(paths.port), token), failed);
+  const carrier = keepCarrier(async () => runCarrier(await program(), await portOf(paths.port), token), failed);
   const open = async () => {
     try {
       const { url } = await carrier.start();
       if (window === undefined) {
         const page = new URL(url).origin;
-        const system = await systemParts({ show: () => window?.show(), pick: (id) => bridge.pick(id), hidden });
+        system = await systemParts({ show: () => window?.show(), pick: (id) => bridge.pick(id), hidden });
         const bridge = openBridge(page, system.commands, system.answers);
         guardSession(session.defaultSession, page);
         window = mainWindow({
@@ -74,7 +75,7 @@ function run(): void {
   app.on('will-quit', (event) => {
     if (stopped) return;
     event.preventDefault(); // the windows are closed and the page said its last: Carrier goes after it
-    void carrier.stop().finally(() => {
+    void carrier.stop().then(() => system?.quitting()).finally(() => {
       stopped = true;
       app.quit();
     });

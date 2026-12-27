@@ -1,5 +1,6 @@
 // The real Electron on the real `carrier web`, hidden, over a throwaway Carrier folder.
 // CARRIER_IT_DESKTOP=1 runs it; it needs `pnpm build:web`, `pnpm --filter ./desktop build` and, on Linux, a display (xvfb-run).
+// CARRIER_IT_DESKTOP_APP=<program> tries a packed app with the Carrier inside it instead (scripts/check-desktop.sh).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

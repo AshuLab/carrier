@@ -129,6 +129,8 @@ export interface Preferences {
   "awake.battery": "never" | "below30" | "below20" | "below10" | "pluggedIn";
   "awake.notify": boolean;
   "awake.shortcut"?: string;
+  "updates.check": boolean;
+  "updates.install": boolean;
   "updates.delayDays": number;
   "server.startOnOpen": boolean;
   "engine.startOnOpen": boolean;
@@ -425,6 +427,8 @@ export const preferenceDefaults = {
   "awake.grace": 5,
   "awake.battery": "below20",
   "awake.notify": true,
+  "updates.check": true,
+  "updates.install": false,
   "updates.delayDays": 0,
   "server.startOnOpen": true,
   "engine.startOnOpen": false,
@@ -696,6 +700,8 @@ export const preferenceShapes = {
   "awake.battery": ["never","below30","below20","below10","pluggedIn"],
   "awake.notify": "boolean",
   "awake.shortcut": "string",
+  "updates.check": "boolean",
+  "updates.install": "boolean",
   "updates.delayDays": "number",
   "server.startOnOpen": "boolean",
   "engine.startOnOpen": "boolean",
@@ -1007,6 +1013,8 @@ export const preferencePages = {
   "awake.battery": 'keepAwake',
   "awake.notify": 'keepAwake',
   "awake.shortcut": 'keepAwake',
+  "updates.check": 'none',
+  "updates.install": 'none',
   "updates.delayDays": 'none',
   "server.startOnOpen": 'none',
   "engine.startOnOpen": 'none',

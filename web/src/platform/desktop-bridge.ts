@@ -18,9 +18,20 @@ export type DesktopCommand =
   | { do: 'tray'; face: TrayFace; items: DesktopItem[] }
   | { do: 'globalKeys'; keys: Partial<Record<GlobalKey, string>> }
   | { do: 'openAtLogin'; on: boolean }
-  | { do: 'openSettings'; pane: SettingsPane };
+  | { do: 'openSettings'; pane: SettingsPane }
+  /** One step of the app's own update. */
+  | { do: 'update'; step: 'check' | 'download' | 'install' };
+
+/** Where the update of the app stands. The picked `update` says that it changed. */
+export type DesktopUpdate =
+  | { is: 'none'; checkedAt?: number; /** The last look could not be made. */ isUnchecked?: boolean }
+  | { is: 'available'; version: string; /** When it was released. */ date?: string; checkedAt: number }
+  | { is: 'downloading'; version: string; percent: number }
+  | { is: 'ready' | 'installing' | 'failed'; version: string };
 
 export type DesktopAnswers = {
+  /** Undefined for an app that does not update itself. */
+  update: DesktopUpdate | undefined;
   openAtLogin: boolean;
   /** Of the last ones asked for, the ones another app has. */
   refusedKeys: GlobalKey[];
@@ -36,7 +47,7 @@ export type DesktopBridge = {
   ask: <Question extends keyof DesktopAnswers>(question: Question) => Promise<DesktopAnswers[Question]>;
   /** Where a file or a folder the person gave the page is; empty for one that is on no disk. */
   pathOf: (file: File) => string;
-  /** An item of the tray was picked, or the keys `keys/<name>` pressed. */
+  /** An item of the tray was picked, the keys `keys/<name>` pressed, or `update` changed. */
   onPick: (listener: (id: string) => void) => void;
 };
 

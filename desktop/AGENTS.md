@@ -5,19 +5,24 @@ It has no screen and no rule of Carrier: a thing the browser can do too belongs 
 What other Electron apps ran into, and what waits for the next stages, is in [the notes](../docs/research/desktop-app.md).
 
 `pnpm desktop` builds the page and the app and opens it; set `CARRIER_HOME` to a scratch folder first.
-It runs the Carrier of this clone with the `node` of the PATH; there is no installer yet.
+It runs the Carrier of this clone with the `node` of the PATH.
+The Linux installers are made but not published ([ADR 0119](../docs/adr/release/0119-the-desktop-app-for-linux-ships-as-an-appimage-and-a-deb-and-takes-only-updates-signed-with-the-update-key.md)).
 
 ## Tree
 
 - `start.ts`: opens the app from this clone, on a Mac from a copy of Electron with the name Carrier Dev Electron, which tells it from the Mac app's Carrier Dev, and its icon.
 - `src/main.ts`: the only file that puts the rest together, and the life of the app: one copy for each Carrier folder, what quitting waits for, what is asked when something fails.
 - `src/carrier/`: the `carrier web` it runs.
-  `run.ts` is one run (`carrier web --attached`), `keep.ts` starts another when it ends by itself, `port.ts` has the port of the page and `program.ts` which Carrier it is.
+  `run.ts` is one run (`carrier web --attached`), `keep.ts` starts another when it ends by itself, `port.ts` has the port of the page, `program.ts` which Carrier it is (an installed app runs a copy of the one inside it) and `environment.ts` the PATH it gets.
 - `src/window/`: `main-window.ts` is the window and how its page comes back, `guard.ts` what the page may do and `links.ts` where an address opens.
 - `src/bridge/`: what the page can ask of the app.
   The types are the page's (`web/src/platform/desktop-bridge.ts`), `messages.ts` checks each message, `preload.ts` is all the page sees of Electron and `bridge.ts` hears only the page of the window.
 - `src/system/`: what is done with it: the tray (`tray.ts`; `symbols.ts` has the drawing and colour of each line, `tray-icon.ts` the pictures of the Mac's icon, `bitmap.ts` how they are coloured, and `tray-host.ts` whether there is a tray), holding the machine awake, the keys that work in any app (`global-keys.ts`), opening at login and what macOS lets the app do.
   `system.ts` puts them together.
+- `src/update/`: how an installed app replaces itself.
+  `updates.ts` has the steps and nothing of Electron, `feed.ts` finds and downloads a release, `signature.ts` says whether it is ours, `install.ts` puts it in place and opens it again, and `this-app.ts` picks them for this copy.
+  When to look and what to offer is in `web/src/core/updates`.
+- `electron-builder.ts`: the installers.
 - `assets/`: the icon of the app, `icon.png` and `icon-dev.png` for one run from a clone (`src/icon.ts` picks it for the window, `start.ts` for the Mac's Dock): to change it, replace the file.
   They come from the Mac app's (`macos/Resources/Compiled`).
   Besides, the icon of the tray, drawn from `carrier-mark.svg`: `tray.png`, and for the Mac its body and the two stripes of its trail apart (`tray-*.png`, two pixels to the point), which blink while epics run.
@@ -44,3 +49,25 @@ It runs the Carrier of this clone with the `node` of the PATH; there is no insta
 `pnpm test` runs the unit tests.
 The real app: `pnpm build:web && pnpm --filter ./desktop build && CARRIER_IT_DESKTOP=1 pnpm exec vitest run --config vitest.integration.config.ts desktop`.
 It opens no window (`CARRIER_DESKTOP_HIDDEN=1`) and plays no sound.
+
+## Installers
+
+On a Linux machine, for its own architecture:
+
+```bash
+scripts/build-engine-aot.sh --out /tmp/carrier-engine
+scripts/build-desktop.sh --engine /tmp/carrier-engine --arch arm64   # or x64
+scripts/check-desktop.sh
+```
+
+The last one installs the `.deb`, runs the tests above on both installers and removes it.
+The workflow `desktop-linux.yml`, run by hand, does the same on both architectures and signs what it made; it publishes nothing.
+
+A Mac cannot run them, but it can pack the same app for itself and try all that is not of Linux:
+
+```bash
+scripts/build-engine-aot.sh --out /tmp/carrier-engine
+pnpm --filter ./desktop build
+(cd desktop && CSC_IDENTITY_AUTO_DISCOVERY=false CARRIER_ENGINE_DIR=/tmp/carrier-engine pnpm exec electron-builder --config electron-builder.ts --mac dir --publish never)
+CARRIER_IT_DESKTOP=1 CARRIER_IT_DESKTOP_APP="$PWD"/desktop/release/mac-arm64/Carrier.app/Contents/MacOS/Carrier pnpm exec vitest run --config vitest.integration.config.ts desktop
+```

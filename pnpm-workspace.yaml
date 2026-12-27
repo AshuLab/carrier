@@ -2,6 +2,7 @@ packages:
   - web
   - desktop
 allowBuilds:
+  electron-winstaller: false
   esbuild: false
 minimumReleaseAgeExclude:
   - '@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.337'

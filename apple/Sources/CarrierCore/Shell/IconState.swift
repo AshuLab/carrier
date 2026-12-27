@@ -7,6 +7,7 @@ public struct IconState: Equatable {
     public var attention: Int    // epics needing a person, plus 1 when the snapshot has a problem
     /// Chat sessions that need a person on a host that answers and is not muted (`sessionsNeedingYou`, the Dock badge's rule). They light the same orange dot; the count stays the epics'.
     public var sessionsWaiting = 0
+    public var failed = false    // one of those epics stopped on an error: the dot is red
     public var animates: Bool    // whether the logo's trail may move
     public var awake = false     // the Mac is being kept awake (Keep awake), drawn as a small cup after the rest
     public var call: CallIcon?   // the voice call under way, drawn as a dark pill
@@ -30,9 +31,10 @@ public struct IconState: Equatable {
             attention: snapshot.epics.filter { $0.status == .needsHuman }.count + (snapshot.problem == nil ? 0 : 1),
             animates: animates
         )
+        failed = snapshot.epics.contains { $0.status == .needsHuman && Attention(kind: $0.needsHumanKind) == .error }
     }
 
-    /// The orange dot. A call that asks for permission is one of the sessions that wait, and does not light it while its orange pill is there to say so.
+    /// The dot, orange or, with `failed`, red. A call that asks for permission is one of the sessions that wait, and does not light it while its orange pill is there to say so.
     public var dot: Bool { attention > 0 || sessionsWaiting > (call?.asks == true ? 1 : 0) }
 
     /// The two stripes of the logo's trail blink one after the other while epics run.

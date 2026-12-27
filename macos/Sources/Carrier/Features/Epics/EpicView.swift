@@ -136,11 +136,11 @@ private struct EpicHeaderView: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: Tokens.Space.s14) {
-            HeaderGlyph(state: header.state)
+            HeaderGlyph(state: header.state, attention: header.attention)
             VStack(alignment: .leading, spacing: Tokens.Space.s8) {
                 Text(header.title).font(.title2.weight(.bold)).lineLimit(2)
                 FlowLayout(spacing: Tokens.Space.s8) {
-                    StatePill(state: header.state, text: header.status)
+                    StatePill(state: header.state, attention: header.attention, text: header.status)
                     if let url = URL(string: "https://github.com/\(header.repo)") {
                         Button { NSWorkspace.shared.open(url) } label: { Chip(text: header.repo, mark: GitHubMark.image, opens: true) }
                             .buttonStyle(.plain).help(Copy.epicsOpenRepository())
@@ -161,12 +161,13 @@ private struct EpicHeaderView: View {
 /// The state's glyph at header size: a ring that turns, an orange disc with a mark, a hollow circle or a blue disc with a tick.
 private struct HeaderGlyph: View {
     let state: EpicMenuState
+    var attention: Attention?
 
     var body: some View {
         Group {
             switch state {
             case .running: SpinningRing(diameter: 26, lineWidth: 3)
-            case .needsYou: disc(.orange, "!", state.shape())
+            case .needsYou: disc(attention == .error ? .red : .orange, "!", state.shape(attention: attention))
             case .ready: disc(.blue, "✓", .ready)
             case .done: disc(.green, "✓", nil)
             case .cancelled: disc(.gray, "✕", nil)
@@ -184,17 +185,18 @@ private struct HeaderGlyph: View {
 
 private struct StatePill: View {
     let state: EpicMenuState
+    var attention: Attention?
     let text: String
     @AppStorage(Preference.appearanceStatesByShape) private var byShape
 
     var body: some View {
         let tone: BadgeTone = switch state {
         case .running, .done: .success
-        case .needsYou: .warning
+        case .needsYou: attention == .error ? .danger : .warning
         case .ready: .info
         case .waiting, .cancelled: .neutral
         }
-        let shape = byShape ? state.shape() : nil
+        let shape = byShape ? state.shape(attention: attention) : nil
         Badge(text, tone: tone, icon: shape.map(stateSymbol), dot: shape == nil).help(text)
     }
 }

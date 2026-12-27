@@ -35,6 +35,51 @@ private let allKinds = ["review_limit", "agent_needs_human"] + failures
     #expect(epic.shownNeedsHumanReason(bundle: spanish.bundle, locale: spanish.locale) == "El triaje dejó una decisión para ti.")
 }
 
+// MARK: errors
+
+@Test func everyKindTheEngineSendsHasItsColour() {
+    let errors = ["retries_exhausted", "timeout", "auth", "workspace", "pr_invalid", "skill_missing", "engine_error", "reviewers_failed"]
+    #expect(errors.map { Attention(kind: $0) } == Array(repeating: .error, count: 8))
+    #expect(["review_limit", "lead_limit", "agent_needs_human", "triage_human", "usage_limit", "from_the_future"].map { Attention(kind: $0) } == Array(repeating: .input, count: 6))
+}
+
+@Test func anErrorSaysItsCauseAndItsFixAndKeepsTheEnginesReasonUnderThem() {
+    let errors = ["retries_exhausted", "timeout", "auth", "workspace", "pr_invalid", "skill_missing", "engine_error", "reviewers_failed"]
+    for language in [english, spanish] {
+        let other = resumeCard(stuck("from_the_future"), canResume: true, bundle: language.bundle, locale: language.locale)?.words
+        let words = errors.compactMap { kind -> String? in
+            var epic = stuck(kind)
+            epic.needsHumanReason = "raw \(kind)"
+            let card = resumeCard(epic, canResume: true, bundle: language.bundle, locale: language.locale)
+            #expect(card?.detail == "raw \(kind)" && card?.attention == .error)
+            return card?.words
+        }
+        #expect(Set(words).count == 8 && words.allSatisfy { $0 != other && $0.hasPrefix("raw") == false })
+    }
+    #expect(resumeCard(stuck("engine_error"), canResume: true, bundle: english.bundle, locale: english.locale)?.title == "Fleet error")
+    var unknown = stuck("from_the_future")
+    unknown.needsHumanReason = "raw"
+    let card = resumeCard(unknown, canResume: true, bundle: english.bundle, locale: english.locale)
+    #expect(card?.attention == .input && card?.detail == nil && card?.words == "Deal with the cause first, then resume.")
+}
+
+@Test func anErrorIsRedOutsideTheTimelineToo() throws {
+    var epic = stuck("skill_missing")
+    epic.needsHumanReason = "raw"
+    let stopped = try snapshot([epic])
+    let words = "The agent’s account does not have a skill this stage needs. Install it, or choose another in Settings › Roles, then resume."
+    #expect(IconState(.running(stopped)).failed)
+    #expect(IconState(.running(try snapshot([stuck("review_limit")]))).failed == false)
+    #expect(epicHeader(.active(epic), bundle: english.bundle, locale: english.locale).attention == .error)
+    let menu = epicMenu(stopped, showEpics: true, bundle: english.bundle, locale: english.locale)?.items.first
+    #expect(menu?.attention == .error && menu?.detail == words)
+    let turn = yourTurn(stopped, bundle: english.bundle, locale: english.locale).first { $0.kind == .needsYou }
+    #expect(turn?.attention == .error && turn?.detail.contains("Skill missing · \(words)") == true && turn?.detail.contains("raw") == false)
+    let source = EngineNotificationSource(bundle: english.bundle, locale: english.locale)
+    let events = source.events(from: try snapshot([]), to: stopped)
+    #expect(events.first { $0.kind == .epicNeedsYou }?.body == words)
+}
+
 // MARK: the request
 
 private func connect(_ engine: FixtureEngine) throws -> ControlClient {

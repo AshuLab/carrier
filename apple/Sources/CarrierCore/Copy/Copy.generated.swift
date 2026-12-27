@@ -2898,6 +2898,10 @@ public enum Copy {
         String(localized: "sidebarNeedLeadLimit", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sidebarNeedEngineError(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarNeedEngineError", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sidebarNeedYou(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarNeedYou", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5358,12 +5362,40 @@ public enum Copy {
         String(localized: "epicsResumeWordsAgentNeedsHuman", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func epicsResumeWordsFixCause(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsResumeWordsFixCause", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func epicsResumeWordsOther(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsResumeWordsOther", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsErrorRetriesExhausted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsErrorRetriesExhausted", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsErrorTimeout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsErrorTimeout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsErrorAuth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsErrorAuth", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsErrorWorkspace(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsErrorWorkspace", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsErrorPrInvalid(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsErrorPrInvalid", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsErrorSkillMissing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsErrorSkillMissing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsErrorEngine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsErrorEngine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsErrorReviewersFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsErrorReviewersFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsResumeSheetLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {

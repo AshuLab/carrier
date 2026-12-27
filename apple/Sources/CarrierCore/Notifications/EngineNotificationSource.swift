@@ -69,7 +69,7 @@ public final class EngineNotificationSource: NotificationSource {
     private func needsYou(_ epic: PanelEpic) -> AppNotification {
         AppNotification(
             .epicNeedsYou, title: Copy.notificationEpicNeedsAttentionTitle(repo: epic.repo, issue: String(epic.issue), bundle: bundle, locale: locale),
-            body: epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.notificationEpicNeedsAttentionBody(bundle: bundle, locale: locale),
+            body: errorWords(epic, bundle: bundle, locale: locale) ?? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.notificationEpicNeedsAttentionBody(bundle: bundle, locale: locale),
             subject: .epic(EpicRef(repo: epic.repo, issue: epic.issue)))
     }
 

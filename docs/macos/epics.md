@@ -43,6 +43,8 @@ While Fleet is stopped nothing is read: the page shows what is in memory, says i
 ## Resume card
 
 An epic stopped in needs-human shows a notice in its current step, under the agents (`CarrierCore/Epics/Resume.swift` builds it from the stuck kind, `Carrier/Features/Epics/ResumeCardView.swift` draws it as an `AlertView`): the reason as the title, one line of what resuming does for that kind, a warning when a person's input is needed and an error when something failed.
+The errors (the red [attention colour](../glossary/app.md)) say their cause and how to fix it in that line, with the engine's own reason, selectable, under it; no error has a text field.
+The same line is the epic's text in the Fleet home, the menu bar menu and the notification, and the red is the one of the header, the home, the menu and the menu bar icon's dot.
 It has a Resume button only when the engine's hello lists `resumeEpic` (`EpicStore.canResume`, read from the connection the epic poller uses); against any other engine the card shows the reason and the words with no button.
 Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with the epic's repository and number on a connection of its own (the engine answers when the epic has started, up to 30 seconds), the button reads "Resuming…" until then and until the snapshot shows the epic out of needs-human, or stopped again after the answer (kept in `EpicStore.resuming`, so selecting another epic and coming back does not lose it), and a refusal (`unknown epic`, `not stopped`, `github unavailable`, `did not restart`) is shown in words, in orange, under the notice's line.
 

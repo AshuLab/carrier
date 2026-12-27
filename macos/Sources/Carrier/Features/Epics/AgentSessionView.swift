@@ -51,7 +51,7 @@ struct AgentSessionView: View {
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
             Group {
                 if let box {
-                    AnswerPieceView(piece: box.piece, epic: box.epic, asker: box.asker, resume: box.resume).id(box.piece.stop)
+                    AnswerPieceView(piece: box.piece, epic: box.epic, agents: [box.asker], resume: box.resume).id(box.piece.stop)
                 } else {
                     ReadOnlyNote(words: Copy.epicsSessionReadOnly(), backToChat: back, backTitle: Copy.epicsToolbarBack(), backLabel: Copy.epicsToolbarBackToOutput())
                 }

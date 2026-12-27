@@ -2,13 +2,14 @@ import CarrierCore
 import SwiftUI
 
 /// The main window's two columns: the sidebar at the left, the full height of the window, and the detail beside it, with a draggable divider between them. It is ours and not
-/// `NavigationSplitView`, which paints the sidebar with its own glass, leaves a seam at the edge and animates its hiding with its own curve: the sidebar here has no surface
-/// (the window's, under both columns, is the one surface) and showing or hiding it moves one value, `reveal`, that the layout interpolates. The sidebar stays where it is, always laid out at its final
+/// `NavigationSplitView`, which paints the sidebar with its own glass, leaves a seam at the edge and animates its hiding with its own curve: `surface` is what the sidebar rests on
+/// (clear while the window's one surface is under both columns), as wide as the sidebar shows, and showing or hiding it moves one value, `reveal`, that the layout interpolates. The sidebar stays where it is, always laid out at its final
 /// width, so its rows are not laid out again at each step: it fades, shrinks a little and blurs, and the detail grows over it.
 /// The width is kept inside `SidebarStore.widthRange` and gives way to the detail in a narrow window (`SidebarStore.shownWidth`).
-public struct SidebarSplit<Sidebar: View, Detail: View>: View {
+public struct SidebarSplit<Surface: View, Sidebar: View, Detail: View>: View {
     let shown: Bool
     let resized: (Double) -> Void
+    let surface: Surface
     let sidebar: Sidebar
     let detail: Detail
     @State private var width: Double
@@ -16,10 +17,11 @@ public struct SidebarSplit<Sidebar: View, Detail: View>: View {
     @State private var settledHidden = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `width` is what the sidebar opens at; `resized` is told the width it was left at once, when a drag of the divider ends. `sidebar` and `detail` are one view each.
-    public init(shown: Bool, width: Double, resized: @escaping (Double) -> Void, @ViewBuilder sidebar: () -> Sidebar, @ViewBuilder detail: () -> Detail) {
+    /// `width` is what the sidebar opens at; `resized` is told the width it was left at once, when a drag of the divider ends. `surface`, `sidebar` and `detail` are one view each.
+    public init(shown: Bool, width: Double, resized: @escaping (Double) -> Void, @ViewBuilder surface: () -> Surface, @ViewBuilder sidebar: () -> Sidebar, @ViewBuilder detail: () -> Detail) {
         self.shown = shown
         self.resized = resized
+        self.surface = surface()
         self.sidebar = sidebar()
         self.detail = detail()
         _width = State(initialValue: SidebarStore.clamped(width))
@@ -27,6 +29,7 @@ public struct SidebarSplit<Sidebar: View, Detail: View>: View {
 
     public var body: some View {
         SidebarSplitLayout(width: width, reveal: shown ? 1 : 0) {
+            surface.allowsHitTesting(false).accessibilityHidden(true)
             sidebar
                 // it goes to the back while the detail covers it; coming back it waits for the detail to uncover some of it
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.15).delay(shown ? 0.05 : 0)) {
@@ -53,7 +56,7 @@ public struct SidebarSplit<Sidebar: View, Detail: View>: View {
     }
 }
 
-/// Places the sidebar, the detail and the divider (in that order). `reveal` is 1 with the sidebar shown and 0 hidden, and the layout animates it: the sidebar does not move, the detail
+/// Places the surface, the sidebar, the detail and the divider (in that order). `reveal` is 1 with the sidebar shown and 0 hidden, and the layout animates it: the sidebar does not move, the surface ends where the detail
 /// starts at `reveal` of its width, and the divider's hit area is the gap that the detail leaves at its left.
 private struct SidebarSplitLayout: Layout {
     var width: Double
@@ -68,12 +71,13 @@ private struct SidebarSplitLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 3 else { return }
+        guard subviews.count == 4 else { return }
         let full = SidebarStore.shownWidth(wanted: width, container: bounds.width)
         let visible = full * reveal
-        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY), proposal: ProposedViewSize(width: full, height: bounds.height))
-        subviews[1].place(at: CGPoint(x: bounds.minX + visible, y: bounds.minY), proposal: ProposedViewSize(width: bounds.width - visible, height: bounds.height))
-        subviews[2].place(at: CGPoint(x: bounds.minX + visible, y: bounds.minY), proposal: ProposedViewSize(width: LayoutMetrics.gap, height: bounds.height))
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.minY), proposal: ProposedViewSize(width: visible, height: bounds.height))
+        subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY), proposal: ProposedViewSize(width: full, height: bounds.height))
+        subviews[2].place(at: CGPoint(x: bounds.minX + visible, y: bounds.minY), proposal: ProposedViewSize(width: bounds.width - visible, height: bounds.height))
+        subviews[3].place(at: CGPoint(x: bounds.minX + visible, y: bounds.minY), proposal: ProposedViewSize(width: LayoutMetrics.gap, height: bounds.height))
     }
 }
 

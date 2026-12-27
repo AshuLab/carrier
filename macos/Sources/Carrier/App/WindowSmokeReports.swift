@@ -226,8 +226,11 @@ extension WindowController {
         let wantedSidebar = model.shell.sidebarShown ? shown : 0
         func box(_ rect: CGRect?) -> String { rect.map { "x \(Int($0.minX.rounded())) width \(Int($0.width.rounded()))" } ?? "missing" }
         let gap = LayoutMetrics.gap
+        // on a card (Sidebar on Solid, with Cards) the row is the gap in from the window's edge
+        let preferences = AppPreferences()
+        let inset = preferences.value(Preference.appearanceSidebarSolid) && preferences.value(Preference.appearanceCards) ? gap : 0
         let header = CGRect(x: wantedSidebar + gap, y: 0, width: width - wantedSidebar - 2 * gap, height: 0)
-        return "columns (sidebar \(model.shell.sidebarShown ? "shown" : "hidden"), \(Int(shown)) wide in a window \(Int(width)) wide, stored \(Int(SidebarStore().width))): sidebar row \(box(rows.first?.row)) (wanted x 0 width \(Int(shown))), header \(box(rows.last?.row)) (wanted \(box(header))), sidebar button wanted x \(Int(HeaderMetrics.sidebarToggleLeft(fullScreen: false))), logo and first item x \(Int(HeaderMetrics.afterSidebarToggle(fullScreen: false)))"
+        return "columns (sidebar \(model.shell.sidebarShown ? "shown" : "hidden"), \(Int(shown)) wide in a window \(Int(width)) wide, stored \(Int(SidebarStore().width))): sidebar row \(box(rows.first?.row)) (wanted x \(Int(inset)) width \(Int(shown - inset))), header \(box(rows.last?.row)) (wanted \(box(header))), sidebar button wanted x \(Int(HeaderMetrics.sidebarToggleLeft(fullScreen: false))), logo and first item x \(Int(HeaderMetrics.afterSidebarToggle(fullScreen: false)))"
     }
 
     /// Where the window's three buttons sit, left edge and distance of their middle from the top of the window: they are meant to be in line with the header's first item

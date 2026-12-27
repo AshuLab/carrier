@@ -5,7 +5,7 @@ import SwiftUI
 /// The sidebar: Home, Sessions, Terminal and Carrier stacked in that order, then Settings and Usage as two icon buttons at the foot. The open section takes the room that is
 /// left and scrolls its own list; the sections above it are rows at the top and the ones under it rows at the foot (Archive closes Sessions' panel).
 /// The rows draw their own fill, selected or hovered, so what is under a section is plain rows and not a `List`.
-/// The sidebar has no surface of its own: it rests on the window's background (`PanelBackground`), and the panels beside it are the cards. It is laid out at the width
+/// The sidebar draws no surface: it rests on the window's background (`PanelBackground`), or on its own (`SidebarSurface`) while Settings makes it solid. It is laid out at the width
 /// it has when shown (`SidebarSplit` fades it out under the detail), full height, with the window's buttons and the sidebar's own button over its top row.
 struct SidebarView: View {
     private let timeChanges = TimeFormatChanges()
@@ -16,6 +16,7 @@ struct SidebarView: View {
     let sessions: Sessions
     let terminalStore: CarrierTerminalStore
     @Binding var selection: Selection
+    @Environment(\.sidebarInset) private var inset
     /// Which of Sessions, Terminal, Carrier and Archive is unfolded, nil when all are folded.
     @Binding var open: OpenSection?
     @Binding var groupBy: GroupBy
@@ -169,7 +170,7 @@ struct SidebarView: View {
         VStack(spacing: Tokens.Space.none) {
             // the top row, as tall as the window's header and at the same height: the window's buttons and the sidebar's button over its left end (the window puts the one, the
             // window's overlay the other), then the logo, centred in the sidebar's width (`SidebarTopRow`), and the update at the right edge; it drags the window
-            SidebarTopRow(leading: HeaderMetrics.afterSidebarToggle(fullScreen: chrome.isFullScreen)) {
+            SidebarTopRow(leading: HeaderMetrics.afterSidebarToggle(fullScreen: chrome.isFullScreen) - inset) {
                 BrandLogo().allowsHitTesting(false)
                 UpdatePill(updater: AppUpdater.shared)
             }
@@ -256,8 +257,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// The row of the open section while it is pinned at the top of the scroll: once the list has moved under it, it gets a fill (the theme's
-    /// window color, or a material where the window is translucent) and a faint shadow, so the rows slide under it and not through it.
+    /// The row of the open section while it is pinned at the top of the scroll: once the list has moved under it, it gets a fill (the color
+    /// the sidebar rests on, or a material where that is translucent) and a faint shadow, so the rows slide under it and not through it.
     func pinnedSectionHeader() -> some View { modifier(PinnedSectionHeader()) }
 }
 
@@ -265,6 +266,7 @@ private struct PinnedSectionHeader: ViewModifier {
     @Environment(\.sidebarScrolled) private var scrolled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.windowBackdrop) private var backdrop
+    @Environment(\.sidebarBackdrop) private var solid
     /// How far the fade reaches under the row.
     private static let fade: CGFloat = 14
 
@@ -273,15 +275,15 @@ private struct PinnedSectionHeader: ViewModifier {
             .padding(.top, Tokens.Space.s8)
             .background {
                 Group {
-                    // the window's surface, which is what the sidebar rests on: its color, or a material while it is translucent
+                    // what the sidebar rests on: its color, or a material while it is translucent
                     if backdrop.blurs {
                         Color.clear.glassSurface(material: .thinMaterial, flat: .clear, edge: false, in: Rectangle())
                     } else {
                         Rectangle().fill(Color(backdrop.color))
                     }
                 }
-                    // reaches the edges of the column, past the padding the list has, and a little under the row
-                    .padding(.horizontal, -SidebarMetrics.edge).padding(.bottom, -Self.fade)
+                    // reaches the edges of the column, past the padding the list has, and a little under the row; short of the line at the edge of a solid sidebar, which it would cover
+                    .padding(.horizontal, (solid == nil ? Tokens.Space.none : Tokens.Space.s1) - SidebarMetrics.edge).padding(.bottom, -Self.fade)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
                     .opacity(scrolled ? 1 : 0)
             }

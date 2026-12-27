@@ -67,10 +67,13 @@ public func quotaPiece(
             choices.append(.init(title: Copy.epicsQuotaWait(until: until, bundle: bundle, locale: locale), detail: Copy.epicsQuotaWaitDetail(bundle: bundle, locale: locale), action: .wait))
         }
     }
-    if let role = epic.stopParam("role"), let options = epic.options {
-        let spent = Set((epic.stopParam("ranOut") ?? "").components(separatedBy: ", ").compactMap { $0.components(separatedBy: " ").first })
+    // every role that ran out, of a round of several; an older engine names only the first
+    let roles = epic.stopParam("roles")?.components(separatedBy: ",") ?? epic.stopParam("role").map { [$0] } ?? []
+    if roles.isEmpty == false, let options = epic.options {
+        var spent = Set((epic.stopParam("ranOut") ?? "").components(separatedBy: ", ").compactMap { $0.components(separatedBy: " ").first })
+        spent.formUnion(epic.stopParam("outOptions")?.components(separatedBy: ",") ?? [])
         for option in options.names where option != ranOut && spent.contains(option) == false {
-            guard let move = quotaMove(role: role, to: option, epic: epic, can: can) else { break }
+            guard let move = quotaMove(roles: roles, to: option, epic: epic, can: can) else { break }
             choices.append(.init(title: Copy.epicsQuotaGoOn(name: name(option), bundle: bundle, locale: locale), detail: Copy.epicsQuotaGoOnDetail(bundle: bundle, locale: locale), action: .move(move)))
         }
     }
@@ -78,16 +81,23 @@ public func quotaPiece(
     return QuotaPiece(stop: answerStop(epic), title: title, choices: choices)
 }
 
-private func quotaMove(role: String, to option: String, epic: PanelEpic, can: QuotaCan) -> QuotaMove? {
+private func quotaMove(roles: [String], to option: String, epic: PanelEpic, can: QuotaCan) -> QuotaMove? {
     // the engine takes no `from` for the lead: its stop goes back through the reviewers, as a person's resume does
     let stage: String? = epic.preparing != nil || can.stage == false ? nil
         : epic.lead == true ? "review" : epic.stage == .review || epic.stage == .fix ? epic.stage?.rawValue : nil
-    switch role {
-    case "author": return QuotaMove(author: option, from: stage)
-    case "reviewer": return QuotaMove(reviewer: option, from: stage)
-    case "lead": return can.otherReviewers ? QuotaMove(lead: option, from: stage) : nil
-    default: return can.otherReviewers ? QuotaMove(extraReviewers: [role: option], from: stage) : nil
+    var move = QuotaMove(from: stage)
+    for role in roles {
+        switch role {
+        case "author": move.author = option
+        case "reviewer": move.reviewer = option
+        case "lead" where can.otherReviewers: move.lead = option
+        case "lead": return nil
+        default:
+            guard can.otherReviewers else { return nil }
+            move.extraReviewers = (move.extraReviewers ?? [:]).merging([role: option]) { $1 }
+        }
     }
+    return move
 }
 
 // MARK: words
@@ -122,6 +132,7 @@ private func quotaAt(_ at: Int, now: Int, time: TimeFormat, bundle: Bundle?, loc
 /// "Goes on at 18:40" of an epic that waits; nil for any other.
 public func goesOnLine(_ epic: PanelEpic, now: Int, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     guard epic.isWaiting, let at = epic.resumeAt else { return nil }
+    if epic.held == true { return Copy.epicsQuotaGoesOnResumed(bundle: bundle, locale: locale) }
     return Copy.epicsQuotaGoesOn(when: quotaAt(at, now: now, time: time, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
 }
 
@@ -139,6 +150,16 @@ public func waitForQuota(socketPath: String, repo: String, issue: Int) -> Resume
     } catch {
         return .stopped
     }
+}
+
+/// Goes on with another account. An author that ran out after pushing moved the head, which the engine takes only at review: the
+/// reviewer then looks at what was pushed. Blocks: call it off the main thread.
+public func moveQuota(socketPath: String, repo: String, issue: Int, move: QuotaMove) -> ResumeResult {
+    let result = resumeEpic(socketPath: socketPath, repo: repo, issue: issue, move: move)
+    guard move.from == "fix", case .refused(let refusal) = result, refusal.has("resume.pullRequestHeadChanged") else { return result }
+    var reviewed = move
+    reviewed.from = "review"
+    return resumeEpic(socketPath: socketPath, repo: repo, issue: issue, move: reviewed)
 }
 
 /// What the piece says when the wait or the move did not happen; nil when it did. The engine's own words say why a wait was refused.

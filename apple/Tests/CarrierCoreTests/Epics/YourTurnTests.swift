@@ -57,6 +57,7 @@ private let four = Selection.epic(repo: "acme/api", issue: 4)
     for (kind, word) in [("agent_needs_human", "Answer"), ("triage_human", "Answer"), ("review_limit", "Decide"), ("lead_limit", "Decide"), ("usage_limit", "Choose"), ("timeout", "See")] {
         let item = try row(kind)
         #expect(item.action == word && item.issueLink == nil, "\(kind)")
+        #expect(item.focuses == ["Answer", "Decide"].contains(word), "\(kind)")
     }
     #expect(try row("usage_limit", quota: QuotaCan()).action == "See")
     let older = try row("agent_needs_human", canAnswer: false)

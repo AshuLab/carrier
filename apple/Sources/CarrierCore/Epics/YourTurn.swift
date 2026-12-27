@@ -16,6 +16,8 @@ public struct YourTurnItem: Equatable {
     public var selection: Selection?
     /// The word of the button that opens the epic at what it asks; nil is Open issue.
     public var action: String?
+    /// The button leads to a box to write in: the only case that asks for the keyboard.
+    public var focuses = false
     /// Open issue (needs you, of an engine that takes no answers). Only a web link survives `browserURL`.
     public var issueLink: URL?
     /// Why an epic that needs you does, for its colour.
@@ -41,7 +43,9 @@ public func yourTurn(_ snapshot: PanelSnapshot, canAnswer: Bool = false, quota: 
         let action = canAnswer ? rowAction(epic, quota: quota, now: snapshot.now, bundle: bundle, locale: locale) : nil
         return YourTurnItem(
             kind: .needsYou, title: title(.active(epic)), detail: parts.joined(separator: " · "),
-            selection: .epic(repo: epic.repo, issue: epic.issue), action: action, issueLink: action == nil ? browserURL(epic.issueUrl) : nil,
+            selection: .epic(repo: epic.repo, issue: epic.issue), action: action,
+            focuses: [Copy.epicsYourTurnAnswer(bundle: bundle, locale: locale), Copy.epicsYourTurnDecide(bundle: bundle, locale: locale)].contains(action),
+            issueLink: action == nil ? browserURL(epic.issueUrl) : nil,
             attention: Attention(kind: epic.needsHumanKind)
         )
     }
@@ -69,13 +73,13 @@ private func rowAction(_ epic: PanelEpic, quota: QuotaCan, now: Int, bundle: Bun
     }
 }
 
-/// The kind, capitalised, then the engine's own reason when it says more than the kind's name; review limit also says the round.
-/// An error gives only its kind: its cause and fix are on the card, and here they would cut the age.
+/// The kind, capitalised; an agent's question also says the engine's reason when it says more than the kind's name, and review limit the round.
+/// An error, a disagreement and a quota stop give only their kind: the rest is on the epic's page, and here it would cut the age.
 private func needsYouLine(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> String {
     let kind = interventionLine(epic, bundle: bundle, locale: locale)
     var line = kind.prefix(1).uppercased() + kind.dropFirst()
     if epic.needsHumanKind == "review_limit", let round = epic.round { line += " (\(round)/\(epic.maxReviews))" }
-    if Attention(kind: epic.needsHumanKind) != .error, epic.needsHumanKind != nil, let reason = epic.shownNeedsHumanReason(bundle: bundle, locale: locale), reason.isEmpty == false, reason.lowercased() != kind.lowercased(), spaced(reason) != spaced(epic.needsHumanKind ?? "") {
+    if Attention(kind: epic.needsHumanKind) != .error, ["review_limit", "lead_limit", "usage_limit"].contains(epic.needsHumanKind) == false, epic.needsHumanKind != nil, let reason = epic.shownNeedsHumanReason(bundle: bundle, locale: locale), reason.isEmpty == false, reason.lowercased() != kind.lowercased(), spaced(reason) != spaced(epic.needsHumanKind ?? "") {
         line += " · \(reason)"
     }
     return line

@@ -125,6 +125,8 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
     public var nextCheckAt: Int?
     public var problem: String?
     public var paused: Bool
+    /// True while the engine lets its agents finish before it shuts down; absent otherwise.
+    public var stopping: Bool?
     public var done: [DoneEpic]
     public var engine: Engine?
     public var watched: [Watched]?
@@ -145,6 +147,8 @@ extension PanelSnapshot {
         nextCheckAt = try c.decodeIfPresent(Int.self, forKey: .nextCheckAt)
         problem = try c.decodeIfPresent(String.self, forKey: .problem)
         paused = try c.decode(Bool.self, forKey: .paused)
+        stopping = try c.decodeIfPresent(Bool.self, forKey: .stopping)
+        if paused || stopping == true { for index in epics.indices { epics[index].held = true } }
         done = try c.decode([DoneEpic].self, forKey: .done)
         engine = try c.decodeIfPresent(Engine.self, forKey: .engine)
         watched = try c.decodeIfPresent([Watched].self, forKey: .watched)
@@ -237,6 +241,8 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     public var options: Options?
     /// ms since epoch: when the retry of a running epic's `api_error` starts; absent when none waits (or on an engine that predates it).
     public var retryAt: Int?
+    /// Not the engine's: set from the snapshot when Fleet is paused or stopping, which wakes no epic.
+    public var held: Bool?
     /// The text code of `needsHumanReason` and its parameters; absent on an engine that predates the codes, which has the words only.
     public var needsHumanCode: String?
     public var needsHumanParams: [String: TextParam]?

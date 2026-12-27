@@ -33141,6 +33141,23 @@
         }
       }
     },
+    "epicsQuotaGoesOnResumed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes on when Fleet is resumed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue cuando reanudes Fleet"
+          }
+        }
+      }
+    },
     "epicsQuotaNextCheck": {
       "extractionState": "manual",
       "localizations": {

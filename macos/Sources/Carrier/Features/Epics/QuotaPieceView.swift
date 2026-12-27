@@ -41,7 +41,8 @@ struct QuotaPieceView: View {
                 Button(busy ? Copy.epicsResuming() : Copy.epicsQuotaContinue()) { go() }
                     .buttonStyle(.carrier(.primary)).disabled(chosen == nil || busy)
             }
-            if let refusal = resume?.store.resumeRefusals[epic] { ProblemLine(text: refusal, size: 11.5) }
+            // the quiet card below shows the refusal; without it, here
+            if resume?.card.showsButton != true, let refusal = resume?.store.resumeRefusals[epic] { ProblemLine(text: refusal, size: 11.5) }
             if let resume, resume.card.showsButton {
                 ResumeCardView(card: resume.card, store: resume.store, epic: epic, quiet: true, quietWords: Copy.epicsQuotaUnchanged())
             }
@@ -60,7 +61,7 @@ struct QuotaPieceView: View {
         DispatchQueue.global().async {
             let result = switch action {
             case .wait: waitForQuota(socketPath: path, repo: epic.repo, issue: epic.issue)
-            case .move(let move): resumeEpic(socketPath: path, repo: epic.repo, issue: epic.issue, move: move)
+            case .move(let move): moveQuota(socketPath: path, repo: epic.repo, issue: epic.issue, move: move)
             }
             DispatchQueue.main.async {
                 if case .wait = action {

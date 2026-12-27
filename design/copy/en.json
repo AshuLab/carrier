@@ -1925,6 +1925,7 @@
   "epicsQuotaContinue": "Continue",
   "epicsQuotaUnchanged": "Fixed it yourself? Resume on the same account.",
   "epicsQuotaGoesOn": "Goes on {when}",
+  "epicsQuotaGoesOnResumed": "Goes on when Fleet is resumed",
   "epicsQuotaNextCheck": "at the next check",
   "epicsQuotaWaitingLine": "It goes on by itself. To go on sooner, resume it.",
   "epicsTimelineReviewerLooks": "A reviewer looks at it",

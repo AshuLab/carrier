@@ -115,6 +115,7 @@ With `limits.autoResume` set to `true` (it is off by default, because resuming s
 At the first check after that time the engine reads the quota again, without its cache, and resumes the epic only when the window is below 100%: from the stage where it stopped, with its round, pull request, worktree and session, on the option that came back, through the queue and taking a slot like any epic.
 If the window is still full, or the check fails or is rate limited, the epic waits for the next check and nothing is guessed; each wake-up is an event, `auto_resumed`.
 It does not resume when the wait is longer than `limits.autoResumeMaxHours` (12 by default, so a 5-hour window is covered and a weekly one is not), when the check gives no time, with the engine paused or with `limits.autoResume` turned off; the reason says why, and you resume it yourself.
+A time that passes with the window still full is replaced by the new one; a full window with no time, or a check that cannot answer for an hour, ends the wait.
 An epic resumes by itself at most three times in a row, and the stop after the third stays in needs-human: the count starts again when one of its executions ends with anything but a usage limit.
 Resuming it yourself before the time clears `resumeAt`, and the wake-up does not run a second time.
 A stage wake-up (review or fix) whose pull request is not open any more, or whose head is not the one Carrier saved, does not go on: the epic stops waiting, the reason says why it will not resume by itself, and you resume it yourself.

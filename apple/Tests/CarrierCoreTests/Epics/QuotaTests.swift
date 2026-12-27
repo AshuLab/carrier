@@ -193,3 +193,86 @@ private func piece(_ epic: PanelEpic, can: QuotaCan = all, running: Bool = true,
     store.answeredWait(ref, refusal: "quota time unknown")
     #expect(store.resuming.isEmpty && store.resumeRefusals[ref] == "quota time unknown")
 }
+
+@Test func withSeveralOutOneChoiceMovesThemAllToAnAccountThatRanOutForNone() {
+    var stopped = epic("quota-untimed")
+    stopped.stage = .review
+    stopped.options = .init(names: ["claude", "claude-work", "codex", "spare"])
+    stopped.needsHumanParams?["role"] = "reviewer"
+    stopped.needsHumanParams?["option"] = "claude-work"
+    stopped.needsHumanParams?["ranOut"] = ""
+    stopped.needsHumanParams?["roles"] = "reviewer,security"
+    stopped.needsHumanParams?["outOptions"] = "claude-work,codex"
+    let shown = piece(stopped)!
+    #expect(shown.choices.map(\.title) == ["Go on now with Claude", "Go on now with spare"])
+    #expect(shown.choices[0].action == .move(QuotaMove(reviewer: "claude", extraReviewers: ["security": "claude"], from: "review")))
+    #expect(piece(stopped, can: QuotaCan(wait: true, stage: true)) == nil)
+}
+
+@Test func aPausedOrStoppingFleetPromisesNoTime() throws {
+    for field in ["paused", "stopping"] {
+        var object = try JSONSerialization.jsonObject(with: Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json"))) as! [String: Any]
+        object[field] = true
+        var waiting = try JSONSerialization.jsonObject(with: JSONEncoder().encode(epic("quota-waiting"))) as! [String: Any]
+        waiting.removeValue(forKey: "held")
+        object["epics"] = [waiting]
+        let snapshot = try decodeSnapshot(JSONSerialization.data(withJSONObject: object))
+        #expect(goesOnLine(snapshot.epics[0], now: file.now, time: utc, bundle: english.bundle, locale: english.locale) == "Goes on when Fleet is resumed")
+        #expect(goesOnLine(snapshot.epics[0], now: file.now, bundle: spanish.bundle, locale: spanish.locale) == "Sigue cuando reanudes Fleet")
+    }
+}
+
+@Test func withFleetStoppedAWaitingEpicIsLeftHalfwayAndPromisesNothing() {
+    let waiting = epic("quota-waiting")
+    let full = try! JSONDecoder().decode(Sessions.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent("timeline-epics.json")))
+    let state = full.epics.first { $0.name == "quota-waiting" }!
+    let steps = epicTimeline(.active(waiting), sessions: SessionsReply(sessions: state.sessions!), reply: state.reply, off: true, now: file.now, time: utc, bundle: english.bundle, locale: english.locale)
+    #expect(steps.contains { $0.state == .waiting } == false)
+    let left = steps.first { $0.state == .halfway }!
+    #expect(left.agents.first?.badge == nil)
+}
+
+@Test func aMoveFromFixThatMovedTheHeadGoesOnAtReview() {
+    let engine = FixtureEngine(capabilities: ["resumeEpic"], replies: ["resumeEpic": "null"], refuseOnce: ["resumeEpic": "resume.pullRequestHeadChanged"])
+    defer { engine.stop() }
+    #expect(moveQuota(socketPath: engine.path, repo: "acme/web", issue: 7, move: QuotaMove(author: "codex", from: "fix")) == .resumed)
+    #expect(engine.requests.map { $0["from"] as? String } == ["fix", "review"])
+    #expect(engine.requests.allSatisfy { $0["author"] as? String == "codex" })
+}
+
+@Test func theHeaderAndTheHomeRowSayNoQuotaAndKeepTheReasonOnThePage() {
+    var stopped = epic("quota")
+    stopped.needsHumanReason = "the agent ran out of usage on option claude-work"
+    stopped.needsHumanCode = nil
+    let header = epicHeader(.active(stopped), bundle: english.bundle, locale: english.locale)
+    #expect(header.status.hasSuffix("no quota"))
+    #expect(header.reason == stopped.needsHumanReason)
+    #expect(resumeCard(stopped, canResume: true, bundle: english.bundle, locale: english.locale)?.detail == stopped.needsHumanReason)
+    var snapshot = try! decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json")))
+    snapshot.problem = nil
+    snapshot.done = []
+    for kind in ["usage_limit", "review_limit", "lead_limit"] {
+        stopped.needsHumanKind = kind
+        snapshot.epics = [stopped]
+        #expect(yourTurn(snapshot, bundle: spanish.bundle, locale: spanish.locale)[0].detail.contains("ran out") == false)
+    }
+    stopped.needsHumanKind = "usage_limit"
+    snapshot.epics = [stopped]
+    #expect(yourTurn(snapshot, bundle: spanish.bundle, locale: spanish.locale)[0].detail.contains("Sin cuota"))
+}
+
+@Test func everyRunThatRanOutSaysNoQuotaAndNoneFailed() {
+    let full = try! JSONDecoder().decode(Sessions.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent("timeline-epics.json")))
+    let state = full.epics.first { $0.name == "quota-several" }!
+    let steps = epicTimeline(.active(epic("quota-several")), sessions: SessionsReply(sessions: state.sessions!), reply: state.reply, now: file.now, time: utc, bundle: english.bundle, locale: english.locale)
+    #expect(steps.first { $0.state == .stopped(.input) }?.agents.map(\.badge?.text) == ["no quota", "no quota"])
+}
+
+private struct Sessions: Decodable {
+    struct State: Decodable {
+        var name: String
+        var sessions: [SessionsReply.Session]?
+        var reply: EpicReply?
+    }
+    var epics: [State]
+}

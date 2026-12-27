@@ -15,7 +15,7 @@ public struct ResumeCard: Equatable {
     public var sheet: [String]
     /// False for an engine that cannot be asked: the card still gives the reason and the words.
     public var showsButton: Bool
-    /// The engine's own reason, under the words of an error: it names the skill, the profile or what failed.
+    /// The engine's own reason, under the words of an error or a quota stop: it names the skill, the profile or what failed.
     public var detail: String?
 
     public init(title: String, words: String, attention: Attention, sheet: [String], showsButton: Bool, detail: String? = nil) {
@@ -42,7 +42,7 @@ public func resumeCard(_ epic: PanelEpic, canResume: Bool, bundle: Bundle? = nil
             Copy.epicsResumeSheetRounds(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetStops(bundle: bundle, locale: locale),
         ],
-        showsButton: canResume, detail: attention == .error ? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
+        showsButton: canResume, detail: attention == .error || epic.needsHumanKind == "usage_limit" ? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
     )
 }
 

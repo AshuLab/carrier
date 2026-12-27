@@ -194,7 +194,7 @@ struct TimelineBuilder {
             : group.sessions.isEmpty ? (stopped || epic.isWaiting ? nil : formatDuration(max(0, now - epic.stageSince))) : worked(group.sessions, now: stopped || epic.isWaiting ? nil : now)
         detail += [time].compactMap { $0 }
         return TimelineStep(
-            id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : epic.isWaiting ? .waiting : off ? .halfway : .current, title: title,
+            id: id, kind: group.kind, state: stopped ? .stopped(Attention(kind: epic.needsHumanKind)) : off ? .halfway : epic.isWaiting ? .waiting : .current, title: title,
             detail: detail.isEmpty ? nil : detail.joined(separator: " · "), agents: agents
         )
     }

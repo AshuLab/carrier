@@ -99,7 +99,7 @@ The finished steps of an epic's timeline come from the `sessions` and `epic` rep
 
 ## The buttons of Your turn
 
-Each epic of the Fleet home's Your turn has one button that opens it at what it asks: Answer for a question (the box takes the keyboard), Decide for a disagreement, Choose for its quota, See for every other stop, and See for one ready for test.
+Each epic of the Fleet home's Your turn has one button that opens it at what it asks: Answer for a question, Decide for a disagreement (for these two the box takes the keyboard), Choose for its quota, See for every other stop, and See for one ready for test.
 With an engine that does not list `resumeWithAnswer`, and while Fleet is stopped, a stopped epic keeps Open issue (`CarrierCore/Epics/YourTurn.swift`, `YourTurnTests`).
 The issue and the pull request stay on the epic's page.
 

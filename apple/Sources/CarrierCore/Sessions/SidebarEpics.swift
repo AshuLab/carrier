@@ -237,6 +237,8 @@ func interventionLine(_ epic: PanelEpic, bundle: Bundle? = nil, locale: Locale =
     case "reviewers_failed": Copy.sidebarNeedReviewersFailed(bundle: bundle, locale: locale)
     case "engine_error": Copy.sidebarNeedEngineError(bundle: bundle, locale: locale)
     case "lead_limit": Copy.sidebarNeedLeadLimit(bundle: bundle, locale: locale)
+    // a server error is filed as a quota stop and is not one: it keeps the engine's words
+    case "usage_limit" where epic.stopParam("cause") != "serverError": Copy.sidebarNoQuota(bundle: bundle, locale: locale).lowercased()
     default: epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.sidebarNeedYou(bundle: bundle, locale: locale)
     }
 }

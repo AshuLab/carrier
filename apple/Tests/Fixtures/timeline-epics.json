@@ -3192,7 +3192,7 @@
     "startedAt": 1799994600000,
     "needsHumanKind": "review_limit",
     "positions": {
-      "more": 5,
+     "more": 5,
      "reviewer": {
       "slot": "reviewer",
       "blockers": [
@@ -6133,7 +6133,7 @@
     "startedAt": 1799994600000,
     "needsHumanKind": "review_limit",
     "positions": {
-      "more": 5,
+     "more": 5,
      "reviewer": {
       "slot": "security",
       "name": "Security",
@@ -6417,7 +6417,7 @@
     "startedAt": 1799994600000,
     "needsHumanKind": "review_limit",
     "positions": {
-      "more": 5,
+     "more": 5,
      "reviewer": {
       "slot": "reviewer",
       "blockers": [
@@ -7369,6 +7369,178 @@
       "kind": "usage_limit",
       "detail": "Did 2 of 4 slices. What is done is kept"
      }
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "quota-several",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2277,
+    "title": "Export the call history",
+    "status": "needs_human",
+    "stage": "review",
+    "round": 2,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2277",
+    "prUrl": "https://github.com/acme/web/pull/2300",
+    "lastError": null,
+    "needsHumanReason": "the ship execution ran out of usage on option claude-work",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "usage_limit",
+    "needsHumanCode": "epic.stop.usageLimit",
+    "needsHumanParams": {
+     "cause": "quota",
+     "runs": 2,
+     "stage": "review",
+     "option": "codex",
+     "role": "reviewer",
+     "flag": "--reviewer <option>",
+     "repo": "acme/web",
+     "issue": 2277,
+     "wake": "off",
+     "when": "",
+     "hours": 12,
+     "times": 3,
+     "detail": "",
+     "ranOut": "",
+     "roles": "reviewer,security",
+     "outOptions": "codex,claude-work"
+    },
+    "options": {
+     "names": [
+      "claude",
+      "claude-work",
+      "codex",
+      "codex-work"
+     ],
+     "author": "claude",
+     "reviewer": "codex"
+    },
+    "finishedAt": 1799999940000,
+    "quotaBackAt": 1800014400000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t78",
+     "stage": "review",
+     "role": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude-work"
+     },
+     "profile": "acme-reviewer",
+     "status": "failed",
+     "startedAt": 1799998920000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": null,
+     "failure": {
+      "kind": "usage_limit",
+      "detail": "The review is half done"
+     },
+     "reviewer": "security"
+    },
+    {
+     "executionId": "t77",
+     "stage": "review",
+     "role": "reviewer",
+     "round": 2,
+     "agent": {
+      "harness": "codex",
+      "model": "gpt-6",
+      "provider": "codex"
+     },
+     "profile": "acme-reviewer",
+     "status": "failed",
+     "startedAt": 1799998920000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": null,
+     "failure": {
+      "kind": "usage_limit",
+      "detail": "The review is half done"
+     },
+     "reviewer": "reviewer"
     }
    ],
    "live": []

@@ -169,7 +169,7 @@ private struct EpicHeaderView: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s8) {
                 Text(header.title).font(.title2.weight(.bold)).lineLimit(2)
                 FlowLayout(spacing: Tokens.Space.s8) {
-                    StatePill(state: header.state, attention: header.attention, text: header.status)
+                    StatePill(state: header.state, attention: header.attention, text: header.status, help: header.reason)
                     if let url = URL(string: "https://github.com/\(header.repo)") {
                         Button { NSWorkspace.shared.open(url) } label: { Chip(text: header.repo, mark: GitHubMark.image, opens: true) }
                             .buttonStyle(.plain).help(Copy.epicsOpenRepository())
@@ -216,6 +216,7 @@ private struct StatePill: View {
     let state: EpicMenuState
     var attention: Attention?
     let text: String
+    var help: String?
     @AppStorage(Preference.appearanceStatesByShape) private var byShape
 
     var body: some View {
@@ -226,7 +227,7 @@ private struct StatePill: View {
         case .waiting, .cancelled: .neutral
         }
         let shape = byShape ? state.shape(attention: attention) : nil
-        Badge(text, tone: tone, icon: shape.map(stateSymbol), dot: shape == nil).help(text)
+        Badge(text, tone: tone, icon: shape.map(stateSymbol), dot: shape == nil).help(help ?? text)
     }
 }
 

@@ -6447,6 +6447,10 @@ public enum Copy {
         String(localized: "epicsQuotaGoesOn \(when)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsQuotaGoesOnResumed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaGoesOnResumed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsQuotaNextCheck(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsQuotaNextCheck", bundle: bundle ?? carrierResources, locale: locale)
     }

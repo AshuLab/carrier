@@ -1925,6 +1925,7 @@
   "epicsQuotaContinue": "Seguir",
   "epicsQuotaUnchanged": "¿Ya lo arreglaste tú? Reanuda con la misma cuenta.",
   "epicsQuotaGoesOn": "Sigue {when}",
+  "epicsQuotaGoesOnResumed": "Sigue cuando reanudes Fleet",
   "epicsQuotaNextCheck": "en la próxima búsqueda",
   "epicsQuotaWaitingLine": "Sigue solo. Para seguir antes, reanúdalo.",
   "epicsTimelineReviewerLooks": "Lo mira un revisor",

@@ -47,13 +47,14 @@ struct YourTurnView: View {
                 Text(item.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 8)
-            OpenLink(title: Copy.epicsOpenIssue(), url: item.issueLink)
+            OpenLink(title: Copy.epicsOpenIssue(), url: item.issueLink, about: item.title)
             if let action = item.action, let target = item.selection {
                 Button(action) {
-                    if case .epic(let repo, let issue) = target { EpicAnswers.standard.askFocus(EpicRef(repo: repo, issue: issue)) }
+                    if item.focuses, case .epic(let repo, let issue) = target { EpicAnswers.standard.askFocus(EpicRef(repo: repo, issue: issue)) }
                     selection = target
                 }
                 .buttonStyle(.carrier())
+                .accessibilityLabel(Text(verbatim: "\(action), \(item.title)"))
             }
         }
     }
@@ -63,10 +64,11 @@ struct YourTurnView: View {
 private struct OpenLink: View {
     let title: String
     let url: URL?
+    let about: String
 
     var body: some View {
         if let url {
-            Button(title) { NSWorkspace.shared.open(url) }.buttonStyle(.carrier())
+            Button(title) { NSWorkspace.shared.open(url) }.buttonStyle(.carrier()).accessibilityLabel(Text(verbatim: "\(title), \(about)"))
         }
     }
 }

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
-import { Tile } from './Tile.tsx';
 
 type Props = { icon?: ReactNode; title: ReactNode; line?: ReactNode; /** Its content is on its way. */ isLoading?: boolean; /** What can be done about it. */ children?: ReactNode; className?: string };
 
@@ -10,7 +9,7 @@ export function EmptyState({ icon, title, line, isLoading, children, className }
   return (
     <Empty className={className} role={isLoading ? 'status' : undefined}>
       <EmptyHeader>
-        {(isLoading || icon) && <Tile>{isLoading ? <Spinner role="presentation" /> : icon}</Tile>}
+        {(isLoading || icon) && <EmptyMedia variant="icon" aria-hidden>{isLoading ? <Spinner role="presentation" /> : icon}</EmptyMedia>}
         <EmptyTitle>{title}</EmptyTitle>
         {line && <EmptyDescription>{line}</EmptyDescription>}
       </EmptyHeader>

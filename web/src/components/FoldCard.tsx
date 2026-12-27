@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { CheckIcon, ChevronRightIcon, XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Spinner } from '@/components/ui/spinner';
 
@@ -46,7 +47,7 @@ export function FoldCard({ children, open, setOpen, startsOpen, go, action, foot
   return (
     <Collapsible open={open} defaultOpen={startsOpen} onOpenChange={setOpen} className="w-full min-w-0 rounded-lg border bg-card text-sm text-card-foreground">
       <div className="flex items-center">
-        {go ? <button type="button" aria-label={label} className={shape} onClick={go}>{face}</button> : children ? <CollapsibleTrigger aria-label={label} className={shape}>{face}</CollapsibleTrigger> : <div className={shape}>{face}</div>}
+        {go ? <Button variant="ghost" aria-label={label} className={cn(shape, 'h-auto shrink justify-start font-normal')} onClick={go}>{face}</Button> : children ? <CollapsibleTrigger aria-label={label} className={shape}>{face}</CollapsibleTrigger> : <div className={shape}>{face}</div>}
         {action && <span className="flex shrink-0 items-center gap-1 pr-2">{action}</span>}
       </div>
       {children && <CollapsibleContent className={unfold}><div className="flex flex-col gap-1 border-t px-3 py-2">{children}</div></CollapsibleContent>}

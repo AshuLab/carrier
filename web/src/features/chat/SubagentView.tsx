@@ -1,6 +1,7 @@
 import { ArrowLeftIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import type { SubagentWork } from '../../core/chat/feed/launched.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { Feed, type FeedProps } from './Feed.tsx';
@@ -22,8 +23,8 @@ export function SubagentView({ work: { subagent, brief, rows }, back, feed }: { 
       <Feed
         {...feed}
         rows={rows}
-        before={brief && <section className="rounded-lg border p-3 text-sm"><h3 className="mb-1 text-xs text-muted-foreground">{copy.chatSubagentBrief(locale)}</h3><p className="max-h-60 overflow-y-auto whitespace-pre-wrap">{brief}</p></section>}
-        after={report && <section className="rounded-lg border p-3 text-sm"><h3 className="mb-1 text-xs text-muted-foreground">{copy.chatSubagentResult(locale)}</h3><Markdown text={report} /></section>}
+        before={brief && <Card size="sm"><CardHeader><CardDescription>{copy.chatSubagentBrief(locale)}</CardDescription></CardHeader><CardContent className="max-h-60 overflow-y-auto whitespace-pre-wrap">{brief}</CardContent></Card>}
+        after={report && <Card size="sm"><CardHeader><CardDescription>{copy.chatSubagentResult(locale)}</CardDescription></CardHeader><CardContent><Markdown text={report} /></CardContent></Card>}
       />
       <p className="shrink-0 border-t p-3 text-center text-xs text-muted-foreground">{copy.chatSubagentReadOnly(locale)}</p>
     </>

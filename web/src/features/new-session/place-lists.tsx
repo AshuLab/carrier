@@ -1,5 +1,7 @@
 import { CornerLeftUpIcon, FlaskConicalIcon, FolderGitIcon, FolderIcon } from 'lucide-react';
-import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ComponentProps, type FormEvent, type ReactNode } from 'react';
+import { Problem } from '@/components/Notice';
+import { PickLine } from '@/components/PickLine';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -13,16 +15,7 @@ type Props = { host: Host; chosen(): void };
 type PickProps = { host: Pick<Host, 'connection' | 'catalog'>; pick(place: string): void };
 
 const List = ({ children }: { children: ReactNode }) => <ul className="mt-2 h-80 overflow-y-auto">{children}</ul>;
-function Choice({ icon, words, detail, off, pick }: { icon: ReactNode; words: string; detail?: string; off?: boolean; pick(): void }) {
-  return (
-    <li>
-      <button className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0" disabled={off} onClick={pick}>
-        {icon}<span className="truncate">{words}</span><span className="ml-auto truncate text-xs text-muted-foreground">{detail}</span>
-      </button>
-    </li>
-  );
-}
-const Problem = ({ error }: { error?: Error }) => error && <p role="alert" className="mt-2 text-sm text-destructive">{error.message}</p>;
+const Choice = (line: ComponentProps<typeof PickLine>) => <li className="flex"><PickLine {...line} /></li>;
 
 export function ProjectList({ host: { catalog, images, newSession: store }, chosen }: Props) {
   const { projects, projectsRefused, offers } = useSyncExternalStore(catalog.subscribe, catalog.state);
@@ -37,7 +30,7 @@ export function ProjectList({ host: { catalog, images, newSession: store }, chos
   return (
     <>
       <Input type="search" aria-label={copy.projectsSearch(locale)} placeholder={copy.projectsSearch(locale)} value={words} onChange={({ target }) => setWords(target.value)} />
-      <Problem error={projectsRefused} />
+      {projectsRefused && <Problem>{projectsRefused.message}</Problem>}
       <List>
         {offers?.scratch && words === '' && <Choice icon={<FlaskConicalIcon />} words={copy.sessionScratch(locale)} detail={copy.newSessionScratchNote(locale)} pick={pick(store.chooseScratch)} />}
         {shown.map((project) => {
@@ -59,7 +52,7 @@ export function FolderList({ host: { connection }, pick, words = copy.projectsSh
         <p className="min-w-0 flex-1 truncate font-mono text-xs">{listing?.path}</p>
         <Button size="sm" disabled={listing === undefined} onClick={() => pick(listing!.path)}>{words}</Button>
       </div>
-      <Problem error={problem} />
+      {problem && <Problem>{problem.message}</Problem>}
       <List>
         {listing?.parent && <Choice icon={<CornerLeftUpIcon />} words=".." pick={() => void folders.open(listing.parent!)} />}
         {listing?.entries.filter(({ hidden }) => hidden === false).map(({ path, name, git }) => <Choice key={path} icon={git ? <FolderGitIcon /> : <FolderIcon />} words={name} pick={() => void folders.open(path)} />)}
@@ -75,7 +68,7 @@ export function GitHubList({ host: { connection, catalog }, pick }: PickProps) {
   useEffect(() => void repositories.loadMore(), [repositories]);
   return (
     <>
-      <Problem error={problem} />
+      {problem && <Problem>{problem.message}</Problem>}
       <List>
         {otherRepositories(repos, projects).map(({ name }) => <Choice key={name} icon={<FolderGitIcon />} words={name} pick={() => pick(name)} />)}
         {hasMore && <li><Button variant="ghost" size="sm" disabled={loading} onClick={() => void repositories.loadMore()}>{loading ? copy.epicsToolbarChecking(locale) : problem ? copy.epicsTryAgain(locale) : copy.chatSubagentResultShowMore(locale)}</Button></li>}

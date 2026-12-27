@@ -1,4 +1,5 @@
 import { EllipsisIcon } from 'lucide-react';
+import { RowButton } from '@/components/RowButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
@@ -38,7 +39,7 @@ export function SessionLine({ row, deeds, hostName, chosen, now }: Props) {
       <ItemMedia><StatusMark status={status} /></ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full">
-          <button className="truncate outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={deeds.open}>{titleOf(session)}</button>
+          <RowButton onClick={deeds.open}><span className="truncate">{titleOf(session)}</span></RowButton>
           {session.pinned && archived === false && <Badge variant="outline">{copy.sessionPinned(locale)}</Badge>}
           {archived && <Badge variant="outline">{copy.sessionArchivedTag(locale)}</Badge>}
         </ItemTitle>

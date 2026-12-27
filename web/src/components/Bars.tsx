@@ -1,4 +1,5 @@
 import { cn } from 'cn';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export type Bar = { key: string; /** What it says when it is pointed at. */ words: string; value: number; parts?: { value: number; color: string }[]; isMarked?: boolean };
 
@@ -20,9 +21,11 @@ export function Bars({ label, bars, className = 'h-28' }: { label: string; bars:
 
 /** A figure with its name. */
 export const Figure = ({ name, value, note, warns }: { name: string; value: string; note?: string; /** Its note is a warning. */ warns?: boolean }) => (
-  <div className="flex min-w-0 flex-col gap-0.5 rounded-xl border bg-card p-3">
-    <span className="truncate text-xs text-muted-foreground">{name}</span>
-    <span className="truncate text-lg font-semibold tabular-nums">{value}</span>
-    {note && <span className={cn('truncate text-xs text-muted-foreground', warns && 'text-amber-600 dark:text-amber-500')} title={note}>{note}</span>}
-  </div>
+  <Card size="sm" className="min-w-0">
+    <CardHeader>
+      <CardDescription className="truncate text-xs">{name}</CardDescription>
+      <CardTitle className="truncate tabular-nums">{value}</CardTitle>
+      {note && <CardDescription className={cn('truncate text-xs', warns && 'text-amber-600 dark:text-amber-500')} title={note}>{note}</CardDescription>}
+    </CardHeader>
+  </Card>
 );

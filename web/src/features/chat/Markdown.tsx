@@ -1,7 +1,8 @@
-import { memo, useMemo, type ComponentProps, type MouseEvent } from 'react';
+import { memo, useMemo, type MouseEvent } from 'react';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CodeBlock, CodeBlockActions, CodeBlockCopyButton, CodeBlockLine } from '@/components/ui/code-block';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CodeText } from '@/components/CodeText';
 import { useHighlightedCode } from '@/hooks/use-highlighted-code';
 import { FILE, linkFiles } from './file-names.ts';
@@ -27,7 +28,12 @@ const plain: Components = {
   },
   // what an agent names is not asked for by the page: that would tell its address to whoever has it
   img: ({ src, alt }) => (typeof src === 'string' && isWeb(src) ? <a href={src} target="_blank" rel="noreferrer noopener">{alt || src}</a> : <>{alt}</>),
-  table: (props: ComponentProps<'table'>) => <div className="overflow-x-auto"><table className="w-full text-left [&_td]:border-t [&_td]:px-2 [&_td]:py-1.5 [&_th]:px-2 [&_th]:py-1.5 [&_th]:font-medium">{props.children}</table></div>,
+  table: ({ children }) => <Table>{children}</Table>,
+  thead: ({ children }) => <TableHeader>{children}</TableHeader>,
+  tbody: ({ children }) => <TableBody>{children}</TableBody>,
+  tr: ({ children }) => <TableRow>{children}</TableRow>,
+  th: ({ children, style }) => <TableHead style={style}>{children}</TableHead>,
+  td: ({ children, style }) => <TableCell className="whitespace-normal" style={style}>{children}</TableCell>,
 };
 const urlOf = (url: string) => (url.startsWith(FILE) ? url : defaultUrlTransform(url));
 

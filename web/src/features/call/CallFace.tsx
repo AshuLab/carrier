@@ -20,9 +20,9 @@ export function CallFace({ calls, see, className }: { calls: Calls; see(): void;
     <div className={cn('flex min-h-8 items-center gap-1 rounded-2xl p-0.5', className)}>
       {isStopped || <Button variant={muted ? 'default' : 'ghost'} size="icon-sm" className="rounded-full" aria-label={mute} title={mute} disabled={answeredAt === undefined} onClick={() => calls.setMuted(muted === false)}>{muted ? <MicOffIcon /> : <MicIcon />}</Button>}
       {isStopped ? <p role="alert" className="min-w-0 flex-1 px-2 py-1 text-xs text-muted-foreground">{words}</p> : (
-        <button className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md text-xs outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title={copy.callsSeeConversation(locale)} disabled={answeredAt === undefined} onClick={see}>
+        <Button variant="ghost" size="sm" className="min-w-0 flex-1 shrink gap-2 text-xs font-normal" title={copy.callsSeeConversation(locale)} disabled={answeredAt === undefined} onClick={see}>
           {answeredAt !== undefined && <span className="font-medium tabular-nums">{clockOf(now - answeredAt)}</span>}<span role="status" className="truncate text-muted-foreground">{words}</span>
-        </button>
+        </Button>
       )}
       <Button variant={isStopped ? 'ghost' : 'destructive'} size="icon-sm" className="rounded-full" aria-label={end} title={end} onClick={calls.hangUp}>{isStopped ? <XIcon /> : <PhoneOffIcon />}</Button>
     </div>

@@ -1,5 +1,8 @@
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
+import { Card } from '@/components/ui/card';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemTitle } from '@/components/ui/item';
+import { Label } from '@/components/ui/label';
 import { Tile } from './Tile.tsx';
 
 /** A card of rows with its title over it and a note under it. */
@@ -7,27 +10,29 @@ export function RowGroup({ title, action, note, className, children }: { title?:
   return (
     <section className="flex flex-col gap-2">
       {(title || action) && <div className="flex min-h-7 items-center gap-2 px-1"><h2 className="flex-1 text-sm font-medium">{title}</h2>{action}</div>}
-      <div className={cn('divide-y rounded-xl border bg-card text-card-foreground', className)}>{children}</div>
+      <Card className={cn('gap-0 divide-y py-0 *:not-last:border-b-border', className)}>{children}</Card>
       {note && <p className="px-1 text-xs text-muted-foreground">{note}</p>}
     </section>
   );
 }
 
+/** What every row of a `RowGroup` has at its left: an icon, a title and the line that explains it. */
+export const RowWords = ({ icon, title, detail, problem }: { icon?: ReactNode; title: ReactNode; detail?: ReactNode; problem?: string }) => (
+  <>
+    {icon && <Tile>{icon}</Tile>}
+    <ItemContent className="min-w-0 gap-0.5">
+      <ItemTitle className="max-w-full">{title}</ItemTitle>
+      {detail && <ItemDescription className="line-clamp-none text-xs wrap-anywhere">{detail}</ItemDescription>}
+      {problem && <ItemDescription role="alert" className="line-clamp-none text-xs text-destructive">{problem}</ItemDescription>}
+    </ItemContent>
+  </>
+);
+
 /** What a row is, the line that explains it, and its control at the end. With `htmlFor` its words are the control's label. */
-export function Row({ icon, title, detail, problem, htmlFor, children, below }: { icon?: ReactNode; title: ReactNode; detail?: ReactNode; problem?: string; htmlFor?: string; children?: ReactNode; below?: ReactNode }) {
-  const Title = htmlFor ? 'label' : 'div';
-  return (
-    <div className="px-4 py-3 text-sm">
-      <div className="flex min-h-7 items-center gap-3">
-        {icon && <Tile>{icon}</Tile>}
-        <div className="min-w-0 flex-1">
-          <Title {...(htmlFor && { htmlFor })} className="block font-medium">{title}</Title>
-          {detail && <div className="text-xs wrap-anywhere text-muted-foreground">{detail}</div>}
-          {problem && <p role="alert" className="text-xs text-destructive">{problem}</p>}
-        </div>
-        {children && <div className="flex max-w-[60%] shrink-0 flex-wrap items-center justify-end gap-2">{children}</div>}
-      </div>
-      {below && <div className="mt-3">{below}</div>}
-    </div>
-  );
-}
+export const Row = ({ title, htmlFor, children, below, ...words }: Parameters<typeof RowWords>[0] & { htmlFor?: string; children?: ReactNode; below?: ReactNode }) => (
+  <Item className="min-h-13 rounded-none px-4">
+    <RowWords {...words} title={htmlFor ? <Label htmlFor={htmlFor}>{title}</Label> : title} />
+    {children && <ItemActions className="max-w-[60%] flex-wrap justify-end">{children}</ItemActions>}
+    {below && <ItemFooter className="block">{below}</ItemFooter>}
+  </Item>
+);

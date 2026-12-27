@@ -31,10 +31,10 @@ export function UsageTables({ usage, value }: { usage: UsageStore; value: Value 
   const places = heaviestPlaces(value).slice(0, MOST_PLACES);
   const cost = (row: Model) => {
     const { model, costStatus, overridden, costUsd } = row;
-    if (costStatus === 'unpriced') return <button className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" title={copy.usageUnpricedHelp(locale)} aria-label={copy.usageUnpricedLabel(locale, { model })} onClick={() => setPriced(row)}><Badge variant="warning">{copy.usageUnpricedMap(locale)}</Badge></button>;
+    if (costStatus === 'unpriced') return <Badge variant="warning" render={<button type="button" title={copy.usageUnpricedHelp(locale)} aria-label={copy.usageUnpricedLabel(locale, { model })} onClick={() => setPriced(row)} />}>{copy.usageUnpricedMap(locale)}</Badge>;
     return (
       <>
-        {overridden && <button className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50" title={copy.usageCustomHelp(locale)} aria-label={copy.usageCustomLabel(locale, { model })} onClick={() => setPriced(row)}><Badge variant="secondary">{copy.usageCustom(locale)}</Badge></button>}
+        {overridden && <Badge variant="secondary" render={<button type="button" title={copy.usageCustomHelp(locale)} aria-label={copy.usageCustomLabel(locale, { model })} onClick={() => setPriced(row)} />}>{copy.usageCustom(locale)}</Badge>}
         {costStatus === 'local' ? copy.usageCostLocal(locale, { cost: money(costUsd) }) : money(costUsd)}
       </>
     );

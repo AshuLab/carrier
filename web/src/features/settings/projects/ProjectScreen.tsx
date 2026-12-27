@@ -81,7 +81,7 @@ export function ProjectScreen(props: Props) {
           <Button size="sm" variant="outline" onClick={() => picture.current?.click()}>{copy.projectsChooseImage(locale)}</Button>
           {icon && <Button size="sm" variant="ghost" onClick={() => void store.change('icon', 'updateProjectIcon', { path, changes: { color: null, mark: null, image: null } })}>{copy.projectsReset(locale)}</Button>}
         </Row>
-        <Row title={copy.projectsAddTag(locale)} problem={problem('tags')} below={tags.length > 0 && <div className="flex flex-wrap gap-1.5">{tags.map((tag) => <Badge key={tag} variant="secondary">{tag}<button type="button" aria-label={copy.projectsRemoveTagLabel(locale, { tag })} onClick={() => void store.change('tags', 'updateProjectTags', { path, add: [], remove: [tag] })}><XIcon className="size-3" /></button></Badge>)}</div>}>
+        <Row title={copy.projectsAddTag(locale)} problem={problem('tags')} below={tags.length > 0 && <div className="flex flex-wrap gap-1.5">{tags.map((tag) => <Badge key={tag} variant="secondary">{tag}<Button variant="ghost" size="icon-xs" className="-mr-1 size-4" aria-label={copy.projectsRemoveTagLabel(locale, { tag })} onClick={() => void store.change('tags', 'updateProjectTags', { path, add: [], remove: [tag] })}><XIcon /></Button></Badge>)}</div>}>
           <form onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;

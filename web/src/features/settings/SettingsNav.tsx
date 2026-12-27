@@ -1,8 +1,8 @@
-import { cn } from 'cn';
 import { SearchIcon } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { fold } from '../../core/base/fold.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { SettingsPage } from '../../core/preferences/capabilities.ts';
@@ -11,7 +11,12 @@ import { searchRows } from './search-rows.ts';
 
 const locale = navigator.language;
 type Props = { isDesktop: boolean; pages: SettingsPage[]; page: SettingsPage; /** `row` is the title of what was looked for. */ open(path: string, row?: string): void };
-const line = 'flex w-full flex-col rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50';
+
+const Line = ({ words, detail, isActive, go }: { words: string; detail?: string; isActive?: boolean; go(): void }) => (
+  <SidebarMenuItem>
+    <SidebarMenuButton isActive={isActive} aria-current={isActive ? 'page' : undefined} className="h-auto min-h-8 flex-col items-start gap-0 py-1.5" onClick={go}>{words}{detail && <span className="text-xs text-muted-foreground">{detail}</span>}</SidebarMenuButton>
+  </SidebarMenuItem>
+);
 
 export function SettingsNav({ isDesktop, pages, page, open }: Props) {
   const [typed, setTyped] = useState('');
@@ -27,21 +32,17 @@ export function SettingsNav({ isDesktop, pages, page, open }: Props) {
         <InputGroupInput type="search" aria-label={copy.settingsSearchPrompt(locale)} placeholder={copy.settingsSearchPrompt(locale)} value={typed} onChange={({ target }) => setTyped(target.value)} onKeyDown={({ key }) => key === 'Escape' && setTyped('')} />
       </InputGroup>
       {words === '' && groups.map((group, at) => (
-        <div key={at} className="flex flex-col gap-0.5">
-          {group.title && <h2 className="px-2 py-1 text-xs font-medium text-muted-foreground">{group.title}</h2>}
-          {group.pages.map((one) => <button key={one} type="button" aria-current={one === page ? 'page' : undefined} className={cn(line, one === page && 'bg-muted font-medium')} onClick={() => open(one)}>{pageNames[one].title}</button>)}
-        </div>
+        <SidebarGroup key={at} className="p-0">
+          {group.title && <SidebarGroupLabel render={<h2 />}>{group.title}</SidebarGroupLabel>}
+          <SidebarMenu>{group.pages.map((one) => <Line key={one} words={pageNames[one].title} isActive={one === page} go={() => open(one)} />)}</SidebarMenu>
+        </SidebarGroup>
       ))}
       {words !== '' && (
-        <div className="flex flex-col gap-0.5">
-          {foundPages.map((one) => <button key={one} type="button" className={line} onClick={() => open(one)}>{pageNames[one].title}</button>)}
-          {foundRows.map(({ page: one, inside, title }) => (
-            <button key={`${one}/${inside}/${title}`} type="button" className={line} onClick={() => open(inside ? `${one}/${inside}` : one, title)}>
-              {title}<span className="text-xs text-muted-foreground">{pageNames[one].title}</span>
-            </button>
-          ))}
+        <SidebarMenu>
+          {foundPages.map((one) => <Line key={one} words={pageNames[one].title} go={() => open(one)} />)}
+          {foundRows.map(({ page: one, inside, title }) => <Line key={`${one}/${inside}/${title}`} words={title} detail={pageNames[one].title} go={() => open(inside ? `${one}/${inside}` : one, title)} />)}
           {foundPages.length + foundRows.length === 0 && <EmptyLine>{copy.projectsNothingMatches(locale)}</EmptyLine>}
-        </div>
+        </SidebarMenu>
       )}
     </nav>
   );

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { setHostChoice } from '../../core/app/host-choices.ts';
+import { LOCAL } from '../../core/app/hosts.ts';
 import { chosenSort, personSidebar } from '../../core/app/person-sidebar.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
@@ -60,7 +61,7 @@ export function SessionsSection({ all, isOpen, press, ...app }: App & { all: All
       <SidebarGroups {...list} groups={pinned} showsProject />
       {sections.map(section)}
       <SidebarGroups {...list} groups={groups} showsProject={sort !== 'workspace'} />
-      {shown === 0 && <EmptyLine>{isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : copy.emptyNoSessionsTitle(locale)}</EmptyLine>}
+      {shown === 0 && (isNarrowed || hosts.find(LOCAL)!.sessions.state().loaded) && <EmptyLine>{isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : copy.emptyNoSessionsTitle(locale)}</EmptyLine>}
       {isFiltering(filter) && <Button variant="link" size="sm" className="mx-2" onClick={() => setFilter(noFilter)}>{copy.sessionsClearFilters(locale)}</Button>}
     </SidebarSection>
   );

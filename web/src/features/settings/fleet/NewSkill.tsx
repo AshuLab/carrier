@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
@@ -44,9 +45,14 @@ export function NewSkill({ settings, list, stage, stageWords, startName, created
           </div>
         ) : (
           <>
-            {guide.map(([title, text]) => (
-              <details key={title} className="rounded-lg border px-3 py-2 text-sm"><summary className="cursor-pointer font-medium">{title}</summary><ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{text.split('\n').map((line) => <li key={line}>{line}</li>)}</ul></details>
-            ))}
+            <Accordion multiple>
+              {guide.map(([title, text]) => (
+                <AccordionItem key={title} value={title}>
+                  <AccordionTrigger>{title}</AccordionTrigger>
+                  <AccordionContent><ul className="list-disc space-y-1 pl-5 text-muted-foreground">{text.split('\n').map((line) => <li key={line}>{line}</li>)}</ul></AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
             <Field data-invalid={wrong !== undefined || undefined}>
               <FieldLabel htmlFor="skill-name">{copy.rolesNewName(locale)}</FieldLabel>
               <Input id="skill-name" aria-invalid={wrong !== undefined} placeholder={copy.rolesNewNamePrompt(locale)} value={name} onChange={({ target }) => setName(target.value)} />

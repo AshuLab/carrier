@@ -7,7 +7,7 @@ import { Slots } from '@/components/Slots';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { Navigation } from '../../core/app/navigation.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { epicName } from '../../core/fleet/epics/actions.ts';
@@ -83,10 +83,10 @@ export function FleetSection({ fleet, where, preferences, isOpen, press }: Props
         const isFolded = isSearching === false && (turned[key] ?? group.startsFolded);
         return (
           <div key={key} className="px-2 pt-1">
-            <button className="flex h-7 w-full items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground ring-sidebar-ring outline-hidden focus-visible:ring-2" aria-expanded={isFolded === false} disabled={isSearching} onClick={() => setTurned({ ...turned, [key]: isFolded === false })}>
+            <SidebarGroupLabel className="w-full gap-1" render={<button type="button" aria-expanded={isFolded === false} disabled={isSearching} onClick={() => setTurned({ ...turned, [key]: isFolded === false })} />}>
               {epicGroupTitle(group)}<span className="ml-auto tabular-nums">{group.rows.length}</span>
               {isSearching || <ChevronRightIcon className={cn('size-3 transition-transform', isFolded || 'rotate-90')} />}
-            </button>
+            </SidebarGroupLabel>
             {isFolded || <SidebarMenu>{group.rows.map(line)}</SidebarMenu>}
           </div>
         );

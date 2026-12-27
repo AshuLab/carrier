@@ -13,6 +13,14 @@ test('a screen takes its empty states and its notices from the shared pieces', (
   expect(files.filter((path) => path.startsWith('features/') && /components\/ui\/(empty|alert)'/.test(textOf(path)))).toEqual([]);
 });
 
+test('a screen draws nothing again that shadcn has', () => {
+  // an inline file name in a text, a hidden field for files and the color picker of the system have no component
+  const allowed = /render=\{<(button|label)\b|<input[^>]* type="(file|color)"|href\.startsWith\(FILE\)/;
+  const again = files.filter((path) => /^(features|components)\//.test(path) && path.startsWith('components/ui/') === false)
+    .flatMap((path) => textOf(path).split('\n').filter((line) => /<(button|input|select|textarea|details|dialog|table|progress|hr)\b/.test(line) && allowed.test(line) === false).map((line) => `${path}: ${line.trim().slice(0, 80)}`));
+  expect(again).toEqual([]);
+});
+
 test('core knows nothing of the screens, of React or of the browser', () => {
   const wrong = files.filter((path) => path.startsWith('core/') && /from '(react|[^']*\/features\/[^']*|[^']*\/connection\/browser\.ts)'|\b(window|document|localStorage)\./.test(textOf(path)));
   expect(wrong).toEqual([]);

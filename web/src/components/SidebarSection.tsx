@@ -3,6 +3,7 @@ import { SearchIcon, XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { SidebarMenuButton } from '@/components/ui/sidebar';
 
 type Search = { /** Undefined while its field is closed. */ query?: string; setQuery(query?: string): void; label: string; closeLabel: string; /** Nothing to search. */ disabled?: boolean };
 type Props = {
@@ -31,9 +32,9 @@ export function SidebarSection({ icon, title, badge, isCurrent, isOpen, press, s
     <section aria-label={title} className={cn('flex min-h-0 flex-col', isOpen ? 'flex-1' : 'shrink-0', className)}>
       <div className="shrink-0 px-2">
         <div className={cn('group/section relative rounded-md hover:bg-sidebar-accent', isCurrent && 'bg-sidebar-accent')}>
-          <button aria-expanded={isOpen} aria-current={isCurrent ? 'page' : undefined} className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-sm font-medium ring-sidebar-ring outline-hidden focus-visible:ring-2 [&_svg]:size-4" onClick={press}>
+          <SidebarMenuButton aria-expanded={isOpen} aria-current={isCurrent ? 'page' : undefined} className="h-9 font-medium" onClick={press}>
             {icon}<span className="truncate">{title}</span>{badge}
-          </button>
+          </SidebarMenuButton>
           {below && <div className="px-2 pb-2">{below}</div>}
           <div className="absolute top-1 right-1 flex opacity-0 group-focus-within/section:opacity-100 group-hover/section:opacity-100 has-aria-pressed:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:opacity-100">
             {search && (

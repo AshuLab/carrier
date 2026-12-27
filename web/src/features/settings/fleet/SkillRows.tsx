@@ -1,10 +1,9 @@
-import { ChevronDownIcon, RefreshCwIcon } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { RefreshCwIcon } from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Combobox, ComboboxContent, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox';
 import type { SessionsReplies } from '../../../connection/protocol.ts';
 import { fold } from '../../../core/base/fold.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
@@ -62,41 +61,43 @@ export function SkillRows({ settings, config, row, role }: SettingsProps & { con
   );
 }
 
+// what no skill can be called
+const DEFAULT = '/default';
+const NEW = '/new';
 const groups = ['solve', 'own', 'plugin', 'claudeAI'] as const;
-const item = 'flex w-full flex-col rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted disabled:opacity-50';
 
 function SkillPicker({ skill: { stage, name }, list, choose, create }: { skill: StageSkill; list?: List; choose(name: string | null): void; create(name: string): void }) {
-  const [isOpen, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const words = fold(typed.trim().replace(/^[/$]/, ''));
   const shown = (list?.skills ?? []).filter((one) => fold(`${one.name} ${one.description}`).includes(words));
-  const pick = (act: () => void) => () => {
-    setOpen(false);
-    setTyped('');
-    act();
-  };
   const plain = typed.trim().replace(/^[/$]/, '');
+  const pick = (value: string | null) => {
+    if (value === null) return;
+    if (value === NEW) return create(plain);
+    choose(value === DEFAULT ? null : value);
+  };
+  const line = (value: string, title: ReactNode, detail?: string, off?: boolean) => <ComboboxItem key={value} value={value} disabled={off}><span className="flex min-w-0 flex-col"><span>{title}</span>{detail && <span className="line-clamp-2 text-xs text-muted-foreground">{detail}</span>}</span></ComboboxItem>;
   return (
-    <Popover open={isOpen} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button size="sm" variant="outline" className="max-w-52" />}><span className="truncate">{name ?? copy.rolesNone(locale)}</span><ChevronDownIcon /></PopoverTrigger>
-      <PopoverContent align="end" className="flex max-h-96 w-80 flex-col gap-1 p-2">
-        <Input autoFocus aria-label={copy.rolesPickerFilter(locale)} placeholder={copy.rolesPickerFilter(locale)} value={typed} onChange={({ target }) => setTyped(target.value)} />
-        <div className="min-h-0 overflow-y-auto">
-          {words === '' && <button type="button" className={item} onClick={pick(() => choose(null))}>{copy.rolesSkillOrigin(locale, { which: 'solve' })}<span className="text-xs text-muted-foreground">{copy.rolesPickerDefaultDetail(locale)}</span></button>}
-          {words === '' && stage === 'publish' && <button type="button" className={item} onClick={pick(() => choose('none'))}>{copy.rolesNone(locale)}<span className="text-xs text-muted-foreground">{copy.rolesSkillNoPublish(locale)}</span></button>}
+    <Combobox value={name ?? 'none'} inputValue={typed} onInputValueChange={setTyped} onValueChange={pick} onOpenChange={() => setTyped('')} filter={null}>
+      <ComboboxTrigger render={<Button size="sm" variant="outline" className="max-w-52" />}><span className="truncate">{name ?? copy.rolesNone(locale)}</span></ComboboxTrigger>
+      <ComboboxContent align="end" className="w-80">
+        <ComboboxInput showTrigger={false} aria-label={copy.rolesPickerFilter(locale)} placeholder={copy.rolesPickerFilter(locale)} />
+        <ComboboxList>
+          {words === '' && line(DEFAULT, copy.rolesSkillOrigin(locale, { which: 'solve' }), copy.rolesPickerDefaultDetail(locale))}
+          {words === '' && stage === 'publish' && line('none', copy.rolesNone(locale), copy.rolesSkillNoPublish(locale))}
           {groups.map((origin) => {
             const mine = shown.filter((one) => one.origin === origin);
             return mine.length > 0 && (
-              <div key={origin} role="group" aria-label={copy.rolesPickerGroup(locale, { which: origin })}>
-                <p className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">{copy.rolesPickerGroup(locale, { which: origin })}</p>
-                {mine.map((one) => <button key={one.name} type="button" disabled={one.on === false} className={item} onClick={pick(() => choose(one.name))}><span>{one.name} {one.on === false && <Badge variant="outline">{copy.rolesOff(locale)}</Badge>}</span><span className="line-clamp-2 text-xs text-muted-foreground">{one.description}</span></button>)}
-              </div>
+              <ComboboxGroup key={origin}>
+                <ComboboxLabel>{copy.rolesPickerGroup(locale, { which: origin })}</ComboboxLabel>
+                {mine.map((one) => line(one.name, <>{one.name} {one.on === false && <Badge variant="outline">{copy.rolesOff(locale)}</Badge>}</>, one.description, one.on === false))}
+              </ComboboxGroup>
             );
           })}
-          {plain !== '' && shown.some((one) => one.name === plain) === false && <button type="button" className={item} onClick={pick(() => choose(plain))}>{copy.rolesPickerUse(locale, { name: plain })}<span className="text-xs text-muted-foreground">{copy.rolesPickerUseDetail(locale)}</span></button>}
-          <button type="button" className={item} onClick={pick(() => create(plain))}>{copy.rolesPickerNew(locale)}</button>
-        </div>
-      </PopoverContent>
-    </Popover>
+          {plain !== '' && shown.some((one) => one.name === plain) === false && line(plain, copy.rolesPickerUse(locale, { name: plain }), copy.rolesPickerUseDetail(locale))}
+          {line(NEW, copy.rolesPickerNew(locale))}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
   );
 }

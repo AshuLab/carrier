@@ -1,5 +1,5 @@
-import { cn } from 'cn';
 import { CopyLine } from '@/components/CopyLine';
+import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { Mode } from '../../../core/fleet/setup/draft.ts';
@@ -17,10 +17,12 @@ export function WhoStep({ facts, draft, setup, checkAgain }: StepProps) {
     <>
       <RadioGroup aria-label={copy.fleetSetupWhoTitle(locale)} value={draft.mode} onValueChange={(mode) => setup.chooseMode(mode as Mode)} className="grid gap-3 sm:grid-cols-2">
         {choices.map(({ mode, title, detail }) => (
-          <label key={mode} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border bg-card p-4 hover:bg-muted/50', draft.mode === mode && 'border-primary ring-1 ring-primary')}>
-            <RadioGroupItem value={mode} className="mt-0.5" />
-            <span className="min-w-0 text-sm"><span className="block truncate font-medium">{title}</span><span className="text-xs text-muted-foreground">{detail}</span></span>
-          </label>
+          <FieldLabel key={mode} htmlFor={`fleet-${mode}`}>
+            <Field orientation="horizontal">
+              <FieldContent><FieldTitle>{title}</FieldTitle><FieldDescription>{detail}</FieldDescription></FieldContent>
+              <RadioGroupItem id={`fleet-${mode}`} value={mode} />
+            </Field>
+          </FieldLabel>
         ))}
       </RadioGroup>
       {draft.mode === 'me' && facts.login === undefined && <div className="flex items-center gap-2"><CopyLine text="gh auth login" />{checkAgain}</div>}

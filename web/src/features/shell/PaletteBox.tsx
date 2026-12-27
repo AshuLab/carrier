@@ -1,8 +1,9 @@
-import { cn } from 'cn';
+import { Autocomplete } from '@base-ui/react/autocomplete';
 import { SearchIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList } from '@/components/ui/combobox';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { InputGroupAddon } from '@/components/ui/input-group';
 import { Kbd } from '@/components/ui/kbd';
 
 export type PaletteRow = {
@@ -42,24 +43,19 @@ type Props = {
 
 /** The box over the page that the command palette and the quick open are: a field and a list under it, all from the keyboard. */
 export function PaletteBox({ label, field, typed, type, rows, footer, children, busy = false, close, back }: Props) {
-  const [at, setAt] = useState(0);
-  const list = useRef<HTMLUListElement>(null);
-  useEffect(() => setAt(0), [typed, label]);
-  const index = Math.min(at, rows.length - 1);
-  const picked = rows[index];
-  useEffect(() => void list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }), [index]);
-  const press = (event: KeyboardEvent<HTMLInputElement>) => {
+  const [pickedId, setPicked] = useState<string>();
+  const picked = rows.find(({ id }) => id === pickedId);
+  const press = (event: KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler?(): void }) => {
     if (event.nativeEvent.isComposing) return; // the key is of who writes with an input method
     const { value, selectionStart: start, selectionEnd: end } = event.currentTarget;
     const run = {
-      ArrowDown: () => setAt(Math.min(index + 1, rows.length - 1)),
-      ArrowUp: () => setAt(Math.max(index - 1, 0)),
-      Enter: () => (event.metaKey || event.ctrlKey ? (picked?.also ?? picked?.pick)?.() : picked?.pick()),
+      ...((event.metaKey || event.ctrlKey) && { Enter: picked?.also ?? picked?.pick }),
       ...(start === end && end === value.length && picked?.into && { ArrowRight: picked.into }),
       ...(value === '' && back && { ArrowLeft: back }),
       ...(back && { Escape: back }),
     }[event.key];
     if (run === undefined && busy === false) return;
+    event.preventBaseUIHandler?.();
     event.preventDefault();
     event.stopPropagation();
     if (busy === false) run?.();
@@ -68,47 +64,39 @@ export function PaletteBox({ label, field, typed, type, rows, footer, children, 
     <Dialog open onOpenChange={(isOpen) => isOpen || busy || close()}>
       <DialogContent showCloseButton={false} finalFocus={false} className="top-[12vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-160">
         <DialogTitle className="sr-only">{label}</DialogTitle>
-        <InputGroup className="m-3 w-auto">
-          <InputGroupAddon><SearchIcon /></InputGroupAddon>
-          <InputGroupInput
-            role="combobox"
-            aria-expanded={rows.length > 0}
-            aria-controls="palette-list"
-            aria-activedescendant={picked && `palette-${picked.id}`}
-            aria-label={label}
-            placeholder={field}
-            value={typed}
-            readOnly={busy}
-            onChange={({ target }) => type(target.value)}
-            onKeyDown={press}
-          />
-        </InputGroup>
-        <div className="border-y">
-          {children || (
-            <ul ref={list} className="max-h-85 overflow-y-auto p-1.5" id="palette-list" role="listbox" aria-label={label}>
-              {rows.map((row, place) => <Line key={row.id} row={row} isPicked={place === index} title={row.group === rows[place - 1]?.group ? undefined : row.group} />)}
-            </ul>
-          )}
-        </div>
+        <Autocomplete.Root inline open mode="none" autoHighlight="always" keepHighlight items={rows} itemToStringValue={({ title }) => title} value={typed} onValueChange={(next, { reason }) => reason === 'input-change' && type(next)} onItemHighlighted={(row) => setPicked(row?.id)}>
+          <ComboboxInput showTrigger={false} className="m-3" aria-label={label} placeholder={field} readOnly={busy} onKeyDown={press}>
+            <InputGroupAddon><SearchIcon /></InputGroupAddon>
+          </ComboboxInput>
+          <div className="border-y">
+            {children || (
+              <ComboboxList className="max-h-85 p-1.5" aria-label={label}>
+                {groupsOf(rows).map((some) => (
+                  <ComboboxGroup key={some[0]!.id}>
+                    {some[0]!.group && <ComboboxLabel>{some[0]!.group}</ComboboxLabel>}
+                    {some.map((row) => <Line key={row.id} row={row} />)}
+                  </ComboboxGroup>
+                ))}
+              </ComboboxList>
+            )}
+          </div>
+        </Autocomplete.Root>
         <p className="px-4 py-2 text-xs text-muted-foreground">{footer(picked)}</p>
       </DialogContent>
     </Dialog>
   );
 }
 
-function Line({ row, isPicked, title }: { row: PaletteRow; isPicked: boolean; title?: string }) {
-  return (
-    <>
-      {title && <li role="presentation" className="px-2.5 pt-2 pb-1 text-xs font-medium text-muted-foreground">{title}</li>}
-      <li id={`palette-${row.id}`} role="option" aria-selected={isPicked} onClick={row.pick} className={cn('flex cursor-default items-center gap-2.5 rounded-md px-2.5 py-2 hover:bg-accent/60 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground', isPicked && 'bg-accent hover:bg-accent')}>
-        {row.icon}
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex min-w-0 items-baseline gap-2.5"><span className="max-w-full shrink-0 truncate">{row.title}</span>{row.aside && <span className="truncate text-xs text-muted-foreground">{row.aside}</span>}</span>
-          {row.detail && <span className="truncate text-xs text-muted-foreground">{row.detail}</span>}
-        </span>
-        {row.kind && <span className="shrink-0 text-xs text-muted-foreground">{row.kind}</span>}
-        {row.keys && <Kbd>{row.keys}</Kbd>}
-      </li>
-    </>
-  );
-}
+const groupsOf = (rows: PaletteRow[]) => rows.reduce<PaletteRow[][]>((all, row) => (all.at(-1)?.[0]!.group === row.group && all.length > 0 ? [...all.slice(0, -1), [...all.at(-1)!, row]] : [...all, [row]]), []);
+
+const Line = ({ row }: { row: PaletteRow }) => (
+  <ComboboxItem value={row} onClick={row.pick} className="gap-2.5 px-2.5 py-2 [&>svg]:text-muted-foreground">
+    {row.icon}
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 items-baseline gap-2.5"><span className="max-w-full shrink-0 truncate">{row.title}</span>{row.aside && <span className="truncate text-xs text-muted-foreground">{row.aside}</span>}</span>
+      {row.detail && <span className="truncate text-xs text-muted-foreground">{row.detail}</span>}
+    </span>
+    {row.kind && <span className="shrink-0 text-xs text-muted-foreground">{row.kind}</span>}
+    {row.keys && <Kbd>{row.keys}</Kbd>}
+  </ComboboxItem>
+);

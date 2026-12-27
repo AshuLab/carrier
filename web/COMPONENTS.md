@@ -7,6 +7,7 @@ Each is drawn, in all its variants, in the first tab of the gallery: `pnpm --fil
 A screen puts these together and adds only its layout.
 What shows up in two screens becomes a piece here, with a row in this table and a place in `src/gallery/Carrier.tsx`.
 `src/components/ui/` is what they are made of (shadcn over Base UI).
+A piece only puts those together: what shadcn has (a button, a radio, a table, a card, a row) is never drawn again, neither here nor in a screen.
 
 | Piece | Use it for | Not for |
 |---|---|---|
@@ -17,6 +18,8 @@ What shows up in two screens becomes a piece here, with a row in this table and 
 | `FoldRow` | A step inside a `FoldCard`, that can open too | |
 | `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
 | `RowGroup`, `Row`, `LinkRow` | A titled card of rows, a row with its control, a row that opens a screen | |
+| `PickLine` | One thing to pick in a list: its icon, its words and what says more of it | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |
+| `RowButton` | The words of a row that press the whole of it, when the row has other buttons too | A row of Settings (`LinkRow`) |
 | `StepPage` | A screen of a guide: where it is in it, what it asks, and back and next (the first run, the setup of Fleet) | A form of Settings |
 | `WithPanel` | A panel at the right of the page that the person can resize (the files, the inspector of an epic) | The sidebar |
 | `WebLink` | Something that opens in the browser: a button or, among words, a tag (`asTag`) | A link inside what an agent wrote (`Markdown`) |
@@ -26,7 +29,7 @@ What shows up in two screens becomes a piece here, with a row in this table and 
 | `SaveField` | A text that is saved when it is left | A form with its own Save |
 | `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |
 | `Dot` | A state as a color, with its words beside it or in `label` | |
-| `Tile` | The icon at the left of a row or over an empty state | An icon in a line of text |
+| `Tile` | The icon at the left of a row | An icon in a line of text |
 | `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken | |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |
 | `CopyLine`, `QrCode` | Something to take to another device | |
@@ -37,4 +40,5 @@ What shows up in two screens becomes a piece here, with a row in this table and 
 - A `LinkRow` with an `action` has no chevron: its button is at the end of the row, and the row opens the screen.
 - `WebLink` opens only `http` and `https`: with any other address the button is not drawn and the tag is only words.
 - With nothing inside yet, a `FoldCard` keeps the place of its chevron, so nothing moves when the first step comes.
-- `web/src/structure.test.ts` checks that a screen draws no empty state and no notice of its own.
+- `web/src/structure.test.ts` checks that a screen draws no empty state and no notice of its own, and that no piece and no screen writes a raw `<button>`, `<input>`, `<table>` or the like.
+- A `RowGroup` gives its rows the color of their line: an `Item` has a border with no color, that would hide it.

@@ -16,9 +16,12 @@ import { Segmented } from '@/components/Segmented';
 import { SaveField } from '@/components/SaveField';
 import { SidebarSection } from '@/components/SidebarSection';
 import { Slots } from '@/components/Slots';
+import { PickLine } from '@/components/PickLine';
+import { RowButton } from '@/components/RowButton';
 import { StepPage } from '@/components/StepPage';
 import { WebLink } from '@/components/WebLink';
 import { WithPanel } from '@/components/WithPanel';
+import { Item, ItemContent } from '@/components/ui/item';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -81,6 +84,8 @@ export function Carrier() {
           <SidebarSection icon={<BotIcon />} title="Fleet" isOpen={section === 'two'} press={() => setSection('two')} below={<Slots busy={1} total={3} />}><EmptyLine>Its epics</EmptyLine></SidebarSection>
         </div>
       </Piece>
+      <Piece name="PickLine"><div className="flex w-80 flex-col"><PickLine icon={<BotIcon />} words="me/shop" detail="~/code/shop" pick={() => {}} /><PickLine stacked words="Fix the total of the cart" detail="shop" pick={() => {}} /><PickLine words="Not found" off /></div></Piece>
+      <Piece name="RowButton"><Item variant="outline" className="relative w-80 hover:bg-muted/50"><ItemContent><RowButton>The whole row</RowButton></ItemContent><Button variant="ghost" size="sm" className="relative">Another</Button></Item></Piece>
       <Piece name="StepPage"><div className="h-96 w-full border"><StepPage step="one" at={0} total={3} icon={<BotIcon className="size-10" />} title="Set up Fleet" lead="What it asks, in a line or two." next={() => {}} back={() => {}} /></div></Piece>
       <Piece name="WithPanel"><div className="flex h-40 w-full border"><WithPanel label="Panel resize handle" size={320} panel={<EmptyLine>The panel</EmptyLine>}><EmptyLine>The page</EmptyLine></WithPanel></div></Piece>
       <Piece name="QrCode"><QrCode text="carrier://example" label="An example" /></Piece>

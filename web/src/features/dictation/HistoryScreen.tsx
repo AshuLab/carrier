@@ -1,4 +1,4 @@
-import { HistoryIcon, CopyIcon, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-react';
+import { ChevronDownIcon, HistoryIcon, CopyIcon, PauseIcon, PlayIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';
@@ -7,6 +7,7 @@ import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { dictationHistory, type DictationEntry } from '../../core/dictation/history.ts';
@@ -81,7 +82,7 @@ function Entry({ entry, time, recording, remove }: { entry: DictationEntry; time
   return (
     <div className="px-4 py-3 text-sm">
       <p className="whitespace-pre-wrap">{cleaned ?? text}</p>
-      {cleaned !== undefined && cleaned !== text && <details className="mt-1 text-xs text-muted-foreground"><summary>{copy.dictationAsRecognized(locale)}</summary><p className="mt-1 whitespace-pre-wrap">{text}</p></details>}
+      {cleaned !== undefined && cleaned !== text && <Collapsible className="mt-1"><CollapsibleTrigger render={<Button variant="ghost" size="xs" className="-ml-2 text-muted-foreground" />}>{copy.dictationAsRecognized(locale)}<ChevronDownIcon className="in-aria-expanded:rotate-180" /></CollapsibleTrigger><CollapsibleContent className="mt-1 text-xs whitespace-pre-wrap text-muted-foreground">{text}</CollapsibleContent></Collapsible>}
       <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
         <span className="flex-1">{time} · {copy.dictationWordsCount(locale, { count: text.split(/\s+/).filter(Boolean).length })} · {durationWords(audio)}</span>
         {cleaned !== undefined && <Badge variant="outline">{copy.dictationCleanedTag(locale)}</Badge>}

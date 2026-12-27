@@ -33841,6 +33841,23 @@
         }
       }
     },
+    "epicsResumeWordsTriageHuman": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer on the issue first, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responde primero en el issue y luego reanuda."
+          }
+        }
+      }
+    },
     "epicsResuming": {
       "extractionState": "manual",
       "localizations": {
@@ -106318,13 +106335,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The epic has no pull request yet, so it can only be restarted from ship."
+            "value": "The epic has no pull request yet, so it can only start over."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El epic aún no tiene pull request, así que solo se puede reiniciar desde ship."
+            "value": "El epic aún no tiene pull request, así que solo se puede empezar de nuevo."
           }
         }
       }
@@ -106358,7 +106375,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El issue todavía está en triage o en refinamiento, así que no hay nada que reiniciar desde ship, review o fix. Reinícialo sin --from: sigue desde la etapa en la que se detuvo."
+            "value": "El issue todavía está en triaje o en refinamiento, así que no hay nada que reiniciar desde ship, review o fix. Reinícialo sin --from: sigue desde la etapa en la que se detuvo."
           }
         }
       }
@@ -106403,13 +106420,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pull request has a different head than the one Carrier saved, so nothing was changed. Restart it with --from review to review the new head, or from ship to start over."
+            "value": "The pull request has a different head than the one Carrier saved, so nothing was changed. Restart it with --from review to review the new head, or start it over."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La pull request tiene un head distinto del que Carrier guardó, así que no se cambió nada. Reiníciala con --from review para revisar el nuevo head, o desde ship para empezar de nuevo."
+            "value": "La pull request tiene un head distinto del que Carrier guardó, así que no se cambió nada. Reiníciala con --from review para revisar el nuevo head, o empieza de nuevo."
           }
         }
       }
@@ -106420,13 +106437,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The epic's pull request is not open any more, so nothing was changed. Restart it from ship, or reopen the pull request."
+            "value": "The epic's pull request is not open any more, so nothing was changed. Start it over, or reopen the pull request."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La pull request del epic ya no está abierta, así que no se cambió nada. Reinícialo desde ship, o reabre la pull request."
+            "value": "La pull request del epic ya no está abierta, así que no se cambió nada. Empieza de nuevo, o reabre la pull request."
           }
         }
       }

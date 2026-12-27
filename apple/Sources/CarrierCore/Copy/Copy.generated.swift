@@ -5448,6 +5448,10 @@ public enum Copy {
         String(localized: "epicsResumeWordsAgentNeedsHuman", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsResumeWordsTriageHuman(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsResumeWordsTriageHuman", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsResumeWordsOther(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsResumeWordsOther", bundle: bundle ?? carrierResources, locale: locale)
     }

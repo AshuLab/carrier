@@ -32,6 +32,7 @@ public func resumeCard(_ epic: PanelEpic, canResume: Bool, stopping: Bool = fals
     switch epic.needsHumanKind {
     case "review_limit": words = Copy.epicsResumeWordsReviewLimit(count: epic.maxReviews, bundle: bundle, locale: locale)
     case "agent_needs_human": words = Copy.epicsResumeWordsAgentNeedsHuman(bundle: bundle, locale: locale)
+    case "triage_human": words = Copy.epicsResumeWordsTriageHuman(bundle: bundle, locale: locale)
     default: words = errorWords(epic, bundle: bundle, locale: locale) ?? Copy.epicsResumeWordsOther(bundle: bundle, locale: locale)
     }
     return ResumeCard(

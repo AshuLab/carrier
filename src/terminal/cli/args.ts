@@ -45,7 +45,7 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
 restart: with no option flag it asks for each role in a terminal and keeps the current options without one. --author, --reviewer and --lead name an option
 of the config here, not the <harness>:<model> of init. --extra-reviewer-option "<key>=<option>" does it for an extra reviewer by its key (the key carrier status shows); repeat it for several.
 restart --from review or fix keeps the epic's review count, pull request and worktree and starts at that stage; ship (the default) starts over with the reviews reset.
-restart --extra-rounds K, with --from review or fix, sets how many review rounds an epic that stopped on the review limit gets from its current one (default: limits.maxReviews).
+restart --extra-rounds K, with --from review or fix, sets how many reviews an epic that stopped on the review limit gets from its current one (default: limits.maxReviews).
 
 init flags (each one skips its question; --yes never asks):
   --repo <owner/name>            repeat for several repos

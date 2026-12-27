@@ -5218,6 +5218,44 @@ test('a resume with no answer that goes to another stage drops the one whose run
   expect(storedAnswers(engine.db)[0]!.doneAt).not.toBeNull();
 });
 
+test('the trigger label put back on a triage whose run died with the answer hands it again', async () => {
+  labelled('carrier:triage');
+  runner.behavior = (task) => ({ write: result(task, { outcome: 'needs_human', reason: 'which?' }) });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  const run = lateOpen();
+  runner.behavior = () => ({ when: run.when, exit: 'timed_out' });
+  await clock.advance(1000);
+  await answerResume(engine, said);
+  run.open();
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'timeout', stage: 'triage' });
+  runner.behavior = () => ({ exit: 'hang' });
+  runner.tasks = [];
+  labelsOf(1).push('carrier:triage');
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  expect(runner.tasks[0]).toMatchObject({ stage: 'triage', context: { answer: said } });
+});
+
+test.each([
+  ['decided by a reviewer that gave no verdict closes the answer', asks('still wrong'), 'review_limit', true],
+  ['where no reviewer gave a verdict keeps the answer', undefined, 'reviewers_failed', false],
+] as const)('a round %s', async (_name, verdict, kind, closed) => {
+  const engine = await start(1, [twoReviewers()], 4, 3, 2);
+  askedAt(engine.db, 'review', { epic: { config: twoReviewers() } });
+  const round = lateOpen();
+  runner.behavior = (task) => ({ when: round.when, write: result(task, task.reviewer === 'reviewer' && verdict ? { ...verdict, pr: { number: 50, headSha: SHA } } : { outcome: 'needs_human', reason: 'cannot' }) });
+  await answerResume(engine, said);
+  github.ready = {};
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
+  round.open();
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: kind });
+  expect(storedAnswers(engine.db)[0]!.doneAt !== null).toBe(closed);
+});
+
 test('a triage that ends with the answer closes it', async () => {
   labelled('carrier:triage');
   runner.behavior = (task) => ({ write: result(task, { outcome: 'needs_human', reason: 'which?' }) });

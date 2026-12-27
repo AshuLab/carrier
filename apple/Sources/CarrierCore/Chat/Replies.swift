@@ -158,6 +158,17 @@ public struct EpicReply: Codable, Equatable {
         public var observations: [Observation]? = nil
     }
 
+    /// What a person answered to a stop (ADR 0116); `files` are names.
+    public struct Answer: Codable, Equatable {
+        public var at: Int
+        public var stage: String
+        public var round: Int?
+        public var slot: String?
+        public var text: String?
+        public var option: String?
+        public var files: [String]
+    }
+
     public struct Slice: Codable, Equatable {
         public var number: Int
         public var title: String
@@ -216,6 +227,8 @@ public struct EpicReply: Codable, Equatable {
 
     public var stages: [Stage]
     public var rounds: [Round]
+    /// Absent with none, and from an engine that predates answers.
+    public var answers: [Answer]? = nil
     public var slices: [Slice]
     /// True when the epic has more slices than the list holds (only the first hundred are read); absent from an older engine.
     public var slicesTruncated: Bool? = nil

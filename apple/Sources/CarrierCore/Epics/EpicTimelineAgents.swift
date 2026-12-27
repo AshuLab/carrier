@@ -79,7 +79,9 @@ extension TimelineBuilder {
             session.setAside == true || (session.stage == "review" && standing(group).contains { $0.executionId == session.executionId } == false) {
             return nil
         }
-        switch session.result?.outcome {
+        // a triage that leaves it to a person completes: it waits all the same
+        let outcome = asking && epic?.needsHumanKind == "triage_human" ? "needs_human" : session.result?.outcome
+        switch outcome {
         case "needs_human":
             return .init(text: asking ? Copy.epicsTimelineWaitingForYou(bundle: bundle, locale: locale) : Copy.epicsTimelineAsked(bundle: bundle, locale: locale), tone: asking ? .warning : .neutral)
         case "changes_requested":

@@ -8,6 +8,8 @@ import Observation
     public var folds = SessionFolds()
     /// Whether the engine's hello lists `resumeEpic`.
     public internal(set) var canResume = false
+    /// Whether the engine's hello lists `resumeWithAnswer`.
+    public internal(set) var canAnswer = false
     /// Whether the engine's hello lists `reload`: the settings pages then say Carrier applies a save to the next epic.
     public internal(set) var canReload = false
     /// Whether the engine's hello lists `fileDiff`: without it the file rows do not open.
@@ -32,6 +34,7 @@ import Observation
             onCapabilities: { [weak self] capabilities in
                 DispatchQueue.main.async {
                     self?.canResume = capabilities.contains(.resumeEpic)
+                    self?.canAnswer = capabilities.contains(.resumeWithAnswer)
                     self?.canOpenFiles = capabilities.contains(.fileDiff)
                     self?.canReload = capabilities.contains(.reload)
                 }

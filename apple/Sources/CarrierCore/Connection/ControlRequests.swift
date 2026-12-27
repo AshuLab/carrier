@@ -35,8 +35,10 @@ extension ControlClient {
 
     /// Asks the engine to put a stopped epic back in the queue; it answers when the epic has started again. false, with nothing sent,
     /// when this engine cannot be asked. A refusal throws `.remote(reason)` and leaves the capability alone: it says nothing about the engine.
-    public func resumeEpic(repo: String, issue: Int) throws -> Bool {
-        try request("resumeEpic", requires: .resumeEpic, fields: try epicFields(repo, issue)) != nil
+    public func resumeEpic(repo: String, issue: Int, answer: EpicAnswer? = nil) throws -> Bool {
+        var fields = try epicFields(repo, issue)
+        if let answer { fields += ",\"answer\":" + String(decoding: try JSONEncoder().encode(answer), as: UTF8.self) }
+        return try request("resumeEpic", requires: answer == nil ? .resumeEpic : .resumeWithAnswer, fields: fields) != nil
     }
 
     /// Asks the engine to read `engine.json` and `providers.json` again; it answers when it runs on them. false, with nothing sent, when this

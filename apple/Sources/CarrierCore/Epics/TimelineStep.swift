@@ -22,6 +22,30 @@ public struct TimelineStep: Equatable, Identifiable {
     public var time: String?
     /// The ones working first, then the newest.
     public var agents: [TimelineAgent] = []
+    /// What the person answered in this step, oldest first.
+    public var answers: [TimelineAnswer] = []
+
+    public enum Row: Equatable, Identifiable {
+        case agent(TimelineAgent)
+        case you(TimelineAnswer)
+
+        public var id: String {
+            switch self {
+            case .agent(let agent): agent.id
+            case .you(let answer): "you \(answer.at)"
+            }
+        }
+    }
+
+    /// The agents with the answers between them: each above the agent that asked.
+    public var rows: [Row] {
+        var rows: [Row] = []
+        for agent in agents {
+            rows += answers.reversed().filter { $0.above == agent.id }.map(Row.you)
+            rows.append(.agent(agent))
+        }
+        return rows + answers.reversed().filter { answer in agents.contains { $0.id == answer.above } == false }.map(Row.you)
+    }
 
     /// What a folded step says aloud: it, what it left, who worked on it and how long.
     public var spoken: String {
@@ -39,6 +63,15 @@ public struct TimelineStep: Equatable, Identifiable {
         for agent in agents.reversed() where found.contains(agent.harness) == false { found.append(agent.harness) }
         return found
     }
+}
+
+public struct TimelineAnswer: Equatable {
+    public var at: Int
+    public var text: String?
+    public var option: String?
+    public var files: [String]
+    /// The execution id of the agent that asked.
+    public var above: String?
 }
 
 public struct TimelineAgent: Equatable, Identifiable {

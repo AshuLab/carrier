@@ -159,6 +159,12 @@ public struct PanelEpic: Codable, Equatable, Sendable {
         case ship, review, fix
     }
 
+    /// A way out the agent that asked offers.
+    public struct Option: Codable, Equatable, Sendable {
+        public var title: String
+        public var detail: String?
+    }
+
     public struct Slices: Codable, Equatable, Sendable {
         public var done: Int
         public var total: Int
@@ -199,6 +205,7 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     /// The text code of `needsHumanReason` and its parameters; absent on an engine that predates the codes, which has the words only.
     public var needsHumanCode: String?
     public var needsHumanParams: [String: TextParam]?
+    public var needsHumanOptions: [Option]?
 
     /// `needsHumanReason` in the person's language: the copy of its code, else the engine's words.
     public func shownNeedsHumanReason(bundle: Bundle? = nil, locale: Locale = .current) -> String? {

@@ -182,13 +182,13 @@ private struct CallFaceSpeech {
     UserDefaults.standard.set("kokoro", forKey: Preference.callVoiceModel.name)
     defer { UserDefaults.standard.removeObject(forKey: Preference.callVoiceModel.name) }
     let models = CallModels.shared
-    let before = models.state(.kokoro, "es")
+    let before = models.state(.kokoro, .es)
     var states: [CallModels.State] = []
-    let load = Task { try await models.mouth("es") }
+    let load = Task { try await models.mouth(.es) }
     let begun = Date()
     while states.last != .ready, Date().timeIntervalSince(begun) < 60 {
         try await Task.sleep(for: .milliseconds(20))
-        let state = models.state(.kokoro, "es")
+        let state = models.state(.kokoro, .es)
         if case .failed(let reason) = state { Issue.record("\(reason)"); break }
         guard state != states.last else { continue }
         states.append(state)

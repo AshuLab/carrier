@@ -29,23 +29,26 @@ private func words(_ count: Int, from first: Int = 0) -> [TimedWord] {
     #expect((pass?.samples.count ?? 0) >= 4_800)
 }
 
-@Test func aVoiceThatNeverReachesTheLevelIsStillGivenToTheModel() {
+@Test func aVoiceUnderTheLevelIsGivenToTheModelWholeWhateverWasSettledBefore() {
     func quiet(_ seconds: Double) -> AudioBuffer { AudioBuffer(samples: Array(repeating: 0.001, count: Int(seconds * rate)), sampleRate: rate) }
     var policy = ChunkPolicy(partials: true)
-    policy.add(quiet(16))
-    #expect(policy.nextPass()?.samples.count == Int(15 * rate), "the 15 s limit keeps the audio")
-    policy.end()
-    #expect(policy.nextPass()?.samples.count == Int(rate))
-}
-
-@Test func aNoiseThatWritesNothingDoesNotMakeAQuietVoiceBeDropped() {
-    var policy = ChunkPolicy(partials: true)
+    var given = 0
+    func run() {
+        while let pass = policy.nextPass() {
+            given += pass.samples.count
+            policy.finish(pass, words: words(1))
+        }
+    }
     policy.add(speech(0.5))
     policy.add(silence(0.2))
-    policy.finish(policy.nextPass()!, words: [])
-    policy.add(AudioBuffer(samples: Array(repeating: 0.001, count: Int(rate)), sampleRate: rate))
+    run()
+    for _ in 0..<40 {
+        policy.add(quiet(1))
+        run()
+    }
     policy.end()
-    #expect(policy.nextPass() != nil)
+    run()
+    #expect(given == Int(40.7 * rate))
 }
 
 @Test func aSegmentOf12sWithNoPauseSettlesTheWordsTwoPassesAgreeOnMinusTheLastTwoAndCutsInTheMiddleOfTheGap() {

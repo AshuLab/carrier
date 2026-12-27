@@ -6,9 +6,9 @@ Answers the second open question of [the dictation spec](../specs/dictation-in-t
 
 **Policy.** Every second of audio, and also at every pause, transcribe the current segment again from its start and show the whole result as the tentative text. A segment is the audio since the last pause that closed one. A pause of 150 ms or more after at least 300 ms of speech (the capture's level below -45 dBFS) closes the segment: the text of that last pass is settled, the audio of the segment is dropped and the next pass starts from nothing. If a segment reaches 12 s without a pause, settle by agreement: the words that two passes in a row start with, minus the last two, become settled, and the audio is cut at the middle of the gap after the last settled word. The stop does one more pass over what is not settled and the text is final. A pass never overlaps another: when one is late the next starts when it ends, so a slow Mac gets longer intervals, never a backlog.
 
-Added on 2026-12-26: the level is trusted only once a word has been settled.
+Added on 2026-12-26: no segment is dropped for its level.
 With a voice at -50 and -60 dBFS both Parakeet models gave an empty text by chunks and the right one in a single pass.
-On zeros and noise at -50, -60 and -70 dBFS a single pass wrote nothing, so until then the audio goes to the model.
+On zeros and noise at -50, -60 and -70 dBFS a single pass wrote nothing, so silence goes to the model too.
 
 **Numbers for it on Parakeet TDT v3** (six clips of about 20 s, Spanish and English, interval 1 s): 17.7% of the words shown later changed or disappeared, and 5.3% were rewritten further back than the last two words; the words a person ends up with differ from what was said by 0.2% (word error rate); a word appears 0.30 s after it ended on average (0.96 s in the worst clip's 95th percentile); processor time is 0.048 s per second of audio when passes run back to back and 0.109 s per second in real time with idle gaps; the model is busy 6% to 12% of the time; after the stop the final text arrives within 0.08 s (0.10 s in real time).
 
@@ -17,10 +17,13 @@ On zeros and noise at -50, -60 and -70 dBFS a single pass wrote nothing, so unti
 | model | real-time factor, one pass over 10 s | side |
 |---|---|---|
 | Parakeet TDT v3 (FluidAudio) | 0.015 | by chunks |
-| Parakeet Ultra (FluidAudio), measured on 2026-12-26 with one Spanish clip of 9 s; on four clips in Spanish and English 5.0% of the words shown were rewritten far back (5.6% for TDT v3 on the same clips) | 0.015 | by chunks |
+| Parakeet Ultra (FluidAudio) | 0.015 | by chunks |
 | Whisper tiny (WhisperKit) | 0.024 to 0.032 | by chunks |
 | Whisper small | 0.062 to 0.083 | at the end |
 | Whisper large v3 turbo (632 MB quantized) | 0.088 to 0.107 | at the end |
+
+Parakeet Ultra was measured on 2026-12-26 with one Spanish clip of 9 s.
+On four clips in Spanish and English 5.0% of the words it showed were rewritten far back (5.6% for TDT v3 on the same clips).
 
 **Parakeet TDT v3 keeps the label Live.** Whisper small is on the other side of the line, which the spec did not expect; see "What changes in the spec".
 

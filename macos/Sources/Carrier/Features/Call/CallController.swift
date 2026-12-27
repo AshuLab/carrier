@@ -50,7 +50,7 @@ import Observation
     @ObservationIgnored private var round = 0
     @ObservationIgnored private var making: Line?
     @ObservationIgnored private var hearing = false
-    @ObservationIgnored private var cutting = CuttingIn(in: "en")
+    @ObservationIgnored private var cutting = CuttingIn(in: .en)
     @ObservationIgnored private var askedAt: Date?
     @ObservationIgnored private var acknowledged = true
     /// The other sessions whose turn ended, or that wait for the person, and that the agent has not told yet.
@@ -58,14 +58,14 @@ import Observation
     /// The titles of the sessions whose news it is telling.
     @ObservationIgnored private var telling: String?
 
-    @ObservationIgnored var atStart: (model: CallVoiceModel, language: String)?
+    @ObservationIgnored var atStart: Setup?
 
     /// Calls Carrier with what the Calls page of Settings says; pressed again, hangs up.
     func toggle() {
         if active { return hangUp() }
         guard mayDownload() else { return }
         CallSample.shared.stop()
-        atStart = (speaks, language)
+        atStart = setup
         active = true
         steady = SteadyPhase(.preparing)
         phase = .preparing
@@ -77,7 +77,7 @@ import Observation
     /// Loads the ears and the voice, which takes some ten seconds after a while with no call: the pointer over the button asks for it before the person presses it (`CallModels.warm`).
     func prepare() async throws {
         async let ears = CallModels.shared.ears()
-        async let mouth = CallModels.shared.mouth(language, of: speaks)
+        async let mouth = CallModels.shared.mouth(language, of: setup.model)
         (listener, voice) = try await (ears, mouth)
     }
 
@@ -128,7 +128,7 @@ import Observation
             let preferences = AppPreferences()
             guard let agent = agents.first(where: { $0.name == preferences.value(Preference.callProvider) }) ?? agents.first else { throw DictationFailure(Copy.callsNoProvider()) }
             // nothing is opened while a download lasts; with all on disk everything starts at once
-            if CallModels.shared.onDisk(language) == false { try await prepare() }
+            if CallModels.shared.onDisk(language, of: setup.model) == false { try await prepare() }
             try Task.checkCancellation()
             let models = Task { try await prepare() }
             let line = Task { try await dial(agent) }
@@ -290,7 +290,7 @@ import Observation
             let preferences = AppPreferences()
             var (held, headStart) = ([Float](), voice.headStart)
             do {
-                for try await samples in try await voice.say(line.text, voice: preferences.value(Preference.callVoice), language: language) {
+                for try await samples in try await voice.say(line.text, voice: setup.voice(saved: preferences.value(Preference.callVoice)), language: language) {
                     guard mine == round, Task.isCancelled == false else { break }
                     held += samples
                     guard held.count >= headStart else { continue }

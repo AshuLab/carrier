@@ -17,20 +17,20 @@ import Testing
 }
 
 @Test func aCallTellsAWordOfAttentionFromAnInterruption() {
-    #expect(["Ajá.", "Sí", "Ok", "Uh-huh."].allSatisfy { isBackchannel($0, in: "es") })
-    #expect(["No", "Sí, pero mandalo a la otra", "Pará", ""].contains { isBackchannel($0, in: "es") } == false)
+    #expect(["Ajá.", "Sí", "Ok", "Uh-huh."].allSatisfy { isBackchannel($0, in: .es) })
+    #expect(["No", "Sí, pero mandalo a la otra", "Pará", ""].contains { isBackchannel($0, in: .es) } == false)
 }
 
 @Test func onlyWordsTakeTheWordFromTheVoice() {
     let saying = ["Hay dos sesiones trabajando en el release."]
-    #expect(["Esperá.", "Pará", "No", "Contame de la otra", "Wait", "sí, pero la otra"].allSatisfy { takesTheWord($0, over: saying, in: "es") })
-    #expect(["", "Mm.", "Ajá, claro", "Yeah.", "Tos", "dos sesiones trabajando", "sesiones trabajando en el release y"].contains { takesTheWord($0, over: saying, in: "es") } == false)
-    #expect(isMurmur("Mm.", in: "es") && isMurmur("", in: "es") && isMurmur("Sí", in: "es") == false)
+    #expect(["Esperá.", "Pará", "No", "Contame de la otra", "Wait", "sí, pero la otra"].allSatisfy { takesTheWord($0, over: saying, in: .es) })
+    #expect(["", "Mm.", "Ajá, claro", "Yeah.", "Tos", "dos sesiones trabajando", "sesiones trabajando en el release y"].contains { takesTheWord($0, over: saying, in: .es) } == false)
+    #expect(isMurmur("Mm.", in: .es) && isMurmur("", in: .es) && isMurmur("Sí", in: .es) == false)
 }
 
 @Test func aFirstReadingIsNotTrustedUnlessItIsAWordToCutIn() {
     func readings(_ heard: [String]) -> [Bool] {
-        var cutting = CuttingIn(in: "es")
+        var cutting = CuttingIn(in: .es)
         return heard.map { cutting.takes($0, over: []) }
     }
     #expect(readings(["Aha.", "I had", "Ajá."]) == [false, false, false])
@@ -39,8 +39,8 @@ import Testing
 }
 
 @Test func aSentenceCutInTheMiddleWaitsForTheRest() {
-    #expect(["Decile a la sesión de", "Mirá el build y", "Tell it that."].allSatisfy { isUnfinished($0, in: "es") })
-    #expect(["Sí", "¿Cómo va?", "Mandale el mensaje a la sesión del release.", ""].contains { isUnfinished($0, in: "es") } == false)
+    #expect(["Decile a la sesión de", "Mirá el build y", "Tell it that."].allSatisfy { isUnfinished($0, in: .es) })
+    #expect(["Sí", "¿Cómo va?", "Mandale el mensaje a la sesión del release.", ""].contains { isUnfinished($0, in: .es) } == false)
 }
 
 @Test func aFailedTurnIsToldOnce() {

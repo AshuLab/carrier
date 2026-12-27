@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Dictation with Parakeet Ultra shows the text while you speak, as Parakeet TDT v3 does, and no longer stops listening at two minutes.
 - The language of calls is now in Settings › Calls › Voice and models, with the languages the chosen voice speaks.
   Automatic follows a Mac set to any of them.
+- A change of the language or the voice model during a call applies to the next one.
+- Listening to a voice waits until its model is downloaded, instead of downloading it without asking.
 
 ### Fixed
 

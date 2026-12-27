@@ -26,11 +26,11 @@ struct CallsTabView: View {
 
     private var speaks: CallVoiceModel { CallVoiceModel(rawValue: voiceModel) ?? .kokoro }
     /// The language of the next call: one under way keeps its own.
-    private var next: String { speaks.language(language) }
+    private var next: CallLanguage { speaks.language(language) }
 
     /// What the Voice and models row says is inside.
     private var voices: String {
-        [dictationLanguageName(next), speaks.voice(voice, language: next).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
+        [dictationLanguageName(next.rawValue), speaks.voice(voice, language: next).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
     }
 
     var body: some View {
@@ -43,6 +43,7 @@ struct CallsTabView: View {
         case "voice":
             SettingsPageBody {
                 languageGroup
+                missingModels
                 CallVoicesGroup(language: next)
                 CallModelGroups()
             }
@@ -61,20 +62,27 @@ struct CallsTabView: View {
         return SettingsGroup(id: "call-language", title: "", footer: Copy.callsLanguageFooter()) {
             SettingsTabRow(id: "language", title: Copy.callsLanguage(), detail: Copy.callsLanguageDetail(), first: true) {
                 ChoicePopUp(
-                    label: Copy.callsLanguage(), options: [(value: "", title: Copy.callsAutomatic())] + languages.map { (value: $0, title: dictationLanguageName($0)) },
-                    selection: Binding(get: { languages.contains(language) ? language : "" }, set: { language = $0 }))
+                    label: Copy.callsLanguage(), options: [(value: "", title: Copy.callsAutomatic())] + languages.map { (value: $0.rawValue, title: dictationLanguageName($0.rawValue)) },
+                    selection: Binding(get: { languages.contains { $0.rawValue == language } ? language : "" }, set: { language = $0 }))
             }
         }
     }
 
     /// What a call still needs; nothing when it can be made.
     @ViewBuilder private var needs: some View {
-        let models = CallModels.shared
         if CallController.agents.isEmpty {
             SettingsGroup(title: "", card: false) {
                 AlertView(.warning, line: Copy.callsNoProviderNotice(), action: (Copy.fleetSetupOpenProviders(), { go(SettingsPlace(.providers)) }))
             }
-        } else if let part = models.downloading(next) {
+        } else {
+            missingModels
+        }
+    }
+
+    /// What is left to download of the models, on the first screen and where the language and the voice are chosen.
+    @ViewBuilder private var missingModels: some View {
+        let models = CallModels.shared
+        if let part = models.downloading(next) {
             SettingsGroup(title: "") { ProgressLine(part, Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")).padding(.vertical, Tokens.Space.s14) }
         } else if let cause = models.failure(next) {
             SettingsGroup(title: "", card: false) {

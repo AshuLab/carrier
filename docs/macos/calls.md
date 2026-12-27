@@ -55,6 +55,7 @@ The operator can write to your sessions only in answer to something you said, an
   Two things have a screen of their own: History, and Voice and models.
 - **Voice and models** has the language, the voices (each with a sample), and the models that speak and the ones that hear, in the table of the Dictation page (`SpeechModelsTable`).
   Download gets a model without choosing it; its radio chooses it.
+  A voice can be heard once its model is downloaded, and what is still to download is said under the language.
 - **The languages** are the voice model's: Kokoro speaks Spanish, English and French; Qwen3 those and German, Italian, Portuguese and Russian.
   Automatic takes the Mac's language when the voice speaks it, or English.
   A chosen language the voice model lacks shows as Automatic and comes back with a model that has it.

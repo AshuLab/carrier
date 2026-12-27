@@ -1459,6 +1459,10 @@ public enum Copy {
         String(localized: "callsListenStop", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func callsListenNeedsDownload(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsListenNeedsDownload", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func callsListenInCall(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "callsListenInCall", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -1580,8 +1584,8 @@ public enum Copy {
         String(localized: "callsDownloadTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsDownloadMessage(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsDownloadMessage \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsDownloadMessage(size: String, language: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDownloadMessage \(size) \(language)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func callsDownloadConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {

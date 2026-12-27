@@ -40,18 +40,18 @@ func plainWords(_ heard: String) -> [String] {
 }
 
 /// Whether what was heard over the voice only says "I am following", which does not take the word from it.
-public func isBackchannel(_ heard: String, in language: String) -> Bool {
+public func isBackchannel(_ heard: String, in language: CallLanguage) -> Bool {
     let words = plainWords(heard)
-    return words.isEmpty == false && words.allSatisfy(callWords(language).backchannels.contains)
+    return words.isEmpty == false && words.allSatisfy(language.words.backchannels.contains)
 }
 
 /// Whether what was heard is no word at all: what a cough or a chair is written as.
-public func isMurmur(_ heard: String, in language: String) -> Bool { plainWords(heard).allSatisfy(callWords(language).murmurs.contains) }
+public func isMurmur(_ heard: String, in language: CallLanguage) -> Bool { plainWords(heard).allSatisfy(language.words.murmurs.contains) }
 
 /// Whether what was heard over the voice takes the word from it: two words that say something, or one of the ones used to cut in. A noise is written as nothing or as a lone word, and the voice's own echo as words it is saying.
-public func takesTheWord(_ heard: String, over saying: [String], in language: String) -> Bool {
+public func takesTheWord(_ heard: String, over saying: [String], in language: CallLanguage) -> Bool {
     if isStopOrder(heard, in: language) { return true }
-    let list = callWords(language)
+    let list = language.words
     let words = plainWords(heard)
     let said = Set(saying.flatMap(plainWords))
     let own = words.filter { list.backchannels.contains($0) == false && said.contains($0) == false }
@@ -64,20 +64,20 @@ public func takesTheWord(_ heard: String, over saying: [String], in language: St
 /// Follows what is understood of the person while they talk over the voice. Half a second of sound is often written wrong ("ajá" as "I had"), so it takes two readings in a row that share a word; one of the words used to cut in is enough by itself.
 public struct CuttingIn: Sendable {
     private var before: Set<String> = []
-    private let language: String
+    private let language: CallLanguage
 
-    public init(in language: String) { self.language = language }
+    public init(in language: CallLanguage) { self.language = language }
 
     public mutating func takes(_ heard: String, over saying: [String]) -> Bool {
         let words = plainWords(heard)
         defer { before = Set(words) }
         guard takesTheWord(heard, over: saying, in: language) else { return false }
-        return isStopOrder(heard, in: language) || callWords(language).cutIns.contains(words[0]) || before.isDisjoint(with: words) == false
+        return isStopOrder(heard, in: language) || language.words.cutIns.contains(words[0]) || before.isDisjoint(with: words) == false
     }
 }
 
 /// Whether what was heard stops in the middle of a sentence: the person is thinking, and the rest is worth a wait.
-public func isUnfinished(_ heard: String, in language: String) -> Bool {
+public func isUnfinished(_ heard: String, in language: CallLanguage) -> Bool {
     if heard.hasSuffix("?") || heard.hasSuffix("!") { return false }
-    return plainWords(heard).last.map(callWords(language).unfinished.contains) ?? false
+    return plainWords(heard).last.map(language.words.unfinished.contains) ?? false
 }

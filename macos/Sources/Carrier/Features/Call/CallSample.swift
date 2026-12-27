@@ -14,7 +14,7 @@ import Observation
     func sound(at moment: Date) -> VoiceSound { VoiceSound(bands: audio?.said(at: moment) ?? VoiceTrack.silence, agent: true) }
 
     /// Asked again for the one that sounds, stops it.
-    func play(_ id: String, language: String) async throws {
+    func play(_ id: String, language: CallLanguage) async throws {
         let again = voice == id
         stop()
         if again { return }
@@ -34,7 +34,7 @@ import Observation
         (work, audio, voice, sounding) = (nil, nil, nil, false)
     }
 
-    private func say(_ id: String, _ language: String) async throws {
+    private func say(_ id: String, _ language: CallLanguage) async throws {
         let mouth = try await CallModels.shared.mouth(language)
         try Task.checkCancellation()
         let audio = CallAudio()
@@ -42,7 +42,7 @@ import Observation
         try await audio.startSpeaker()
         try Task.checkCancellation()
         var (held, headStart) = ([Float](), mouth.headStart)
-        let phrase = callPhrases[language]!.sample(mouth.choice.model.voice(id, language: language).name)
+        let phrase = language.phrases.sample(mouth.choice.model.voice(id, language: language).name)
         for try await samples in try await mouth.say(phrase, voice: id, language: language) {
             try Task.checkCancellation()
             held += samples

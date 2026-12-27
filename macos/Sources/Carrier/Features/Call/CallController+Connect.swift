@@ -6,18 +6,33 @@ extension CallController {
     /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
     static var agents: [ChatAgent] { ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents.filter { $0.found && $0.harness != "agy" } }
 
-    /// The voice model and the language of a call are the ones it started with: Settings may change meanwhile.
-    var speaks: CallVoiceModel { atStart?.model ?? CallModels.chosen }
-    var language: String { atStart?.language ?? speaks.language(AppPreferences().value(Preference.callLanguage)) }
+    /// What a call is held in: what Settings said when it started, which may change meanwhile.
+    struct Setup {
+        let model: CallVoiceModel
+        let language: CallLanguage
+        let voice: String
+
+        /// The voice chosen in Settings when the call can use it, so it can still be changed during the call; else the one it started with.
+        func voice(saved: String) -> String { model.voices(language).contains { $0.id == saved } ? saved : voice }
+    }
+
+    var setup: Setup {
+        if let atStart { return atStart }
+        let preferences = AppPreferences()
+        let model = CallModels.chosen
+        let language = model.language(preferences.value(Preference.callLanguage))
+        return Setup(model: model, language: language, voice: model.voice(preferences.value(Preference.callVoice), language: language).id)
+    }
+    var language: CallLanguage { setup.language }
     /// Carrier's own phrases in the language of the call, which may not be the app's.
-    var phrases: CallPhrases { callPhrases[language]! }
+    var phrases: CallPhrases { language.phrases }
 
     /// The first call downloads its models: asked for before, with what a call does with what is said.
     func mayDownload() -> Bool {
         let models = CallModels.shared
         let size = Int64(models.missingMegabytes(language)) * 1_000_000
         if size == 0 { return true }
-        return ask(Question(title: Copy.callsDownloadTitle(), message: Copy.callsDownloadMessage(size: size.formatted(.byteCount(style: .file))), confirm: Copy.callsDownloadConfirm()), destructive: false)
+        return ask(Question(title: Copy.callsDownloadTitle(), message: Copy.callsDownloadMessage(size: size.formatted(.byteCount(style: .file)), language: dictationLanguageName(language.rawValue)), confirm: Copy.callsDownloadConfirm()), destructive: false)
     }
 
     /// Opens the session on the model the page says.
@@ -68,7 +83,7 @@ extension CallController {
     private func opening(_ reach: [MessageReference], before: SessionRecord? = nil) -> String {
         let sessions = reach.map { "- \"\($0.token.dropFirst())\" (id \($0.target))" }.joined(separator: "\n")
         return """
-        (Carrier: a call starts. Speak \(Locale(identifier: "en_US").localizedString(forLanguageCode: language)!). \(reach.isEmpty ? "There are no other sessions." : "Their sessions, the most recent first; session_list says how each one is:")
+        (Carrier: a call starts. Speak \(Locale(identifier: "en_US").localizedString(forLanguageCode: language.rawValue)!). \(reach.isEmpty ? "There are no other sessions." : "Their sessions, the most recent first; session_list says how each one is:")
         \(sessions)\(before.map { "\nThe call before this one is the session with id \($0.id): read it only if they speak of something from it." } ?? ""))
 
         Greet me in one short sentence, without using tools.

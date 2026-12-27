@@ -2238,10 +2238,6 @@ public enum Copy {
         String(localized: "sessionCountsErrors \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionHintFold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionHintFold", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionHintOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionHintOpen", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5858,6 +5854,22 @@ public enum Copy {
         String(localized: "epicsTitleFallback \(issue)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsSessionAgentOf(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsSessionAgentOf \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsSessionNoTranscript(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsSessionNoTranscript", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsSessionFleetOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsSessionFleetOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsSessionReadOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsSessionReadOnly", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsTabAgentOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsTabAgentOutput", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -6828,6 +6840,10 @@ public enum Copy {
 
     public static func epicsToolbarForward(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsToolbarForward", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsToolbarBackToSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsToolbarBackToSession", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsToolbarBackToOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {

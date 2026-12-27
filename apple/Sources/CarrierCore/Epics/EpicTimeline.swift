@@ -129,7 +129,7 @@ struct TimelineBuilder {
 
     // MARK: steps
 
-    private func noun(_ kind: TimelineStep.Kind) -> String {
+    func noun(_ kind: TimelineStep.Kind) -> String {
         if case .review(let number) = kind { return Copy.epicsTimelineReview(number: number, bundle: bundle, locale: locale) }
         let noun: Copy.EpicsTimelineNoun = switch kind {
         case .queued: .queued

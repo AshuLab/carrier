@@ -2,18 +2,20 @@ import { cn } from 'cn';
 import { FileMark } from '@/components/FileMark';
 import { ChevronRightIcon } from '@/components/icons';
 import { useEffect, useRef } from 'react';
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { FileExplorer } from '../../core/files/explorer.ts';
 import type { TreeRow } from '../../core/files/tree.ts';
+import { copyPath } from './copy-path.ts';
+import type { FileWays } from './file-props.ts';
 import { ChangeMark, changeColor } from './ChangeMark.tsx';
 
 const locale = navigator.language;
 /** A file or folder of the tree. The keyboard is the tree's. */
-export function TreeLine({ id, row, isSelected, explorer, mention }: { id: string; row: TreeRow; isSelected: boolean; explorer: FileExplorer; mention?(name: string): void }) {
+export function TreeLine({ id, row, isSelected, explorer, mention, openHere, isFlat, count }: { id: string; row: TreeRow; isSelected: boolean; explorer: FileExplorer; /** The files that changed or were found, not the tree. */ isFlat: boolean; /** The rows that are listed, where there are more. */ count: number } & FileWays) {
   const line = useRef<HTMLLIElement>(null);
   useEffect(() => void (isSelected && line.current?.scrollIntoView({ block: 'nearest' })), [isSelected]);
-  if (row.row !== 'entry') return <li role="none" className="px-2 py-1 text-xs text-muted-foreground">{row.row === 'loading' ? copy.explorerRowReading(locale) : 'There are more'}</li>;
+  if (row.row !== 'entry') return <li role="none" className="px-2 py-1 text-xs text-muted-foreground">{row.row === 'loading' ? copy.explorerRowReading(locale) : isFlat ? copy.explorerChangesCut(locale, { count }) : copy.explorerCut(locale, { count: explorer.state().folders[row.path]?.entries.length ?? count })}</li>;
   const { path, name, depth, within, change, holdsChanges } = row;
   const isFolder = row.kind === 'folder';
   return (
@@ -41,8 +43,11 @@ export function TreeLine({ id, row, isSelected, explorer, mention }: { id: strin
         {holdsChanges && <span role="img" aria-label={copy.explorerRowHoldsChanges(locale)} className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-500" />}
       </ContextMenuTrigger>
       <ContextMenuContent>
-        {mention && <ContextMenuItem onClick={() => mention(path)}>{copy.explorerMenuAttach(locale)}</ContextMenuItem>}
-        <ContextMenuItem onClick={() => void navigator.clipboard.writeText(path)}>{copy.explorerMenuCopyPath(locale)}</ContextMenuItem>
+        {mention && isFolder === false && <ContextMenuItem onClick={() => mention(path)}>{copy.explorerMenuAttach(locale)}</ContextMenuItem>}
+        <ContextMenuItem onClick={() => void copyPath(path)}>{copy.explorerMenuCopyPath(locale)}</ContextMenuItem>
+        {openHere && <ContextMenuSeparator />}
+        {openHere && <ContextMenuItem onClick={() => openHere('show', path)}>{copy.chatShowInFinder(locale)}</ContextMenuItem>}
+        {openHere && isFolder === false && change !== 'D' && <ContextMenuItem onClick={() => openHere('open', path)}>{copy.explorerOpenWithSystem(locale)}</ContextMenuItem>}
       </ContextMenuContent>
     </ContextMenu>
   );

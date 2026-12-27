@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { isAbsolute, join, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { and, eq, inArray, isNotNull, lte } from 'drizzle-orm';
 import type { EnginePlaces } from '../config/places.ts';
+import { answers } from '../storage/answers.ts';
 import type { Db } from '../storage/db.ts';
 import { executionEvents } from '../storage/events.ts';
 import { executions } from '../storage/executions.ts';
@@ -70,17 +71,18 @@ function sessionFiles({ claude, codex }: SessionDirs, ids: string[]): string[] {
 }
 
 /**
- * Deletes the execution logs (`<logs>/executions/<executionId>/`), the results (`<state>/results/<executionId>.json`) and the sessions the CLIs saved
+ * Deletes the files of the answers (`<state>/answers/<uuid>/`), the execution logs (`<logs>/executions/<executionId>/`), the results (`<state>/results/<executionId>.json`) and the sessions the CLIs saved
  * for them, of epics merged or cancelled 30 days or more before `now`, and the events stored from those logs.
  * Never touches other SQLite rows nor workspaces; a symlink is removed itself, never followed. Returns the paths deleted.
 
  */
 export function purgeExpired(db: Db, places: Pick<EnginePlaces, 'logs' | 'state'>, now: number, sessionDirs: SessionDirs = sessionDirsFrom()): string[] {
+  const expiredEpic = and(inArray(epics.status, finished), isNotNull(epics.finishedAt), lte(epics.finishedAt, now - retentionMs));
   const expired = db
     .select({ executionId: executions.executionId, sessionId: executions.sessionId, configDir: executions.configDir })
     .from(executions)
     .innerJoin(epics, eq(epics.id, executions.epicId))
-    .where(and(inArray(epics.status, finished), isNotNull(epics.finishedAt), lte(epics.finishedAt, now - retentionMs)))
+    .where(expiredEpic)
     .all();
   // A purge removes the results and then the logs (below), so an execution with neither was purged whole: there is nothing left to walk the CLIs' folders for.
   // One whose logs were taken away by hand still has its result and is purged now.
@@ -114,6 +116,14 @@ export function purgeExpired(db: Db, places: Pick<EnginePlaces, 'logs' | 'state'
   const ids = rows.map((r) => r.executionId).filter((id) => safeId.test(id));
   if (ownFolder(places.state, 'results')) for (const id of ids) remove(join(places.state, 'results', `${id}.json`));
   if (ownFolder(places.logs, 'executions')) for (const id of ids) remove(join(places.logs, 'executions', id));
+  const answered = db.select({ files: answers.files }).from(answers).innerJoin(epics, eq(epics.id, answers.epicId)).where(expiredEpic).all();
+  if (ownFolder(places.state, 'answers')) {
+    // Each copy is `answers/<uuid>/<n>/<name>`: the answer's own folder is the one that goes.
+    for (const folder of new Set(answered.flatMap(({ files }) => files.map((file) => basename(dirname(dirname(file))))))) {
+      const target = join(places.state, 'answers', folder);
+      if (safeId.test(folder) && existsSync(target)) remove(target);
+    }
+  }
   return deleted;
 }
 

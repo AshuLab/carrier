@@ -3,6 +3,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { answers } from '../storage/answers.ts';
 import { openDatabase, type Db } from '../storage/db.ts';
 import { executions } from '../storage/executions.ts';
 import { epics, epicStates } from '../storage/schema.ts';
@@ -146,4 +147,17 @@ test('runs at startup and again every 24 hours on the injected clock, until stop
   stop();
   await clock.advance(5 * DAY);
   expect(kept('c')).toBe(true);
+});
+
+test('deletes the files of the answers of an expired epic, and keeps those of a live one', () => {
+  const copyOf = (folder: string) => join(places().state, 'answers', folder, '0', 'shot.png');
+  for (const [name, status] of [['old', 'merged'], ['live', 'needs_human']] as const) {
+    seed(name, status, 0);
+    const { id } = db.select().from(epics).all().at(-1)!;
+    mkdirSync(dirname(copyOf(name)), { recursive: true });
+    writeFileSync(copyOf(name), 'x');
+    db.insert(answers).values({ epicId: id, at: 0, stage: 'ship', files: [copyOf(name)] }).run();
+  }
+  purgeExpired(db, places(), 100 * DAY, dirs);
+  expect([existsSync(join(places().state, 'answers', 'old')), existsSync(copyOf('live'))]).toEqual([false, true]);
 });

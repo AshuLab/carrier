@@ -597,6 +597,8 @@
   "text.request.invalid": "petición no válida",
   "text.request.invalidJson": "JSON no válido",
   "text.request.tooLong": "línea demasiado larga",
+  "text.resume.answerFileRefused": "No se puede usar uno de los archivos adjuntos a la respuesta, así que no se cambió nada. Vuelve a adjuntarlo.",
+  "text.resume.answerFileTooLarge": "Un archivo adjunto a la respuesta supera los 25 MB, así que no se cambió nada.",
   "text.resume.didNotRestart": "El epic no se reinició",
   "text.resume.extraReviewerUnknown": "El epic no tiene un revisor extra con la clave {key}. Nombra solo las claves que tiene su configuración.",
   "text.resume.extraRoundsNeedReviewLimit": "--extra-rounds concede rondas a un epic que se detuvo por el límite de revisión, y este epic se detuvo por otro motivo.",

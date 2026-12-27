@@ -141,6 +141,7 @@ export function buildSnapshot(
         lastError: e.lastError,
         needsHumanReason: e.needsHumanReason,
         ...(e.needsHumanCode !== null && { needsHumanCode: e.needsHumanCode, needsHumanParams: e.needsHumanParams ?? {} }),
+        ...(e.status === 'needs_human' && e.needsHumanOptions && { needsHumanOptions: e.needsHumanOptions.map(({ title, detail }) => ({ title: redact(title), ...(detail !== undefined && { detail: redact(detail) }) })) }),
         slices: slices(e.repo, e.issue),
         executionId: lastExecution(e.id),
         title: e.title,

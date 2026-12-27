@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -22,6 +22,7 @@ import { buildSnapshot } from '../status/snapshot.ts';
 import { epicEvents, executionEvents } from '../storage/events.ts';
 import { executions } from '../storage/executions.ts';
 import { callerResults } from '../storage/caller-results.ts';
+import { answers, type Answer } from '../storage/answers.ts';
 import { latestBlockers } from './blockers.ts';
 import { buildPrompt } from '../prompts/build-prompt.ts';
 import { FakeClock, FakeGitHub, FakeQuota } from './fake.ts';
@@ -79,7 +80,7 @@ async function start(maxConcurrentEpics = 0, config = repos, maxExecutionHours: 
   const db = open();
   settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics, maxExecutionHours, maxExecutionRetries, maxReviews, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 };
   watched = config;
-  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: (name) => declaredProfile(name), runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), skills });
+  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: (name) => declaredProfile(name), runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills });
   await engine.start();
   return Object.assign(engine, { db });
 }
@@ -2364,6 +2365,8 @@ const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
   'unknown option': 'resume.optionUnknown',
   'no such role': 'resume.roleUnknown',
   'no such extra reviewer': 'resume.extraReviewerUnknown',
+  'answer file not accepted': 'resume.answerFileRefused',
+  'answer file too large': 'resume.answerFileTooLarge',
   'reviewers without a key': 'resume.reviewersWithoutKey',
   'no pull request': 'resume.noPullRequest',
   'pull request not open': 'resume.pullRequestNotOpen',
@@ -5072,4 +5075,355 @@ test.each([['when it is queued', true], ['while it waits', false]])('an issue ma
   expect(stagesRun()).toEqual(['ship']);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'ship' });
   expect(labelsOf(1)).toContain('solve:epic');
+});
+
+// --- a resume that carries an answer (ADR 0116) ---
+
+type Stage = 'ship' | 'review' | 'fix' | 'lead';
+// An epic stopped at `stage` by an agent that asked, in the session `s-asked` on the option the role has.
+function askedAt(db: Db, stage: Stage, { option = 'o', epic = {} as Partial<typeof epics.$inferInsert> } = {}) {
+  seedEpic(db, 1, { status: 'needs_human', stage, needsHumanKind: 'agent_needs_human', needsHumanReason: 'which one?', ...(stage !== 'ship' && { round: 2, prNumber: 50, prHeadSha: SHA, workspace: '/w/epic' }), ...(stage === 'lead' && { leadRound: 2 }), ...epic });
+  seedExecution(db, 'asked', 1, { status: 'finished', stage, option, ...(stage === 'review' && { reviewer: 'reviewer' }), ...(stage === 'lead' && { reviewer: 'lead' }) });
+  db.insert(callerResults).values({ executionId: 'asked', outcome: 'needs_human', result: JSON.stringify({ summary: 's' }) }).run();
+  github.ready = { 'AshuLab/a': ready(1) };
+  if (stage !== 'ship') pull(50);
+}
+const answerResume = async (engine: Awaited<ReturnType<typeof start>>, answer: Answer, from?: 'ship' | 'review' | 'fix') => {
+  const resumed = engine.resumeEpic('AshuLab/a', 1, { answer, from });
+  await flush();
+  await clock.advance(1000);
+  await resumed;
+};
+const storedAnswers = (db: Db) => db.select().from(answers).all();
+const said = { text: 'use the second one', option: 'Second' };
+
+test.each(['ship', 'review', 'fix', 'lead'] as const)('an answer resumes %s in the session that asked, keeping round and pull request, with the answer in its context', async (stage) => {
+  const engine = await start(1, stage === 'lead' ? [withLead()] : repos);
+  askedAt(engine.db, stage);
+  await answerResume(engine, said);
+  expect(runner.tasks).toHaveLength(1);
+  expect(runner.tasks[0]).toMatchObject({ stage, resumeSession: 's-asked', context: { answer: { ...said, files: [] } } });
+  expect(runner.tasks[0]!.context.verifyStateFirst).toBeUndefined();
+  if (stage !== 'ship') expect(rows(engine.db)[0]).toMatchObject({ round: 2, prNumber: 50, workspace: '/w/epic', leadRound: stage === 'lead' ? 2 : null });
+  expect(storedAnswers(engine.db)).toMatchObject([{ stage, round: stage === 'ship' ? null : 2, ...said, files: [], executionId: 'asked', doneAt: null }]);
+  expect(engine.db.select().from(epicEvents).all().find(({ type }) => type === 'resumed')).toMatchObject({ data: { from: stage } });
+});
+
+test.each(['ship', 'review', 'fix'] as const)('an answer to %s on another option is a new session that verifies the state first', async (stage) => {
+  const engine = await start(1);
+  askedAt(engine.db, stage, { option: 'other' });
+  await answerResume(engine, said);
+  expect(runner.tasks[0]!.resumeSession).toBeUndefined();
+  expect(runner.tasks[0]!.context).toMatchObject({ verifyStateFirst: true, answer: said });
+});
+
+test.each([['session_unavailable', undefined], ['failed', 's-run']] as const)('the run that follows a %s one keeps the answer', async (exit, session) => {
+  const engine = await start(1);
+  askedAt(engine.db, 'review');
+  runner.behavior = () => (runner.tasks.length === 1 ? { exit, sessionId: 's-run' } : { exit: 'hang' });
+  await answerResume(engine, said);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
+  expect(runner.tasks[1]!.resumeSession).toBe(session);
+  expect(runner.tasks[1]!.context).toMatchObject({ verifyStateFirst: true, answer: said });
+});
+
+test('an answer is given once: the runs after the one that ended with it do not get it', async () => {
+  const engine = await start(1);
+  askedAt(engine.db, 'fix');
+  runner.behavior = (task) => (task.stage === 'fix' ? { write: completed(task) } : { exit: 'hang' });
+  await answerResume(engine, said);
+  await vi.waitFor(() => expect(runner.tasks.map((t) => t.stage)).toEqual(['fix', 'review']));
+  expect(runner.tasks[1]!.context.answer).toBeUndefined();
+  expect(storedAnswers(engine.db)[0]!.doneAt).not.toBeNull();
+});
+
+test('a run that asks again closes its answer, and a second answer is kept beside the first', async () => {
+  const engine = await start(1);
+  askedAt(engine.db, 'review');
+  runner.behavior = (task) => ({ sessionId: 's-again', write: result(task, { outcome: 'needs_human', reason: 'and now?' }) });
+  const first = engine.resumeEpic('AshuLab/a', 1, { answer: said });
+  first.catch(() => {});
+  await flush();
+  await clock.advance(1000);
+  await engine.idle();
+  await clock.advance(60_000);
+  await first.catch(() => {});
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage: 'review' });
+  expect(storedAnswers(engine.db)[0]!.doneAt).not.toBeNull();
+  runner.behavior = () => ({ exit: 'hang' });
+  runner.tasks = [];
+  await answerResume(engine, { text: 'this' });
+  expect(runner.tasks[0]).toMatchObject({ resumeSession: 's-again', context: { answer: { text: 'this', files: [] } } });
+  expect(storedAnswers(engine.db).map((a) => a.text)).toEqual([said.text, 'this']);
+});
+
+test('with several reviewers only the slot that asked continues its session', async () => {
+  const engine = await start(1, everyRole(false));
+  askedAt(engine.db, 'review', { epic: { config: everyRole(false)[0] } });
+  engine.db.update(executions).set({ reviewer: 'usabilidad', option: 'codex' }).run();
+  await answerResume(engine, said);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(3));
+  expect(Object.fromEntries(runner.tasks.map((t) => [t.reviewer, t.resumeSession]))).toEqual({ reviewer: undefined, 'seguridad-api': undefined, usabilidad: 's-asked' });
+  expect(runner.tasks.map((t) => t.context.answer?.text)).toEqual([said.text, said.text, said.text]);
+});
+
+test('with several reviewers the answer stays until the round is decided: a slot relaunched after the one that asked ended still gets it', async () => {
+  const engine = await start(1, everyRole(false));
+  askedAt(engine.db, 'review', { epic: { config: everyRole(false)[0] } });
+  let failed = false;
+  runner.behavior = (task) => {
+    if (task.reviewer === 'reviewer') return { write: result(task, { ...ok, pr: { number: 50, headSha: task.context.pr!.headSha } }) };
+    if (task.reviewer !== 'usabilidad' || failed) return { exit: 'hang' };
+    failed = true;
+    return { exit: 'session_unavailable' };
+  };
+  await answerResume(engine, said);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(4));
+  expect(runner.tasks[3]).toMatchObject({ reviewer: 'usabilidad', context: { answer: said } });
+  expect(storedAnswers(engine.db)[0]!.doneAt).toBeNull();
+});
+
+// The run that got the answer at `stage` timed out, and a person resumes with no answer.
+async function resumedAfterItsRunDied(stage: Stage, from?: 'ship' | 'review' | 'fix') {
+  const engine = await start(1, [withLead()]);
+  askedAt(engine.db, stage, { epic: { ...(stage === 'fix' && { leadRound: 2 }) } });
+  const run = lateOpen();
+  runner.behavior = () => ({ when: run.when, exit: 'timed_out' });
+  await answerResume(engine, said);
+  github.ready = {}; // Carrier took the label off
+  run.open();
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'timeout' });
+  github.ready = { 'AshuLab/a': ready(1) };
+  runner.behavior = () => ({ exit: 'hang' });
+  runner.tasks = [];
+  const again = engine.resumeEpic('AshuLab/a', 1, { ...(from && { from }) });
+  await flush();
+  await clock.advance(1000);
+  await again;
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  return engine;
+}
+
+test('a resume with no answer hands the one whose run died to its own stage, and resumes the epic as if there was none', async () => {
+  const engine = await resumedAfterItsRunDied('fix', 'fix');
+  expect(runner.tasks[0]).toMatchObject({ stage: 'fix', context: { answer: said } });
+  expect(rows(engine.db)[0]!.leadRound).toBeNull();
+});
+
+test('a resume with no answer that goes to another stage drops the one whose run died', async () => {
+  const engine = await resumedAfterItsRunDied('fix');
+  expect(runner.tasks[0]!.stage).toBe('ship');
+  expect(runner.tasks[0]!.context.answer).toBeUndefined();
+  expect(storedAnswers(engine.db)[0]!.doneAt).not.toBeNull();
+});
+
+test('the trigger label put back on a triage whose run died with the answer hands it again', async () => {
+  labelled('carrier:triage');
+  runner.behavior = (task) => ({ write: result(task, { outcome: 'needs_human', reason: 'which?' }) });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  const run = lateOpen();
+  runner.behavior = () => ({ when: run.when, exit: 'timed_out' });
+  await clock.advance(1000);
+  await answerResume(engine, said);
+  run.open();
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'timeout', stage: 'triage' });
+  runner.behavior = () => ({ exit: 'hang' });
+  runner.tasks = [];
+  labelsOf(1).push('carrier:triage');
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  expect(runner.tasks[0]).toMatchObject({ stage: 'triage', context: { answer: said } });
+});
+
+test.each([
+  ['decided by a reviewer that gave no verdict closes the answer', asks('still wrong'), 'review_limit', true],
+  ['where no reviewer gave a verdict keeps the answer', undefined, 'reviewers_failed', false],
+] as const)('a round %s', async (_name, verdict, kind, closed) => {
+  const engine = await start(1, [twoReviewers()], 4, 3, 2);
+  askedAt(engine.db, 'review', { epic: { config: twoReviewers() } });
+  const round = lateOpen();
+  runner.behavior = (task) => ({ when: round.when, write: result(task, task.reviewer === 'reviewer' && verdict ? { ...verdict, pr: { number: 50, headSha: SHA } } : { outcome: 'needs_human', reason: 'cannot' }) });
+  await answerResume(engine, said);
+  github.ready = {};
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
+  round.open();
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: kind });
+  expect(storedAnswers(engine.db)[0]!.doneAt !== null).toBe(closed);
+});
+
+test('a triage that ends with the answer closes it', async () => {
+  labelled('carrier:triage');
+  runner.behavior = (task) => ({ write: result(task, { outcome: 'needs_human', reason: 'which?' }) });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  runner.behavior = (task) => (task.stage === 'triage' ? triageLeaves([routes.full])(task) : { exit: 'hang' });
+  runner.tasks = [];
+  await clock.advance(1000);
+  await answerResume(engine, said);
+  await vi.waitFor(() => expect(runner.tasks.map((t) => t.stage)).toEqual(['triage', 'refine']));
+  expect(runner.tasks[1]!.context.answer).toBeUndefined();
+  expect(storedAnswers(engine.db)[0]!.doneAt).not.toBeNull();
+});
+
+test('the text of an answer and the names of its files never reach the log, when it is stored, refused or fails to be stored', async () => {
+  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level).mockImplementation(() => {}));
+  const words: string[] = [];
+  try {
+    const engine = await start(1);
+    askedAt(engine.db, 'review');
+    const answer = { text: 'the-secret-words', files: [pendingFile('secret-name.png')] };
+    const fails = (given: Answer) => engine.resumeEpic('AshuLab/a', 1, { answer: given }).then(() => 'none', (e: Error) => `${e.message} ${String(e.cause)}`);
+    engine.db.$client.exec("create trigger refuse before insert on answers begin select raise(abort, 'no'); end");
+    words.push(await fails(answer));
+    expect(answerFolders()).toEqual([]);
+    engine.db.$client.exec('drop trigger refuse');
+    words.push(await fails({ files: [join(dir, 'pending', 'id1', 'secret-name-gone')] }));
+    await answerResume(engine, answer);
+    expect(words).not.toContain('none');
+    words.push(...spies.flatMap((spy) => spy.mock.calls.flat().map((x) => (x instanceof Error ? `${x.stack} ${String(x.cause)}` : typeof x === 'string' ? x : JSON.stringify(x)))));
+  } finally {
+    for (const spy of spies) spy.mockRestore();
+  }
+  expect(words.join('\n')).not.toMatch(/the-secret-words|secret-name/);
+});
+
+test('a spent lead exchange starts over with the answer', async () => {
+  const engine = await start(1, [withLead()]);
+  askedAt(engine.db, 'lead', { epic: { needsHumanKind: 'lead_limit', leadRound: 3 } });
+  await answerResume(engine, said);
+  expect(rows(engine.db)[0]).toMatchObject({ stage: 'lead', leadRound: 1 });
+});
+
+test.each(['triage', 'refine'] as const)('an answer to a stop in %s clears the routes and continues the session that asked', async (stage) => {
+  labelled('carrier:triage');
+  const asks = (task: AgentTask): Behavior => ({ sessionId: `s-${task.stage}`, write: result(task, { outcome: 'needs_human', reason: 'which?' }) });
+  runner.behavior = stage === 'triage' ? asks : (task): Behavior => (task.stage === 'triage' ? triageLeaves([routes.full])(task) : asks(task));
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', stage });
+  runner.behavior = () => ({ exit: 'hang' });
+  runner.tasks = [];
+  workspaces.triages.length = 0;
+  labelsOf(1).push(routes.human);
+  await clock.advance(1000);
+  await answerResume(engine, said);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  expect(runner.tasks[0]).toMatchObject({ stage, resumeSession: `s-${stage}`, context: { answer: said } });
+  expect(workspaces.triages).toMatchObject([{ keep: true }]);
+  if (stage === 'triage') expect(labelsOf(1)).not.toContain(routes.human);
+});
+
+test('the answer is stored before the label is written, and a restart of the engine keeps it for the run', async () => {
+  const first = await start(1);
+  askedAt(first.db, 'review');
+  const set = github.setLabels.bind(github);
+  let storedAtLabel = 0;
+  github.setLabels = async (repo, issue, change) => {
+    if (change.add.includes('solve:ready')) storedAtLabel = storedAnswers(first.db).length;
+    return set(repo, issue, change);
+  };
+  first.setPaused(true); // the epic is queued and nothing launches before the restart
+  const resumed = first.resumeEpic('AshuLab/a', 1, { answer: said });
+  await flush();
+  await clock.advance(1000);
+  await resumed;
+  expect(storedAtLabel).toBe(1);
+  expect(runner.tasks).toEqual([]);
+  first.stop();
+  await start(1);
+  await clock.advance(5 * MIN);
+  expect(runner.tasks[0]).toMatchObject({ stage: 'review', resumeSession: 's-asked', context: { answer: said } });
+});
+
+const pendingFile = (name = 'shot.png', content = 'pixels') => {
+  const path = join(dir, 'pending', 'id1', name);
+  mkdirSync(join(dir, 'pending', 'id1'), { recursive: true });
+  writeFileSync(path, content);
+  return path;
+};
+const answerFolders = () => (existsSync(join(enginePlacesOf(dir).state, 'answers')) ? readdirSync(join(enginePlacesOf(dir).state, 'answers')) : []);
+
+test('the files of an answer are copied into the engine state and the task gets the copies', async () => {
+  const engine = await start(1);
+  askedAt(engine.db, 'review');
+  await answerResume(engine, { files: [pendingFile()] });
+  const [copy] = runner.tasks[0]!.context.answer!.files;
+  expect(copy!.startsWith(join(enginePlacesOf(dir).state, 'answers'))).toBe(true);
+  expect(readFileSync(copy!, 'utf8')).toBe('pixels');
+  expect(storedAnswers(engine.db)[0]!.files).toEqual([copy]);
+});
+
+test.each([
+  ['a file outside pending', (): string => (writeFileSync(join(dir, 'secret'), 'x'), join(dir, 'secret')), 'answer file not accepted'],
+  ['a symlink in pending that points out', (): string => (writeFileSync(join(dir, 'secret'), 'x'), pendingFile(), symlinkSync(join(dir, 'secret'), join(dir, 'pending', 'link')), join(dir, 'pending', 'link')), 'answer file not accepted'],
+  ['a path that climbs out', (): string => (writeFileSync(join(dir, 'secret'), 'x'), pendingFile(), `${join(dir, 'pending')}/../secret`), 'answer file not accepted'],
+  ['a folder', (): string => (pendingFile(), join(dir, 'pending', 'id1')), 'answer file not accepted'],
+  ['a file that is not there', (): string => join(dir, 'pending', 'id1', 'none'), 'answer file not accepted'],
+  ['a relative path', (): string => (pendingFile(), 'pending/id1/shot.png'), 'answer file not accepted'],
+  ['a file over 25 MB', (): string => { const path = pendingFile(); truncateSync(path, 25 * 1024 * 1024 + 1); return path; }, 'answer file too large'],
+] as const)('%s is refused, and nothing is stored or copied', async (_name, path, reason) => {
+  const engine = await start(1);
+  askedAt(engine.db, 'review');
+  expect(await refusal(engine.resumeEpic('AshuLab/a', 1, { answer: { text: 'x', files: [pendingFile('ok.png'), path()] } }))).toBe(reason);
+  expect(storedAnswers(engine.db)).toEqual([]);
+  expect(answerFolders()).toEqual([]);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeStage: null });
+});
+
+test('a label GitHub refuses undoes the answer and its files', async () => {
+  const engine = await start(1);
+  askedAt(engine.db, 'review');
+  github.setLabels = async () => { throw new GitHubUnavailable('network', 'down'); };
+  expect(await refusal(engine.resumeEpic('AshuLab/a', 1, { answer: { text: 'x', files: [pendingFile()] } }))).toBe('github unavailable');
+  expect(storedAnswers(engine.db)).toEqual([]);
+  expect(answerFolders()).toEqual([]);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeStage: null });
+});
+
+test('an answer to an epic that is not stopped is refused and stores nothing', async () => {
+  const engine = await start(1);
+  seedEpic(engine.db, 1, { status: 'ready_for_test' });
+  expect(await refusal(engine.resumeEpic('AshuLab/a', 1, { answer: said }))).toBe('not stopped');
+  expect(storedAnswers(engine.db)).toEqual([]);
+});
+
+test('the options an agent offers are kept with the stop and cleared when the epic leaves it', async () => {
+  const options = [{ title: 'A' }, { title: 'B', detail: 'the other' }];
+  labelled('carrier:triage');
+  runner.behavior = triageLeaves([routes.human], { outcome: 'completed', options });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+  expect(rows(engine.db)[0]).toMatchObject({ needsHumanKind: 'triage_human', needsHumanOptions: options });
+  runner.behavior = () => ({ exit: 'hang' });
+  await clock.advance(1000);
+  await answerResume(engine, { option: 'B' });
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running', needsHumanOptions: null });
+});
+
+test('a failover keeps the answer in the run on the next option', async () => {
+  github.ready = { 'AshuLab/a': ready(1) };
+  pull(50);
+  runner.behavior = () => ({ exit: 'hang' });
+  const engine = await startFailover(['codex']);
+  await clock.advance(5 * MIN);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(1));
+  engine.stop();
+  engine.db.update(epics).set({ status: 'needs_human', needsHumanKind: 'agent_needs_human' }).run();
+  engine.db.update(executions).set({ status: 'finished' }).run();
+  runner.tasks = [];
+  runner.behavior = (task) => outOf('claude')(task, { exit: 'hang' });
+  const second = await start(1, failoverRepos({ author: [{ provider: 'codex' }], reviewer: [] }));
+  await clock.advance(1000);
+  await answerResume(second, said);
+  await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
+  expect(runner.tasks[1]).toMatchObject({ option: 'codex', context: { answer: said } });
+  expect(runner.tasks[1]!.resumeSession).toBeUndefined();
 });

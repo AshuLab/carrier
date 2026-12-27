@@ -212,10 +212,21 @@ test('the triage prompt names the issue and the skill, and asks for no pull requ
       "stage": "triage",
       "summary": "<one or two sentences for the next agent of this epic: what you did and concluded>",
       "outcome": "needs_human",
-      "reason": "<why you could not triage the issue>"
+      "reason": "<why you could not triage the issue>",
+      "options": [
+        {
+          "title": "<a choice the person can pick>",
+          "detail": "<what picking it means>"
+        },
+        {
+          "title": "<another choice>"
+        }
+      ]
     }
     \`\`\`
-    Any route is a completed triage, the one that leaves the decision to a person included."
+    Any route is a completed triage, the one that leaves the decision to a person included.
+    A completed triage that leaves the decision to a person can carry "options" too.
+    "options" is optional: when the question has two to four clear answers, list them, each with a short title; leave the field out otherwise."
   `);
   expect(buildPrompt({ ...task('triage', {}, 'codex'), skills: resolveSkills({ ...solveSkills, triage: 'my-triage' }) })).toContain('Invoke $my-triage for issue #3');
 });
@@ -275,4 +286,15 @@ test('triage and refine say whose comments count, and refine that a reply settle
 
 test('a triage that ran before is told to route again from the replies, and that what it left is no reason to stop', () => {
   expect(buildPrompt(task('triage', { verifyStateFirst: true }))).toContain('This stage already ran on this issue. Before acting, verify what it left (comments, labels, branches, sub-issues) and the replies since, and go on from there: what it left is yours to finish, never to publish twice, and an epic branch or a sub-issue of its own is no reason to stop for a person. Its route labels may be gone: leave the route again, in a new comment and as a label.');
+});
+
+test.each(['triage', 'refine', 'ship', 'review', 'fix', 'lead'] as const)('the %s prompt carries the answer after the task and before the result contract; without one it is unchanged', (stage) => {
+  const plain = buildPrompt(task(stage));
+  const lines = buildPrompt(task(stage, { answer: { text: 'use B\nnot A', option: 'B', files: ['/e/answers/x/0/shot.png'] } })).split('\n');
+  const from = lines.findIndex((line) => line.startsWith('A person answered'));
+  const to = lines.findIndex((line) => line.startsWith('Before finishing, write exactly one JSON'));
+  expect(lines.slice(from + 1, from + 7)).toEqual(['The option they chose: B', 'Their words:', '> use B', '> not A', 'The files they attached (copies on this machine):', '- /e/answers/x/0/shot.png']);
+  expect([...lines.slice(0, from), ...lines.slice(to)].join('\n')).toBe(plain);
+  expect(plain).not.toContain('A person answered');
+  if (stage === 'triage') expect(lines.join('\n')).toContain('Write your route label again');
 });

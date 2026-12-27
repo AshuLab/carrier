@@ -43,6 +43,7 @@ export const epics = sqliteTable(
     needsHumanKind: text({ enum: needsHumanKinds }), // what kind of stop the reason is; set together with it
     needsHumanCode: text(), // the text code of the reason and its parameters, set together with it; null on a stop from before the codes, which has its words only
     needsHumanParams: text({ mode: 'json' }).$type<Record<string, string | number>>(),
+    needsHumanOptions: text({ mode: 'json' }).$type<{ title: string; detail?: string }[]>(), // the choices the agent offered with its question; set together with the stop
     title: text(), // the issue's title and labels as the poll last read them
     labels: text({ mode: 'json' }).$type<string[]>(),
     branch: text(), // the final PR's branch, set when ship is validated

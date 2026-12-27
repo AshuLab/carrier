@@ -44,6 +44,8 @@ export type PanelEpic = {
   /** The text code of the reason and its parameters; absent when the epic has none, and on a reason stored before the codes, which has its words only. */
   needsHumanCode?: string;
   needsHumanParams?: TextParams;
+  /** The choices the agent offered with its question; only on an epic that waits for a person. */
+  needsHumanOptions?: { title: string; detail?: string }[];
   /** Slices closed out of the total as GitHub reports them; null until the first read or when GitHub sends none. */
   slices: { done: number; total: number } | null;
   /** The latest execution of the epic: where its agent's output is. */

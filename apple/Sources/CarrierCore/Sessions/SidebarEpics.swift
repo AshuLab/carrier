@@ -235,6 +235,7 @@ func interventionLine(_ epic: PanelEpic, bundle: Bundle? = nil, locale: Locale =
     case "pr_invalid": Copy.sidebarNeedPrInvalid(bundle: bundle, locale: locale)
     case "skill_missing": Copy.sidebarNeedSkillMissing(bundle: bundle, locale: locale)
     case "reviewers_failed": Copy.sidebarNeedReviewersFailed(bundle: bundle, locale: locale)
+    case "engine_error": Copy.sidebarNeedEngineError(bundle: bundle, locale: locale)
     case "lead_limit": Copy.sidebarNeedLeadLimit(bundle: bundle, locale: locale)
     default: epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.sidebarNeedYou(bundle: bundle, locale: locale)
     }

@@ -164,13 +164,13 @@ struct PanelView: View {
         let kept = shown
         let off = kept?.off == true
         // the sidebar and the detail are our own two columns (`SidebarSplit`), not a `NavigationSplitView`: the system's sidebar paints its own glass and leaves a seam, and the
-        // window has one surface under both
-        SidebarSplit(shown: shell.sidebarShown, width: SidebarStore().width, resized: { SidebarStore().width = $0 }) {
+        // window has one surface under both, with the sidebar's own over it while it is solid
+        SidebarSplit(shown: shell.sidebarShown, width: SidebarStore().width, resized: { SidebarStore().width = $0 }) { SidebarSurface() } sidebar: {
             SidebarView(snapshot: off ? kept?.snapshot.asOfNow : kept?.snapshot, state: model.state, epicsOff: off, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, toggleUsage: { shell.toggleUsage() }, newSessionIn: { path, host in
                 model.newSession.start(in: path, host: host)
                 shell.selection = .newSession
             }, scratch: model.scratchStart, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
-                .environment(model.flights)
+                .onSidebarSurface().environment(model.flights)
                 .environment(model)
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll

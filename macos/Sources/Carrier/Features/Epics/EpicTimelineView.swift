@@ -292,7 +292,7 @@ private struct TimelineAgentView: View {
 }
 
 /// What the person answered, among the agents of its step.
-private struct TimelineAnswerView: View {
+struct TimelineAnswerView: View {
     let answer: TimelineAnswer
     @Environment(\.pieceTheme) private var theme
 

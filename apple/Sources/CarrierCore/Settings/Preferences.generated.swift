@@ -82,6 +82,7 @@ public enum Preference {
     public static let appearanceGlass = PreferenceKey<Bool>("appearance.glass", default: true)
     public static let appearanceCards = PreferenceKey<Bool>("appearance.cards", default: true)
     public static let appearanceCardBorder = PreferenceKey<Bool>("appearance.cardBorder", default: true)
+    public static let appearanceSidebarSolid = PreferenceKey<Bool>("appearance.sidebarSolid", default: false)
     public static let appearanceBackgroundImage = OptionalPreferenceKey<String>("appearance.background.image")
     public static let appearanceBackgroundPreset = OptionalPreferenceKey<String>("appearance.background.preset")
     public static let appearanceBackgroundBlur = PreferenceKey<Double>("appearance.background.blur", default: 12)
@@ -389,6 +390,7 @@ public enum Preference {
         "appearance.glass": true,
         "appearance.cards": true,
         "appearance.cardBorder": true,
+        "appearance.sidebarSolid": false,
         "appearance.background.blur": 12.0,
         "appearance.background.veil": 0.35,
         "appearance.background.saturation": 1.0,
@@ -625,7 +627,7 @@ public enum Preference {
     /// The names each page's Reset takes out of user defaults, so the page reads as its defaults again.
     public static let resetNames: [SettingsPage: [String]] = [
         .general: [menuAnimate.name, menuShowEpics.name, displayTimeStyle.name, storageCacheLimit.name, displayClock.name],
-        .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceFileIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
+        .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceFileIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceSidebarSolid.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
         .notifications: [notifyNeedsYou.name, notifyReadyForTest.name, notifyProblem.name, notifyChatNeedsAttention.name, notifyChatDone.name, notifyChatFailed.name, notifyTerminal.name, notifyOnlyWhenAway.name, notifyDockBadge.name, notifySound.name, notifyReminder.name, notifyQuiet.name, notifyQuietStart.name, notifyQuietEnd.name],
         .keybindings: [keybindings.name],
         .audio: [audioShared.name, audioInput.name, audioOutput.name, audioDictationInput.name, audioDictationOutput.name, audioCallInput.name, audioCallOutput.name],

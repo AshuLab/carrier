@@ -67,7 +67,7 @@ public func detailsTab(
     } else if let active {
         let name = Copy.epicsDetailsStage(stage: active.stage.map(\.detailsStage) ?? .ship, bundle: bundle, locale: locale)
         stageRow = row(
-            .stage, say(Copy.epicsDetailsLabelStage), active.status == .needsHuman ? Copy.epicsDetailsNeedsYou(stage: name, bundle: bundle, locale: locale) : name,
+            .stage, say(Copy.epicsDetailsLabelStage), active.needsYou ? Copy.epicsDetailsNeedsYou(stage: name, bundle: bundle, locale: locale) : name,
             formatDuration(now - active.stageSince)
         )
     } else if let finished {

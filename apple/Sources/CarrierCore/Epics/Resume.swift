@@ -15,9 +15,11 @@ public struct ResumeCard: Equatable {
     public var sheet: [String]
     /// False for an engine that cannot be asked: the card still gives the reason and the words.
     public var showsButton: Bool
+    /// The engine's own reason, under the words of an error: it names the skill, the profile or what failed.
+    public var detail: String?
 
-    public init(title: String, words: String, attention: Attention, sheet: [String], showsButton: Bool) {
-        (self.title, self.words, self.attention, self.sheet, self.showsButton) = (title, words, attention, sheet, showsButton)
+    public init(title: String, words: String, attention: Attention, sheet: [String], showsButton: Bool, detail: String? = nil) {
+        (self.title, self.words, self.attention, self.sheet, self.showsButton, self.detail) = (title, words, attention, sheet, showsButton, detail)
     }
 }
 
@@ -30,8 +32,7 @@ public func resumeCard(_ epic: PanelEpic, canResume: Bool, bundle: Bundle? = nil
     switch epic.needsHumanKind {
     case "review_limit": words = Copy.epicsResumeWordsReviewLimit(count: epic.maxReviews, bundle: bundle, locale: locale)
     case "agent_needs_human": words = Copy.epicsResumeWordsAgentNeedsHuman(bundle: bundle, locale: locale)
-    case "retries_exhausted", "timeout", "auth", "workspace", "pr_invalid": words = Copy.epicsResumeWordsFixCause(bundle: bundle, locale: locale)
-    default: words = Copy.epicsResumeWordsOther(bundle: bundle, locale: locale)
+    default: words = errorWords(epic, bundle: bundle, locale: locale) ?? Copy.epicsResumeWordsOther(bundle: bundle, locale: locale)
     }
     return ResumeCard(
         title: line.prefix(1).uppercased() + line.dropFirst(), words: words, attention: attention,
@@ -41,8 +42,32 @@ public func resumeCard(_ epic: PanelEpic, canResume: Bool, bundle: Bundle? = nil
             Copy.epicsResumeSheetRounds(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetStops(bundle: bundle, locale: locale),
         ],
-        showsButton: canResume
+        showsButton: canResume, detail: attention == .error ? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
     )
+}
+
+/// The cause of an error and how to fix it, in plain words; nil for a stop that is not one.
+func errorWords(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> String? {
+    switch epic.needsHumanKind {
+    case "retries_exhausted": Copy.epicsErrorRetriesExhausted(bundle: bundle, locale: locale)
+    case "timeout": Copy.epicsErrorTimeout(bundle: bundle, locale: locale)
+    case "auth": Copy.epicsErrorAuth(which: refused(epic), bundle: bundle, locale: locale)
+    case "workspace": Copy.epicsErrorWorkspace(bundle: bundle, locale: locale)
+    case "pr_invalid": Copy.epicsErrorPrInvalid(bundle: bundle, locale: locale)
+    case "skill_missing": Copy.epicsErrorSkillMissing(bundle: bundle, locale: locale)
+    case "engine_error": Copy.epicsErrorEngine(bundle: bundle, locale: locale)
+    case "reviewers_failed": Copy.epicsErrorReviewersFailed(bundle: bundle, locale: locale)
+    default: nil
+    }
+}
+
+// with no detail no GitHub token could be made, so no agent ran; with one, the agent's tool refused its account
+private func refused(_ epic: PanelEpic) -> Copy.EpicsErrorAuth {
+    switch epic.needsHumanCode {
+    case "epic.stop.authProfileRemoved": .identity
+    case "epic.stop.auth": if case .string(let detail)? = epic.needsHumanParams?["detail"], detail.isEmpty == false { .account } else { .identity }
+    default: .other
+    }
 }
 
 /// The reasons the engine gives for refusing `resumeEpic`, by the code of its refusal.

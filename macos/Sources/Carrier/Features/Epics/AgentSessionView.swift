@@ -1,8 +1,9 @@
+import AppKit
 import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An agent's whole session over the epic's timeline, read only: who it is, then its runs oldest first, a cut before the one that answers
+/// An agent's whole session over the epic's timeline, read only unless its agent is the one that asks: who it is, then its runs oldest first, a cut before the one that answers
 /// a review. A running one opens at its end and follows it.
 struct AgentSessionView: View {
     /// nil until `sessions` answered, or for a session it does not have.
@@ -14,6 +15,10 @@ struct AgentSessionView: View {
     let back: () -> Void
     let escapes: Bool
     let onContinueInTerminal: (SessionSection, ValidResume) -> Void
+    /// What the person answered, each after the run `above` names.
+    var answers: [TimelineAnswer] = []
+    /// The timeline's box, when this session's agent is the one that asks.
+    var box: (piece: AnswerPiece, epic: EpicRef, asker: TimelineAgent, resume: (card: ResumeCard, store: EpicStore)?)?
     @State private var flipped: Set<String> = []
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
 
@@ -24,7 +29,10 @@ struct AgentSessionView: View {
                 if let session {
                     who(session.agent, cut: session.cut)
                     if off, session.runs.contains(where: { run in sessions.sections.first { $0.id == run.id }?.body == .loading }) { stopped }
-                    ForEach(session.runs) { run in rows(run, of: session) }
+                    ForEach(session.runs) { run in
+                        rows(run, of: session)
+                        ForEach(answers.indices.filter { answers[$0].above == run.id }, id: \.self) { TimelineAnswerView(answer: answers[$0]).padding(.vertical, Tokens.Space.s12) }
+                    }
                 } else if off {
                     stopped
                 } else if sessions.loaded {
@@ -36,18 +44,33 @@ struct AgentSessionView: View {
             .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s16)
             .frame(maxWidth: messageWidth.points, alignment: .leading)
             .frame(maxWidth: .infinity)
+            .hiddenWhenCovered()
         }
         .defaultScrollAnchor(end, for: .initialOffset)
         .defaultScrollAnchor(end, for: .sizeChanges)
-        // the answer box of an agent that asks goes here, over the note
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            ReadOnlyNote(words: Copy.epicsSessionReadOnly(), backToChat: back, backTitle: Copy.epicsToolbarBack(), backLabel: Copy.epicsToolbarBackToOutput())
-                .keyboardShortcut(escapes ? .cancelAction : nil)
-                .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s12)
-                .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
+            Group {
+                if let box {
+                    AnswerPieceView(piece: box.piece, epic: box.epic, agents: [box.asker], resume: box.resume).id(box.piece.stop)
+                } else {
+                    ReadOnlyNote(words: Copy.epicsSessionReadOnly(), backToChat: back, backTitle: Copy.epicsToolbarBack(), backLabel: Copy.epicsToolbarBackToOutput())
+                }
+            }
+            .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s12)
+            .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
+            .hiddenWhenCovered()
+        }
+        // not on the note's Back: a key equivalent runs before the text view, and would take the box's own Esc
+        .background {
+            if escapes { Button(Copy.epicsToolbarBack(), action: escape).keyboardShortcut(.cancelAction).focusable(false).opacity(0).accessibilityHidden(true) }
         }
         .scaledFont(13)
         .background(Color.themeWindow)
+    }
+
+    /// While the person writes, Esc is the box's (a dictation, its suggestions, minimize); else it goes back.
+    private func escape() {
+        if let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable { text.doCommand(by: #selector(NSResponder.cancelOperation(_:))) } else { back() }
     }
 
     private var stopped: some View { EmptyLine(Copy.epicsSessionFleetOff()).frame(minHeight: 64) }

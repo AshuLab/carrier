@@ -54,7 +54,7 @@ public enum Attention: Equatable {
     /// nil kind and kinds the app does not know are `.input`: a person has to act either way.
     public init(kind: String?) {
         switch kind {
-        case "retries_exhausted", "timeout", "auth", "workspace", "pr_invalid": self = .error
+        case "retries_exhausted", "timeout", "auth", "workspace", "pr_invalid", "skill_missing", "engine_error", "reviewers_failed": self = .error
         default: self = .input
         }
     }
@@ -138,6 +138,8 @@ public struct EpicHeader: Equatable {
     public var issueURL: String
     /// The glyph beside the title.
     public var state: EpicMenuState
+    /// Why it needs you, for the glyph's and the pill's colour; nil in any other state.
+    public var attention: Attention?
     /// The state in words, for the pill: "Running · review · round 2/5", "Needs attention · review limit reached", "Up next · 2nd in queue", "Ready for test", "Done", "Cancelled · closed before start".
     public var status: String
 }
@@ -149,6 +151,7 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Boo
     var state = EpicMenuState.ready
     var status = EpicMenuState.ready.label(bundle: bundle, locale: locale)
     var prURL: String?
+    var attention: Attention?
     var issueURL = "https://github.com/\(repo)/issues/\(issue)"
     switch subject {
     case .queued(let epic, let position): (title, state, status) = (epic.title, .waiting, Copy.epicsStatusUpNext(place: queuePlaceLine(position, bundle: bundle, locale: locale), bundle: bundle, locale: locale))
@@ -160,6 +163,7 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Boo
             : (.cancelled, epic.cancelReason.flatMap { $0.isEmpty ? nil : Copy.epicsStatusCancelledWhy(reason: $0, bundle: bundle, locale: locale) } ?? EpicMenuState.cancelled.label(bundle: bundle, locale: locale))
     case .active(let epic):
         (title, labels, prURL, issueURL) = (epic.title, epic.labels ?? [], epic.prUrl, epic.issueUrl)
+        attention = epic.status == .needsHuman ? Attention(kind: epic.needsHumanKind) : nil
         if off == false, let line = goesOnLine(epic, now: now ?? Date().epochMilliseconds, bundle: bundle, locale: locale) {
             (state, status) = (.waiting, line)
             break
@@ -183,6 +187,7 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Boo
         prNumber: number,
         issueURL: issueURL,
         state: state,
+        attention: attention,
         status: status
     )
 }

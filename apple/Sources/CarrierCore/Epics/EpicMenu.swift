@@ -40,6 +40,8 @@ public struct EpicMenuItem: Equatable {
     public var detail: String
     /// "r/m" (review round of the maximum) or "d/t" (slices done of total); nil when there is nothing to count.
     public var badge: String?
+    /// Why an epic that needs you does, for its colour.
+    public var attention: Attention?
 }
 
 public struct EpicMenu: Equatable {
@@ -58,7 +60,8 @@ public func epicMenu(_ snapshot: PanelSnapshot, showEpics: Bool, bundle: Bundle?
     let needsYou = snapshot.epics.filter(\.needsYou).map { epic in
         EpicMenuItem(
             repo: epic.repo, issue: epic.issue, state: .needsYou, title: name(epic.repo, epic.issue),
-            detail: epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.epicsMenuNeedsAttention(bundle: bundle, locale: locale), badge: slicesBadge(epic.slices)
+            detail: errorWords(epic, bundle: bundle, locale: locale) ?? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.epicsMenuNeedsAttention(bundle: bundle, locale: locale), badge: slicesBadge(epic.slices),
+            attention: Attention(kind: epic.needsHumanKind)
         )
     }
     let running = snapshot.epics.filter { $0.status == .running }.map { epic in

@@ -2,8 +2,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// How the app looks: the theme with its color scheme, accent and tint, the layout of the window (cards, border and whether surfaces
-/// are glass, with a drawing of it), the picture behind the window, the text size and density of the interface, the icons, the states
+/// How the app looks: the theme with its color scheme, accent and tint, the layout of the window (cards, border, whether surfaces
+/// are glass and whether the sidebar is solid, with a drawing of it), the picture behind the window, the text size and density of the interface, the icons, the states
 /// told apart by shape, and the font of code and output, each with a sample that follows the choice.
 struct AppearanceTabView: View {
     @AppStorage(Preference.appearanceColorScheme) private var colorScheme
@@ -14,6 +14,7 @@ struct AppearanceTabView: View {
     @AppStorage(Preference.appearanceGlass) private var glass
     @AppStorage(Preference.appearanceCards) private var cards
     @AppStorage(Preference.appearanceCardBorder) private var cardBorder
+    @AppStorage(Preference.appearanceSidebarSolid) private var sidebarSolid
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var scheme
     @AppStorage(Preference.appearanceTextSize) private var textSize
@@ -82,8 +83,9 @@ struct AppearanceTabView: View {
     /// The drawing of the window, then what it follows; the border can only be used while the panels are cards.
     private func layoutGroup(_ page: AppearancePage) -> some View {
         let layout = LayoutMetrics(cards: cards, border: cardBorder)
+        let sidebarColor = sidebarSolid ? Color(solidSidebarBackdrop(theme, scheme: scheme == .dark ? .dark : .light, tint: tint).color) : nil
         return SettingsGroup(id: "layout", title: page.layout, footer: reduceTransparency ? page.glassReduced : nil) {
-            SettingsPreview { LayoutPreview(layout: layout, glass: glass) }
+            SettingsPreview { LayoutPreview(layout: layout, glass: glass, sidebarColor: sidebarColor) }
             SettingsTabRow(id: "cards", title: page.cards.title, detail: page.cards.detail) {
                 Toggle(page.cards.title, isOn: $cards).labelsHidden().toggleStyle(.switch)
             }
@@ -94,6 +96,11 @@ struct AppearanceTabView: View {
                 SegmentedChoice(
                     options: [(value: true, title: Copy.choiceSurfaceGlass(), icon: nil), (value: false, title: Copy.choiceSurfaceFlat(), icon: nil)],
                     selection: $glass)
+            }
+            SettingsTabRow(id: "sidebar", title: page.sidebar.title, detail: page.sidebar.detail) {
+                SegmentedChoice(
+                    options: [(value: false, title: Copy.choiceSidebarSeeThrough(), icon: nil), (value: true, title: Copy.choiceSidebarSolid(), icon: nil)],
+                    selection: $sidebarSolid)
             }
         }
     }

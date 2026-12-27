@@ -33,7 +33,12 @@ struct ResumeCardView: View {
         } else {
             AlertView(card.attention.alert, title: card.title, line: card.words)
                 .actions { if card.showsButton { button } }
-                .footer { refusalLine }
+                .footer {
+                    VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                        if let detail = card.detail { Text(detail).scaledFont(12).foregroundStyle(.secondary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+                        refusalLine
+                    }
+                }
         }
     }
 

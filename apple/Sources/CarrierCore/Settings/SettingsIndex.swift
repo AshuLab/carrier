@@ -127,7 +127,7 @@ struct IndexBuilder {
                 ("translucent-windows", "appearanceTranslucent", "appearanceTranslucentDetail"),
             ]) + page(.appearance, "layout", "appearanceLayout", [
                 ("cards", "appearanceCards", "appearanceCardsDetail"), ("border", "appearanceCardBorder", "appearanceCardBorderDetail"),
-                ("surfaces", "appearanceSurfaces", "appearanceSurfacesDetail"),
+                ("surfaces", "appearanceSurfaces", "appearanceSurfacesDetail"), ("sidebar", "appearanceSidebar", "appearanceSidebarDetail"),
             ]) + page(.appearance, "background", "appearanceBackground", [
                 ("image", "appearanceBackgroundImage", "appearanceBackgroundImageDetail"),
                 ("presets", "appearanceBackgroundPresets", "appearanceBackgroundPresetsDetail"), ("blur", "appearanceBackgroundBlur", "appearanceBackgroundBlurDetail"),

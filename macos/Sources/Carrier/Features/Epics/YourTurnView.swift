@@ -9,9 +9,11 @@ struct YourTurnView: View {
     let snapshot: PanelSnapshot
     var title = Copy.epicsYourTurn()
     @Binding var selection: Selection
+    /// The running engine's; nil for a kept snapshot.
+    var epics: EpicStore?
 
     var body: some View {
-        let all = yourTurn(snapshot)
+        let all = yourTurn(snapshot, canAnswer: epics?.canAnswer ?? false, quota: epics?.quota ?? QuotaCan())
         let items = all.filter { $0.kind != .ready }
         let ready = all.filter { $0.kind == .ready }
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
@@ -45,8 +47,15 @@ struct YourTurnView: View {
                 Text(item.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(minLength: 8)
-            OpenLink(title: Copy.epicsOpenIssue(), url: item.issueLink)
-            OpenLink(title: Copy.epicsOpenPr(), url: item.prLink)
+            OpenLink(title: Copy.epicsOpenIssue(), url: item.issueLink, about: item.title)
+            if let action = item.action, let target = item.selection {
+                Button(action) {
+                    if item.focuses, case .epic(let repo, let issue) = target { EpicAnswers.standard.askFocus(EpicRef(repo: repo, issue: issue)) }
+                    selection = target
+                }
+                .buttonStyle(.carrier())
+                .accessibilityLabel(Text(verbatim: "\(action), \(item.title)"))
+            }
         }
     }
 }
@@ -55,10 +64,11 @@ struct YourTurnView: View {
 private struct OpenLink: View {
     let title: String
     let url: URL?
+    let about: String
 
     var body: some View {
         if let url {
-            Button(title) { NSWorkspace.shared.open(url) }.buttonStyle(.carrier())
+            Button(title) { NSWorkspace.shared.open(url) }.buttonStyle(.carrier()).accessibilityLabel(Text(verbatim: "\(title), \(about)"))
         }
     }
 }

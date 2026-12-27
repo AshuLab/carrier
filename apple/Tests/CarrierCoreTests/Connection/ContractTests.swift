@@ -167,7 +167,9 @@ struct OlderEngineTests {
             #expect(steps.isEmpty == false && steps.allSatisfy { $0.title.isEmpty == false })
             #expect(answerPiece(epic, sessions: nil, canAnswer: false, running: true, bundle: english.bundle, locale: english.locale) == nil)
         }
-        let stuck = try #require(snapshot.epics.first { $0.status == .needsHuman })
+        var stuck = try #require(snapshot.epics.first { $0.status == .needsHuman })
+        stuck.needsHumanKind = "usage_limit"
+        #expect(quotaPiece(stuck, can: QuotaCan(), running: true, now: snapshot.now, name: { $0 }, bundle: english.bundle, locale: english.locale) == nil)
         let card = try #require(resumeCard(stuck, canResume: true, bundle: english.bundle, locale: english.locale))
         #expect(card.showsButton)
         #expect(snapshot.canStopWhenFinished == nil && snapshot.isStopping == false)

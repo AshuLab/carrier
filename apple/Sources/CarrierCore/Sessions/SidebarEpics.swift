@@ -113,6 +113,13 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
     func active(_ epic: PanelEpic) -> SidebarRow {
         let single = epic.single == true
         let at = stage(epic, single: single)
+        if let line = goesOnLine(epic, now: snapshot.now, bundle: bundle, locale: locale) {
+            var waiting = row(
+                .active(epic), .waiting, off ? Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale) : line,
+                age: off ? "" : ago(epic.finishedAt), single: single, bar: SidebarBar(done: at, current: off == false), providers: providers(epic))
+            waiting.halfway = off
+            return waiting
+        }
         guard epic.status == .needsHuman else {
             let line = runningLine(epic, bundle: bundle, locale: locale)
             var working = row(
@@ -126,8 +133,10 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
             .active(epic), .needsYou, stoppedLine(epic, bundle: bundle, locale: locale), age: asksWord(epic, bundle: bundle, locale: locale), single: single,
             bar: SidebarBar(done: at, stopped: true), providers: providers(epic), attention: attention)
     }
-    let needsYou = snapshot.epics.filter { $0.status == .needsHuman }.map(active)
-    let running = snapshot.epics.filter { $0.status == .running }.map(active)
+    let needsYou = snapshot.epics.filter(\.needsYou).map(active)
+    let atWork = snapshot.epics.filter { $0.status == .running }.map(active)
+    // what waits for its quota is under way, and holds no slot
+    let running = atWork + snapshot.epics.filter(\.isWaiting).map(active)
     let waiting = snapshot.queue.enumerated().map {
         row(.queued($1, position: $0 + 1), .waiting, age: queueOrdinal($0 + 1, bundle: bundle, locale: locale), single: $1.single == true)
     }
@@ -144,7 +153,7 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
         return [
             SidebarGroup(id: "needsYou", title: Copy.sidebarGroupNeedsAttention(bundle: bundle, locale: locale), rows: needsYou),
             SidebarGroup(id: "ready", title: Copy.sidebarGroupReadyForTest(bundle: bundle, locale: locale), rows: ready),
-            SidebarGroup(id: "working", title: working, rows: running, room: off ? nil : snapshot.slots.total),
+            SidebarGroup(id: "working", title: working, rows: running, room: off ? nil : snapshot.slots.total, resting: running.count - atWork.count),
             SidebarGroup(id: "upNext", title: next, rows: waiting),
             SidebarGroup(id: "finished", title: Copy.sidebarGroupFinished(bundle: bundle, locale: locale), rows: finished, startsCollapsed: true),
         ].filter { $0.rows.isEmpty == false }
@@ -229,6 +238,8 @@ func interventionLine(_ epic: PanelEpic, bundle: Bundle? = nil, locale: Locale =
     case "reviewers_failed": Copy.sidebarNeedReviewersFailed(bundle: bundle, locale: locale)
     case "engine_error": Copy.sidebarNeedEngineError(bundle: bundle, locale: locale)
     case "lead_limit": Copy.sidebarNeedLeadLimit(bundle: bundle, locale: locale)
+    // a server error is filed as a quota stop and is not one: it keeps the engine's words
+    case "usage_limit" where epic.stopParam("cause") != "serverError": Copy.sidebarNoQuota(bundle: bundle, locale: locale).lowercased()
     default: epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.sidebarNeedYou(bundle: bundle, locale: locale)
     }
 }

@@ -52,7 +52,7 @@ public func inspectorCount(_ tab: InspectorTab, _ subject: EpicSubject?, reply: 
         return InspectorCount(text: all.isEmpty ? nil : "\(all.filter { $0.state == "closed" }.count)/\(all.count)")
     case .review:
         let round = active?.round ?? reply?.rounds.last?.round
-        return InspectorCount(text: round.map(String.init), needsYou: active?.status == .needsHuman)
+        return InspectorCount(text: round.map(String.init), needsYou: active?.needsYou == true)
     case .details:
         return InspectorCount(text: nil)
     }

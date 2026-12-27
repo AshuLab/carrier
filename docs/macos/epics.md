@@ -98,6 +98,25 @@ Under it, Resume without deciding is the resume card's own Resume.
 With no `positions`, no blockers or an engine without `resumeWithAnswer`, the [resume card](#resume-card) is all there is.
 Fixture states `limit` (2256), `lead_limit` (2270), `limit_long` (2271), `limit_silent` (2272) and `limit_decided` (2273).
 
+## No quota
+
+A `usage_limit` stop ends its step in a piece with no text field (`CarrierCore/Epics/Quota.swift` decides it, `Carrier/Features/Epics/QuotaPieceView.swift` draws it): the account that ran out, its choices and Continue.
+It needs a running engine whose hello lists `waitForQuota`; with any other, for a stop on a server error (`cause` `serverError`) and with nothing to offer, the [resume card](#resume-card) is as before.
+Wait until the time shows only when the snapshot carries `quotaBackAt`, and sends `waitForQuota`.
+Once that time has passed the title says the account has its quota back and the choice reads "Go on with" it: the same request, which the engine takes at its next check.
+Each other account the epic declares (`options.names`), but the ones that already ran out in the attempt, is a choice: it sends `resumeEpic` with that account for every role that ran out (`needsHumanParams.roles`: `author`, `reviewer`, `lead` or an extra reviewer's key; `role` on an engine that names one) and `from` the stage that stopped; a stop at the lead goes back through the reviewers.
+An account that ran out for any of them (`ranOut`, `outOptions`) is not offered: one choice moves them all.
+A move from `fix` that the engine refuses because the author pushed before running out (`resume.pullRequestHeadChanged`) is sent again from `review`.
+The lead and the extra reviewers need `resumeReviewerOptions`.
+A refusal of the wait is shown in the engine's words, under the choices.
+Under the box, Resume on the same account is the resume card's own Resume.
+An epic that waits (`resumeAt`, whoever scheduled it, `limits.autoResume` included) asks nothing: it is not in Needs you, Your turn, the menu bar's attention or its notifications.
+Its step is paused, its agent says when it goes on (in the Time format's clock; "tomorrow" or the day when it is not today; "at the next check" once the time passed), and one line under it keeps Resume.
+With Fleet paused or stopping the engine wakes nothing, so every place says it goes on when Fleet is resumed instead of a time.
+In the sidebar it is in Working, holding no slot, and left halfway while Fleet is stopped, as its step is in the timeline.
+The header and the home say "No quota"; the engine's reason is the header pill's tooltip and the resume card's detail.
+Tested in `QuotaTests`; the view with the fixture states `quota` (`--fixture-epic 2274`), `quota-untimed` (2275) and `quota-waiting` (2276).
+
 ## Slices and findings in an epic's log
 
 In the builder's session each slice is a glass card of its own, in the order it happened between what the builder said and did: its state, `#730` and title, a quiet line (the step it is on while it works, calls, edits, test runs, errors, the lane, when it ran) and its pull request with a dot for its state (merged, open, draft), which opens GitHub.

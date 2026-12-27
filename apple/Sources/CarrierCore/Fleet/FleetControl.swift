@@ -133,7 +133,7 @@ public struct HalfwayRow: Equatable, Sendable {
 
 /// The epics that were running when the engine went off.
 public func leftHalfway(_ snapshot: PanelSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> [HalfwayRow] {
-    snapshot.epics.filter { $0.status == .running }.map { epic in
+    snapshot.epics.filter { $0.status == .running || $0.isWaiting }.map { epic in
         HalfwayRow(
             selection: .epic(repo: epic.repo, issue: epic.issue), title: epicHeader(.active(epic), bundle: bundle, locale: locale).title,
             line: Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale))

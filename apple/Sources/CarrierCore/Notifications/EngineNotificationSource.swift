@@ -54,10 +54,10 @@ public final class EngineNotificationSource: NotificationSource {
     /// not before. Each is said once, until it goes away and comes back. With no `previous` it only seeds.
     func events(from previous: PanelSnapshot?, to new: PanelSnapshot) -> [AppNotification] {
         guard let previous else { return [] }
-        let neededAPerson = Set(previous.epics.filter { $0.status == .needsHuman }.map { EpicKey(repo: $0.repo, issue: $0.issue) })
+        let neededAPerson = Set(previous.epics.filter(\.needsYou).map { EpicKey(repo: $0.repo, issue: $0.issue) })
         let wasReady = Set(previous.done.map { EpicKey(repo: $0.repo, issue: $0.issue) })
         var events = new.epics
-            .filter { $0.status == .needsHuman && neededAPerson.contains(EpicKey(repo: $0.repo, issue: $0.issue)) == false }
+            .filter { $0.needsYou && neededAPerson.contains(EpicKey(repo: $0.repo, issue: $0.issue)) == false }
             .map(needsYou)
         events += new.done.filter { wasReady.contains(EpicKey(repo: $0.repo, issue: $0.issue)) == false }.map(ready)
         if let text = new.problem, text != previous.problem {
@@ -72,7 +72,7 @@ public final class EngineNotificationSource: NotificationSource {
 
     /// What waits for a person in `snapshot`: the epics that need one, which a reminder repeats, and the ones ready for test, which are only counted.
     private func waiting(in snapshot: PanelSnapshot) -> [WaitingItem] {
-        snapshot.epics.filter { $0.status == .needsHuman }.map { WaitingItem(key: "epic \($0.repo)#\($0.issue)", notification: needsYou($0)) }
+        snapshot.epics.filter(\.needsYou).map { WaitingItem(key: "epic \($0.repo)#\($0.issue)", notification: needsYou($0)) }
             + snapshot.done.map { WaitingItem(key: "ready \($0.repo)#\($0.issue)", notification: ready($0)) }
     }
 

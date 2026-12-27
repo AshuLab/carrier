@@ -9,6 +9,8 @@ import Observation
     public internal(set) var canResume = false
     /// Whether the engine's hello lists `resumeWithAnswer`.
     public internal(set) var canAnswer = false
+    /// What the engine's hello says it can be asked about a quota stop.
+    public internal(set) var quota = QuotaCan()
     /// Whether the engine's hello lists `reload`: the settings pages then say Carrier applies a save to the next epic.
     public internal(set) var canReload = false
     /// Whether the engine's hello lists `fileDiff`: without it the file rows do not open.
@@ -34,6 +36,7 @@ import Observation
                 DispatchQueue.main.async {
                     self?.canResume = capabilities.contains(.resumeEpic)
                     self?.canAnswer = capabilities.contains(.resumeWithAnswer)
+                    self?.quota = QuotaCan(wait: capabilities.contains(.waitForQuota), stage: capabilities.contains(.resumeFromStage), otherReviewers: capabilities.contains(.resumeReviewerOptions))
                     self?.canOpenFiles = capabilities.contains(.fileDiff)
                     self?.canReload = capabilities.contains(.reload)
                 }
@@ -54,6 +57,12 @@ import Observation
             resumedAt[epic] = now
             return
         }
+        resuming.remove(epic)
+        resumeRefusals[epic] = refusal
+    }
+
+    /// The answer to a wait: it does not restart the epic, so nothing is left in flight whatever it says.
+    public func answeredWait(_ epic: EpicRef, refusal: String?) {
         resuming.remove(epic)
         resumeRefusals[epic] = refusal
     }

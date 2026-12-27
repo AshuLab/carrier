@@ -39,7 +39,7 @@ import { earliestRetryDue, failingBesides, failureStreak, isOfAttempt, lastBySlo
 import { agreedSummaries, decideRound, recordNoVerdict, roundNones, roundTally, roundVerdicts, type NoVerdict, type RoundDecision } from './round.ts';
 import { agentOfSlot, failoverStepsOfSlot, isExtraSlot, roundSlots, skillsOfSlot, withAgentOfSlot } from './slots.ts';
 import type { QuotaReader } from './quota.ts';
-import { isBack, resumeAtOf } from './resume-at.ts';
+import { answered, isBack, resumeAtOf } from './resume-at.ts';
 import type { CodedText } from './text-params.ts';
 
 export type EngineSettings = {
@@ -537,14 +537,61 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // The automatic resumes in a row an epic gets (ADR 0049).
   const maxAutoResumes = 3;
 
+  // What a stop's reason says about its wake-up, said again when that changes after the stop. A reason with no params (from before the codes) keeps its words.
+  function rewake(epic: Epic, wake: 'scheduled' | 'off' | 'unknown' | 'far', when = ''): Partial<typeof epics.$inferInsert> {
+    const stored = epic.needsHumanParams;
+    if (stored === null || epic.needsHumanReason === null) return {};
+    const { autoResumeMaxHours } = settings();
+    const before = wakeClause(stored.wake!, String(stored.when), Number(stored.hours));
+    const after = wakeClause(wake, when, autoResumeMaxHours);
+    return { needsHumanReason: before ? epic.needsHumanReason.replace(before, () => after) : epic.needsHumanReason + after, needsHumanParams: { ...stored, wake, when, hours: autoResumeMaxHours } };
+  }
+
+  // With `autoResume` off, a wake-up nobody asked for would never come: it goes, and the epic needs a person again.
+  function dropUnwantedWakes() {
+    if (settings().autoResume) return;
+    for (const epic of db.select().from(epics).where(and(eq(epics.status, 'needs_human'), isNotNull(epics.resumeAt), eq(epics.waitAsked, false))).all()) {
+      db.update(epics).set({ resumeAt: null, ...rewake(epic, 'off') }).where(eq(epics.id, epic.id)).run();
+    }
+  }
+
+  // Since when the probe has not been able to say anything about a wait whose time passed, by epic and that time. In memory: a restart starts the hour over.
+  const unanswered = new Map<string, number>();
+  const maxUnansweredMs = 3_600_000;
+
+  // The time passed and no window is back. A new time takes its place; full windows that give none end the wait, so a person can choose.
+  // A probe that cannot answer (or still gives a past time) keeps the wait for an hour of polls, and then ends it too: it never comes back by itself.
+  function stillOut(epic: Epic, asked: Awaited<ReturnType<typeof probeRanOut>>[]) {
+    const key = `${epic.id}:${epic.resumeAt}`;
+    const times = asked.map(resumeAtOf);
+    const latest = times.length > 0 && times.every((time) => time !== undefined) ? Math.max(...times) : undefined;
+    const next = latest !== undefined && latest > clock.now() ? latest : undefined;
+    const silent = times.some((time) => time !== undefined) || asked.length === 0 || asked.some((probes) => probes.length === 0 || !probes.every(answered));
+    if (next === undefined && silent) {
+      const since = unanswered.get(key) ?? clock.now();
+      unanswered.set(key, since);
+      if (clock.now() - since < maxUnansweredMs) return;
+    }
+    unanswered.delete(key);
+    const far = next !== undefined && !epic.waitAsked && next - clock.now() > settings().autoResumeMaxHours * 3_600_000;
+    const resumeAt = far ? null : (next ?? null);
+    db.transaction((tx) => {
+      const moved = tx.update(epics)
+        .set({ resumeAt, quotaBackAt: next ?? null, ...rewake(epic, far ? 'far' : next === undefined ? 'unknown' : 'scheduled', next === undefined ? '' : new Date(next).toISOString()) })
+        .where(and(eq(epics.id, epic.id), eq(epics.status, 'needs_human'), eq(epics.resumeAt, epic.resumeAt!)))
+        .returning().get();
+      if (moved && resumeAt !== null) tx.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'auto_resume_scheduled', data: { resumeAt } }).run();
+    });
+  }
+
   // An epic stopped on its quota whose `resumeAt` has passed: the provider is asked again, without its cache, and only when an option it ran out of shows its
-  // window below 100% the epic resumes, from the stage where it stopped and on that option. Otherwise it waits for the next poll, and nothing is guessed.
-  // The resume is the one of a person (the queue, a slot), made by the engine; with the engine paused, or `autoResume` off now, nothing resumes.
+  // window below 100% the epic resumes, from the stage where it stopped and on that option. Otherwise see `stillOut`, and nothing is guessed.
+  // The resume is the one of a person (the queue, a slot), made by the engine; with the engine paused nothing resumes.
   async function wakeUp() {
+    dropUnwantedWakes(); // before anything that holds the wake-up back: the wait is gone whether or not the engine is paused
     if (stopping || suspended || paused || finishing) return;
-    const { autoResume } = settings();
     const configured = repos().map((r) => r.name);
-    const due = db.select().from(epics).where(and(eq(epics.status, 'needs_human'), eq(epics.needsHumanKind, 'usage_limit'), isNotNull(epics.resumeAt), lte(epics.resumeAt, clock.now()), inArray(epics.repo, configured), autoResume ? undefined : eq(epics.waitAsked, true))).orderBy(asc(epics.id)).all();
+    const due = db.select().from(epics).where(and(eq(epics.status, 'needs_human'), eq(epics.needsHumanKind, 'usage_limit'), isNotNull(epics.resumeAt), lte(epics.resumeAt, clock.now()), inArray(epics.repo, configured))).orderBy(asc(epics.id)).all();
     for (const epic of due) await isolating(epic.id, epic.repo, () => wakeOne(epic));
   }
 
@@ -581,11 +628,15 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const failed = lastBySlot(db, epic).filter((last) => (epic.stage === 'lead' ? slotOf(last) === 'lead' : (slotOf(last) !== null && slotOf(last) !== 'lead') === (epic.stage === 'review')) && last.failureKind !== null);
     const newest = db.select().from(executions).where(eq(executions.epicId, epic.id)).orderBy(desc(sql`rowid`)).get();
     let back: Awaited<ReturnType<typeof probeRanOut>>[number] | undefined;
+    const asked: Awaited<ReturnType<typeof probeRanOut>>[] = [];
     for (const last of failed.length > 0 ? failed : newest ? [newest] : []) {
-      back = (await probeRanOut(epic, last)).find(isBack);
+      const probes = await probeRanOut(epic, last);
+      back = probes.find(isBack);
       if (back) break;
+      asked.push(probes);
     }
-    if (!back) return;
+    if (!back) return stillOut(epic, asked);
+    unanswered.delete(`${epic.id}:${epic.resumeAt}`);
     const woken = slotOf(back.run);
     // What a person's resume puts: a queued epic whose issue lost its label is cancelled when it is reserved.
     await github.setLabels(epic.repo, epic.issue, { add: [settings().labels[preparing ? 'triage' : 'ready']], remove: [] });
@@ -641,6 +692,11 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const when = back === undefined ? '' : new Date(back).toISOString();
     const wakeKind = !autoResume || serverError ? 'off' : spent ? 'spent' : back === undefined ? 'unknown' : scheduled ? 'scheduled' : 'far';
     const wake = wakeClause(wakeKind, when, autoResumeMaxHours);
+    // Every role that ran out and every account they ran out of in this attempt: the app moves them all with one choice.
+    const roles = runs.map((run) => slotOf(run) ?? 'author');
+    const outOptions = db.select().from(executions).where(and(eq(executions.epicId, epicId), eq(executions.failureKind, 'usage_limit'))).all()
+      .filter((run) => isOfAttempt(run, fresh(epicId)) && roles.includes(slotOf(run) ?? 'author'))
+      .flatMap((run) => (run.option ? [run.option] : []));
     db.transaction((tx) => {
       const what = runs.map((run) => {
         const role = slotOf(run) ?? 'author';
@@ -654,7 +710,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         code: 'epic.stop.usageLimit',
         text: `${runs.length > 1 ? 'no reviewer gave a verdict, every one ran out of usage · ' : ''}${what}${wake}${detail}${noStepLeft(ranOut)}`,
         // the words of the run that ran out first, the others in `detail`; `when` is empty unless the window is known
-        params: { cause: serverError ? 'serverError' : 'quota', runs: runs.length, stage: first.stage, option: first.option ?? first.harness ?? '', role: slotOf(first) ?? 'author', flag: flagOf(slotOf(first) ?? 'author'), repo, issue, wake: wakeKind, when, hours: autoResumeMaxHours, times: maxAutoResumes, detail: runs.flatMap((run) => (run.failureDetail ? [run.failureDetail] : [])).join(' · '), ranOut },
+        params: { cause: serverError ? 'serverError' : 'quota', runs: runs.length, stage: first.stage, option: first.option ?? first.harness ?? '', role: slotOf(first) ?? 'author', flag: flagOf(slotOf(first) ?? 'author'), repo, issue, wake: wakeKind, when, hours: autoResumeMaxHours, times: maxAutoResumes, detail: runs.flatMap((run) => (run.failureDetail ? [run.failureDetail] : [])).join(' · '), ranOut, roles: roles.join(','), outOptions: [...new Set(outOptions)].join(',') },
       });
       tx.update(epics).set({ quotaBackAt: known ?? null, waitAsked: false }).where(eq(epics.id, epicId)).run();
       if (scheduled) {
@@ -2074,6 +2130,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   return {
     async start() {
       stopRetention = startRetention(db, places, clock, sessionDirs);
+      dropUnwantedWakes(); // the setting may have changed while the engine was off
       // GitHub down: retried every cycle until it works.
       try {
         await recoverOnce();
@@ -2117,6 +2174,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       // Repos that left are parked and their runs stopped now, and the check that follows resumes what a repo that came back had running.
       // The new settings are live by now: a failure here (SQLite) is logged, not the reload's, which the client would read as the settings not applied.
       try {
+        dropUnwantedWakes();
         const { stopped, restored } = reconcileRepos();
         for (const id of restored) restoring.add(id);
         void stopped.catch((e) => log.error('stopping the runs of a removed repo failed', e));
@@ -2276,14 +2334,9 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       if (epic.status !== 'needs_human' || epic.needsHumanKind !== 'usage_limit') throw new ResumeRefused('resume.notOnQuota', 'not stopped on quota');
       const back = epic.quotaBackAt;
       if (back === null) throw new ResumeRefused('resume.quotaTimeUnknown', 'quota time unknown');
-      const when = new Date(back).toISOString();
-      const stored = epic.needsHumanParams;
-      // The reason may say it will not resume by itself: that clause goes, and the one that is true now comes.
-      const reason = stored && stored.wake !== 'scheduled' && epic.needsHumanReason !== null
-        ? { needsHumanReason: epic.needsHumanReason.replace(wakeClause(stored.wake!, String(stored.when), Number(stored.hours)), () => '') + wakeClause('scheduled', when, 0), needsHumanParams: { ...stored, wake: 'scheduled', when } }
-        : {};
       db.transaction((tx) => {
-        tx.update(epics).set({ resumeAt: back, waitAsked: true, ...reason }).where(eq(epics.id, epic.id)).run();
+        // The reason may say it will not resume by itself: that clause is replaced by the one that is true now.
+        tx.update(epics).set({ resumeAt: back, waitAsked: true, ...rewake(epic, 'scheduled', new Date(back).toISOString()) }).where(eq(epics.id, epic.id)).run();
         tx.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'auto_resume_scheduled', data: { resumeAt: back, by: 'command' } }).run();
       });
     },

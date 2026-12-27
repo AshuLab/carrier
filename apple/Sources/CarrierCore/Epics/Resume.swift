@@ -15,7 +15,7 @@ public struct ResumeCard: Equatable {
     public var sheet: [String]
     /// False for an engine that cannot be asked: the card still gives the reason and the words.
     public var showsButton: Bool
-    /// The engine's own reason, under the words of an error: it names the skill, the profile or what failed.
+    /// The engine's own reason, under the words of an error or a quota stop: it names the skill, the profile or what failed.
     public var detail: String?
 
     public init(title: String, words: String, attention: Attention, sheet: [String], showsButton: Bool, detail: String? = nil) {
@@ -42,7 +42,7 @@ public func resumeCard(_ epic: PanelEpic, canResume: Bool, stopping: Bool = fals
             Copy.epicsResumeSheetRounds(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetStops(bundle: bundle, locale: locale),
         ],
-        showsButton: canResume && stopping == false, detail: attention == .error ? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
+        showsButton: canResume && stopping == false, detail: attention == .error || epic.needsHumanKind == "usage_limit" ? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
     )
 }
 
@@ -104,14 +104,14 @@ public enum ResumeResult: Equatable {
 
 /// Asks the engine at `socketPath`. Blocks (the engine answers when the epic has started, up to thirty seconds): call it off the
 /// main thread.
-public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: EpicAnswer? = nil) -> ResumeResult {
+public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: EpicAnswer? = nil, move: QuotaMove? = nil) -> ResumeResult {
     guard let client = ControlClient.connect(path: socketPath, timeout: 45) else { return .stopped }
     defer { client.close() }
     var asked = false
     do {
         _ = try client.hello()
         asked = true
-        return try client.resumeEpic(repo: repo, issue: issue, answer: answer) ? .resumed : .unsupported
+        return try client.resumeEpic(repo: repo, issue: issue, answer: answer, move: move) ? .resumed : .unsupported
     } catch ControlError.remote(let reason) {
         return .refused(reason)
     } catch {

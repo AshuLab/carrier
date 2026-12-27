@@ -138,9 +138,11 @@ public struct EpicHeader: Equatable {
     public var attention: Attention?
     /// The state in words, for the pill: "Running · review · round 2/5", "Needs attention · review limit reached", "Up next · 2nd in queue", "Ready for test", "Done", "Cancelled · closed before start".
     public var status: String
+    /// The engine's own reason of a quota stop, whose `status` gives only the kind.
+    public var reason: String? = nil
 }
 
-public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> EpicHeader {
+public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Bool = false, now: Int? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> EpicHeader {
     let (repo, issue) = (subject.repo, subject.issue)
     var title: String?
     var labels: [String] = []
@@ -160,7 +162,11 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Boo
     case .active(let epic):
         (title, labels, prURL, issueURL) = (epic.title, epic.labels ?? [], epic.prUrl, epic.issueUrl)
         attention = epic.status == .needsHuman ? Attention(kind: epic.needsHumanKind) : nil
-        (state, status) = epic.status == .running && off
+        if off == false, let line = goesOnLine(epic, now: now ?? Date().epochMilliseconds, bundle: bundle, locale: locale) {
+            (state, status) = (.waiting, line)
+            break
+        }
+        (state, status) = (epic.status == .running || epic.isWaiting) && off
             ? (.waiting, Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale))
             : epic.status == .running
             ? (.running, Copy.epicsStatusRunning(line: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale))
@@ -180,8 +186,13 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Boo
         issueURL: issueURL,
         state: state,
         attention: attention,
-        status: status
+        status: status,
+        reason: state == .needsYou && subject.quotaStop != nil ? subject.quotaStop?.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
     )
+}
+
+private extension EpicSubject {
+    var quotaStop: PanelEpic? { if case .active(let epic) = self, epic.needsHumanKind == "usage_limit" { epic } else { nil } }
 }
 
 // MARK: tabs

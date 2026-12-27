@@ -8,6 +8,8 @@ public struct TimelineStep: Equatable, Identifiable {
 
     public enum State: Equatable {
         case done, current, toCome, ready, cancelled, queued
+        /// Stopped on its quota, and goes on by itself.
+        case waiting
         /// It was running when Fleet was stopped.
         case halfway
         case stopped(Attention)

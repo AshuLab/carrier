@@ -6401,6 +6401,108 @@ public enum Copy {
         String(localized: "epicsAnswerDecideNothing", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsYourTurnAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsYourTurnAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsYourTurnDecide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsYourTurnDecide", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsYourTurnChoose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsYourTurnChoose", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsYourTurnSee(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsYourTurnSee", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum EpicsQuotaAt: Sendable { case today; case tomorrow; case other }
+    public static func epicsQuotaAt(kind: EpicsQuotaAt, time: String, day: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch kind {
+        case .today: return String(localized: "epicsQuotaAt.today \(time)", bundle: bundle ?? carrierResources, locale: locale)
+        case .tomorrow: return String(localized: "epicsQuotaAt.tomorrow \(time)", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "epicsQuotaAt.other \(time) \(day)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum EpicsQuotaUntil: Sendable { case today; case tomorrow; case other }
+    public static func epicsQuotaUntil(kind: EpicsQuotaUntil, time: String, day: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch kind {
+        case .today: return String(localized: "epicsQuotaUntil.today \(time)", bundle: bundle ?? carrierResources, locale: locale)
+        case .tomorrow: return String(localized: "epicsQuotaUntil.tomorrow \(time)", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "epicsQuotaUntil.other \(time) \(day)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func epicsQuotaTitle(name: String, until: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaTitle \(name) \(until)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaTitleNoTime(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaTitleNoTime \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaTitleBack(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaTitleBack \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaProvider(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaProvider", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaChoose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaChoose", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaWait(until: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaWait \(until)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaWaitDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaWaitDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaGoOn(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaGoOn \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaGoOnDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaGoOnDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaGoOnSame(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaGoOnSame \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaGoOnSameDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaGoOnSameDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaContinue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaContinue", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaUnchanged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaUnchanged", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaGoesOn(when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaGoesOn \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaGoesOnResumed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaGoesOnResumed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaNextCheck(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaNextCheck", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsQuotaWaitingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsQuotaWaitingLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsTimelineReviewerLooks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsTimelineReviewerLooks", bundle: bundle ?? carrierResources, locale: locale)
     }

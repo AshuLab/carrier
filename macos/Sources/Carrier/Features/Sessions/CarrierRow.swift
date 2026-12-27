@@ -77,7 +77,7 @@ struct CarrierRow: View {
     private static func tint(_ kind: CarrierCardState.Kind) -> Color {
         switch kind {
         case .running: .green
-        case .paused, .problem: .orange
+        case .paused, .stopping, .problem: .orange
         case .idle, .stopped, .connecting: .gray
         }
     }
@@ -85,7 +85,7 @@ struct CarrierRow: View {
     private static func tone(_ kind: CarrierCardState.Kind) -> BadgeTone {
         switch kind {
         case .running: .success
-        case .paused, .problem: .warning
+        case .paused, .stopping, .problem: .warning
         case .idle, .stopped, .connecting: .neutral
         }
     }

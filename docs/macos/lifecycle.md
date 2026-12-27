@@ -74,6 +74,17 @@ Known edges: an execution that starts between the last read and the stop is clos
 
 The [block of controls](../ui.md) is the first thing on the Fleet home in every state (`fleetControl`, `CarrierCore/Fleet/FleetControl.swift`, `FleetControlTests`): Running, Idle, Paused, Starting, Stopped, Problem, and a start that failed.
 Stop does what the menu's Stop does.
+
+### Stop when the agents finish
+
+With agents working, every Stop asks ([ui](../ui.md)): When they finish, Stop now or Cancel.
+When they finish sends `stopWhenFinished`: each agent ends the step it is in, not the whole epic, and then the engine stops, whether the app is open or not.
+With nobody working it stops at once, as it does with "Ask before stopping Fleet" off, and an engine without the `stopWhenFinished` capability is asked the old Stop question.
+While the snapshot says `stopping` the block, the sidebar's badge and the menu bar say so and offer Keep running (`keepRunning`) and Stop now.
+Nothing that starts work is offered or promised meanwhile: no Check now, Pause or Resume, no Resume on an epic, and the free slot, the queue and each epic's current step say that nothing new starts.
+The answer box stays; an engine that is stopping refuses the answer, so the box keeps the draft and says why.
+The stop that ends the wait raises no "Fleet stopped" notification, and the Fleet home shows the kept snapshot.
+Tested in `StoppingTests` and `MainMenuShortcutsTests`.
 The setup page and the page of a file that does not load keep the block while the engine still runs.
 While no engine answers, the home's subtitle counts the repositories of `engine.json`.
 

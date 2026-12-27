@@ -8,6 +8,7 @@ import CarrierCore
     static func run(_ action: PaletteAppAction) {
         switch action {
         case .startOrStop: MenuControls.shared.startOrStop()
+        case .keepRunning: MenuControls.shared.keepRunning()
         case .pauseOrResume: MenuControls.shared.pauseOrResume()
         case .checkNow: MenuControls.shared.checkNow()
         case .keepAwakeForOneHour: KeepAwakeController.shared.start(minutes: 60)

@@ -19857,6 +19857,96 @@
         }
       }
     },
+    "connectionStopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet stopping"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet deteniéndose"
+          }
+        }
+      }
+    },
+    "connectionStoppingWait %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "The agents are done"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Waiting for %arg agent to end its step"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Waiting for %arg agents to end their step"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Los agentes terminaron"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Espera a que %arg agente termine su paso"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Espera a que %arg agentes terminen su paso"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "deleteBlockBackground %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -39881,6 +39971,23 @@
         }
       }
     },
+    "fleetControlKeepRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir en marcha"
+          }
+        }
+      }
+    },
     "fleetControlLooks %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -40185,6 +40292,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pasos"
+          }
+        }
+      }
+    },
+    "fleetControlStopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops when they finish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se detiene cuando terminen"
+          }
+        }
+      }
+    },
+    "fleetControlStoppingLine %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@ Takes no new work."
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "The agents are done."
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Waiting for %arg agent to end the step it is in."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Waiting for %arg agents to end the step they are in."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@ No toma trabajo nuevo."
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Los agentes terminaron."
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Espera a que %arg agente termine su paso."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Espera a que %arg agentes terminen su paso."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -41956,6 +42153,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún no hay repositorio que vigilar"
+          }
+        }
+      }
+    },
+    "fleetStoppingAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet is stopping: it takes the answer once it runs again. Your draft stays."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet se está deteniendo: recibe la respuesta cuando vuelva a estar en marcha. Tu borrador se conserva."
+          }
+        }
+      }
+    },
+    "fleetStoppingFinishing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finishing their step"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminan su paso"
+          }
+        }
+      }
+    },
+    "fleetStoppingRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet is stopping, so nothing was sent. Send it again once it runs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet se está deteniendo, así que no se envió nada. Vuelve a enviarlo cuando esté en marcha."
+          }
+        }
+      }
+    },
+    "fleetStoppingResume": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet is stopping. Resume it once Fleet runs again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet se está deteniendo. Reanúdalo cuando Fleet vuelva a estar en marcha."
+          }
+        }
+      }
+    },
+    "fleetStoppingRoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing new starts: Fleet is stopping."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No empieza nada nuevo: Fleet se está deteniendo."
+          }
+        }
+      }
+    },
+    "fleetStoppingStep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet is stopping: this step ends and the next one waits."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet se está deteniendo: este paso termina y el siguiente espera."
           }
         }
       }
@@ -88270,6 +88569,23 @@
         }
       }
     },
+    "sidebarStopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deteniendo"
+          }
+        }
+      }
+    },
     "sidebarTerminalHelp": {
       "extractionState": "manual",
       "localizations": {
@@ -89196,6 +89512,101 @@
           "stringUnit": {
             "state": "translated",
             "value": "el texto no se guarda"
+          }
+        }
+      }
+    },
+    "stopChoiceFinish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When they finish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando terminen"
+          }
+        }
+      }
+    },
+    "stopChoiceMessage %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@running@\n\nWhen they finish: takes nothing new and stops when each agent ends the step it is in, not the whole epic.\n\nStop now: cuts them. They go on in the same session when you start again."
+          },
+          "substitutions": {
+            "running": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg agent is working."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg agents are working."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@running@\n\nCuando terminen: no toma nada nuevo y se detiene cuando cada agente acaba el paso en el que está, no el epic entero.\n\nDetener ahora: los corta. Al iniciar siguen en la misma sesión."
+          },
+          "substitutions": {
+            "running": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Hay %arg agente trabajando."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Hay %arg agentes trabajando."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stopChoiceNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener ahora"
           }
         }
       }

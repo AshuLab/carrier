@@ -4,11 +4,12 @@ import Foundation
 public enum PaletteCarrier: Equatable {
     case stopped
     case running(paused: Bool)
+    case stopping
 }
 
 /// What the app runs for a row of the Carrier or App groups; each is what the menu bar item of that name runs (`PaletteApp.swift`).
 public enum PaletteAppAction {
-    case startOrStop, pauseOrResume, checkNow, keepAwakeForOneHour, dictate
+    case startOrStop, keepRunning, pauseOrResume, checkNow, keepAwakeForOneHour, dictate
 }
 
 /// The colour scheme a flip lands on: light and dark swap, and "System" swaps with the opposite of what the Mac shows now.
@@ -33,6 +34,9 @@ let carrierAppSource = PaletteSource(order: 55) { input in
             paused ? Copy.epicsToolbarResumeIntake(bundle: bundle, locale: locale) : Copy.epicsToolbarPauseIntake(bundle: bundle, locale: locale), key: .pauseOrResume, .pauseOrResume)
         add("carrier.checkNow", .refresh, Copy.epicsToolbarCheckGithub(bundle: bundle, locale: locale), key: .checkNow, .checkNow)
         add("carrier.startOrStop", .stopFilled, Copy.epicsToolbarStopCarrier(bundle: bundle, locale: locale), key: .startOrStop, .startOrStop)
+    } else if input.carrier == .stopping {
+        add("carrier.keepRunning", .playFilled, Copy.fleetControlKeepRunning(bundle: bundle, locale: locale), .keepRunning)
+        add("carrier.startOrStop", .stopFilled, Copy.stopChoiceNow(bundle: bundle, locale: locale), key: .startOrStop, .startOrStop)
     } else {
         add("carrier.startOrStop", .playFilled, Copy.lifecycleStart(bundle: bundle, locale: locale), key: .startOrStop, .startOrStop)
     }

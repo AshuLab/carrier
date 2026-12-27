@@ -67,13 +67,14 @@ private func connect(_ engine: FixtureEngine) throws -> ControlClient {
 // MARK: the words of a refusal
 
 @Test func eachRefusalHasItsOwnWords() {
-    #expect(ResumeRefusal.allCases.map(\.rawValue) == ["epic.unknown", "resume.notStopped", "github.unavailable", "resume.didNotRestart"])
+    #expect(ResumeRefusal.allCases.map(\.rawValue) == ["epic.unknown", "resume.notStopped", "github.unavailable", "resume.didNotRestart", "resume.stopping"])
     // the engine's own words are not what the card reads: these differ from today's, and the code decides
     #expect(ResumeRefusal.allCases.map { resumeFailureWords(.refused(Refusal(code: $0.rawValue, text: "other words for \($0.rawValue)")), bundle: english.bundle, locale: english.locale) } == [
         "Fleet does not know this epic.",
         "This epic is not stopped, so there is nothing to resume.",
         "GitHub did not answer, so nothing was resumed. Try again.",
         "The label is back on the issue, but the epic did not start within thirty seconds. The next check will take it.",
+        "Fleet is stopping, so nothing was sent. Send it again once it runs.",
     ])
 }
 

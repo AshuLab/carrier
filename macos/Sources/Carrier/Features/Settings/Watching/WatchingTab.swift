@@ -134,7 +134,7 @@ struct WatchingTabView: View {
         if let repo {
             return [(SettingsHeaderButton(title: Copy.watchingOpenOnGitHub(), icon: .externalLink), { if let url = repo.gitHubURL { NSWorkspace.shared.open(url) } })]
         }
-        return (rows.isEmpty ? [] : [(SettingsHeaderButton(title: Copy.watchingCheckNow(), icon: .refresh, enabled: snapshot != nil, help: Copy.watchingCheckNowHelp()), { MenuControls.shared.checkNow() })])
+        return (rows.isEmpty ? [] : [(SettingsHeaderButton(title: Copy.watchingCheckNow(), icon: .refresh, enabled: snapshot != nil && snapshot?.isStopping != true, help: Copy.watchingCheckNowHelp()), { MenuControls.shared.checkNow() })])
             + [(SettingsHeaderButton(title: Copy.watchingWatchProject(), icon: .plus), { picking = true })]
     }
 

@@ -2,7 +2,7 @@ import Foundation
 
 /// The commands of the control socket that change something; the allowlist of what the menu can send.
 public enum Command: String {
-    case pause, resume, checkNow, stop
+    case pause, resume, checkNow, stop, stopWhenFinished, keepRunning
 }
 
 /// Sends one command on a connection of its own (the monitor's belongs to its thread) and waits for the reply.
@@ -21,6 +21,20 @@ extension PanelSnapshot {
 
     /// Stopping asks first when it would interrupt agents; with none running it goes straight through.
     public var stopNeedsConfirmation: Bool { runningEpics > 0 }
+
+    /// The agents a stop waits for, or cuts: the live runs, else one for each running epic.
+    public var agentsAtWork: Int { sessions?.count ?? runningEpics }
+}
+
+/// What the person answers when Stop asks.
+public enum StopAnswer: Equatable, Sendable {
+    case whenFinished, now, cancel
+
+    /// The answer of the alert's button at `index`, in the order of `stopCarrierAlert`.
+    public init(button index: Int, canWait: Bool) {
+        let answers: [StopAnswer] = canWait ? [.whenFinished, .now, .cancel] : [.now, .cancel]
+        self = answers.indices.contains(index) ? answers[index] : .cancel
+    }
 }
 
 /// Opening the Review tab asks the engine to check GitHub now, but not more than once in `every` seconds per app run.

@@ -11,8 +11,13 @@ public struct AlertText: Equatable, Sendable {
 }
 
 /// The question before Carrier is stopped while epics run.
-public func stopCarrierAlert(interrupting running: Int, bundle: Bundle? = nil, locale: Locale = .current) -> AlertText {
-    AlertText(
+public func stopCarrierAlert(interrupting running: Int, canWait: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> AlertText {
+    if canWait {
+        return AlertText(
+            title: Copy.alertStopTitle(bundle: bundle, locale: locale), message: Copy.stopChoiceMessage(running: running, bundle: bundle, locale: locale),
+            buttons: [Copy.stopChoiceFinish(bundle: bundle, locale: locale), Copy.stopChoiceNow(bundle: bundle, locale: locale), Copy.alertCancel(bundle: bundle, locale: locale)])
+    }
+    return AlertText(
         title: Copy.alertStopTitle(bundle: bundle, locale: locale), message: Copy.alertStopMessage(running: running, bundle: bundle, locale: locale),
         buttons: [Copy.epicsToolbarStopCarrier(bundle: bundle, locale: locale), Copy.alertCancel(bundle: bundle, locale: locale)])
 }

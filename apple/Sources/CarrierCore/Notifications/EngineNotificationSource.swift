@@ -27,7 +27,8 @@ public final class EngineNotificationSource: NotificationSource {
         guard case .running(let snapshot) = state else {
             var events: [AppNotification] = []
             if case .stopped = state, previous != nil {
-                let asked = expectedStopUntil.map { now() < $0 } ?? false
+                // a stop when finished was asked for, maybe hours ago and by another front-end
+                let asked = previous?.isStopping == true || expectedStopUntil.map { now() < $0 } == true
                 expectedStopUntil = nil
                 if asked == false { events.append(stoppedNotification()) }
             }

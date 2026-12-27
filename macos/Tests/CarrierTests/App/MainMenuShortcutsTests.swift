@@ -80,9 +80,9 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         controls.preferences = AppPreferences(defaults: defaults)
         controls.preferences.confirmStop = confirmStop
         controls.deliver = { box.sent.append($0) }
-        controls.confirm = { _ in box.asked += 1; return box.answer }
+        controls.confirm = { _, canWait in box.asked += 1; box.offeredWait = canWait; return box.answer }
         var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
-        snapshot.paused = false
+        (snapshot.paused, snapshot.stopping) = (false, nil)
         if epicsRunning == false { snapshot.epics = [] }
         controls.react(to: running ? .running(snapshot) : .stopped)
         return (controls, box)
@@ -91,7 +91,8 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
     @MainActor final class Box {
         var sent: [Command] = []
         var asked = 0
-        var answer = true
+        var answer = StopAnswer.now
+        var offeredWait = false
     }
 
     private func run(_ made: NSMenuItem) { _ = NSApplication.shared.sendAction(made.action!, to: made.target, from: made) }
@@ -116,7 +117,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         let pause = try item(AppDelegate().makeMainMenu(shortcuts: table, controls: controls, bundle: english.bundle, locale: english.locale), "Fleet", "Pause or resume intake")
         #expect(pause.keyEquivalent == "p" && pause.keyEquivalentModifierMask == [.command, .option])
         var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
-        snapshot.paused = true
+        (snapshot.paused, snapshot.stopping) = (true, nil)
         controls.react(to: .running(snapshot))
         run(pause)
         #expect(box.sent == [.resume])
@@ -137,9 +138,38 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
             #expect(box.asked == asks && box.sent == [.stop])
         }
         let (controls, box) = try controls(running: true, epicsRunning: true)
-        box.answer = false
+        box.answer = .cancel
         controls.startOrStop()
         #expect(box.asked == 1 && box.sent.isEmpty)
+    }
+
+    @Test func anEngineThatCanWaitSendsWhatThePersonChoosesAndAnOlderOneIsNotOfferedIt() throws {
+        let (controls, box) = try controls(running: true, epicsRunning: true)
+        controls.startOrStop()
+        #expect(box.offeredWait == false && box.sent == [.stop])
+        var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
+        (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, true)
+        controls.react(to: .running(snapshot))
+        box.answer = .whenFinished
+        controls.stopCarrier()
+        #expect(box.offeredWait && box.sent == [.stop, .stopWhenFinished])
+    }
+
+    @Test func whileStoppingNothingStartsWorkAndStopIsStopNowWithNoQuestion() throws {
+        let (controls, box) = try controls(running: true, epicsRunning: true)
+        let menu = NSMenu()
+        controls.install(in: menu)
+        var snapshot = try decodeSnapshot(Data(contentsOf: fixtures.appendingPathComponent("snapshot.json")))
+        snapshot.stopping = true
+        controls.react(to: .running(snapshot))
+        #expect(menu.items.filter { $0.isHidden == false }.map(\.title) == ["Keep running", "Stop now"])
+        #expect(controls.paletteState == .stopping)
+        controls.pauseOrResume()
+        controls.checkNow()
+        #expect(box.sent.isEmpty)
+        controls.keepRunning()
+        controls.stopCarrier()
+        #expect(box.asked == 0 && box.sent == [.keepRunning, .stop])
     }
 
     @Test func terminalMenuControlsValidateAndDispatchPaneActions() throws {

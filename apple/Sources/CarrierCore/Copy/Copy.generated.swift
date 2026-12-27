@@ -894,6 +894,18 @@ public enum Copy {
         String(localized: "fleetControlLooks \(repos)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func fleetControlStopping(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlStopping", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlStoppingLine(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlStoppingLine \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetControlKeepRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetControlKeepRunning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func fleetControlSteps(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "fleetControlSteps", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -952,6 +964,30 @@ public enum Copy {
 
     public static func fleetOffGoesOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "fleetOffGoesOn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStoppingFinishing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStoppingFinishing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStoppingRoom(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStoppingRoom", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStoppingStep(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStoppingStep", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStoppingAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStoppingAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStoppingResume(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStoppingResume", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetStoppingRefused(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetStoppingRefused", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func checkAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -2780,6 +2816,10 @@ public enum Copy {
 
     public static func sidebarStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarStopped", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarStopping(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarStopping", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func sidebarProblem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -18417,6 +18457,18 @@ public enum Copy {
         String(localized: "alertStopMessage \(running)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func stopChoiceMessage(running: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "stopChoiceMessage \(running)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func stopChoiceFinish(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "stopChoiceFinish", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func stopChoiceNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "stopChoiceNow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func alertCancel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "alertCancel", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -18455,6 +18507,14 @@ public enum Copy {
 
     public static func connectionRunningLine(epics: Int, busy: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "connectionRunningLine \(epics) \(busy) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func connectionStopping(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "connectionStopping", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func connectionStoppingWait(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "connectionStoppingWait \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func shortcutGroupGoTo(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -38,6 +38,9 @@
         "model": "gpt-5",
         "provider": "ollama"
       },
+      "executionIds": [
+        "7e2a9d14-6b0c-4f83-9c5e-3a1d8b4f6c20"
+      ],
       "verdict": "changes_requested",
       "reviewMs": 21000,
       "fixMs": 30000,
@@ -176,6 +179,7 @@
         "model": "gpt-5",
         "provider": "ollama"
       },
+      "slot": "seguridad-api",
       "verdict": "limit_reached",
       "reviewMs": 20000,
       "fixMs": null,

@@ -8,6 +8,11 @@ The Agent output tab of an epic is its epic timeline, drawn from the bottom up (
 What is to come is on top, each step saying what has to happen to reach it, the current step is large, and the done ones are folded to one line each with what they left, who worked and how long it took.
 A review and the fixes it asked for are one step ("Review 2", "2 changes, fixed").
 The current step says "review 2 of 5" and its time, and an epic stopped in needs-human stops at its step.
+A time is time worked: the sessions' own spans, parallel ones once, so the hours an epic sat stopped are left out.
+A round is told apart by the sessions it had, so a restart from the build, which counts reviews from 1 again, keeps each attempt's verdicts.
+A review set aside because the head moved, or run again by a resume, decides no line and shows no verdict.
+The pass after an approval says "Working on the 2 suggestions", and its done step "approved, 2 suggestions".
+The page never waits for `sessions`: while it is missing or failing the timeline draws what the snapshot and `epic` say, the resume card included.
 An agent shows its role, account, model, effort and GitHub identity, only what is set; while it works, one card under it shows its latest action.
 Clicking an agent opens its session under it, and sessions start closed.
 An engine that does not send the newer reply fields (the review slot, the other reviewers' blockers, the lead, what a preparation does) gives the same steps with less in them.

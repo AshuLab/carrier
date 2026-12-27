@@ -5886,6 +5886,14 @@ public enum Copy {
         String(localized: "epicsTimelineCheckingFixes \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsTimelineAttending(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineAttending \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsTimelineApprovedSuggestions(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsTimelineApprovedSuggestions \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsTimelineLooking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsTimelineLooking", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -6023,14 +6031,6 @@ public enum Copy {
 
     public static func epicsOpenRepository(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsOpenRepository", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsLoadingTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsLoadingTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsLoadingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsLoadingLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsRoomFree(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {

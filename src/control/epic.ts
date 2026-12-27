@@ -257,6 +257,8 @@ export async function epicOf(db: Db, repo: string, issue: number): Promise<EpicR
       round: {
         round: main.run.round ?? (found.filter((f) => f.attempt === entry.attempt).length + 1),
         reviewer: main.agent,
+        ...(main.slot !== 'reviewer' && { slot: main.slot }),
+        executionIds: reviews.map(({ run }) => run.executionId),
         verdict: main.verdict,
         blockers: main.blockers,
         observations: main.observations,

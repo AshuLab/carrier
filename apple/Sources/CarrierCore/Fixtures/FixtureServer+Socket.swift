@@ -77,7 +77,7 @@ extension FixtureServer {
         guard let id = request?["id"] as? Int else { return Self.refused(nil, "request.invalid", "invalid request") }
         guard let cmd = request?["cmd"] as? String else { return Self.refused(id, "request.invalid", "invalid request") }
         let own = (request?["issue"] as? Int).flatMap { data["\(cmd):\($0)"] }
-        if let body = own ?? data[cmd] { return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}") }
+        if let body = own ?? data[cmd], body.isEmpty == false { return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}") }
         if Self.controls.contains(cmd) { return Self.line("{\"id\":\(id),\"ok\":true}") }
         return Self.refused(id, "request.invalid", "unknown request")
     }

@@ -7,7 +7,7 @@ import { configDirVariable } from '../harnesses/names.ts';
 import type { PanelAgent } from '../status/types.ts';
 import type { CallerResult, TriageResult } from '../execution/caller-result.ts';
 import { redact } from '../logging/redact.ts';
-import { callerResults } from '../storage/caller-results.ts';
+import { callerResults, supersededOutcome } from '../storage/caller-results.ts';
 import type { SessionFailure, SessionResult, SessionsReply } from './replies.ts';
 
 const MAX_SUMMARY = 1500;
@@ -60,14 +60,14 @@ export function sessionsOf(db: Db, repo: string, issue: number, inherited: Confi
   const epic = db.select({ id: epics.id, config: epics.config }).from(epics).where(and(eq(epics.repo, repo), eq(epics.issue, issue))).get();
   if (epic === undefined) return null;
   const rows = db
-    .select({ row: executions, result: callerResults.result })
+    .select({ row: executions, result: callerResults.result, outcome: callerResults.outcome })
     .from(executions)
     .leftJoin(callerResults, eq(callerResults.executionId, executions.executionId))
     .where(eq(executions.epicId, epic.id))
     .orderBy(desc(executions.startedAt), sql`executions.rowid desc`)
     .all();
   return {
-    sessions: rows.map(({ row, result }) => {
+    sessions: rows.map(({ row, result, outcome }) => {
       const slot = slotOf(row);
       const role = slot === null ? 'author' : 'reviewer'; // the reply the app reads names the two roles; the slot is read for the agent and the profile
       const agent = agentOf(row, epic.config);
@@ -78,7 +78,7 @@ export function sessionsOf(db: Db, repo: string, issue: number, inherited: Confi
         row.status === 'running' || row.sessionId === null || row.workspace === null
           ? null
           : { harness, sessionId: row.sessionId, cwd: row.workspace, ...(configDir !== undefined && { configDir }) };
-      return { executionId: row.executionId, stage: row.stage, role, ...(slot !== null && { reviewer: slot }), round: row.round, agent, profile, status: row.status, startedAt: row.startedAt, finishedAt: row.finishedAt, resume, result: resultOf(result), failure: failureOf(row) };
+      return { executionId: row.executionId, stage: row.stage, role, ...(slot !== null && { reviewer: slot }), round: row.round, agent, profile, status: row.status, startedAt: row.startedAt, finishedAt: row.finishedAt, resume, result: resultOf(result), failure: failureOf(row), ...(outcome === supersededOutcome && { setAside: true as const }) };
     }),
   };
 }

@@ -24,6 +24,8 @@ public struct SessionsReply: Codable, Equatable {
         public var failure: SessionFailure?
         /// The GitHub profile the session acted as; nil from an engine that does not send it (the app then reads it from the config).
         public var profile: String?
+        /// A review whose verdict was set aside because the pull request's head moved.
+        public var setAside: Bool?
     }
 
     /// Newest first.
@@ -144,11 +146,16 @@ public struct EpicReply: Codable, Equatable {
         public var commits: [Commit]
         /// The other reviewers of a round with several; nil with one, and from an older engine.
         public var otherReviewers: [OtherReviewer]? = nil
+        /// The slot of `reviewer`; nil for the mandatory one, and from an older engine.
+        public var slot: String? = nil
+        /// The review sessions of the round; nil from an older engine.
+        public var executionIds: [String]? = nil
     }
 
     public struct OtherReviewer: Codable, Equatable {
         public var slot: String
         public var blockers: [Blocker]
+        public var observations: [Observation]? = nil
     }
 
     public struct Slice: Codable, Equatable {
@@ -241,6 +248,8 @@ extension EpicReply.Round {
         fixedSha = try values.decodeIfPresent(String.self, forKey: .fixedSha)
         commits = try values.decode([EpicReply.Commit].self, forKey: .commits)
         otherReviewers = try values.decodeIfPresent([EpicReply.OtherReviewer].self, forKey: .otherReviewers)
+        slot = try values.decodeIfPresent(String.self, forKey: .slot)
+        executionIds = try values.decodeIfPresent([String].self, forKey: .executionIds)
     }
 }
 

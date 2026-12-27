@@ -31,6 +31,7 @@ public struct AppearancePage: Equatable, Sendable {
     /// What the Border row says while Cards is off, so the switch that cannot be used says why.
     public let cardBorderOff: String
     public let surfaces: PageRowText
+    public let sidebar: PageRowText
     /// The note under Glass while the system's Reduce Transparency is on.
     public let glassReduced: String
     public let layoutPreview: String
@@ -82,7 +83,8 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
     let layout = (
         row(Copy.appearanceCards(bundle: bundle, locale: locale), Copy.appearanceCardsDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceCardBorder(bundle: bundle, locale: locale), Copy.appearanceCardBorderDetail(bundle: bundle, locale: locale)),
-        row(Copy.appearanceSurfaces(bundle: bundle, locale: locale), Copy.appearanceSurfacesDetail(bundle: bundle, locale: locale)))
+        row(Copy.appearanceSurfaces(bundle: bundle, locale: locale), Copy.appearanceSurfacesDetail(bundle: bundle, locale: locale)),
+        row(Copy.appearanceSidebar(bundle: bundle, locale: locale), Copy.appearanceSidebarDetail(bundle: bundle, locale: locale)))
     let background = (
         row(Copy.appearanceBackgroundImage(bundle: bundle, locale: locale), Copy.appearanceBackgroundImageDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceBackgroundPresets(bundle: bundle, locale: locale), Copy.appearanceBackgroundPresetsDetail(bundle: bundle, locale: locale)),
@@ -104,7 +106,7 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         stateReady: Copy.appearanceStateReady(bundle: bundle, locale: locale), stateProblem: Copy.appearanceStateProblem(bundle: bundle, locale: locale),
         accent: color.0, tint: color.1, translucent: color.2,
         cards: layout.0, cardBorder: layout.1, cardBorderOff: Copy.appearanceCardBorderOffDetail(bundle: bundle, locale: locale),
-        surfaces: layout.2, glassReduced: Copy.appearanceGlassReduced(bundle: bundle, locale: locale), layoutPreview: Copy.appearanceLayoutPreview(bundle: bundle, locale: locale),
+        surfaces: layout.2, sidebar: layout.3, glassReduced: Copy.appearanceGlassReduced(bundle: bundle, locale: locale), layoutPreview: Copy.appearanceLayoutPreview(bundle: bundle, locale: locale),
         backgroundImage: background.0, backgroundPresets: background.1, backgroundBlur: background.2, backgroundVeil: background.3, backgroundSaturation: background.4,
         backgroundHidden: Copy.appearanceBackgroundHidden(bundle: bundle, locale: locale),
         font: code.0, size: code.1, codeSize: Copy.appearanceCodeSize(bundle: bundle, locale: locale),

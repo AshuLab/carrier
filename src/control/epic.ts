@@ -1,10 +1,12 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { basename } from 'node:path';
 import { promisify } from 'node:util';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { CallerResult } from '../execution/caller-result.ts';
 import { withGit } from '../execution/git-binary.ts';
+import { answers } from '../storage/answers.ts';
 import type { Db } from '../storage/db.ts';
 import { callerResults, supersededOutcome } from '../storage/caller-results.ts';
 import { epicReviewThreads } from '../storage/epic-review-threads.ts';
@@ -27,6 +29,7 @@ export const MAX_ROUNDS = 50;
 const MAX_BLOCKERS = 50;
 const MAX_OBSERVATIONS = 50;
 const MAX_COMMITS = 50;
+const MAX_ANSWERS = 50;
 const MAX_TEXT = 200;
 const MAX_URL = 500;
 const MAX_ACTIVITY = 80;
@@ -312,5 +315,8 @@ export async function epicOf(db: Db, repo: string, issue: number): Promise<EpicR
   // the row records the branch once ship is validated; before that the worktree's HEAD is the only place it is
   const branch = epic.branch ?? (epic.workspace === null ? null : ((await git(epic.workspace, ['symbolic-ref', '--short', 'HEAD']))?.trim() || null));
 
-  return { stages, rounds, slices: slices.map(({ number, title, state, blockedBy, prNumber, prState, prMergedAt, closedAt, readAt }) => ({ number, title, state, blockedBy, prNumber, prState, prMergedAt, closedAt, readAt, lane: null, activity: null, ...(state === 'in_progress' && hints.get(number)) })), slicesTruncated: slices.some((s) => s.truncated), threads: threads.map(({ epicId, position, readAt, truncated, ...thread }) => thread), threadsTruncated: threads.some((t) => t.truncated), worktrees, branch, options: optionsOf(epic), ...(epic.unansweredObservations !== null && epic.unansweredReason !== null && { unansweredObservations: { count: epic.unansweredObservations, reason: epic.unansweredReason } }), pr: epic.pr, ...(tally && { reviewers: { given: tally.given, of: tally.of, none: tally.none.map(({ slot, why }) => ({ slot, why: redact(why).slice(0, MAX_NO_VERDICT_WHY) })) } }), ...(epic.reviewedSha !== null && { reviewedSha: epic.reviewedSha }), ...(epic.approvedSha !== null && { approvedSha: epic.approvedSha, ...(approved !== undefined && { leadApproval: approved }) }), ...(lead && { lead: { harness: lead.harness, model: lead.model, provider: lead.provider ?? null } }) };
+  const given = db.select().from(answers).where(eq(answers.epicId, epic.id)).orderBy(desc(answers.id)).limit(MAX_ANSWERS).all().reverse()
+    .map(({ at, stage, round, slot, text, option, files }) => ({ at, stage, round, slot, text, option, files: files.map((file) => basename(file)) }));
+
+  return { stages, rounds, ...(given.length > 0 && { answers: given }), slices: slices.map(({ number, title, state, blockedBy, prNumber, prState, prMergedAt, closedAt, readAt }) => ({ number, title, state, blockedBy, prNumber, prState, prMergedAt, closedAt, readAt, lane: null, activity: null, ...(state === 'in_progress' && hints.get(number)) })), slicesTruncated: slices.some((s) => s.truncated), threads: threads.map(({ epicId, position, readAt, truncated, ...thread }) => thread), threadsTruncated: threads.some((t) => t.truncated), worktrees, branch, options: optionsOf(epic), ...(epic.unansweredObservations !== null && epic.unansweredReason !== null && { unansweredObservations: { count: epic.unansweredObservations, reason: epic.unansweredReason } }), pr: epic.pr, ...(tally && { reviewers: { given: tally.given, of: tally.of, none: tally.none.map(({ slot, why }) => ({ slot, why: redact(why).slice(0, MAX_NO_VERDICT_WHY) })) } }), ...(epic.reviewedSha !== null && { reviewedSha: epic.reviewedSha }), ...(epic.approvedSha !== null && { approvedSha: epic.approvedSha, ...(approved !== undefined && { leadApproval: approved }) }), ...(lead && { lead: { harness: lead.harness, model: lead.model, provider: lead.provider ?? null } }) };
 }

@@ -4,6 +4,7 @@ import type { AvailableRepo } from '../integrations/available-repos.ts';
 import { controlSocketIn } from '../config/places.ts';
 import { slugPattern } from '../config/extra-reviewer-key.ts';
 import { optionNamePattern } from '../config/providers.ts';
+import type { Answer } from '../storage/answers.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { DismissRefused } from '../orchestration/dismiss-refused.ts';
 import { RecoverRefused } from '../orchestration/recover-refused.ts';
@@ -17,7 +18,7 @@ import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply }
 
 const log = createScopedLogger('control');
 
-const MAX_LINE_BYTES = 16 * 1024;
+const MAX_LINE_BYTES = 64 * 1024;
 
 const id = z.number().int().positive();
 const repo = z
@@ -30,6 +31,9 @@ const optionName = z.string().regex(optionNamePattern);
 const extraRounds = z.int().min(1);
 // The option of each extra reviewer the epic has, by its key; an extra reviewer is at most three (the engine refuses a key the epic does not have).
 const extraReviewerOptions = z.record(z.string().regex(slugPattern), optionName).refine((options) => Object.keys(options).length <= 3);
+const resumeAnswer = z
+  .strictObject({ text: z.string().min(1).max(8000).optional(), option: z.string().min(1).max(200).optional(), files: z.array(z.string().min(1).max(1024)).min(1).max(10).optional() })
+  .refine((given) => Object.values(given).some((value) => value !== undefined));
 // An allowlist: any other command, field or type is rejected before anything acts on it.
 export const request = z.union([
   z.strictObject({ id, cmd: z.enum(['snapshot', 'pause', 'resume', 'checkNow', 'stop']) }),
@@ -41,15 +45,15 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('fileDiff'), repo, issue, section: z.string().min(1).max(100), path: z.string().min(1).max(500) }),
   z.strictObject({ id, cmd: z.literal('availableRepos'), page: z.int().min(1).max(100).optional() }),
   z.strictObject({ id, cmd: z.literal('reload') }),
-  z.strictObject({ id, cmd: z.literal('resumeEpic'), repo, issue, author: optionName.optional(), reviewer: optionName.optional(), extraReviewers: extraReviewerOptions.optional(), lead: optionName.optional(), from: z.enum(['ship', 'review', 'fix']).optional(), extraRounds: extraRounds.optional() }),
+  z.strictObject({ id, cmd: z.literal('resumeEpic'), repo, issue, author: optionName.optional(), reviewer: optionName.optional(), extraReviewers: extraReviewerOptions.optional(), lead: optionName.optional(), from: z.enum(['ship', 'review', 'fix']).optional(), extraRounds: extraRounds.optional(), answer: resumeAnswer.optional() }),
   z.strictObject({ id, cmd: z.literal('recoverEpic'), repo, issue }),
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
 ]);
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'recoverEpic' | 'dismissEpic' | 'reload';
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'recoverEpic' | 'dismissEpic' | 'reload';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'recoverEpic', 'dismissEpic', 'reload'];
 
 
 /** What the socket does for the client: the same controls the interactive panel's keys use. */
@@ -70,7 +74,7 @@ export type Controls = {
   /** One page of the repos the gh login can push to, and whether there is a next one; rejects when GitHub cannot be read. */
   availableRepos(page: number): Promise<{ repos: AvailableRepo[]; hasMore: boolean }>;
   /** Puts a stopped epic back in motion and resolves once it started; rejects with ResumeRefused when it could not. */
-  resumeEpic(repo: string, issue: number, chosen: { author?: string; reviewer?: string; extraReviewers?: Record<string, string>; lead?: string; from?: 'ship' | 'review' | 'fix'; extraRounds?: number }): Promise<void>;
+  resumeEpic(repo: string, issue: number, chosen: { author?: string; reviewer?: string; extraReviewers?: Record<string, string>; lead?: string; from?: 'ship' | 'review' | 'fix'; extraRounds?: number; answer?: Answer }): Promise<void>;
   /** Continues one running epic whose agent is not alive and resolves once it was; rejects with RecoverRefused when it could not. It takes no state: the engine reads the epic's own. */
   recoverEpic(repo: string, issue: number): Promise<void>;
   /** Takes a merged or cancelled epic out of the snapshot's finished list for good; throws DismissRefused for an unknown epic or one that is not closed. Nothing else of the epic is touched. */
@@ -180,9 +184,9 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
       );
   }
   if (parsed.data.cmd === 'resumeEpic') {
-    const { id: replyId, repo, issue, author, reviewer, extraReviewers, lead, from, extraRounds } = parsed.data;
+    const { id: replyId, repo, issue, author, reviewer, extraReviewers, lead, from, extraRounds, answer: given } = parsed.data;
     return Promise.resolve()
-      .then(() => controls.resumeEpic(repo, issue, { author, reviewer, extraReviewers, lead, from, extraRounds }))
+      .then(() => controls.resumeEpic(repo, issue, { author, reviewer, extraReviewers, lead, from, extraRounds, answer: given }))
       .then(
         (): Reply => ({ id: replyId, ok: true }),
         (error): Reply => {

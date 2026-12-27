@@ -597,6 +597,8 @@
   "text.request.invalid": "invalid request",
   "text.request.invalidJson": "invalid JSON",
   "text.request.tooLong": "line too long",
+  "text.resume.answerFileRefused": "One of the files attached to the answer cannot be used, so nothing was changed. Attach it again.",
+  "text.resume.answerFileTooLarge": "A file attached to the answer is larger than 25 MB, so nothing was changed.",
   "text.resume.didNotRestart": "The epic did not restart",
   "text.resume.extraReviewerUnknown": "The epic does not have an extra reviewer with the key {key}. Name only the keys its configuration has.",
   "text.resume.extraRoundsNeedReviewLimit": "--extra-rounds grants rounds to an epic that stopped on the review limit, and this epic stopped for another reason.",

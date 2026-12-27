@@ -194,6 +194,28 @@
       "commits": []
     }
   ],
+  "answers": [
+    {
+      "at": 38000,
+      "stage": "ship",
+      "round": null,
+      "slot": null,
+      "text": "Keep the old route for a month.\nThen delete it.",
+      "option": "Keep both",
+      "files": [
+        "routes.png"
+      ]
+    },
+    {
+      "at": 61000,
+      "stage": "review",
+      "round": 2,
+      "slot": "seguridad-api",
+      "text": null,
+      "option": "Accept the risk",
+      "files": []
+    }
+  ],
   "slices": [
     {
       "number": 121,

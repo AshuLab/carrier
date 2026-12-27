@@ -653,6 +653,12 @@
   "request.tooLong": {
     "params": {}
   },
+  "resume.answerFileRefused": {
+    "params": {}
+  },
+  "resume.answerFileTooLarge": {
+    "params": {}
+  },
   "resume.didNotRestart": {
     "params": {}
   },

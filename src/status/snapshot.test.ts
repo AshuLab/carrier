@@ -239,3 +239,13 @@ test('an epic that was approved carries the head the lead approved beside the he
   expect(snapshot().epics.find((e) => e.issue === 4)).toMatchObject({ reviewedSha: 'H3', approvedSha: 'H3' }); // no event yet: the flag is absent
   expect(snapshot().epics.find((e) => e.issue === 4)).not.toHaveProperty('leadApproval');
 });
+
+test('a stopped epic carries the options its agent offered, redacted, and no other does', () => {
+  const needsHumanOptions = [{ title: 'use ghp_abcdefghijklmnopqrstuvwxyz0123456789' }, { title: 'B', detail: 'token ghp_abcdefghijklmnopqrstuvwxyz0123456789' }];
+  add(1, 'needs_human', { needsHumanKind: 'agent_needs_human', needsHumanOptions });
+  add(2, 'running', { needsHumanOptions });
+  const [stopped, running] = snapshot().epics;
+  expect(stopped!.needsHumanOptions?.map((o) => o.title)).toHaveLength(2);
+  expect(JSON.stringify(stopped!.needsHumanOptions)).not.toContain('ghp_abc');
+  expect(running).not.toHaveProperty('needsHumanOptions');
+});

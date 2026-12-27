@@ -78,7 +78,7 @@ async function client() {
 test('a client gets a hello, and the snapshot as JSON when it asks', async () => {
   await open();
   const c = await client();
-  expect(c.hello).toEqual({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload'] });
+  expect(c.hello).toEqual({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'recoverEpic', 'dismissEpic', 'reload'] });
   expect(await c.ask('{"id":1,"cmd":"snapshot"}')).toEqual({ id: 1, ok: true, data: snapshotData });
   expect(await c.ask('{"id":7,"cmd":"snapshot"}')).toMatchObject({ id: 7, ok: true });
 });
@@ -501,7 +501,7 @@ const validFields = {
   epic: { repo: 'AshuLab/carrier', issue: 5 },
   files: { repo: 'AshuLab/carrier', issue: 5 },
   fileDiff: { repo: 'AshuLab/carrier', issue: 5, section: 'slice-12', path: 'src/a.ts' },
-  resumeEpic: { repo: 'AshuLab/carrier', issue: 5, author: 'codex', reviewer: 'claude-ashu', from: 'review', extraRounds: 3 },
+  resumeEpic: { repo: 'AshuLab/carrier', issue: 5, author: 'codex', reviewer: 'claude-ashu', from: 'review', extraRounds: 3, answer: { text: 'go', option: 'B', files: ['/p/a'] } },
   recoverEpic: { repo: 'AshuLab/carrier', issue: 5 },
   dismissEpic: { repo: 'AshuLab/carrier', issue: 5 },
 } as const;
@@ -556,11 +556,24 @@ test('no request takes a status, a stage or a round, and each accepts exactly th
     fileDiff: ['issue', 'path', 'repo', 'section'],
     availableRepos: ['page'],
     reload: [],
-    resumeEpic: ['author', 'extraReviewers', 'extraRounds', 'from', 'issue', 'lead', 'repo', 'reviewer'],
+    resumeEpic: ['answer', 'author', 'extraReviewers', 'extraRounds', 'from', 'issue', 'lead', 'repo', 'reviewer'],
     recoverEpic: ['issue', 'repo'],
     dismissEpic: ['issue', 'repo'],
   });
   expect(Object.values(accepted).flat().filter((field) => ['status', 'stage', 'round', 'rounds'].includes(field))).toEqual([]);
+});
+
+test('resumeEpic passes an answer, the longest one included, and refuses an empty, oversize or unknown one', async () => {
+  const resumeEpic = vi.fn(() => Promise.resolve());
+  await open(undefined, { ...fakeControls().controls, resumeEpic });
+  const c = await client();
+  const ask = (answer: unknown) => c.ask(JSON.stringify({ id: 4, cmd: 'resumeEpic', repo: 'AshuLab/carrier', issue: 5, answer }));
+  const longest = { text: 'é'.repeat(8000), option: 'B', files: ['/p/a'] };
+  expect(await ask(longest)).toEqual({ id: 4, ok: true });
+  expect(resumeEpic).toHaveBeenLastCalledWith('AshuLab/carrier', 5, { answer: longest });
+  resumeEpic.mockClear();
+  for (const answer of [{}, null, 'yes', { text: '' }, { text: 'x'.repeat(8001) }, { option: '' }, { files: [] }, { files: Array(11).fill('/p/a') }, { text: 'x', side: 'author' }]) expect(await ask(answer)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(resumeEpic).not.toHaveBeenCalled();
 });
 
 // a refused extraRounds names its field
@@ -618,20 +631,20 @@ test.each([
   expect(await c.ask('{"id":9,"cmd":"snapshot"}')).toMatchObject({ id: 9, ok: true });
 });
 
-test('a line over 16 KiB gets the error reply and the connection is closed', async () => {
+test('a line over 64 KiB gets the error reply and the connection is closed', async () => {
   const snapshot = vi.fn(() => snapshotData);
   await open(snapshot);
   const c = await client();
-  c.socket.write(`{"id":1,"cmd":"snapshot","pad":"${'x'.repeat(16 * 1024)}"}\n`);
+  c.socket.write(`{"id":1,"cmd":"snapshot","pad":"${'x'.repeat(64 * 1024)}"}\n`);
   expect(await c.next()).toEqual({ id: null, ok: false, error: 'line too long', code: 'request.tooLong', params: {} });
   await c.closedEvent();
   expect(snapshot).not.toHaveBeenCalled();
 });
 
-test('a client that never sends a newline cannot grow the buffer past 16 KiB either', async () => {
+test('a client that never sends a newline cannot grow the buffer past 64 KiB either', async () => {
   await open();
   const c = await client();
-  c.socket.write('x'.repeat(16 * 1024 + 1));
+  c.socket.write('x'.repeat(64 * 1024 + 1));
   expect(await c.next()).toMatchObject({ ok: false, error: 'line too long', code: 'request.tooLong', params: {} });
   await c.closedEvent();
 });

@@ -2548,15 +2548,15 @@ export function callsVoiceCount(locale: string, args: { count: number }): string
 
 export function callsVoiceModelFooter(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider. Carrier's run on the processor and work the same on Mac, Linux and the web.";
-    case 'es': return "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web.";
+    case 'en': return "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider. The built-in ones run on the processor and work the same on Mac, Linux and the web.";
+    case 'es': return "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web.";
   }
 }
 
 export function callsListeningModelFooter(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Dictation and calls share these files. The one dictation uses cannot be deleted here. Carrier's run on the processor and work the same on Mac, Linux and the web.";
-    case 'es': return "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web.";
+    case 'en': return "Dictation and calls share these files. The one dictation uses cannot be deleted here. The built-in ones run on the processor and work the same on Mac, Linux and the web.";
+    case 'es': return "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web.";
   }
 }
 
@@ -20314,8 +20314,8 @@ export function dictationGroupModels(locale: string): string {
 
 export function dictationModelsFooter(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "The selected model is the one dictation uses. Download a model to select it. Carrier's run on the processor and work the same on Mac, Linux and the web.";
-    case 'es': return "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web.";
+    case 'en': return "The selected model is the one dictation uses. Download a model to select it. The built-in ones run on the processor and work the same on Mac, Linux and the web.";
+    case 'es': return "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web.";
   }
 }
 
@@ -31297,8 +31297,8 @@ export function choiceRecognizerWhisper(locale: string): string {
 
 export function choiceRecognizerCarrier(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Carrier";
-    case 'es': return "Carrier";
+    case 'en': return "Built-in";
+    case 'es': return "Integrado";
   }
 }
 

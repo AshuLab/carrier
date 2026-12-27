@@ -106,10 +106,10 @@ The receiver is told that the person asked for it aloud, in the operator's words
 | Writes what they said, in less space | Parakeet TDT v3 | 483 MB |
 | Speaks, by default | Kokoro: 3 voices in Spanish, 4 in English | about 90 MB |
 | Speaks, more natural | Qwen3-TTS 0.6B: 9 voices | about 1 GB |
-| Writes what they said, with Carrier | Parakeet Ultra or TDT v3 on the audio core | 672 MB |
-| Speaks, with Carrier | Supertonic 3 on the audio core: 10 voices | 145 MB |
+| Writes what they said, Built-in | Parakeet Ultra or TDT v3 on the audio core | 672 MB |
+| Speaks, Built-in | Supertonic 3 on the audio core: 10 voices | 145 MB |
 
-The models of Carrier are the audio core's ([dictation](dictation.md#speech-models)): they run on the processor and work the same on Mac, Linux and the web.
+The Built-in models are the audio core's ([dictation](dictation.md#speech-models)): they run on the processor and work the same on Mac, Linux and the web.
 With them the core finds where the person talks, and echo cancellation, what counts as a murmur and who takes the word stay the app's.
 
 The models that hear are dictation's, with the same files (`<Carrier folder>/app/cache/models`, `ModelStore`), so one is never downloaded twice.

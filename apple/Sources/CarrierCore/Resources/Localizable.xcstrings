@@ -5926,13 +5926,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictation and calls share these files. The one dictation uses cannot be deleted here. Carrier's run on the processor and work the same on Mac, Linux and the web."
+            "value": "Dictation and calls share these files. The one dictation uses cannot be deleted here. The built-in ones run on the processor and work the same on Mac, Linux and the web."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web."
+            "value": "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web."
           }
         }
       }
@@ -7177,13 +7177,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider. Carrier's run on the processor and work the same on Mac, Linux and the web."
+            "value": "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider. The built-in ones run on the processor and work the same on Mac, Linux and the web."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web."
+            "value": "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web."
           }
         }
       }
@@ -18330,13 +18330,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Built-in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Integrado"
           }
         }
       }
@@ -23418,13 +23418,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The selected model is the one dictation uses. Download a model to select it. Carrier's run on the processor and work the same on Mac, Linux and the web."
+            "value": "The selected model is the one dictation uses. Download a model to select it. The built-in ones run on the processor and work the same on Mac, Linux and the web."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo. Los de Carrier usan el procesador y funcionan igual en Mac, Linux y la web."
+            "value": "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web."
           }
         }
       }

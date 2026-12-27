@@ -28,6 +28,11 @@ While Fleet is stopped, the step that was running is halfway (a pause on the lin
 It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header goes back through the history; Back under the session and Esc always return to the timeline, where it was, scroll and folds included.
 It is a place of the window's history (`Selection.agent`), so › opens it again.
 Esc does nothing while the epic's terminal drawer or the command palette is open.
+The session of the agent the epic waits for has the [box of the timeline](#answering-an-agent) in the place of the read-only note, with the same draft and the same send; while the person writes in it, Esc is the box's, and ‹ in the header is the way back.
+The note returns once the answer is sent.
+The timeline's own box, under the page, is hidden: it holds no keyboard focus and takes no key.
+A disagreement is answered in the timeline only.
+An answer is shown after the run that asked, as "You".
 The builder has one session through its ship and fix runs, with a cut before each run that answers a review ("Review 1 · 2 changes"), followed by what that review left.
 A reviewer, the lead reviewer, triage and refine have one for each review, and a run that resumes after a question goes on in the same session.
 Runs that share a provider conversation (`resume.sessionId`) are one session, a retry or a run after an interruption included.
@@ -43,13 +48,16 @@ While Fleet is stopped nothing is read: the page shows what is in memory, says i
 ## Resume card
 
 An epic stopped in needs-human shows a notice in its current step, under the agents (`CarrierCore/Epics/Resume.swift` builds it from the stuck kind, `Carrier/Features/Epics/ResumeCardView.swift` draws it as an `AlertView`): the reason as the title, one line of what resuming does for that kind, a warning when a person's input is needed and an error when something failed.
+The errors (the red [attention colour](../glossary/app.md)) say their cause and how to fix it in that line, with the engine's own reason, selectable, under it; no error has a text field.
+An authentication error names Settings › Providers when the agent's account was refused, and Settings › Identities when its GitHub identity was removed or no token could be made.
+The same line is the epic's text in the menu bar menu and the notification; the Fleet home's row gives only the kind and the age, and the red is the one of the header, the home, the menu and the menu bar icon's dot.
 It has a Resume button only when the engine's hello lists `resumeEpic` (`EpicStore.canResume`, read from the connection the epic poller uses); against any other engine the card shows the reason and the words with no button.
 Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with the epic's repository and number on a connection of its own (the engine answers when the epic has started, up to 30 seconds), the button reads "Resuming…" until then and until the snapshot shows the epic out of needs-human, or stopped again after the answer (kept in `EpicStore.resuming`, so selecting another epic and coming back does not lose it), and a refusal (`unknown epic`, `not stopped`, `github unavailable`, `did not restart`) is shown in words, in orange, under the notice's line.
 
 ## Answering an agent
 
 A stop of kind `agent_needs_human` or `triage_human` ends its step in the question and the chat's message box, one piece (`CarrierCore/Epics/EpicAnswer.swift` decides what shows and what is sent, `Carrier/Features/Epics/AnswerPieceView.swift` draws it).
-It needs a running engine whose hello lists `resumeWithAnswer`; with any other, and for every other kind, the [resume card](#resume-card) is as before.
+It needs a running engine whose hello lists `resumeWithAnswer`; with any other, and for every kind but these and a [disagreement](#deciding-a-disagreement), the [resume card](#resume-card) is as before.
 The question is the title when the agent gave options and its words fit a line; otherwise the title says who needs an answer and the words are under it.
 For a triage that leaves the issue to a person the words are the ones of its session, not the engine's reason, which points to GitHub.
 Everywhere else in the app that stop is "the agent needs you", with "Triage left a decision for you." where the reason goes.
@@ -63,10 +71,26 @@ From then the agent reads "asked" and the step is no longer orange, although the
 When the reply is lost, another send waits: the draft goes if the `epic` reply lists the answer or the epic is no longer stopped, and unlocks if a minute later it still is.
 The sent answer shows as "You" in its step at once and then as the `epic` reply lists it (`answers`), above the agent that asked, in done steps too; an epic resumed from GitHub shows none.
 A side taken in a disagreement is one line under "You".
+An answer just sent is never dated before the newest run, so it sorts above the agent that asked.
+The notice of a refused folder or a failed dictation sits between the question and the message box, over no text.
 Under the box, Resume without answering is still there for whoever did what was asked some other way.
 Minimized it is one line; Escape minimizes it.
 The global dictation shortcut and Focus message box do not reach this box: its own microphone does.
 Tested in `EpicAnswerTests`, `ResumeTests` (the request) and `EpicTimelineTests`; the view with the fixture states `ask`, `stopped` and `answered` of `timeline-epics.json` (`--fixture-epic 2268`, `2255`, `2269`).
+
+## Deciding a disagreement
+
+A stop of kind `review_limit` or `lead_limit` ends its step in the same piece and box, sent the same way, with three options built from the snapshot's `positions`: go with the reviewer (its open blockers), go with the builder (its last summary, or a line saying it left none), or let them go on with more reviews.
+The option says how many only when `positions.more` does (the review limit: the engine's live `limits.maxReviews`, never the epic's `maxReviews`, which counts earlier grants); at the lead's limit it has no number.
+The reviewer option names the lead reviewer or an extra reviewer by its name.
+A side goes as `answer.side`, alone or with text and files.
+Text or files with no option picked go as side `more`, so the decision reaches the builder and every later review.
+Under "You", `more` with text or files reads "You decided the disagreement", since the engine cannot tell it from the option picked.
+A position is cut at four lines, and "Show the full positions" shows while one does not fit them at the column's width (measured), opening both.
+The box is marked "Both", since the decision reaches both, with the icon of the builder and of the reviewer it is with, from the epic's sessions.
+Under it, Resume without deciding is the resume card's own Resume.
+With no `positions`, no blockers or an engine without `resumeWithAnswer`, the [resume card](#resume-card) is all there is.
+Fixture states `limit` (2256), `lead_limit` (2270), `limit_long` (2271), `limit_silent` (2272) and `limit_decided` (2273).
 
 ## Slices and findings in an epic's log
 

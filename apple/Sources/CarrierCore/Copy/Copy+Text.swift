@@ -27,6 +27,7 @@ let textShapes: [String: TextShape] = {
 extension Copy {
     /// The words of `code` with `params` in the language of `bundle` and `locale`; nil when the catalog has no such code, a param the key takes is missing
     /// or is not of its kind (a string for a number, a number that is not whole), or a select's param names no branch. A param the key does not take is ignored.
+    /// A whole number fills a string, with no thousands separator: the engine sends a pull request and a round as numbers.
     public static func text(_ code: String, _ params: [String: TextParam] = [:], bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         guard let shape = textShapes[code] else { return nil }
         var branch = ""
@@ -44,6 +45,7 @@ extension Copy {
             switch params[String(parts[0])] {
             case .string(let value)? where parts[1] == "s": arguments.append(value)
             case .number(let value)? where parts[1] == "n" && value.rounded() == value: arguments.append(Int(value))
+            case .number(let value)? where parts[1] == "s" && value.rounded() == value: arguments.append(String(Int(value)))
             default: return nil
             }
         }

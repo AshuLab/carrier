@@ -18,6 +18,7 @@ import { BranchInProjectFolder } from '../execution/workspaces.ts';
 import type { AgentFailure, AgentTask } from '../execution/agent-runner.ts';
 import { epicOf } from '../control/epic.ts';
 import { eventsOf as eventsReplyOf, lastEventOf } from '../control/events.ts';
+import { startPanel } from '../terminal/dashboard/panel.ts';
 import { buildSnapshot } from '../status/snapshot.ts';
 import { epicEvents, executionEvents } from '../storage/events.ts';
 import { executions } from '../storage/executions.ts';
@@ -5527,7 +5528,7 @@ test.each([
   expect(storedAnswers(engine.db)).toMatchObject([{ side, stage }]);
 });
 
-test.each(['author', 'reviewer'] as const)('a decision for %s is given to the author and to every later review and lead run of the attempt', async (side) => {
+test.each(['author', 'reviewer', 'more'] as const)('a decision for %s is given to the author and to every later review and lead run of the attempt', async (side) => {
   const engine = await start(1, [withLead()]);
   disputedAt(engine.db, 'review_limit', { config: withLead() });
   let asks = side === 'author' ? 1 : 0; // one more round of changes, so the author has a turn either way
@@ -5542,6 +5543,12 @@ test.each(['author', 'reviewer'] as const)('a decision for %s is given to the au
   await vi.waitFor(() => expect(runner.tasks.at(-1)!.stage).toBe('lead'));
   expect(runner.tasks.map((t) => t.stage)).toEqual(side === 'author' ? ['review', 'fix', 'review', 'lead'] : ['fix', 'review', 'lead']);
   for (const task of runner.tasks) expect(task.context.decisions).toEqual([{ ...decided(side), text: 'keep it' }]);
+});
+
+test('the more reviews the panel offers are the ones a decision grants, also after an earlier grant', async () => {
+  const engine = await start(1, repos, 4, 3, 2);
+  disputedAt(engine.db, 'review_limit', { roundLimit: 7 });
+  expect(panelOf(engine.db)).toMatchObject({ maxReviews: 7, positions: { more: 5 } });
 });
 
 test('a restart from ship ends the decision', async () => {
@@ -5583,10 +5590,25 @@ test('an epic decided once and stopped again on the limit resumes with no side',
   expect(runner.tasks[0]).toMatchObject({ stage: 'review', context: { decisions: [{ side: 'more' }] } });
 });
 
+test.each([['with no side stored', false], ['with a side stored', true]])('an epic stopped on the review limit %s is drawn by the terminal panel and restarts with no answer, as `carrier restart` asks', async (_name, stored) => {
+  const engine = await start(1, repos, 4, 3, 2);
+  disputedAt(engine.db, 'review_limit');
+  if (stored) engine.db.insert(answers).values({ epicId: 1, at: 0, stage: 'fix', side: 'more', dispute: { of: 'reviewer', blockers: [] }, files: [], doneAt: 0 }).run();
+  const written: string[] = [];
+  startPanel(() => buildSnapshot(engine.db, { now: clock.now(), maxConcurrentEpics: 1, maxReviews: 5, finishedWindowDays: 15, startedAt: 0, repos: 1, nextCheckAt: null, problem: null, paused: false, slices: () => null, version: 'x', pollIntervalMs: 1, labels: defaultLabels }), { isTTY: false, write: (text) => written.push(text) })();
+  expect(written.join('')).toContain('AshuLab/a#1  NEEDS HUMAN');
+  const resumed = engine.resumeEpic('AshuLab/a', 1);
+  await flush();
+  await clock.advance(1000);
+  await resumed;
+  expect(runner.tasks[0]).toMatchObject({ stage: 'ship' });
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'running' });
+});
+
 test.each([['review_limit', 'reviewer'], ['lead_limit', 'lead']] as const)('the snapshot of a %s stop says who defends each position', async (kind, slot) => {
   const engine = await start(0);
   disputedAt(engine.db, kind, { config: withLead() });
-  expect(panelOf(engine.db).positions).toEqual({ reviewer: { slot, blockers: [disputed] }, author: { summary: authorSaid } });
+  expect(panelOf(engine.db).positions).toStrictEqual({ reviewer: { slot, blockers: [disputed] }, author: { summary: authorSaid }, ...(kind === 'review_limit' && { more: 5 }) });
   engine.db.update(epics).set({ needsHumanKind: 'agent_needs_human' }).run();
   expect(panelOf(engine.db).positions).toBeUndefined();
 });

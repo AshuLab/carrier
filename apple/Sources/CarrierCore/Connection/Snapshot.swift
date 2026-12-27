@@ -176,6 +176,25 @@ public struct PanelEpic: Codable, Equatable, Sendable {
         public var detail: String?
     }
 
+    /// Who defends what on a disagreement (`review_limit`, `lead_limit`).
+    public struct Positions: Codable, Equatable, Sendable {
+        public struct Reviewer: Codable, Equatable, Sendable {
+            /// `reviewer`, `lead` or the key of an extra reviewer, which has a `name`.
+            public var slot: String
+            public var name: String?
+            public var blockers: [String]
+        }
+
+        public struct Author: Codable, Equatable, Sendable {
+            public var summary: String
+        }
+
+        public var reviewer: Reviewer
+        public var author: Author?
+        /// Reviews a decision grants, on the review limit; absent on the lead's and on an engine that predates it.
+        public var more: Int?
+    }
+
     public struct Slices: Codable, Equatable, Sendable {
         public var done: Int
         public var total: Int
@@ -220,6 +239,8 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     public var needsHumanCode: String?
     public var needsHumanParams: [String: TextParam]?
     public var needsHumanOptions: [Option]?
+    /// Absent on an engine that predates it, and when no blocker is open.
+    public var positions: Positions?
 
     /// `needsHumanReason` in the person's language: the copy of its code, else the engine's words.
     public func shownNeedsHumanReason(bundle: Bundle? = nil, locale: Locale = .current) -> String? {

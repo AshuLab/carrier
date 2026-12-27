@@ -53,10 +53,7 @@ struct EpicView: View {
             .covered(by: agent != nil || subagents.isEmpty == false)
             .overlay {
                 if let agent {
-                    AgentSessionView(
-                        session: agentSession(agent, subject, sessions: sessionsReply, reply: reply, roles: roles, off: fleetOff, now: now), sessions: sessions, reply: reply,
-                        off: fleetOff, back: back, escapes: escapes, onContinueInTerminal: onContinueInTerminal
-                    )
+                    agentPage(agent)
                     .id(agent)
                     .covered(by: subagents.isEmpty == false)
                 }
@@ -82,6 +79,16 @@ struct EpicView: View {
             }
     }
 
+    private func agentPage(_ agent: String) -> some View {
+        let session = agentSession(agent, subject, sessions: sessionsReply, reply: reply, roles: roles, off: fleetOff, now: now)
+        let (ref, piece, steps) = built
+        let asker: TimelineAgent? = if case .active(let epic) = subject { session?.asker(of: epic, in: steps) } else { nil }
+        return AgentSessionView(
+            session: session, sessions: sessions, reply: reply, off: fleetOff, back: back, escapes: escapes, onContinueInTerminal: onContinueInTerminal,
+            answers: steps.flatMap(\.answers), box: piece.flatMap { piece in asker.map { (piece, ref, $0, resume) } }
+        )
+    }
+
     private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s18) {
@@ -96,6 +103,7 @@ struct EpicView: View {
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.top, Tokens.Space.s20).padding(.bottom, Tokens.Space.s20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
+            .hiddenWhenCovered()
         }
     }
 
@@ -109,7 +117,7 @@ struct EpicView: View {
     }
 
     // never waits for `sessions`: a stopped epic's reason and Resume come from the snapshot
-    private var timeline: some View {
+    private var built: (ref: EpicRef, piece: AnswerPiece?, steps: [TimelineStep]) {
         let ref = EpicRef(repo: subject.repo, issue: subject.issue)
         let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: fleetOff == false) } else { nil }
         let answered = piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) } ?? false
@@ -117,17 +125,34 @@ struct EpicView: View {
             subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),
             answering: piece != nil && answered == false, answered: answered, off: fleetOff, stopping: fleetStopping, now: now
         )
-        return EpicTimelineView(
-            subject: subject, steps: steps, reply: reply, resume: resume, answer: piece, open: open
-        )
+        return (ref, piece, steps)
+    }
+
+    private var timeline: some View {
+        let (_, piece, steps) = built
+        return EpicTimelineView(subject: subject, steps: steps, reply: reply, resume: resume, answer: piece, open: open)
     }
 }
 
-private extension View {
+extension EnvironmentValues {
+    /// Under another page (`covered(by:)`): SwiftUI's `opacity` and `disabled` leave an AppKit view with the keyboard.
+    @Entry var isCovered = false
+}
+
+extension View {
     /// Under another view: kept as it is, but not drawn, and it takes no keys or taps.
     func covered(by other: Bool) -> some View {
-        opacity(other ? 0 : 1).disabled(other).accessibilityHidden(other)
+        opacity(other ? 0 : 1).disabled(other).accessibilityHidden(other).environment(\.isCovered, other)
     }
+
+    /// For what a `ScrollView` of a page holds: `accessibilityHidden` on the scroll view or above it does not reach it.
+    func hiddenWhenCovered() -> some View { modifier(HiddenWhenCovered()) }
+}
+
+private struct HiddenWhenCovered: ViewModifier {
+    @Environment(\.isCovered) private var covered
+
+    func body(content: Content) -> some View { content.accessibilityHidden(covered) }
 }
 
 /// The title block: the state's glyph centred beside the title, and under it a pill with the state in words, the repository and
@@ -137,11 +162,11 @@ private struct EpicHeaderView: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: Tokens.Space.s14) {
-            HeaderGlyph(state: header.state)
+            HeaderGlyph(state: header.state, attention: header.attention)
             VStack(alignment: .leading, spacing: Tokens.Space.s8) {
                 Text(header.title).font(.title2.weight(.bold)).lineLimit(2)
                 FlowLayout(spacing: Tokens.Space.s8) {
-                    StatePill(state: header.state, text: header.status)
+                    StatePill(state: header.state, attention: header.attention, text: header.status)
                     if let url = URL(string: "https://github.com/\(header.repo)") {
                         Button { NSWorkspace.shared.open(url) } label: { Chip(text: header.repo, mark: GitHubMark.image, opens: true) }
                             .buttonStyle(.plain).help(Copy.epicsOpenRepository())
@@ -162,12 +187,13 @@ private struct EpicHeaderView: View {
 /// The state's glyph at header size: a ring that turns, an orange disc with a mark, a hollow circle or a blue disc with a tick.
 private struct HeaderGlyph: View {
     let state: EpicMenuState
+    var attention: Attention?
 
     var body: some View {
         Group {
             switch state {
             case .running: SpinningRing(diameter: 26, lineWidth: 3)
-            case .needsYou: disc(.orange, "!", state.shape())
+            case .needsYou: disc(attention == .error ? .red : .orange, "!", state.shape(attention: attention))
             case .ready: disc(.blue, "✓", .ready)
             case .done: disc(.green, "✓", nil)
             case .cancelled: disc(.gray, "✕", nil)
@@ -185,17 +211,18 @@ private struct HeaderGlyph: View {
 
 private struct StatePill: View {
     let state: EpicMenuState
+    var attention: Attention?
     let text: String
     @AppStorage(Preference.appearanceStatesByShape) private var byShape
 
     var body: some View {
         let tone: BadgeTone = switch state {
         case .running, .done: .success
-        case .needsYou: .warning
+        case .needsYou: attention == .error ? .danger : .warning
         case .ready: .info
         case .waiting, .cancelled: .neutral
         }
-        let shape = byShape ? state.shape() : nil
+        let shape = byShape ? state.shape(attention: attention) : nil
         Badge(text, tone: tone, icon: shape.map(stateSymbol), dot: shape == nil).help(text)
     }
 }

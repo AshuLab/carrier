@@ -630,8 +630,8 @@ Use for: a model that downloads or loads, in its row (the speech models of Dicta
 
 ### SegmentedProgress
 Kind: Meters · File: `apple/Sources/CarrierUI/Meters/SegmentedProgress.swift` · Web: `<SegmentedProgress>`
-Takes: `done`, `total`, `tint`.
-States: some done; all done; more than 20 steps (it stays at 20 segments).
+Takes: `done`, `total`, `tint`, `current` (the colour of the first step not done: under way, or where it stopped), `height` (6 pt; 4 in a sidebar row).
+States: some done; one under way or stopped; all done; more than 20 steps (it stays at 20 segments).
 Use for: a progress bar of separate steps. Not for: a quota (that is `QuotaBar`).
 
 ### SpinningRing

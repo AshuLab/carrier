@@ -25,6 +25,10 @@ export type PanelEpic = {
   stage: 'ship' | 'review' | 'fix' | null;
   /** The issue is being triaged or refined, before it is an epic, which `stage` reports as `ship` because the app's stage is a strict enum; absent otherwise. */
   preparing?: 'triage' | 'refine';
+  /** It came in through triage and was not judged to need shaping, so it is built without tickets; absent otherwise. */
+  single?: true;
+  /** The author is fixing what the lead reviewer asked for, which `stage` reports as `fix` like any other; absent otherwise. */
+  leadFix?: true;
   /** The epic is in the stage `lead`, which `stage` reports as `review` because the app's stage is a strict enum; absent otherwise. */
   lead?: true;
   /** Review round, null until the final PR is validated. */
@@ -68,7 +72,7 @@ export type PanelSnapshot = {
   now: number;
   slots: { busy: number; total: number };
   /** Queued epics, oldest first. */
-  queue: { repo: string; issue: number; title?: string | null }[];
+  queue: { repo: string; issue: number; title?: string | null; single?: true }[];
   epics: PanelEpic[];
   /** When this carrier process started (ms since epoch). */
   startedAt: number;
@@ -87,12 +91,13 @@ export type PanelSnapshot = {
   /** Each watched repo's last check; absent from an engine that does not send it (the control snapshot always has it). */
   watched?: { repo: string; ok: boolean; error: string | null }[];
   /** The epics that ended ready for test, most recent first. */
-  done: { repo: string; issue: number; title: string | null; labels: string[]; prNumber: number | null; finishedAt: number | null; executionId: string | null; unansweredObservations?: UnansweredObservations; reviewers?: PanelReviewers; reviewedSha?: string; approvedSha?: string; leadApproval?: boolean }[];
+  done: { single?: true; repo: string; issue: number; title: string | null; labels: string[]; prNumber: number | null; finishedAt: number | null; executionId: string | null; unansweredObservations?: UnansweredObservations; reviewers?: PanelReviewers; reviewedSha?: string; approvedSha?: string; leadApproval?: boolean }[];
   /** The merged and cancelled epics inside the finished window, newest first; absent from an engine that does not send it (the control snapshot always has it). */
   finished?: PanelFinished[];
 };
 
 export type PanelFinished = {
+  single?: true;
   repo: string; issue: number; title: string | null; labels: string[]; prNumber: number | null; finishedAt: number;
   status: 'merged' | 'cancelled';
   /** null when merged. */

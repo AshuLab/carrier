@@ -97,6 +97,16 @@ private func control(
     #expect(badge(starting: false, failure: nil) == "Stopped")
 }
 
+@Test func theSidebarsPlayOrPauseIsTheBlocksOwnAndThereOnlyWhenItOffersIt() throws {
+    #expect(fleetRowButton(control(.running, try snapshot(busy: 1))) == .pause)
+    #expect(fleetRowButton(control(.running, try snapshot(busy: 1, paused: true))) == .resume)
+    #expect(fleetRowButton(control(.stoppedReady, .stopped)) == .start)
+    #expect(fleetRowButton(control(.stoppedReady, .stopped, failure: "It exited.")) == .retry)
+    #expect(fleetRowButton(control(.stoppedReady, .stopped, starting: true)) == nil)
+    #expect(fleetRowButton(control(.stoppedMissing([.repos]), .stopped)) == nil)
+    #expect(fleetRowButton(control(.stoppedReady, nil)) == nil)
+}
+
 @Test func theLogUnderTheStepsIsOnlyThereWhenItSaysMoreThanTheFailedStep() {
     #expect(fleetStartLog(nil) == nil)
     #expect(fleetStartLog(LaunchFailure(reason: "It exited.", tail: "carrier: gh said no\n")) == nil)
@@ -114,14 +124,14 @@ private func control(
     kept.now += 3_600_000
     let groups = sidebarGroups(kept, by: .status, off: true, bundle: english.bundle, locale: english.locale)
     let halted = try #require(groups.first { $0.title == "Left halfway" })
-    #expect(halted.rows.isEmpty == false && groups.contains { $0.title == "Running" } == false)
+    #expect(halted.rows.isEmpty == false && groups.contains { $0.title == "Working" } == false)
     for row in halted.rows {
         #expect(row.halfway && row.age.isEmpty && row.detail.hasPrefix("Stopped at: "))
         let spoken = row.spoken(bundle: english.bundle, locale: english.locale)
         #expect(spoken.contains("Stopped") && spoken.contains("Running") == false)
         #expect(row.card.facts.contains { $0.label == "In this step" } == false && row.card.timeline == nil && row.card.steps.contains { $0.state == .current } == false)
     }
-    let live = try #require(sidebarGroups(kept, by: .status, bundle: english.bundle, locale: english.locale).first { $0.title == "Running" })
+    let live = try #require(sidebarGroups(kept, by: .status, bundle: english.bundle, locale: english.locale).first { $0.title == "Working" })
     #expect(live.rows.allSatisfy { $0.halfway == false && $0.age.isEmpty == false && $0.card.facts.contains { $0.label == "In this step" } })
 }
 

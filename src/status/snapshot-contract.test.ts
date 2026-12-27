@@ -31,7 +31,7 @@ const add = (repo: string, issue: number, status: (typeof epicStates)[number], e
     repo, issue, status, title: `Issue ${issue} of ${repo}`, branch: `feat/issue-${issue}/epic`,
     labels: ['solve:epic', ...(repo === 'acme/web' && issue === 12 ? ['solve:ready'] : [])], ...extra,
   }).returning().get();
-const exec = (executionId: string, epicId: number, stage: 'ship' | 'review' | 'fix', startedAt: number) =>
+const exec = (executionId: string, epicId: number, stage: 'triage' | 'ship' | 'review' | 'fix', startedAt: number) =>
   db.insert(executions).values({ executionId, epicId, stage, resultPath: '/r', startedAt }).run();
 
 const agent = (harness: 'claude' | 'codex' | 'agy', model: string, provider?: 'ollama') => ({ profile: `${harness}-profile`, option: 'o', harness, model, provider });
@@ -43,16 +43,21 @@ test('the snapshot JSON equals apple/Tests/Fixtures/snapshot.json (UPDATE_FIXTUR
   const inShip = add('acme/web', 13, 'running', { config, stage: 'ship', queuedAt: 600, startedAt: 7_000, stageStartedAt: 7_000, workspace: '/work/acme/web-13', retryAt: 100_030_000 });
   const waiting = add('acme/api', 4, 'needs_human', { config, stage: 'fix', round: 5, prNumber: 9, queuedAt: 700, startedAt: 2_000, stageStartedAt: 8_000, finishedAt: 60_000, needsHumanOptions: [{ title: 'Keep the old column', detail: 'No migration.' }, { title: 'Rename it' }], needsHumanKind: 'review_limit', needsHumanReason: 'review limit', needsHumanCode: 'epic.stop.reviewLimit', needsHumanParams: { round: 5, cap: 5 } });
   for (const [i, kind] of (['agent_needs_human', 'retries_exhausted', 'timeout', 'auth', 'workspace', 'pr_invalid', 'usage_limit', 'engine_error', 'skill_missing', 'reviewers_failed', 'lead_limit'] as const).entries()) {
-    add('acme/api', 5 + i, 'needs_human', { ...(kind === 'lead_limit' ? { config: { ...config, agents: { ...config.agents, leadReviewer: agent('claude', 'claude-opus-5') } } as never, stage: 'lead' as const, round: 2, leadRound: 1, reviewedSha: 'e4f5a6b' } : { config, stage: 'ship' as const }), queuedAt: 800 + i, startedAt: 3_000 + i, finishedAt: 61_000 + i, needsHumanKind: kind, needsHumanReason: kind.replace('_', ' '), ...(kind === 'timeout' && { needsHumanCode: 'epic.stop.timeout', needsHumanParams: { stage: 'ship', limit: '4 h' } }), ...(kind === 'usage_limit' && { resumeAt: 90_000_000, quotaBackAt: 90_000_000 }) });
+    add('acme/api', 5 + i, 'needs_human', { ...(kind === 'lead_limit' ? { config: { ...config, agents: { ...config.agents, leadReviewer: agent('claude', 'claude-opus-5') } } as never, stage: 'lead' as const, round: 2, leadRound: 1, reviewedSha: 'e4f5a6b' } : kind === 'agent_needs_human' ? { config, stage: 'fix' as const, leadRound: 1 } : { config, stage: 'ship' as const }), queuedAt: 800 + i, startedAt: 3_000 + i, finishedAt: 61_000 + i, needsHumanKind: kind, needsHumanReason: kind.replace('_', ' '), ...(kind === 'timeout' && { needsHumanCode: 'epic.stop.timeout', needsHumanParams: { stage: 'ship', limit: '4 h' } }), ...(kind === 'usage_limit' && { resumeAt: 90_000_000, quotaBackAt: 90_000_000 }) });
   }
   add('acme/web', 20, 'queued', { queuedAt: 20_000 });
-  add('acme/api', 21, 'queued', { queuedAt: 21_000 });
+  add('acme/api', 21, 'queued', { queuedAt: 21_000, resumeStage: 'triage' });
   // Approved by the lead on another head than the reviewers agreed on: the head moved while the lead reviewed.
   const shipped = add('acme/web', 30, 'ready_for_test', { prNumber: 77, finishedAt: 95_000, startedAt: 1_800, reviewedSha: 'e4f5a6b', approvedSha: 'f7a8b9c', leadRound: 1 });
   db.insert(epicEvents).values({ epicId: shipped.id, at: 94_900, type: 'lead_completed', data: { headSha: 'f7a8b9c', approval: { submitted: true, url: 'https://github.com/acme/web/pull/77#pullrequestreview-1' } } }).run();
   add('acme/api', 31, 'ready_for_test', { finishedAt: 80_000, unansweredObservations: 2, unansweredReason: 'already_taken' });
   const merged = add('acme/web', 40, 'merged', { prNumber: 88, finishedAt: 98_000 });
   add('acme/api', 41, 'cancelled', { finishedAt: 90_000, cancelReason: 'final PR closed without merge' });
+  // Each came in through triage and was built without tickets.
+  exec('exec-triage-13', inShip.id, 'triage', 500);
+  exec('exec-triage-30', shipped.id, 'triage', 500);
+  exec('exec-triage-40', merged.id, 'triage', 500);
+  db.update(executions).set({ status: 'finished', finishedAt: 600 }).where(eq(executions.stage, 'triage')).run();
   exec('exec-ship-40', merged.id, 'ship', 3_000);
   exec('exec-ship-12', inReview.id, 'ship', 1_000);
   db.update(executions).set({ status: 'finished', finishedAt: 39_000 }).where(eq(executions.executionId, 'exec-ship-12')).run();

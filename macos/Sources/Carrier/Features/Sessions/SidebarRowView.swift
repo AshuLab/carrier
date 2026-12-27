@@ -15,26 +15,43 @@ struct SidebarRowView: View {
     let row: SidebarRow
     /// Fleet is stopped: the row is what was kept, dimmed and still.
     var off = false
+    @Environment(\.pieceTheme) private var theme
     @AppStorage(Preference.appearanceDensity) private var density
-    private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15
+    /// Four segments of 13 points.
+    private static let barWidth: CGFloat = 61
+    /// Blue and not the accent: an orange accent would read as the step an epic stopped at.
+    private static let underWay = Color.blue
 
-    private var detailColor: Color {
-        guard row.state == .needsYou else { return .secondary }
-        return row.attention == .error ? .red : SessionRowView.attention
+    private var stuck: Color { row.attention == .error ? .red : SessionRowView.attention }
+    private var ageStyle: AnyShapeStyle {
+        row.attention != nil ? AnyShapeStyle(stuck) : row.state == .ready ? AnyShapeStyle(Color.green) : AnyShapeStyle(.tertiary)
     }
 
     var body: some View {
-        HStack(spacing: SidebarMetrics.inset) {
+        HStack(alignment: .top, spacing: SidebarMetrics.inset) {
             ProjectIcon(repo: row.repo, name: row.name, colorKey: projectColorKey(row.repo), working: row.state == .running && off == false)
             VStack(alignment: .leading, spacing: SidebarMetrics.lineGap) {
-                // two lines before the ellipsis: a title is a sentence, and the number no longer takes room from it
-                Text(row.title ?? row.name).sidebarFont(.item).lineLimit(2)
-                Text("#\(row.issue) · \(row.detail)").sidebarFont(.detail).monospacedDigit().foregroundStyle(detailColor)
-                    .lineLimit(1).truncationMode(.tail).frame(height: Self.detailLine, alignment: .leading)
+                HStack(spacing: Tokens.Space.s6) {
+                    Text(row.title ?? row.name).sidebarFont(.item).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(row.age).sidebarFont(.detail).monospacedDigit().foregroundStyle(ageStyle).lineLimit(1).fixedSize()
+                }
+                HStack(spacing: Tokens.Space.s4) {
+                    if row.single { Glyph(.sparkles, size: 11).foregroundStyle(theme.accent) }
+                    Text(row.subtitle).sidebarFont(.detail).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                }
+                if row.bar != nil || row.detail.isEmpty == false {
+                    HStack(spacing: Tokens.Space.s6) {
+                        if let bar = row.bar {
+                            SegmentedProgress(done: bar.done, total: SidebarBar.stages, current: bar.stopped ? stuck : bar.current ? Self.underWay : nil, height: 4)
+                                .frame(width: Self.barWidth)
+                        }
+                        Text(row.detail).sidebarFont(.detail).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                        Spacer(minLength: 0)
+                        ForEach(row.providers, id: \.self) { ProviderMark(name: $0, size: 12).foregroundStyle(.secondary) }
+                    }
+                }
             }
-            Spacer(minLength: 4)
-            Text(row.age).sidebarFont(.detail).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
-                .frame(height: Self.titleLine).frame(maxHeight: .infinity, alignment: .top)
         }
         .padding(.horizontal, density.rowPadding).padding(.vertical, density.rowPadding)
         .opacity(off ? 0.55 : 1)

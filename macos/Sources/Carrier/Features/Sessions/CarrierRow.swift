@@ -31,6 +31,9 @@ struct CarrierRow: View {
         let detail: String? = if let snapshot { Self.hover(snapshot) } else if case .incompatible(let update)? = state { update ?? state?.menuLine() } else { nil }
         SidebarSectionRow(title: Copy.fleetName(), icon: .send, selected: selected, keepActions: groupMenu || searching, action: select, actions: {
             Badge(badge, tone: failed ? .danger : Self.tone(card.kind))
+            if let button = fleetRowButton(fleetControl(fleet, connection: state, starting: start.starting, failure: start.failure?.reason)) {
+                IconButton(icon: button == .pause ? .pauseFilled : .playFilled, name: Self.name(button), filled: true) { button.press() }
+            }
         }, hoverActions: {
             // the epics exist only while Carrier answers, so there is nothing to search or group before
             if snapshot != nil && unfolded {
@@ -61,6 +64,14 @@ struct CarrierRow: View {
         .help(([detail, Copy.sidebarCarrierHelp()].compactMap { $0 }).joined(separator: "\n"))
         // remembered so a stopped engine, even after a relaunch, still draws its slots
         .onChange(of: snapshot?.slots.total, initial: true) { if let total = snapshot?.slots.total { SidebarStore().slotsTotal = total } }
+    }
+
+    private static func name(_ button: FleetButton) -> String {
+        switch button {
+        case .pause: Copy.sidebarPauseFleet()
+        case .resume: Copy.sidebarResumeFleet()
+        default: Copy.sidebarStartFleet()
+        }
     }
 
     private static func tint(_ kind: CarrierCardState.Kind) -> Color {

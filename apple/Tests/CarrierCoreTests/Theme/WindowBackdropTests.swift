@@ -10,3 +10,12 @@ import Testing
     #expect((blurred.paint.red, blurred.paint.green, blurred.paint.blue) == (solid.color.red, solid.color.green, solid.color.blue))
 }
 
+@Test func aSolidSidebarIsOpaqueInEveryThemeAndNotTheWindowsColor() {
+    for theme in Theme.allCases {
+        for scheme in [ThemeScheme.light, .dark] {
+            let sidebar = solidSidebarBackdrop(theme, scheme: scheme, tint: .off)
+            let window = windowBackdrop(theme, scheme: scheme, tint: .off, translucent: true, reduceTransparency: false, hasPicture: false)
+            #expect(sidebar.blurs == false && sidebar.paint.alpha == 1 && sidebar.color != window.color)
+        }
+    }
+}

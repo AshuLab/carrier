@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Settings › Appearance › Layout › Sidebar makes the sidebar of the Mac app solid, in the theme's own sidebar color, so it stands apart from the content.
+  With Cards on it is a card like the rest of the window; with Cards off, a column with a fine line.
+  See-through, as it was, is still the default.
 - Calls can be held in French, and with the Qwen3 voice also in German, Italian, Portuguese and Russian.
 
 ### Changed

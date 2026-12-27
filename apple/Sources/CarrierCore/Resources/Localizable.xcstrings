@@ -15822,19 +15822,70 @@
         }
       }
     },
-    "chatSuggestionsKeys": {
+    "chatSuggestionsKeyClose": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "⇥ next tab · ↑↓ move · ↵ take · esc close"
+            "value": "esc close"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "⇥ otra pestaña · ↑↓ mover · ↵ elegir · esc cerrar"
+            "value": "esc cerrar"
+          }
+        }
+      }
+    },
+    "chatSuggestionsKeyMove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓ move"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑↓ mover"
+          }
+        }
+      }
+    },
+    "chatSuggestionsKeyTab %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ next tab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ otra pestaña"
+          }
+        }
+      }
+    },
+    "chatSuggestionsKeyTake %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ take"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ elegir"
           }
         }
       }
@@ -84694,6 +84745,23 @@
         }
       }
     },
+    "shortcutNextSuggestionTab": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next tab of the / and @ list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pestaña siguiente de la lista de / y @"
+          }
+        }
+      }
+    },
     "shortcutPalette": {
       "extractionState": "manual",
       "localizations": {
@@ -84826,6 +84894,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener al agente"
+          }
+        }
+      }
+    },
+    "shortcutTakeSuggestion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the marked row of the / and @ list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir la fila marcada de la lista de / y @"
           }
         }
       }

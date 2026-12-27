@@ -6,9 +6,9 @@ import Testing
 
 private func items(
     _ rows: [FeedRow], groups: [PreparationGroup] = [], busy: Bool = false, preparing: Bool = false, waiting: Bool = false, takesMessages: Bool = true, refused: Bool = false,
-    times: [String: Int] = [:], agent: String = "a"
+    times: [String: Int] = [:], turnStart: Int? = nil, agent: String = "a"
 ) -> [FeedItem] {
-    feedItems(rows: rows, groups: groups, times: times, agent: agent, busy: busy, preparing: preparing, waiting: waiting, takesMessages: takesMessages, refused: refused)
+    feedItems(rows: rows, groups: groups, times: times, turnStart: turnStart, agent: agent, busy: busy, preparing: preparing, waiting: waiting, takesMessages: takesMessages, refused: refused)
 }
 
 private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup {
@@ -71,18 +71,17 @@ private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup
         let rows: [FeedRow] = [
             .user(id: "u1", text: "hi"), .tools(id: "t1", first), .agent(id: "a1", text: "done", inProgress: false), .stopped(id: "s1"), .user(id: "u2", text: "again"), .tools(id: "t2", first),
         ]
-        let times = ["u1": 1000, "u2": 5000]
-        let made = items(rows, busy: true, times: times)
+        let made = items(rows, busy: true, turnStart: 5000)
         #expect(made.first { $0.id == "t2" }?.work == WorkState(live: true, waiting: false, since: 5000))
         #expect(made.filter { $0.work != nil }.map(\.id) == ["t2"])
         // its steps are read from the model, not carried: a step that comes does not change the item
         #expect(made.first { $0.id == "t2" }?.content == .row(.tools(id: "t2", ToolGroup(calls: []))))
         #expect(made.first { $0.id == "t1" }?.content == .row(.tools(id: "t1", first)))
         // a run with an approval held says it waits, and no thinking card is added over a run
-        #expect(items(rows, busy: true, waiting: true, times: times).first { $0.id == "t2" }?.work?.waiting == true)
+        #expect(items(rows, busy: true, waiting: true).first { $0.id == "t2" }?.work?.waiting == true)
         #expect(made.contains { $0.comesAndGoes } == false)
         // the turn over, nothing is live
-        #expect(items(rows, busy: false, times: times).allSatisfy { $0.work == nil })
+        #expect(items(rows, busy: false).allSatisfy { $0.work == nil })
     }
 
     @Test("a preparation stands under the first message, a fork's at the top")

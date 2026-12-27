@@ -48,7 +48,7 @@ The iPhone takes the floating dock and the one approval card, and its send butto
 
 Every story that draws something is also done only when it works in light and dark, with glass off, with Reduce Motion, from the keyboard alone, and with VoiceOver reaching what floats.
 
-1. The `/` and `@` list floats over the box with tabs by kind - done when the box has the same height with the list open and closed, ⇥ and ⇧⇥ change the tab, and a word with no match says so and keeps the keys in view - seam: the list's groups and tabs in `CarrierCore` (unit tests), the Components window for the look.
+1. The `/` and `@` list floats over the box with tabs by kind - done when the box has the same height with the list open and closed, ⇥ takes the marked row, ⇧⇥ changes the tab, and a word with no match says so and keeps the keys in view - seam: the list's groups and tabs in `CarrierCore` (unit tests), the Components window for the look.
 2. A list row is one 32 pt line, the list is at most 560 wide and 280 tall, the typed letters are highlighted and the names taken last come first - done when about seven rows are in view and a taken name leads the next list - seam: ordering and match ranges in `CarrierCore` (unit tests).
 3. The queued message is a one line bar in the dock, with Send now, edit and remove, and ↑ on an empty box edits it - done when queuing moves neither the box nor the conversation, on the Mac and the iPhone - seam: `ConversationModel` (fixture server tests), the fixtures app for the look.
 4. Notices and failures are in the same dock - done when a closed session, a gone folder, a refused option and a refused send appear without moving the box - seam: the fixtures app; no unit tests, it is placement.

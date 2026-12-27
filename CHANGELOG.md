@@ -12,6 +12,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   With Cards on it is a card like the rest of the window; with Cards off, a column with a fine line.
   See-through, as it was, is still the default.
 
+### Changed
+
+- In the list that `/` and `@` open over the message box, Tab takes the marked row, as Return does, and ⇧Tab goes to the next tab.
+  Both keys can be changed in Settings › Keybindings, under Conversation.
+- The words a dictation may still change are told apart by their colour alone, with no dotted underline, which looked like a spelling mark.
+  The underline stays for who has Differentiate without colour or Increase contrast on in macOS.
+
+### Fixed
+
+- The time of the turn that runs counts from the message that began it, and no longer from an older message of the conversation.
+- The pointer over the Copy button of a table in a message is the arrow and not the text cursor.
+- A new worktree starts from the repository's default branch (`origin/main`) and no longer from whatever branch the project's folder has checked out.
+
 ## [0.43.0] - 2026-12-26
 
 The calls you made to Carrier are kept in a history you can search and go through, each with a conversation of its own.

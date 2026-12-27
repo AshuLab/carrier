@@ -46,7 +46,7 @@ extension NewSessionModel {
             newProject: newProject,
             worktree: worktree,
             worktreeName: worktreeName.isEmpty ? nil : worktreeName,
-            branch: picked ?? workspace?.branch,
+            branch: worktree ? startBranch : picked ?? workspace?.branch,
             startFrom: startFrom,
             agent: agent,
             options: options
@@ -224,7 +224,7 @@ extension NewSessionModel {
             agent = wantedAgent
         }
         if let branch = plan.branch {
-            picked = branch
+            restorePick(branch, worktree: plan.worktree ?? worktree)
         }
         if let side = plan.startFrom {
             chosenStart = side == .local ? .local : .remote

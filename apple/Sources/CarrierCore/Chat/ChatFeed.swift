@@ -4,6 +4,17 @@ import Observation
 /// The id of the row of the message being written.
 let streamingRowId = "streaming"
 
+/// When the turn that goes on after `event` began, from when the one before it did (nil for none): the running clock and the total of a turn both count from it.
+/// A steer goes into the turn that runs; any other message begins one, even after a turn whose end was never recorded.
+func turnStart(_ start: Int?, after event: ChatEvent) -> Int? {
+    guard event.parentCallId == nil else { return start }
+    return switch event.kind {
+    case "user": event.steered == true ? start ?? event.at : event.at
+    case "turn_end": nil
+    default: start
+    }
+}
+
 /// The rows the events make, in order, and then the message in progress when `streaming` has text. Consecutive calls are one row
 /// at the place where the first started, each completed by its end (a turn that ends first stops the calls still going); an
 /// approval is one row at the place where it was asked: a card while its id is in `pending` (what the host still waits for),
@@ -76,8 +87,7 @@ public func chatFeed(
             }
         case "user":
             release()
-            // a steer goes into the turn that runs; any other message begins one, even after a turn whose end was never recorded
-            if turnStart == nil || event.steered != true { turnStart = event.at }
+            turnStart = CarrierCore.turnStart(turnStart, after: event)
             rows.append(.user(id: id, text: event.text ?? ""))
         case "assistant":
             release()
@@ -140,7 +150,7 @@ public func chatFeed(
                 lastContext = summary.contextTokens ?? lastContext
             }
             if event.outcome == "interrupted" { rows.append(.stopped(id: "\(id)-stopped")) }
-            turnStart = nil
+            turnStart = CarrierCore.turnStart(turnStart, after: event)
         case "error":
             release()
             rows.append(.error(id: id, text: event.text ?? Copy.chatErrorGeneric(bundle: bundle, locale: locale)))

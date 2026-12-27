@@ -31,19 +31,14 @@ public struct AnswerPiece: Equatable {
     public var options: [PanelEpic.Option]
     /// On a disagreement, the side each option takes; empty for a question, whose options are the agent's own words.
     public var sides: [String] = []
+    /// On a disagreement, the harness of the builder and of the reviewer it is with, when a session says so.
+    public var both: [String] = []
     /// When the newest run started: an answer just sent is never older than it, so it sorts above the agent that asked.
     public var askedAt = 0
 }
 
 /// Lines a position shows before the person asks for all of it.
 public let positionLines = 4
-
-public extension AnswerPiece {
-    /// Whether some position is cut at `positionLines`.
-    var long: Bool {
-        sides.isEmpty == false && options.contains { ($0.detail?.count ?? 0) > 240 || ($0.detail?.split(separator: "\n").count ?? 0) > positionLines }
-    }
-}
 
 public func answerStop(_ epic: PanelEpic) -> String { String(epic.finishedAt ?? epic.stageSince) }
 
@@ -57,7 +52,7 @@ public func answerPiece(
     if ["review_limit", "lead_limit"].contains(epic.needsHumanKind) {
         // with nothing to choose between, the card's Resume is the way on
         guard let positions = epic.positions, positions.reviewer.blockers.isEmpty == false else { return nil }
-        return disagreement(epic, positions, stage: stage, askedAt: askedAt, bundle: bundle, locale: locale)
+        return disagreement(epic, positions, sessions: sessions?.sessions ?? [], stage: stage, askedAt: askedAt, bundle: bundle, locale: locale)
     }
     guard ["agent_needs_human", "triage_human"].contains(epic.needsHumanKind) else { return nil }
     let asker: Copy.EpicsAnswerTitle = switch stage {
@@ -95,12 +90,14 @@ public func answerPiece(
 }
 
 private func disagreement(
-    _ epic: PanelEpic, _ positions: PanelEpic.Positions, stage: String, askedAt: Int, bundle: Bundle?, locale: Locale
+    _ epic: PanelEpic, _ positions: PanelEpic.Positions, sessions: [SessionsReply.Session], stage: String, askedAt: Int, bundle: Bundle?, locale: Locale
 ) -> AnswerPiece {
     let reviewer = positions.reviewer
     let who: Copy.EpicsAnswerDisagreeTitle = reviewer.slot == "lead" ? .lead : .other
     let side: Copy.EpicsAnswerGoWith = reviewer.slot == "lead" ? .lead : reviewer.name != nil ? .named : .other
     let blockers = reviewer.blockers.count == 1 ? reviewer.blockers[0] : reviewer.blockers.map { "• " + $0 }.joined(separator: "\n")
+    let builder = sessions.filter { ["ship", "fix"].contains($0.stage) }.max { $0.startedAt < $1.startedAt }
+    let asker = sessions.filter { reviewer.slot == "lead" ? $0.stage == "lead" : $0.stage == "review" && ($0.reviewer ?? "reviewer") == reviewer.slot }.max { $0.startedAt < $1.startedAt }
     return AnswerPiece(
         stop: answerStop(epic), stage: stage, round: epic.round,
         title: Copy.epicsAnswerDisagreeTitle(who: who, bundle: bundle, locale: locale),
@@ -109,9 +106,9 @@ private func disagreement(
         options: [
             .init(title: Copy.epicsAnswerGoWith(who: side, name: reviewer.name ?? "", bundle: bundle, locale: locale), detail: blockers),
             .init(title: Copy.epicsAnswerSide(side: .author, bundle: bundle, locale: locale), detail: positions.author?.summary ?? Copy.epicsAnswerNoSummary(bundle: bundle, locale: locale)),
-            .init(title: Copy.epicsAnswerMore(count: epic.maxReviews, bundle: bundle, locale: locale), detail: Copy.epicsAnswerMoreDetail(bundle: bundle, locale: locale)),
+            .init(title: positions.more.map { Copy.epicsAnswerMore(count: $0, bundle: bundle, locale: locale) } ?? Copy.epicsAnswerSide(side: .more, bundle: bundle, locale: locale), detail: Copy.epicsAnswerMoreDetail(bundle: bundle, locale: locale)),
         ],
-        sides: ["reviewer", "author", "more"], askedAt: askedAt
+        sides: ["reviewer", "author", "more"], both: [builder, asker].compactMap { $0?.agent.harness }, askedAt: askedAt
     )
 }
 
@@ -164,8 +161,9 @@ let answerConfirmWait = 60_000
         phase == .idle && blocked() == nil && uploads.isUploading == false && (option != nil || side != nil || typed.isEmpty == false || files.isEmpty == false)
     }
 
-    var answer: EpicAnswer {
-        EpicAnswer(text: typed.isEmpty ? nil : typed, option: option, files: files.isEmpty ? nil : files.map(\.path), side: side)
+    /// What is sent for this piece: on a disagreement, words with no side picked are a decision for both, which only a side makes the engine keep.
+    func answer(to piece: AnswerPiece) -> EpicAnswer {
+        EpicAnswer(text: typed.isEmpty ? nil : typed, option: option, files: files.isEmpty ? nil : files.map(\.path), side: side ?? (piece.sides.isEmpty ? nil : "more"))
     }
 }
 
@@ -281,11 +279,11 @@ let answerConfirmWait = 60_000
     public func note(_ epic: EpicRef, stop: String) -> String? { sent[epic]?.last { $0.stop == stop }?.note }
 
     /// The request to send, or nil when it cannot go or one is on its way.
-    public func begin(_ box: AnswerBox, at now: Int) -> EpicAnswer? {
+    public func begin(_ box: AnswerBox, piece: AnswerPiece, at now: Int) -> EpicAnswer? {
         guard box.canSend else { return nil }
         box.problem = nil
         box.phase = .sending(since: now)
-        return box.answer
+        return box.answer(to: piece)
     }
 
     public func finished(_ epic: EpicRef, _ box: AnswerBox, piece: AnswerPiece, result: ResumeResult, bundle: Bundle? = nil, locale: Locale = .current) {
@@ -298,7 +296,7 @@ let answerConfirmWait = 60_000
         }
         switch result {
         case .resumed:
-            let answer = box.answer
+            let answer = box.answer(to: piece)
             took(epic, box, EpicReply.Answer(
                 at: max(at, piece.askedAt), stage: piece.stage, round: piece.round, slot: nil, text: answer.text, option: answer.option, files: box.files.map(\.name),
                 side: answer.side

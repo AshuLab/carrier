@@ -180,6 +180,8 @@ public struct PanelEpic: Codable, Equatable, Sendable {
 
         public var reviewer: Reviewer
         public var author: Author?
+        /// Reviews a decision grants, on the review limit; absent on the lead's and on an engine that predates it.
+        public var more: Int?
     }
 
     public struct Slices: Codable, Equatable, Sendable {

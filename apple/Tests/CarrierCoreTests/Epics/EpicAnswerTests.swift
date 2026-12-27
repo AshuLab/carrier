@@ -28,6 +28,9 @@ private func snapshot(_ epics: [PanelEpic], now: Int) throws -> PanelSnapshot {
     return try decodeSnapshot(JSONSerialization.data(withJSONObject: object))
 }
 
+/// A plain question, for the sends that only need one.
+private var aPiece: AnswerPiece { piece(asking())! }
+
 private let ref = EpicRef(repo: "acme/web", issue: 12)
 
 /// Scratch preferences, removed after `body`.
@@ -89,13 +92,13 @@ private func uploaded(_ path: String) -> AttachedFile {
         let box = store().box(ref, stop: "500")
         #expect(box.canSend == false)
         box.option = "A"
-        #expect(box.canSend && box.answer == EpicAnswer(option: "A"))
+        #expect(box.canSend && box.answer(to: aPiece) == EpicAnswer(option: "A"))
         box.option = nil
         box.text = "  words \n"
-        #expect(box.canSend && box.answer == EpicAnswer(text: "words"))
+        #expect(box.canSend && box.answer(to: aPiece) == EpicAnswer(text: "words"))
         box.text = ""
         box.files = [uploaded("/h/a.png")]
-        #expect(box.canSend && box.answer == EpicAnswer(files: ["/h/a.png"]))
+        #expect(box.canSend && box.answer(to: aPiece) == EpicAnswer(files: ["/h/a.png"]))
         box.text = String(repeating: "x", count: 8000)
         #expect(box.canSend)
         box.text += "x"
@@ -117,8 +120,8 @@ private func uploaded(_ path: String) -> AttachedFile {
         box.text = "Keep it"
         box.files = [uploaded("/h/a.png")]
         let question = try #require(piece(asking()))
-        #expect(answers.begin(box, at: 10_000) != nil)
-        #expect(answers.begin(box, at: 10_001) == nil, "one send at a time")
+        #expect(answers.begin(box, piece: aPiece, at: 10_000) != nil)
+        #expect(answers.begin(box, piece: aPiece, at: 10_001) == nil, "one send at a time")
         answers.finished(ref, box, piece: question, result: .resumed)
         #expect(answers.answered(ref, stop: question.stop) && answers.answered(ref, stop: "900") == false)
         let mine = answers.answers(ref, reply: nil)
@@ -136,7 +139,7 @@ private func uploaded(_ path: String) -> AttachedFile {
         let box = answers.box(ref, stop: "500")
         box.text = "Keep it"
         let question = try #require(piece(asking()))
-        _ = answers.begin(box, at: 10_000)
+        _ = answers.begin(box, piece: aPiece, at: 10_000)
         let refusal = Refusal(code: "resume.answerFileTooLarge", text: "answer file too large")
         answers.finished(ref, box, piece: question, result: .refused(refusal), bundle: english.bundle, locale: english.locale)
         #expect(box.text == "Keep it" && box.phase == .idle && box.canSend)
@@ -151,7 +154,7 @@ private func uploaded(_ path: String) -> AttachedFile {
         let box = answers.box(ref, stop: "500")
         box.text = "Keep it"
         let question = try #require(piece(asking()))
-        _ = answers.begin(box, at: 10_000)
+        _ = answers.begin(box, piece: aPiece, at: 10_000)
         answers.finished(ref, box, piece: question, result: .unanswered)
         #expect(box.canSend == false && box.text == "Keep it")
         #expect(store().box(ref, stop: "500").canSend == false, "also after the app opens again")
@@ -167,7 +170,7 @@ private func uploaded(_ path: String) -> AttachedFile {
         let answers = store()
         let box = answers.box(ref, stop: "500")
         box.text = "Keep it"
-        _ = answers.begin(box, at: 10_000)
+        _ = answers.begin(box, piece: aPiece, at: 10_000)
         answers.finished(ref, box, piece: try #require(piece(asking())), result: .unanswered)
         var reply = try JSONDecoder().decode(EpicReply.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent("reply-epic.json")))
         reply.answers = [EpicReply.Answer(at: 10_100, stage: "ship", text: "Keep it", files: [])]
@@ -183,7 +186,7 @@ private func uploaded(_ path: String) -> AttachedFile {
         let answers = store()
         let box = answers.box(ref, stop: "500")
         box.text = "Keep it"
-        _ = answers.begin(box, at: 10_000)
+        _ = answers.begin(box, piece: aPiece, at: 10_000)
         answers.settle(try snapshot([asking(status: .running)], now: 20_000), replies: { _ in nil })
         #expect(store().box(ref, stop: "500").text == "Keep it", "the engine moves the epic before it replies")
         let other = EpicRef(repo: "acme/web", issue: 13)
@@ -203,7 +206,7 @@ func anAnswerTheEngineSavedIsNotOfferedAgainAndSaysItDidNotRestart(code: String)
         let box = answers.box(ref, stop: "500")
         box.text = "Keep it"
         let question = try #require(piece(asking()))
-        _ = answers.begin(box, at: 10_000)
+        _ = answers.begin(box, piece: aPiece, at: 10_000)
         answers.finished(ref, box, piece: question, result: .refused(Refusal(code: code, text: "saved")), bundle: english.bundle, locale: english.locale)
         #expect(answers.answered(ref, stop: question.stop) && answers.answers(ref, reply: nil).map(\.text) == ["Keep it"])
         #expect(answers.note(ref, stop: question.stop)?.hasPrefix("Saved.") == true && answers.note(ref, stop: "900") == nil)
@@ -242,7 +245,7 @@ private func disputed(
 ) -> PanelEpic {
     var epic = asking(kind, stage: .review)
     epic.round = 2
-    epic.positions = .init(reviewer: .init(slot: slot, name: name, blockers: blockers), author: summary.map { .init(summary: $0) })
+    epic.positions = .init(reviewer: .init(slot: slot, name: name, blockers: blockers), author: summary.map { .init(summary: $0) }, more: kind == "review_limit" ? 5 : nil)
     return epic
 }
 
@@ -251,7 +254,7 @@ private func disputed(
     #expect(piece.title == "The reviewer and the builder do not agree" && piece.subtitle == "Review limit reached · choose one or write")
     #expect(piece.options.map(\.title) == ["Go with the reviewer", "Go with the builder", "Let them go on for 5 more reviews"])
     #expect(piece.options.map(\.detail) == ["Drop the column", "Clients read it.", "Without your decision"])
-    #expect(piece.sides == ["reviewer", "author", "more"] && piece.long == false)
+    #expect(piece.sides == ["reviewer", "author", "more"] && piece.both.isEmpty)
 }
 
 @Test func theLeadAndAnExtraReviewerAreNamedAndSeveralBlockersAreAList() throws {
@@ -259,7 +262,49 @@ private func disputed(
     #expect(lead.title == "The lead reviewer and the builder do not agree" && lead.subtitle.hasPrefix("Lead review limit"))
     #expect(lead.options.map(\.detail).prefix(2) == ["• a\n• b", "The builder left no summary."] && lead.options[0].title == "Go with the lead reviewer")
     #expect(piece(disputed(slot: "security", name: "Security"))?.options[0].title == "Go with Security")
-    #expect(piece(disputed(blockers: (1...6).map { "b\($0)" }))?.long == true && piece(disputed(summary: String(repeating: "x", count: 241)))?.long == true)
+    #expect(lead.options[2].title == "Let them go on with more reviews")
+}
+
+@Test func theNumberOfMoreReviewsIsTheOneTheEngineWillGrantAndNotTheEpicsOwnCap() throws {
+    var granted = disputed()
+    granted.maxReviews = 10 // after an earlier grant
+    #expect(piece(granted)?.options[2].title == "Let them go on for 5 more reviews")
+    granted.positions?.more = nil // an engine that does not say it
+    #expect(piece(granted)?.options[2].title == "Let them go on with more reviews")
+}
+
+private func run(_ id: String, _ stage: String, _ harness: String, at: Int, reviewer: String? = nil) throws -> SessionsReply.Session {
+    let slot = reviewer.map { #","reviewer":"\#($0)""# } ?? ""
+    let json = #"{"executionId":"\#(id)","stage":"\#(stage)","role":"ship"\#(slot),"agent":{"harness":"\#(harness)","model":"m"},"startedAt":\#(at),"status":"finished"}"#
+    return try JSONDecoder().decode(SessionsReply.Session.self, from: Data(json.utf8))
+}
+
+@Test func bothSidesAreMarkedFromWhoeverBuiltAndWhoeverItIsWithInTheEpicsSessions() throws {
+    let sessions = SessionsReply(sessions: [
+        try run("s", "ship", "claude", at: 1), try run("r", "review", "codex", at: 2), try run("x", "review", "agy", at: 3, reviewer: "security"),
+    ])
+    #expect(piece(disputed(), sessions: sessions)?.both == ["claude", "codex"])
+    #expect(piece(disputed(slot: "security"), sessions: sessions)?.both == ["claude", "agy"])
+    #expect(piece(disputed("lead_limit", slot: "lead"), sessions: sessions)?.both == ["claude"])
+}
+
+@MainActor @Test func wordsOrFilesWithNoSidePickedAreADecisionForBothAndClaimNoChoice() throws {
+    try withStore { store in
+        let answers = store()
+        let box = answers.box(ref, stop: "500")
+        box.files = [uploaded("/h/a.png")]
+        let asked = try #require(piece(disputed()))
+        #expect(box.answer(to: asked).side == "more")
+        box.files = []
+        box.text = "Keep the column"
+        #expect(answers.begin(box, piece: asked, at: 1000) == EpicAnswer(text: "Keep the column", side: "more"))
+        answers.finished(ref, box, piece: asked, result: .resumed)
+        let listed = answers.answers(ref, reply: nil)
+        #expect(listed.map(\.side) == ["more"])
+        let steps = epicTimeline(.active(disputed()), sessions: nil, reply: nil, answers: listed, answered: true, now: 10000, bundle: english.bundle, locale: english.locale)
+        let you = try #require(steps.flatMap(\.answers).first)
+        #expect(you.side == "You decided the disagreement" && you.text == "Keep the column")
+    }
 }
 
 @Test func aDisagreementWithNothingToChooseOrAnEngineThatCannotBeToldKeepsTheCard() {
@@ -275,7 +320,8 @@ private func disputed(
         let first = store()
         let box = first.box(ref, stop: "500")
         box.side = "more"
-        #expect(box.canSend && box.answer == EpicAnswer(side: "more"))
+        let decision = try #require(piece(disputed()))
+        #expect(box.canSend && box.answer(to: decision) == EpicAnswer(side: "more"))
         #expect(store().box(ref, stop: "500").side == "more")
         // the run that asked started after the clock that sends, as under the fixtures' clock
         let run = #"{"executionId":"r1","stage":"review","role":"reviewer","round":2,"agent":{"harness":"codex","model":"m"},"startedAt":9000,"finishedAt":9500,"status":"finished"}"#
@@ -285,7 +331,7 @@ private func disputed(
         #expect(waiting.contains { $0.line == "Your decision gets both going again." })
         let answers = store()
         let sent = answers.box(ref, stop: "500")
-        #expect(answers.begin(sent, at: 1000) != nil)
+        #expect(answers.begin(sent, piece: asked, at: 1000) != nil)
         answers.finished(ref, sent, piece: asked, result: .resumed, bundle: english.bundle, locale: english.locale)
         let listed = answers.answers(ref, reply: nil)
         #expect(listed.map(\.side) == ["more"])

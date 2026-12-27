@@ -13,13 +13,31 @@ public struct NumberedOptionRow: View {
     let controlDown: Bool
     @Binding var hovered: Int?
     let detailLines: Int?
+    let detailOpen: Bool
+    let onCut: (Bool) -> Void
+    @State private var clampedHeight: CGFloat = 0
+    @State private var fullHeight: CGFloat = 0
     let choose: () -> Void
 
-    public init(index: Int, label: String, detail: String?, chosen: Bool, several: Bool = false, controlDown: Bool, hovered: Binding<Int?>, detailLines: Int? = nil, choose: @escaping () -> Void) {
-        self.detailLines = detailLines
+    public init(index: Int, label: String, detail: String?, chosen: Bool, several: Bool = false, controlDown: Bool, hovered: Binding<Int?>, detailLines: Int? = nil, detailOpen: Bool = false, onCut: @escaping (Bool) -> Void = { _ in }, choose: @escaping () -> Void) {
+        (self.detailLines, self.detailOpen, self.onCut) = (detailLines, detailOpen, onCut)
         (self.index, self.label, self.detail, self.chosen, self.several, self.controlDown) = (index, label, detail, chosen, several, controlDown)
         _hovered = hovered
         self.choose = choose
+    }
+
+    private func detailText(_ detail: String, lines: Int?) -> some View {
+        Text(detail).scaledFont(11.5).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
+    }
+
+    // the same words cut and whole, unseen at the row's width: whether `detailLines` cuts them, however the row shows them
+    private func measures(_ detail: String, lines: Int) -> some View {
+        ZStack(alignment: .top) {
+            detailText(detail, lines: lines).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { clampedHeight = $0 }
+            detailText(detail, lines: nil).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+        }
+        .hidden()
+        .onChange(of: fullHeight > clampedHeight + 0.5, initial: true) { _, cut in onCut(cut) }
     }
 
     public var body: some View {
@@ -34,7 +52,10 @@ public struct NumberedOptionRow: View {
                 .frame(width: 18, height: 18).padding(.top, Tokens.Space.s1)
                 VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                     Text(label).scaledFont(13, weight: .semibold)
-                    if let detail, detail.isEmpty == false { Text(detail).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(detailLines).fixedSize(horizontal: false, vertical: true) }
+                    if let detail, detail.isEmpty == false {
+                        detailText(detail, lines: detailOpen ? nil : detailLines).foregroundStyle(.secondary)
+                            .background(alignment: .top) { if let detailLines { measures(detail, lines: detailLines) } }
+                    }
                 }
                 Spacer(minLength: 0)
                 #if os(macOS)

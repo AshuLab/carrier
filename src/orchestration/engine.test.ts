@@ -5482,7 +5482,7 @@ test.each([
   expect(storedAnswers(engine.db)).toMatchObject([{ side, stage }]);
 });
 
-test.each(['author', 'reviewer'] as const)('a decision for %s is given to the author and to every later review and lead run of the attempt', async (side) => {
+test.each(['author', 'reviewer', 'more'] as const)('a decision for %s is given to the author and to every later review and lead run of the attempt', async (side) => {
   const engine = await start(1, [withLead()]);
   disputedAt(engine.db, 'review_limit', { config: withLead() });
   let asks = side === 'author' ? 1 : 0; // one more round of changes, so the author has a turn either way
@@ -5497,6 +5497,12 @@ test.each(['author', 'reviewer'] as const)('a decision for %s is given to the au
   await vi.waitFor(() => expect(runner.tasks.at(-1)!.stage).toBe('lead'));
   expect(runner.tasks.map((t) => t.stage)).toEqual(side === 'author' ? ['review', 'fix', 'review', 'lead'] : ['fix', 'review', 'lead']);
   for (const task of runner.tasks) expect(task.context.decisions).toEqual([{ ...decided(side), text: 'keep it' }]);
+});
+
+test('the more reviews the panel offers are the ones a decision grants, also after an earlier grant', async () => {
+  const engine = await start(1, repos, 4, 3, 2);
+  disputedAt(engine.db, 'review_limit', { roundLimit: 7 });
+  expect(panelOf(engine.db)).toMatchObject({ maxReviews: 7, positions: { more: 5 } });
 });
 
 test('a restart from ship ends the decision', async () => {
@@ -5556,7 +5562,7 @@ test.each([['with no side stored', false], ['with a side stored', true]])('an ep
 test.each([['review_limit', 'reviewer'], ['lead_limit', 'lead']] as const)('the snapshot of a %s stop says who defends each position', async (kind, slot) => {
   const engine = await start(0);
   disputedAt(engine.db, kind, { config: withLead() });
-  expect(panelOf(engine.db).positions).toEqual({ reviewer: { slot, blockers: [disputed] }, author: { summary: authorSaid } });
+  expect(panelOf(engine.db).positions).toStrictEqual({ reviewer: { slot, blockers: [disputed] }, author: { summary: authorSaid }, ...(kind === 'review_limit' && { more: 5 }) });
   engine.db.update(epics).set({ needsHumanKind: 'agent_needs_human' }).run();
   expect(panelOf(engine.db).positions).toBeUndefined();
 });

@@ -55,11 +55,14 @@ Tested in `EpicAnswerTests`, `ResumeTests` (the request) and `EpicTimelineTests`
 
 ## Deciding a disagreement
 
-A stop of kind `review_limit` or `lead_limit` ends its step in the same piece and box, sent the same way, with three options built from the snapshot's `positions`: go with the reviewer (its open blockers), go with the builder (its last summary, or a line saying it left none), or let them go on for `maxReviews` more.
+A stop of kind `review_limit` or `lead_limit` ends its step in the same piece and box, sent the same way, with three options built from the snapshot's `positions`: go with the reviewer (its open blockers), go with the builder (its last summary, or a line saying it left none), or let them go on with more reviews.
+The option says how many only when `positions.more` does (the review limit: the engine's live `limits.maxReviews`, never the epic's `maxReviews`, which counts earlier grants); at the lead's limit it has no number.
 The reviewer option names the lead reviewer or an extra reviewer by its name.
-A side goes as `answer.side`, alone or with text and files; text alone is also taken.
-A position is cut at four lines, and "Show the full positions" opens both when one is long.
-The box is marked "Both", since the decision reaches both.
+A side goes as `answer.side`, alone or with text and files.
+Text or files with no option picked go as side `more`, so the decision reaches the builder and every later review.
+Under "You", `more` with text or files reads "You decided the disagreement", since the engine cannot tell it from the option picked.
+A position is cut at four lines, and "Show the full positions" shows while one does not fit them at the column's width (measured), opening both.
+The box is marked "Both", since the decision reaches both, with the icon of the builder and of the reviewer it is with, from the epic's sessions.
 Under it, Resume without deciding is the resume card's own Resume.
 With no `positions`, no blockers or an engine without `resumeWithAnswer`, the [resume card](#resume-card) is all there is.
 Fixture states `limit` (2256), `lead_limit` (2270), `limit_long` (2271), `limit_silent` (2272) and `limit_decided` (2273).

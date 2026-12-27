@@ -11,10 +11,13 @@ import SwiftUI
 public struct LayoutPreview: View {
     let layout: LayoutMetrics
     let glass: Bool
+    /// The color of a solid sidebar; nil while it is see-through.
+    let sidebarColor: Color?
 
-    public init(layout: LayoutMetrics, glass: Bool) {
+    public init(layout: LayoutMetrics, glass: Bool, sidebarColor: Color? = nil) {
         self.layout = layout
         self.glass = glass
+        self.sidebarColor = sidebarColor
     }
 
     /// How much smaller than the real window the lengths that depend on the layout (the corners, the gap, the card's inset) are drawn.
@@ -64,9 +67,23 @@ public struct LayoutPreview: View {
             Spacer(minLength: Tokens.Space.none)
         }
         .padding(.horizontal, Tokens.Space.s8)
+        .padding(.leading, sidebarColor == nil ? Tokens.Space.none : margin)
         .padding(.top, Tokens.Space.s4)
         .frame(width: Self.size.width * Self.sidebarShare)
         .frame(maxHeight: .infinity)
+        .background { if let sidebarColor { sidebarSurface(sidebarColor) } }
+    }
+
+    /// A solid sidebar: a card like the panel's with cards, else a column with a line at its right.
+    @ViewBuilder private func sidebarSurface(_ color: Color) -> some View {
+        if layout.cards {
+            let card = RoundedRectangle(cornerRadius: cardRadius, style: .continuous)
+            card.fill(color)
+                .overlay { if layout.bordered { card.strokeBorder(Color.primary.opacity(Self.line), lineWidth: 1) } }
+                .padding([.leading, .top, .bottom], margin)
+        } else {
+            color.overlay(alignment: .trailing) { Color.primary.opacity(Self.fill).frame(width: 1) }
+        }
     }
 
     /// The toolbar runs over the top of the panel, as the window's does, and the panel's content starts under it.

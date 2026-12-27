@@ -53,12 +53,15 @@ private struct BehindWindowBlur: NSViewRepresentable {
 extension EnvironmentValues {
     /// What the main window's surface is, for what rests on it and has to look like it (the sidebar's pinned row and the rows that fly to the Archive); set by `windowBackdrop()`.
     @Entry var windowBackdrop = WindowBackdrop.standard
+    /// The sidebar's own surface while it is solid (Settings > Appearance > Layout > Sidebar); nil while it rests on the window's. Set by `windowBackdrop()`.
+    @Entry var sidebarBackdrop: WindowBackdrop?
 }
 
 /// Works out the main window's surface (`WindowBackdrop`) from what Settings says and puts it in the environment, in a view of its own so a change of theme, tint, Translucent
 /// windows or picture redraws what reads it, and a resize does not.
 private struct WindowBackdropReader: ViewModifier {
     @AppStorage(Preference.appearanceBackgroundImage) private var imageName
+    @AppStorage(Preference.appearanceSidebarSolid) private var sidebarSolid
     @Environment(\.colorScheme) private var scheme
     /// Not read: it changes when Settings changes the theme, the tint or Translucent windows, which is when this has to be worked out again.
     @Environment(\.pieceTheme) private var theme
@@ -70,11 +73,54 @@ private struct WindowBackdropReader: ViewModifier {
         let backdrop = windowBackdrop(
             preferences.theme, scheme: scheme == .dark ? .dark : .light, tint: preferences.tint,
             translucent: preferences.translucent(systemReducesTransparency: reduceTransparency), reduceTransparency: reduceTransparency, hasPicture: imageName != nil)
-        content.environment(\.windowBackdrop, backdrop)
+        let sidebar = sidebarSolid ? solidSidebarBackdrop(preferences.theme, scheme: scheme == .dark ? .dark : .light, tint: preferences.tint) : nil
+        content.environment(\.windowBackdrop, backdrop).environment(\.sidebarBackdrop, sidebar)
+    }
+}
+
+/// What the sidebar rests on: nothing while it is see-through; while it is solid, its own opaque color, as a card like the detail's with Cards on (with its edge when Border is)
+/// and as a full-height column with a line at the right with Cards off.
+struct SidebarSurface: View {
+    @AppStorage(Preference.appearanceCards) private var cards
+    @AppStorage(Preference.appearanceCardBorder) private var cardBorder
+    @Environment(\.sidebarBackdrop) private var backdrop
+    private static let edge = 0.1
+
+    var body: some View {
+        let layout = LayoutMetrics(cards: cards, border: cardBorder)
+        let shape = RoundedRectangle(cornerRadius: cards ? layout.radius : Tokens.Space.none, style: .continuous)
+        shape.fill(Color(backdrop?.color ?? .clear))
+            .overlay {
+                if backdrop != nil {
+                    if layout.bordered {
+                        shape.strokeBorder(Color.primary.opacity(Self.edge), lineWidth: 1)
+                    } else if cards == false {
+                        Color.primary.opacity(Self.edge).frame(width: 1).frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+            }
+            // the gap at the right is the detail's
+            .padding([.leading, .top, .bottom], cards ? layout.gap : Tokens.Space.none)
+    }
+}
+
+/// What is in the sidebar and has to look like it (the pinned row, the rows that fly) reads `windowBackdrop`: here that is the sidebar's own while it has one.
+/// On a card the content moves in by the card's gap, at the left and the bottom (the top row already leaves it, and the right has it from the rows).
+private struct OnSidebarSurface: ViewModifier {
+    @Environment(\.windowBackdrop) private var window
+    @Environment(\.sidebarBackdrop) private var sidebar
+    @AppStorage(Preference.appearanceCards) private var cards
+
+    func body(content: Content) -> some View {
+        content
+            .padding([.leading, .bottom], sidebar != nil && cards ? LayoutMetrics.gap : Tokens.Space.none)
+            .environment(\.windowBackdrop, sidebar ?? window)
     }
 }
 
 extension View {
+    func onSidebarSurface() -> some View { modifier(OnSidebarSurface()) }
+
     /// Gives this view and what is under it the main window's surface to read.
     func windowBackdrop() -> some View { modifier(WindowBackdropReader()) }
 }

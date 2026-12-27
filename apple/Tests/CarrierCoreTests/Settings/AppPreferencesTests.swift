@@ -447,6 +447,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.appearanceGlass, "appearance.glass", true, .appearance),
     row(Preference.appearanceCards, "appearance.cards", true, .appearance),
     row(Preference.appearanceCardBorder, "appearance.cardBorder", true, .appearance),
+    row(Preference.appearanceSidebarSolid, "appearance.sidebarSolid", false, .appearance),
     optionalRow(Preference.appearanceBackgroundImage, "appearance.background.image", .appearance, sample: "sample"),
     optionalRow(Preference.appearanceBackgroundPreset, "appearance.background.preset", .appearance, sample: "dusk"),
     row(Preference.appearanceBackgroundBlur, "appearance.background.blur", 12.0, .appearance),

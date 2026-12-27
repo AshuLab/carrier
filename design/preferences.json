@@ -18,6 +18,7 @@
   "appearance.glass": { "type": "bool", "default": true, "page": "appearance" },
   "appearance.cards": { "type": "bool", "default": true, "page": "appearance" },
   "appearance.cardBorder": { "type": "bool", "default": true, "page": "appearance" },
+  "appearance.sidebarSolid": { "type": "bool", "default": false, "page": "appearance" },
   "appearance.background.image": { "type": "string", "optional": true, "page": "appearance" },
   "appearance.background.preset": { "type": "string", "optional": true, "page": "appearance" },
   "appearance.background.blur": { "type": "double", "default": 12, "page": "appearance" },

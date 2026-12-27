@@ -16631,6 +16631,14 @@ public enum Copy {
         String(localized: "appearanceSurfacesDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func appearanceSidebar(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceSidebar", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceSidebarDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceSidebarDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func appearanceGlassReduced(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceGlassReduced", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -17140,6 +17148,14 @@ public enum Copy {
 
     public static func choiceSurfaceFlat(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "choiceSurfaceFlat", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceSidebarSeeThrough(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceSidebarSeeThrough", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceSidebarSolid(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceSidebarSolid", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func choiceFooterShowsHover(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -30,6 +30,7 @@ public struct Transcript: Equatable {
     public internal(set) var tail: [String] = []
     private var seen = Set<Int>()
     private var builder = TranscriptBuilder()
+    public var hasSubagents: Bool { lanes.isEmpty == false }
 
     public init() {}
 
@@ -135,6 +136,8 @@ public final class EpicPoller {
     /// The sessions whose events were read to the end.
     private var counted: Set<String> = []
     private var lastAsked: [Kind: Date] = [:]
+    /// The sessions whose read failed: asked again later, not marked as read.
+    private var countFailed: [String: Date] = [:]
     /// When each open row was last asked for its fragment; a row closed is forgotten, so opening it again asks a lane at once.
     private var fragmentAsked: [OpenFile: Date] = [:]
     private let now: () -> Date
@@ -223,7 +226,7 @@ public final class EpicPoller {
         }
         try fragments(focus, client, moment)
         for _ in 0..<Self.pagesPerPoll {
-            guard try count(focus, client) else { break }
+            guard try count(focus, client, moment) else { break }
         }
     }
 
@@ -251,30 +254,35 @@ public final class EpicPoller {
     }
 
     /// One page of the events of the first session still to count; false when there is none left.
-    private func count(_ focus: EpicFocus, _ client: ControlClient) throws -> Bool {
-        guard let id = focus.counting.first(where: { counted.contains($0) == false && $0 != focus.transcript }) else { return false }
+    private func count(_ focus: EpicFocus, _ client: ControlClient, _ moment: Date) throws -> Bool {
+        func waiting(_ id: String) -> Bool { countFailed[id].map { moment.timeIntervalSince($0) < Kind.files.interval } ?? false }
+        guard let id = focus.counting.first(where: { counted.contains($0) == false && $0 != focus.transcript && waiting($0) == false }) else { return false }
         let key = focus.epic
         do {
             let after = data[key]?.transcripts[id]?.next ?? 0
             guard let reply = try client.events(executionId: id, after: after) else { return false }
             update(key) { $0.transcripts[id, default: Transcript()].apply(reply) }
-            if reply.structured == false { try tail(id, key, client) }
+            if reply.structured == false, try tail(id, key, client) == false {
+                countFailed[id] = moment
+                return true
+            }
             // a full page may be followed by another
             if reply.running == false && reply.events.count < 200 { counted.insert(id) }
         } catch ControlError.remote, ControlError.badLine, ControlError.timeout {
-            // given up on: the session shows what it has (nothing) and not a loading that never ends
-            counted.insert(id)
-            update(key) { if $0.transcripts[id] == nil { $0.transcripts[id] = Transcript() } }
+            countFailed[id] = moment
         }
         return true
     }
 
-    /// The latest summarised lines of a session whose harness has no events.
-    private func tail(_ id: String, _ key: EpicRef, _ client: ControlClient) throws {
+    /// The latest summarised lines of a session whose harness has no events; false when they could not be read.
+    @discardableResult private func tail(_ id: String, _ key: EpicRef, _ client: ControlClient) throws -> Bool {
         do {
             let lines = try client.tail(executionId: id, lines: 60)
             update(key) { $0.transcripts[id, default: Transcript()].tail = lines }
-        } catch ControlError.remote, ControlError.badLine, ControlError.timeout {}
+            return true
+        } catch ControlError.remote, ControlError.badLine, ControlError.timeout {
+            return false
+        }
     }
 
     private func isDue(_ kind: Kind, _ focus: EpicFocus, _ moment: Date) -> Bool {

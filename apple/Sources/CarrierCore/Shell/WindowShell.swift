@@ -18,6 +18,13 @@ public enum Selection: Hashable {
     /// The Usage page of the sidebar foot, under Settings: quotas and consumption, not a section with a list of its own.
     case usage
     case epic(repo: String, issue: Int)
+    /// One agent's session of an epic, over its timeline; `session` is the execution id of any of its runs.
+    case agent(repo: String, issue: Int, session: String)
+
+    /// The page a selection belongs to: an agent's session is part of its epic's.
+    public var page: Selection {
+        if case .agent(let repo, let issue, _) = self { .epic(repo: repo, issue: issue) } else { self }
+    }
 }
 
 /// Which of the Sessions, Terminal, Carrier and Archive sections is unfolded; the others are folded.
@@ -124,7 +131,7 @@ public struct ArchiveRequest: Equatable {
             switch selection {
             case .sessions, .session, .newSession: open = .sessions
             case .terminals, .terminal: open = .terminal
-            case .carrier, .epic: open = .carrier
+            case .carrier, .epic, .agent: open = .carrier
             case .archive: open = .archive
             case .usage: break
             }
@@ -156,6 +163,12 @@ public struct ArchiveRequest: Equatable {
     public func goBack() {
         history.back()
         navigate(to: history.current)
+    }
+
+    /// Out of an agent's session, always to its epic's timeline: as ‹ when that is the place before, so › opens the session again.
+    public func leaveAgent() {
+        guard case .agent = selection else { return }
+        if history.previous == selection.page { goBack() } else { selection = selection.page }
     }
 
     /// ›: the selection goes to the one after.

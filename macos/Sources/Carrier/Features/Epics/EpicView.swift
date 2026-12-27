@@ -16,9 +16,14 @@ struct EpicView: View {
     let slots: PanelSnapshot.Slots?
     /// The snapshot's time, ms since epoch.
     let now: Int
+    /// The session open over the timeline, which stays mounted under it so Back finds it as it was.
+    let agent: String?
+    let open: (String) -> Void
+    let back: () -> Void
+    /// Whether Esc goes back: not while something over the page takes it.
+    let escapes: Bool
     /// Fleet is stopped and this is what was kept of it: nothing here asks the engine.
     var fleetOff = false
-    @Binding var folds: SessionFolds
     /// The subagent views open over the tab, the window's (`WindowShell.subagents`; a slice card opens the one of its lane), and what the
     /// window's header says of it.
     @Binding var subagents: [String]
@@ -44,12 +49,20 @@ struct EpicView: View {
             .onChange(of: tab, initial: true) { fileDiffs?.shown.wrappedValue = tab == .filesChanged }
             // the tab stays mounted under the subagent view, so Back finds it as it was, but it is not drawn: the subagent view replaces it;
             // nothing under it takes keys or taps
-            .opacity(subagents.isEmpty ? 1 : 0)
-            .disabled(subagents.isEmpty == false)
-            .accessibilityHidden(subagents.isEmpty == false)
+            .covered(by: agent != nil || subagents.isEmpty == false)
+            .overlay {
+                if let agent {
+                    AgentSessionView(
+                        session: agentSession(agent, subject, sessions: sessionsReply, reply: reply, roles: roles, off: fleetOff, now: now), sessions: sessions, reply: reply,
+                        off: fleetOff, back: back, escapes: escapes, onContinueInTerminal: onContinueInTerminal
+                    )
+                    .id(agent)
+                    .covered(by: subagents.isEmpty == false)
+                }
+            }
             .overlay {
                 if let work {
-                    SubagentView(work: work, backToChat: { subagents = [] }, backTitle: Copy.epicsToolbarBackToOutput())
+                    SubagentView(work: work, backToChat: { subagents = [] }, backTitle: Copy.epicsToolbarBackToSession())
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color.themeWindow)
                 }
@@ -104,8 +117,15 @@ struct EpicView: View {
             answering: piece != nil && answered == false, answered: answered, off: fleetOff, now: now
         )
         return EpicTimelineView(
-            subject: subject, steps: steps, sessions: sessions, reply: reply, folds: $folds, resume: resume, answer: piece, onContinueInTerminal: onContinueInTerminal
+            subject: subject, steps: steps, reply: reply, resume: resume, answer: piece, open: open
         )
+    }
+}
+
+private extension View {
+    /// Under another view: kept as it is, but not drawn, and it takes no keys or taps.
+    func covered(by other: Bool) -> some View {
+        opacity(other ? 0 : 1).disabled(other).accessibilityHidden(other)
     }
 }
 

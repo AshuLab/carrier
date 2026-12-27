@@ -180,6 +180,8 @@ struct ReadOnlyNote: View {
     let words: String
     let backToChat: () -> Void
     let backTitle: String
+    /// Says where Back goes, when the title alone does not.
+    var backLabel: String?
 
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
@@ -188,6 +190,7 @@ struct ReadOnlyNote: View {
             Spacer(minLength: 8)
             Button(action: backToChat) { Label(backTitle, icon: .chevronLeft) }
                 .buttonStyle(.carrier(.secondary, size: .regular))
+                .accessibilityLabel(backLabel ?? backTitle)
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s10).frame(height: 44)
         .frame(maxWidth: .infinity)

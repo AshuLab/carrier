@@ -47,7 +47,8 @@ public struct SubagentHeader: Equatable {
     public func stateWords(now: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch state {
         case .running:
-            startedAt.map { Copy.chatStateRunningFor(time: formatCallDuration(max(0, now - $0)), bundle: bundle, locale: locale) } ?? Copy.chatStateRunning(bundle: bundle, locale: locale)
+            // a start that is not behind the clock (another machine's, a fixture's) has no time to say
+            startedAt.flatMap { now > $0 ? Copy.chatStateRunningFor(time: formatCallDuration(now - $0), bundle: bundle, locale: locale) : nil } ?? Copy.chatStateRunning(bundle: bundle, locale: locale)
         case .completed: Copy.chatStateFinishedIn(time: formatCallDuration(durationMs ?? 0), bundle: bundle, locale: locale)
         case .failed: Copy.chatFailed(bundle: bundle, locale: locale)
         case .stopped: Copy.chatSubagentStopped(bundle: bundle, locale: locale)

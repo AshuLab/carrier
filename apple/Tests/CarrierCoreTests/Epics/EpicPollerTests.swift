@@ -167,15 +167,23 @@ private final class UpdateBox {
     #expect(Set(engine.requests.compactMap { $0["executionId"] as? String }) == Set(sessions))
 }
 
-@Test func aSessionTheEngineRefusesEndsWithAnEmptyTranscriptAndNotALoadingThatNeverEnds() throws {
-    let engine = FixtureEngine(capabilities: ["events"], replies: [:])
+@Test func aSessionThatCouldNotBeReadIsNotMarkedAsReadAndIsAskedAgain() throws {
+    let engine = FixtureEngine(capabilities: ["events"], fail: ["events"])
     defer { engine.stop() }
     let client = try #require(ControlClient.connect(path: engine.path))
     _ = try client.hello()
-    let poller = EpicPoller(onUpdate: { _, _ in })
+    var seconds: TimeInterval = 0
+    let poller = EpicPoller(now: { Date(timeIntervalSince1970: seconds) }, onUpdate: { _, _ in })
     poller.show(EpicFocus(epic: web, epicRunning: true, counting: [execution]))
     try poller.poll(client)
-    #expect(transcriptBody(poller.data[web]?.transcripts[execution]) != .loading)
+    #expect(engine.commands == ["events"])
+    #expect(transcriptBody(poller.data[web]?.transcripts[execution]) == .loading)
+    seconds = 5
+    try poller.poll(client)
+    #expect(engine.commands == ["events"])
+    seconds = 10
+    try poller.poll(client)
+    #expect(engine.commands == ["events", "events"])
 }
 
 @Test func aSessionWithoutAParserHasItsTailReadWithItsEvents() throws {

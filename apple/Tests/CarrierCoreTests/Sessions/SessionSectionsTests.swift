@@ -83,39 +83,37 @@ func everySessionIsShownOldestFirst(total: Int) {
     #expect(list.sections.map(\.id) == (0..<total).reversed().map { "s\($0)" })
 }
 
-// MARK: folding
-
 // MARK: what the poller is asked for
 
-@Test func onlyAnOpenRunningSessionIsFollowed() {
+@Test func onlyTheOpenSessionIsReadItsRunningRunLiveAndTheOthersNewestFirst() {
     let ref = EpicRef(repo: "acme/web", issue: 12)
     var data = EpicData()
-    data.sessions = reply(session("c", "fix", status: "running"), session("b", "review", status: "finished"), session("a", "ship", status: "failed"))
-    var folds = SessionFolds()
-    let focus = epicFocus(ref, running: true, data: data, folds: folds, filesShown: true)
-    #expect(focus.transcript == nil && focus.counting.isEmpty)
+    data.sessions = reply(
+        session("d", "fix", round: 2, status: "running"), session("r", "review", round: 1, status: "finished", harness: "codex"),
+        session("b", "fix", round: 1, status: "finished"), session("a", "ship", status: "finished")
+    )
+    let closed = epicFocus(ref, running: true, data: data, agent: nil, filesShown: true)
+    #expect(closed.transcript == nil && closed.counting.isEmpty)
 
-    folds.toggle(id: "c")
-    folds.toggle(id: "b")
-    let open = epicFocus(ref, running: true, data: data, folds: folds, filesShown: true)
-    #expect(open.transcript == "c" && open.counting == ["b"])
-    #expect(epicFocus(ref, running: true, data: nil, folds: folds, filesShown: true) == EpicFocus(epic: ref, epicRunning: true, filesTabVisible: true))
+    let open = epicFocus(ref, running: true, data: data, agent: "a", filesShown: true)
+    #expect(open.transcript == "d" && open.counting == ["b", "a"])
+    #expect(epicFocus(ref, running: true, data: data, agent: "r", filesShown: true).counting == ["r"])
+    #expect(epicFocus(ref, running: true, data: nil, agent: "a", filesShown: true) == EpicFocus(epic: ref, epicRunning: true, filesTabVisible: true))
 }
 
 @Test func theFilesAreAskedUntilTheyAnsweredAndAfterThatOnlyWhileTheTabIsOnScreen() {
     let ref = EpicRef(repo: "acme/web", issue: 12)
-    let folds = SessionFolds()
     var data = EpicData()
     // nothing read yet: asked, for the tab's count, though the tab is not open
-    #expect(epicFocus(ref, running: true, data: nil, folds: folds, filesShown: false).filesTabVisible)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: false).filesTabVisible)
+    #expect(epicFocus(ref, running: true, data: nil, agent: nil, filesShown: false).filesTabVisible)
+    #expect(epicFocus(ref, running: true, data: data, agent: nil, filesShown: false).filesTabVisible)
     // answered without totals (an epic with no worktree yet): still asked, its count is not known
     data.files = FilesReply(sections: [], total: nil, truncated: false)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: false).filesTabVisible)
+    #expect(epicFocus(ref, running: true, data: data, agent: nil, filesShown: false).filesTabVisible)
     // answered: no more while the tab is hidden, and at once when it opens
     data.files = FilesReply(sections: [], total: .init(files: 0, added: 0, removed: 0), truncated: false)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: false).filesTabVisible == false)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: true).filesTabVisible)
+    #expect(epicFocus(ref, running: true, data: data, agent: nil, filesShown: false).filesTabVisible == false)
+    #expect(epicFocus(ref, running: true, data: data, agent: nil, filesShown: true).filesTabVisible)
 }
 
 // MARK: loading and lazy bodies
@@ -128,11 +126,6 @@ func everySessionIsShownOldestFirst(total: Int) {
     #expect(resultAccessibilityLabel(stop, bundle: english.bundle, locale: english.locale) == "Needs a human")
     let done = resultCard(SessionResult(outcome: "completed", summary: "s", verification: .init(ci: "passed", evidence: "e"), reason: nil), bundle: english.bundle, locale: english.locale)!
     #expect(resultAccessibilityLabel(done, bundle: english.bundle, locale: english.locale) == "Completed, CI passed")
-    let list = sessionList(reply(session("a", "ship", status: "finished", until: 5)), bundle: english.bundle, locale: english.locale)
-    var folds = SessionFolds()
-    #expect(folds.isResultOpen(list.sections[0]) == false)
-    folds.toggleResult(list.sections[0])
-    #expect(folds.isResultOpen(list.sections[0]))
 }
 
 @Test func noResultMeansNoCard() {

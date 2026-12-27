@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-27
+
+The sidebar of the Mac app can be solid, in the theme's own color.
+Calls can be held in French, and with the Qwen3 voice also in German, Italian, Portuguese and Russian.
+Dictation with Parakeet Ultra shows the text while you speak, and no longer stops at two minutes.
+
 ### Added
 
 - Settings › Appearance › Layout › Sidebar makes the sidebar of the Mac app solid, in the theme's own sidebar color, so it stands apart from the content.

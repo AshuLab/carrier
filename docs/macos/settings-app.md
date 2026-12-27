@@ -142,7 +142,7 @@ Only what the person changed is kept, in the `keybindings` preference, and it wo
 A shortcut needs ⌘, ⌃ or ⌥.
 Tab, with or without other keys, is taken only by the two keys of the [`/` and `@` list](../components/suggestion-list.md#keys), in Conversation, because anywhere else it moves the keyboard between controls (`ShortcutCommand.takes`).
 Those two act in the message box while the list is open: the box reads them (`pressedListKey` in `CommandTextView.swift`), not the window.
-A combination another action has is flagged with that action's name and kept; the window's action runs before the list's.
+A combination another action has is flagged with that action's name and kept; while the list is open, an action of the window runs before the list's, and the list's before one of Fleet.
 One the system keeps for editing or the app (⌘C, ⌘Q) is refused.
 The send key is in Settings › Chat, and the shortcuts that work from any app are in Dictation, Calls and Keep awake.
 

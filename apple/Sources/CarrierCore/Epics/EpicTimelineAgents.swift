@@ -36,10 +36,21 @@ extension TimelineBuilder {
         } else {
             let result = session.result
             made.says = result.map { $0.outcome == "needs_human" ? $0.reason ?? $0.summary : $0.summary } ?? session.failure.map { $0.detail.isEmpty ? $0.kind : $0.detail }
-            made.badge = badge(session, in: group, asking: asking)
+            // the run that ran out did not fail: it says so, or when it goes on
+            made.badge = asking && epic?.needsHumanKind == "usage_limit"
+                ? quotaBadge
+                : badge(session, in: group, asking: asking)
             made.time = session.finishedAt.map { formatDuration($0 - session.startedAt) }
         }
         return made
+    }
+
+    private var quotaBadge: TimelineAgent.Badge? {
+        guard let epic else { return nil }
+        if let line = goesOnLine(epic, now: now, time: time, bundle: bundle, locale: locale) {
+            return .init(text: line.prefix(1).lowercased() + line.dropFirst(), tone: .neutral)
+        }
+        return .init(text: Copy.sidebarNoQuota(bundle: bundle, locale: locale).lowercased(), tone: .warning)
     }
 
     private func role(_ session: SessionsReply.Session) -> String {

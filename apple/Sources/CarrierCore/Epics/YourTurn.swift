@@ -31,7 +31,7 @@ public func yourTurn(_ snapshot: PanelSnapshot, bundle: Bundle? = nil, locale: L
     }
     // ponytail: recency is when the epic stopped, else its last activity, else its stage start; nothing better in the snapshot
     func stoppedAt(_ epic: PanelEpic) -> Int { epic.finishedAt ?? epic.lastActivityAt ?? epic.stageSince }
-    let needsYou = snapshot.epics.filter { $0.status == .needsHuman }.sorted { stoppedAt($0) > stoppedAt($1) }.map { epic in
+    let needsYou = snapshot.epics.filter(\.needsYou).sorted { stoppedAt($0) > stoppedAt($1) }.map { epic in
         var parts = [name(epic.repo, epic.issue), needsYouLine(epic, bundle: bundle, locale: locale)]
         if epic.blockers > 0 { parts.append(Copy.epicsBlockersOpen(count: epic.blockers, bundle: bundle, locale: locale)) }
         parts.append(agoLine(stoppedAt(epic), now: snapshot.now, bundle: bundle, locale: locale))

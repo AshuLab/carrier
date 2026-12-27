@@ -142,7 +142,7 @@ public struct EpicHeader: Equatable {
     public var status: String
 }
 
-public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> EpicHeader {
+public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Bool = false, now: Int? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> EpicHeader {
     let (repo, issue) = (subject.repo, subject.issue)
     var title: String?
     var labels: [String] = []
@@ -160,7 +160,11 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Boo
             : (.cancelled, epic.cancelReason.flatMap { $0.isEmpty ? nil : Copy.epicsStatusCancelledWhy(reason: $0, bundle: bundle, locale: locale) } ?? EpicMenuState.cancelled.label(bundle: bundle, locale: locale))
     case .active(let epic):
         (title, labels, prURL, issueURL) = (epic.title, epic.labels ?? [], epic.prUrl, epic.issueUrl)
-        (state, status) = epic.status == .running && off
+        if off == false, let line = goesOnLine(epic, now: now ?? Date().epochMilliseconds, bundle: bundle, locale: locale) {
+            (state, status) = (.waiting, line)
+            break
+        }
+        (state, status) = (epic.status == .running || epic.isWaiting) && off
             ? (.waiting, Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale))
             : epic.status == .running
             ? (.running, Copy.epicsStatusRunning(line: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale))

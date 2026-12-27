@@ -28,7 +28,7 @@ public struct EpicCard: Equatable {
 }
 
 public func epicCard(_ subject: EpicSubject, now: Int, off: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> EpicCard {
-    let header = epicHeader(subject, bundle: bundle, locale: locale)
+    let header = epicHeader(subject, off: off, now: now, bundle: bundle, locale: locale)
     var steps: [EpicCard.Step] = []
     var facts: [EpicCard.Fact] = []
     var times: [String] = []
@@ -41,7 +41,7 @@ public func epicCard(_ subject: EpicSubject, now: Int, off: Bool = false, bundle
     case .queued(let epic, _):
         ago(.queued, epic.queuedAt)
     case .active(let epic):
-        let halted = off && epic.status == .running
+        let halted = off && (epic.status == .running || epic.isWaiting)
         steps = pipelineSteps(subject, bundle: bundle, locale: locale).dropFirst().enumerated().map { index, step in
             // Ship, Review / Fix, then Ready
             let progress: Double? = switch index {
@@ -49,7 +49,7 @@ public func epicCard(_ subject: EpicSubject, now: Int, off: Bool = false, bundle
             case 1: epic.round.map { Double($0) / Double(max(epic.maxReviews, 1)) }
             default: nil
             }
-            let state = halted && step.state == .current ? .waiting : step.state
+            let state = halted && [.current, .input].contains(step.state) ? .waiting : step.state
             return EpicCard.Step(name: step.name, state: state, progress: state == .done || state == .waiting ? nil : progress)
         }
         if halted == false { facts.append(.init(label: say(Copy.epicsCardInThisStep), value: formatDuration(now - epic.stageSince))) }

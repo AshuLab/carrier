@@ -77,7 +77,7 @@ private func control(
 @Test func onlyTheEpicsThatWereRunningAreLeftHalfway() throws {
     let kept = try fixture()
     let rows = leftHalfway(kept, bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.selection) == kept.epics.filter { $0.status == .running }.map { Selection.epic(repo: $0.repo, issue: $0.issue) })
+    #expect(rows.map(\.selection) == kept.epics.filter { $0.status == .running || $0.isWaiting }.map { Selection.epic(repo: $0.repo, issue: $0.issue) })
     #expect(rows.isEmpty == false && rows.allSatisfy { $0.line.hasPrefix("Stopped at: ") })
 }
 

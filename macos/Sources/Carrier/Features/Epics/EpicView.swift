@@ -34,6 +34,7 @@ struct EpicView: View {
     var resume: (card: ResumeCard, store: EpicStore)?
     /// Whether the running engine takes an answer.
     var canAnswer = false
+    var quotaCan = QuotaCan()
     /// The file rows that are open and their fragments; nil when the engine cannot be asked (the rows do not open).
     var fileDiffs: FileDiffs?
     var onContinueInTerminal: (SessionSection, ValidResume) -> Void = { _, _ in }
@@ -84,7 +85,7 @@ struct EpicView: View {
     private var scroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s18) {
-                EpicHeaderView(header: epicHeader(subject, reply: reply, off: fleetOff))
+                EpicHeaderView(header: epicHeader(subject, reply: reply, off: fleetOff, now: now))
                 UnderlineTabs(
                     items: EpicTab.allCases.map { item in
                         UnderlineTabs.Item(id: item, title: item.title(), icon: item.icon, count: item == .filesChanged && filesChanged > 0 ? "\(filesChanged)" : nil)
@@ -112,12 +113,15 @@ struct EpicView: View {
         let ref = EpicRef(repo: subject.repo, issue: subject.issue)
         let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: fleetOff == false) } else { nil }
         let answered = piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) } ?? false
+        let quota: QuotaPiece? = if case .active(let epic) = subject {
+            quotaPiece(epic, can: quotaCan, running: fleetOff == false, now: now, name: { ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id) })
+        } else { nil }
         let steps = epicTimeline(
             subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),
-            answering: piece != nil && answered == false, answered: answered, off: fleetOff, now: now
+            answering: piece != nil && answered == false, choosing: quota != nil, answered: answered, off: fleetOff, now: now
         )
         return EpicTimelineView(
-            subject: subject, steps: steps, reply: reply, resume: resume, answer: piece, open: open
+            subject: subject, steps: steps, reply: reply, resume: resume, answer: piece, quota: quota, open: open
         )
     }
 }

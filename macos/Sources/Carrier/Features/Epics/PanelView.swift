@@ -146,7 +146,7 @@ struct PanelView: View {
             sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: now, resumable: over == false, open: agentId.map { agentRunIds($0, in: data?.sessions) } ?? [], off: off),
             sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.slots, now: now, agent: agentId, open: { shell.selection = .agent(repo: ref.repo, issue: ref.issue, session: $0) }, back: { shell.leaveAgent() }, escapes: shell.paletteOpen == false && shell.isTerminalDrawerOpen(for: .epic(repo: ref.repo, issue: ref.issue)) == false, fleetOff: off, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
             resume: resumeCard(subject).map { ($0, model.epics) },
-            canAnswer: model.epics.canAnswer && engineRunning,
+            canAnswer: model.epics.canAnswer && engineRunning, quotaCan: model.epics.quota,
             fileDiffs: epics.canOpenFiles && off == false ? FileDiffs(open: Binding(get: { epics.openFiles[ref] ?? [] }, set: { epics.openFiles[ref] = $0 }), shown: $epics.filesTabShown, fragments: data?.fragments ?? [:]) : nil,
             onContinueInTerminal: { section, resume in
                 continueEpicInTerminal(epic: ref, section: section, resume: resume)

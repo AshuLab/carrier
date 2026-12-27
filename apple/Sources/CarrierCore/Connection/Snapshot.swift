@@ -193,6 +193,11 @@ public struct PanelEpic: Codable, Equatable, Sendable {
         public var total: Int
     }
 
+    /// The accounts the epic can restart on, by the names the engine knows them by.
+    public struct Options: Codable, Equatable, Sendable {
+        public var names: [String]
+    }
+
     public var repo: String
     public var issue: Int
     public var status: Status
@@ -226,6 +231,10 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     public var agents: PanelSnapshot.Agents?
     /// ms since epoch: when an epic stopped on its quota resumes by itself; absent when it does not (or on an engine that predates it).
     public var resumeAt: Int?
+    /// ms since epoch: when the provider says the quota of an epic stopped on it comes back; absent when unknown or on an older engine.
+    public var quotaBackAt: Int?
+    /// Absent from an epic reserved before options existed.
+    public var options: Options?
     /// ms since epoch: when the retry of a running epic's `api_error` starts; absent when none waits (or on an engine that predates it).
     public var retryAt: Int?
     /// The text code of `needsHumanReason` and its parameters; absent on an engine that predates the codes, which has the words only.
@@ -234,6 +243,15 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     public var needsHumanOptions: [Option]?
     /// Absent on an engine that predates it, and when no blocker is open.
     public var positions: Positions?
+
+    /// Stopped on its quota with a time to go on by itself: nothing is asked of the person.
+    public var isWaiting: Bool { status == .needsHuman && needsHumanKind == "usage_limit" && resumeAt != nil }
+    public var needsYou: Bool { status == .needsHuman && isWaiting == false }
+
+    /// A word of the stop's `needsHumanParams`.
+    func stopParam(_ name: String) -> String? {
+        if case .string(let value)? = needsHumanParams?[name], value.isEmpty == false { value } else { nil }
+    }
 
     /// `needsHumanReason` in the person's language: the copy of its code, else the engine's words.
     public func shownNeedsHumanReason(bundle: Bundle? = nil, locale: Locale = .current) -> String? {

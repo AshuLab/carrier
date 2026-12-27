@@ -77,14 +77,14 @@ public enum ResumeResult: Equatable {
 
 /// Asks the engine at `socketPath`. Blocks (the engine answers when the epic has started, up to thirty seconds): call it off the
 /// main thread.
-public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: EpicAnswer? = nil) -> ResumeResult {
+public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: EpicAnswer? = nil, move: QuotaMove? = nil) -> ResumeResult {
     guard let client = ControlClient.connect(path: socketPath, timeout: 45) else { return .stopped }
     defer { client.close() }
     var asked = false
     do {
         _ = try client.hello()
         asked = true
-        return try client.resumeEpic(repo: repo, issue: issue, answer: answer) ? .resumed : .unsupported
+        return try client.resumeEpic(repo: repo, issue: issue, answer: answer, move: move) ? .resumed : .unsupported
     } catch ControlError.remote(let reason) {
         return .refused(reason)
     } catch {

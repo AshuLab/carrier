@@ -55,7 +55,7 @@ public func epicMenu(_ snapshot: PanelSnapshot, showEpics: Bool, bundle: Bundle?
     guard showEpics else { return nil }
     func name(_ repo: String, _ issue: Int) -> String { "\(repo.split(separator: "/").last.map(String.init) ?? repo) #\(issue)" }
 
-    let needsYou = snapshot.epics.filter { $0.status == .needsHuman }.map { epic in
+    let needsYou = snapshot.epics.filter(\.needsYou).map { epic in
         EpicMenuItem(
             repo: epic.repo, issue: epic.issue, state: .needsYou, title: name(epic.repo, epic.issue),
             detail: epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.epicsMenuNeedsAttention(bundle: bundle, locale: locale), badge: slicesBadge(epic.slices)
@@ -71,7 +71,13 @@ public func epicMenu(_ snapshot: PanelSnapshot, showEpics: Bool, bundle: Bundle?
             badge: badge
         )
     }
-    let waiting = snapshot.queue.map {
+    let onQuota = snapshot.epics.filter(\.isWaiting).map { epic in
+        EpicMenuItem(
+            repo: epic.repo, issue: epic.issue, state: .waiting, title: name(epic.repo, epic.issue),
+            detail: goesOnLine(epic, now: snapshot.now, bundle: bundle, locale: locale) ?? "", badge: slicesBadge(epic.slices)
+        )
+    }
+    let waiting = onQuota + snapshot.queue.map {
         EpicMenuItem(repo: $0.repo, issue: $0.issue, state: .waiting, title: name($0.repo, $0.issue), detail: Copy.epicsMenuWaiting(bundle: bundle, locale: locale), badge: nil)
     }
     let ready = snapshot.done.map {

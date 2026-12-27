@@ -6934,6 +6934,444 @@
     }
    ],
    "live": []
+  },
+  {
+   "name": "quota",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2274,
+    "title": "Check the documentation links",
+    "status": "needs_human",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2274",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": "the ship execution ran out of usage on option claude-work",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "usage_limit",
+    "needsHumanCode": "epic.stop.usageLimit",
+    "needsHumanParams": {
+     "cause": "quota",
+     "runs": 1,
+     "stage": "ship",
+     "option": "claude-work",
+     "role": "author",
+     "flag": "--author <option>",
+     "repo": "acme/web",
+     "issue": 2274,
+     "wake": "off",
+     "when": "",
+     "hours": 12,
+     "times": 3,
+     "detail": "",
+     "ranOut": ""
+    },
+    "options": {
+     "names": [
+      "claude",
+      "claude-work",
+      "codex"
+     ],
+     "author": "claude-work",
+     "reviewer": "codex"
+    },
+    "finishedAt": 1799999940000,
+    "quotaBackAt": 1800014400000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t74",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude-work"
+     },
+     "profile": "acme-author",
+     "status": "failed",
+     "startedAt": 1799998920000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": null,
+     "failure": {
+      "kind": "usage_limit",
+      "detail": "Did 2 of 4 slices. What is done is kept"
+     }
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "quota-untimed",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2275,
+    "title": "Export the call history",
+    "status": "needs_human",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2275",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": "the ship execution ran out of usage on option claude-work",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "usage_limit",
+    "needsHumanCode": "epic.stop.usageLimit",
+    "needsHumanParams": {
+     "cause": "quota",
+     "runs": 1,
+     "stage": "ship",
+     "option": "claude-work",
+     "role": "author",
+     "flag": "--author <option>",
+     "repo": "acme/web",
+     "issue": 2275,
+     "wake": "off",
+     "when": "",
+     "hours": 12,
+     "times": 3,
+     "detail": "",
+     "ranOut": ""
+    },
+    "options": {
+     "names": [
+      "claude",
+      "claude-work",
+      "codex"
+     ],
+     "author": "claude-work",
+     "reviewer": "codex"
+    },
+    "finishedAt": 1799999940000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t75",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude-work"
+     },
+     "profile": "acme-author",
+     "status": "failed",
+     "startedAt": 1799998920000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": null,
+     "failure": {
+      "kind": "usage_limit",
+      "detail": "Did 2 of 4 slices. What is done is kept"
+     }
+    }
+   ],
+   "live": []
+  },
+  {
+   "name": "quota-waiting",
+   "active": {
+    "repo": "acme/web",
+    "issue": 2276,
+    "title": "Translate the issue templates",
+    "status": "needs_human",
+    "stage": "ship",
+    "round": null,
+    "maxReviews": 5,
+    "blockers": 0,
+    "stageSince": 1799999760000,
+    "lastActivityAt": 1800000000000,
+    "issueUrl": "https://github.com/acme/web/issues/2276",
+    "prUrl": null,
+    "lastError": null,
+    "needsHumanReason": "the ship execution ran out of usage on option claude-work",
+    "slices": null,
+    "executionId": null,
+    "labels": [
+     "solve:epic"
+    ],
+    "queuedAt": 1799994000000,
+    "startedAt": 1799994600000,
+    "needsHumanKind": "usage_limit",
+    "needsHumanCode": "epic.stop.usageLimit",
+    "needsHumanParams": {
+     "cause": "quota",
+     "runs": 1,
+     "stage": "ship",
+     "option": "claude-work",
+     "role": "author",
+     "flag": "--author <option>",
+     "repo": "acme/web",
+     "issue": 2276,
+     "wake": "scheduled",
+     "when": "",
+     "hours": 12,
+     "times": 3,
+     "detail": "",
+     "ranOut": ""
+    },
+    "options": {
+     "names": [
+      "claude",
+      "claude-work",
+      "codex"
+     ],
+     "author": "claude-work",
+     "reviewer": "codex"
+    },
+    "finishedAt": 1799999940000,
+    "quotaBackAt": 1800014400000,
+    "resumeAt": 1800014400000
+   },
+   "reply": {
+    "stages": [
+     {
+      "stage": "queued",
+      "startedAt": 1799994000000,
+      "endedAt": 1799994600000
+     },
+     {
+      "stage": "ship",
+      "startedAt": 1799994600000,
+      "endedAt": null
+     }
+    ],
+    "rounds": [],
+    "slices": [
+     {
+      "number": 100,
+      "title": "Slice 1",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 101,
+      "title": "Slice 2",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 102,
+      "title": "Slice 3",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     },
+     {
+      "number": 103,
+      "title": "Slice 4",
+      "state": "closed",
+      "blockedBy": [],
+      "prNumber": null,
+      "closedAt": null,
+      "readAt": 1800000000000
+     }
+    ],
+    "worktrees": [
+     {
+      "kind": "epic",
+      "lane": null,
+      "path": "/work/acme/web-epic"
+     }
+    ],
+    "branch": "feat/timeline/epic",
+    "pr": null,
+    "lead": {
+     "harness": "claude",
+     "model": "claude-opus-5",
+     "provider": "claude"
+    }
+   },
+   "sessions": [
+    {
+     "executionId": "t76",
+     "stage": "ship",
+     "role": "author",
+     "round": null,
+     "agent": {
+      "harness": "claude",
+      "model": "claude-sonnet-5-6",
+      "provider": "claude-work"
+     },
+     "profile": "acme-author",
+     "status": "failed",
+     "startedAt": 1799998920000,
+     "finishedAt": 1800000000000,
+     "resume": null,
+     "result": null,
+     "failure": {
+      "kind": "usage_limit",
+      "detail": "Did 2 of 4 slices. What is done is kept"
+     }
+    }
+   ],
+   "live": []
   }
  ]
 }

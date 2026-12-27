@@ -15,6 +15,8 @@ struct EpicTimelineView: View {
     var resume: (card: ResumeCard, store: EpicStore)?
     /// The question of a stopped epic, which the box under it answers.
     var answer: AnswerPiece?
+    /// The choices of an epic stopped on its quota.
+    var quota: QuotaPiece?
     /// Opens the session of an agent, by execution id.
     let open: (String) -> Void
     /// The done steps the person opened.
@@ -53,7 +55,7 @@ struct EpicTimelineView: View {
             }
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
-        case .current, .stopped, .halfway, .ready, .queued: large(step)
+        case .current, .stopped, .waiting, .halfway, .ready, .queued: large(step)
         }
     }
 
@@ -92,16 +94,22 @@ struct EpicTimelineView: View {
                 StartingView(epic: epic, reply: reply)
             }
             if case .stopped = step.state { stop(step) }
+            // waiting for its quota it asks nothing; Resume stays for whoever does not want to wait
+            if step.state == .waiting, let resume, resume.card.showsButton {
+                ResumeCardView(card: resume.card, store: resume.store, epic: EpicRef(repo: subject.repo, issue: subject.issue), quiet: true, quietWords: Copy.epicsQuotaWaitingLine())
+            }
         }
     }
 
-    /// A stopped step ends in the question and its box, or in the resume card.
+    /// A stopped step ends in the question and its box, the quota piece, or the resume card.
     @ViewBuilder private func stop(_ step: TimelineStep) -> some View {
         let epic = EpicRef(repo: subject.repo, issue: subject.issue)
         if let answer, EpicAnswers.standard.answered(epic, stop: answer.stop) == false {
             AnswerPieceView(piece: answer, epic: epic, agents: step.agents, resume: resume).id("\(epic.repo)#\(epic.issue) \(answer.stop)")
         } else if let answer, let note = EpicAnswers.standard.note(epic, stop: answer.stop) {
             Text(note).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        } else if let quota {
+            QuotaPieceView(piece: quota, epic: epic, agents: step.agents, resume: resume).id("\(epic.repo)#\(epic.issue) \(quota.stop)")
         } else if answer == nil, let resume {
             ResumeCardView(card: resume.card, store: resume.store, epic: epic)
         }
@@ -176,7 +184,7 @@ private struct TimelineNode: View {
             case .ready: disc(.green, .check).overlay(Circle().stroke(Color.green.opacity(0.25), lineWidth: 4))
             case .cancelled: disc(.gray, .close)
             case .stopped(let attention): Disc(color: attention == .error ? .red : .orange, mark: "!", shape: .needsAttention, size: Self.side)
-            case .queued, .halfway: disc(Color.secondary.opacity(0.25), .pauseFilled)
+            case .queued, .waiting, .halfway: disc(Color.secondary.opacity(0.25), .pauseFilled)
             case .current:
                 Circle().strokeBorder(theme.accent, lineWidth: 2)
                 Circle().fill(theme.accent).frame(width: 8, height: 8)
@@ -196,7 +204,7 @@ private struct TimelineNode: View {
         switch state {
         case .done, .ready: Copy.epicsStepSpokenDone()
         case .current: Copy.epicsStepSpokenCurrent()
-        case .toCome, .queued: Copy.epicsStepSpokenWaiting()
+        case .toCome, .queued, .waiting: Copy.epicsStepSpokenWaiting()
         case .stopped(let attention): attention == .error ? Copy.epicsStepSpokenError() : Copy.epicsStepSpokenInput()
         case .cancelled: Copy.epicsStepSpokenCancelled()
         case .halfway: Copy.fleetOffHalfway()

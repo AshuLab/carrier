@@ -143,12 +143,14 @@ public struct SidebarGroup: Equatable {
     public var startsCollapsed = false
     /// The room Fleet has, on the group of what is working.
     public var room: Int?
+    /// Rows of that group that hold no slot.
+    public var resting = 0
 
     public var count: Int { rows.count }
 
     /// Shown on the group's header: "2", or "2 of 3" for the working ones.
     public func countLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        room.map { Copy.sidebarGroupCountOf(count: count, total: max($0, count), bundle: bundle, locale: locale) } ?? "\(count)"
+        room.map { Copy.sidebarGroupCountOf(count: count - resting, total: max($0, count - resting), bundle: bundle, locale: locale) } ?? "\(count)"
     }
 }
 

@@ -16,6 +16,6 @@ import Testing
 }
 
 @Test func onlyABareOrderStopsTheAgent() {
-    #expect(isStopOrder("¡Pará!") && isStopOrder("Stop."))
-    #expect(isStopOrder("Para la sesión de docs, decile que siga") == false && isStopOrder("") == false)
+    #expect(isStopOrder("¡Pará!", in: .es) && isStopOrder("Stop.", in: .es))
+    #expect(isStopOrder("Para la sesión de docs, decile que siga", in: .es) == false && isStopOrder("", in: .es) == false)
 }

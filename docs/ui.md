@@ -19,6 +19,7 @@ They hold for every front-end; the sections after the catalog say how the Mac ap
 - **The theme gives the colours.** The 32 themes, the accents and the semantic colours come from `design/tokens.json`; a piece takes them from its environment and never writes a colour of its own.
   A second front-end that wrote its own would drift from the first in a week.
 - **The words are copy keys.** Every text a person reads is a key of `design/copy/` with an English and a Spanish value, read through `Copy`; a piece shows the text it is given.
+  The one exception is what a call says aloud, and shows as its caption: it is in the language of the call, which the app may not be in (`CarrierCore/Call/CallLanguage.swift`).
 - **A state is never the colour alone.** A word, an icon or a shape says it too (a `Badge` has its word; with "Tell states apart by shape" on, the state pieces draw their symbol).
 - **The text follows the person's size.** Sizes are a base scaled by the text size, never a fixed size; the system's own styles do not follow it.
 - **Light and dark are both looked at.** Every piece is seen in both before a change is done.
@@ -558,7 +559,7 @@ Use for: a sample of what the rows around it change, inside their group. Not for
 ### LayoutPreview
 Kind: Layout · File: `apple/Sources/CarrierUI/Layout/LayoutPreview.swift` · Web: none
 Takes: `layout` (`LayoutMetrics` of `CarrierCore/Theme`: cards and border; the radius is a fixed 12 and the gap a fixed 8), `glass` and `sidebarColor` (the color of a solid sidebar, nil while it is see-through); it reads no preference, so a page can show a choice before it is saved.
-States: normal (cards with a border, glass); no border; no cards (the panel rests flat on the window and follows its rounded corner at the bottom and the right); flat (the message box a quiet fill and a fine edge); in light and dark.
+States: normal (cards with a border, glass); no border; no cards (the panel rests flat on the window and follows its rounded corner at the bottom and the right); flat (the message box a quiet fill and a fine edge); a solid sidebar (a card with cards, a column with a line at its right without); in light and dark.
 Use for: the picture of the window's layout at the top of Appearance's Layout group, inside `SettingsPreview`: a miniature of the window, 360 by 220 pt: the rounded window with its three traffic lights, the sidebar (a few rows, the first selected, no block behind the others, as the real one does), the toolbar over the panel (a navigation pill, the title, two round buttons) and the panel with a message, two lines of reply and its message box. Three levels over the window's colour (a fill, a line, the accent for the message); the corners, the gap and the card's inset are drawn at 0.6 of their size, so the card has the window's own corner (the radius is the window's 12); the message's corner is concentric with the card's (`LayoutMetrics.innerRadius`). It has no text, and VoiceOver reads one line. Not for: a screen of the app (it is a sketch) or a place that needs the live preferences (the message box is drawn glass or flat from `glass`, not from `glassSurface`).
 
 ### WindowHeader
@@ -853,7 +854,7 @@ A sidebar row's mark is the system's `.badge` count: the Server's is what Carrie
 | `EmptyStateView` | Nothing to show, or its content on its way ([components](../apple/Sources/CarrierUI/COMPONENTS.md#emptystateview)). |
 | `ShortcutRecorderRow` | A row to record a global shortcut (`GlobalDictationGroup.swift`, used by Dictation's and Keep awake's pages): the keys in a cap, Record (Esc cancels) and, with `emptyText`, Clear. Every parameter that belongs to a consumer is required (`current`, `save`, `taken`, its words), so a new consumer cannot write over Dictation's by leaving one out; `problem` is why a recorded shortcut is not registered and `taken` refuses keys another feature has. While it listens it lets go of both global shortcuts, or pressing the old keys would run them instead of recording. |
 | `SettingsPreview` | A sample of what the rows around it change, inside their group (the time format's, Dictation's widget style). |
-| `LayoutPreview` | The sketch of the window that Appearance's Layout group shows above its rows (cards, border, glass). |
+| `LayoutPreview` | The sketch of the window that Appearance's Layout group shows above its rows (cards, border, glass, a solid sidebar). |
 | `AppearanceBackgroundGroup` | Appearance's Background group: Choose image… and Remove (only for a picture of the person's own; a preset is left with the grid's "No background"), then the Presets grid (`BackgroundPresetGrid`: "No background" and the six of the appearance in use), then Blur, Veil and Saturation, disabled with no picture; the Blur and Veil sliders start at the least that keeps the text readable and say so in their line. |
 
 Spacing: **14 between blocks, 4 inside a block** (a name and its version), 12 between a tile and its text. A row's line is one line: what does not fit goes to the group's `footer`.
@@ -1250,6 +1251,8 @@ The widget of the global dictation (`DictationWidget.swift`) is a floating panel
 
 ## Mistakes seen
 
+- A view that declares an `@AppStorage` and never reads it in `body` is not redrawn when the value changes: the radio stayed where it was until the page was opened again.
+  When the rows read the preference some other way, read the wrapper in `body` too.
 - A `Spacer` inside a view that sits in `safeAreaBar` (the page header) takes all the height the bar offers: the header filled the window. Size such a view by what it holds.
 - `frame` before `padding` and `background` lets a `TextEditor` spill over the row above it. Size last.
 - A page-wide `.buttonStyle(…)` reaches inside menus and forms; a control that must differ sets its own style.

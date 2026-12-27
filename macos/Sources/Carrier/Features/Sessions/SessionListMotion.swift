@@ -26,7 +26,7 @@ extension EnvironmentValues {
     @Entry var listMoving = false
 }
 
-/// What the sidebar rests on, opaque (the window's color, or a material where the window is translucent), for what has to cover the rows it crosses.
+/// What the sidebar rests on, opaque (the window's color or a solid sidebar's own, or a material where the window is translucent), for what has to cover the rows it crosses.
 struct SidebarFill: View {
     @Environment(\.windowBackdrop) private var backdrop
 

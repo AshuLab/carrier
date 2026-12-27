@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Settings › Appearance › Layout › Sidebar makes the sidebar of the Mac app solid, in the theme's own sidebar color, so it stands apart from the content.
   With Cards on it is a card like the rest of the window; with Cards off, a column with a fine line.
   See-through, as it was, is still the default.
+- Calls can be held in French, and with the Qwen3 voice also in German, Italian, Portuguese and Russian.
 
 ### Changed
 
@@ -18,12 +19,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Both keys can be changed in Settings › Keybindings, under Conversation.
 - The words a dictation may still change are told apart by their colour alone, with no dotted underline, which looked like a spelling mark.
   The underline stays for who has Differentiate without colour or Increase contrast on in macOS.
+- Dictation with Parakeet Ultra shows the text while you speak, as Parakeet TDT v3 does, and no longer stops listening at two minutes.
+- The language of calls is now in Settings › Calls › Voice and models, with the languages the chosen voice speaks.
+  Automatic follows a Mac set to any of them.
+- A change of the language or the voice model during a call applies to the next one.
+- Listening to a voice waits until its model is downloaded, instead of downloading it without asking.
+- Voice and models says what is left to download, and the question before a download names the language of the call.
 
 ### Fixed
 
 - The time of the turn that runs counts from the message that began it, and no longer from an older message of the conversation.
 - The pointer over the Copy button of a table in a message is the arrow and not the text cursor.
 - A new worktree starts from the repository's default branch (`origin/main`) and no longer from whatever branch the project's folder has checked out.
+- Dictation with a Parakeet model no longer comes back empty when the voice is very quiet.
+- Settings › Dictation shows a new speech model, language or memory choice as soon as you click it, not only after leaving the page and coming back.
+- The headers of Speech recognition and of Voice and models follow the model and the language as you choose them.
 
 ## [0.43.0] - 2026-12-26
 

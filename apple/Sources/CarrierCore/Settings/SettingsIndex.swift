@@ -213,10 +213,11 @@ struct IndexBuilder {
                 ("audio-shared", "audioShared", "audioSharedDetail"), ("audio-input", "dictationItemMicrophone", "audioInputDetail"), ("audio-output", "audioOutput", "audioOutputDetail"),
             ])
         case .calls:
-            return page(.calls, "brain", "callsGroupBrain", [("provider", "callsProvider", "callsProviderDetail"), ("model", "callsModel", "callsModelDetail"), ("language", "callsLanguage", "callsLanguageDetail")])
+            return page(.calls, "brain", "callsGroupBrain", [("provider", "callsProvider", "callsProviderDetail"), ("model", "callsModel", "callsModelDetail")])
                 + page(.calls, "call-widget", "callsGroupWidget", [("widget-shown", "callsWidgetShown", "callsWidgetShownDetail"), ("widget-text", "callsWidgetText", "callsWidgetTextDetail"), ("widget-position", "callsWidgetPlace", "callsWidgetPlaceDetail")])
                 + page(.calls, "call-history", "callsHistory", [("call-history", "callsHistory", "callsHistoryDetail"), ("delete-calls-after", "callsDeleteAfter", "callsDeleteAfterDetail")], path: ["history"])
                 + page(.calls, "your-calls", "settingsPageCalls", [("call-message-box", "callsMessageBox", "callsMessageBoxDetail")])
+                + page(.calls, "call-language", "callsLanguage", [("language", "callsLanguage", "callsLanguageDetail")], keywords: ["language": "settingsIndexCallsLanguageKeywords"], path: ["voice"])
                 + page(.calls, "voice-model", "callsVoiceModel", [("voice-model", "callsVoiceModel", "settingsIndexCallsVoiceModelDetail")], path: ["voice"])
                 + page(.calls, "listening-model", "callsListeningModel", [("listening-model", "callsListeningModel", "settingsIndexCallsListeningModelDetail")], path: ["voice"])
                 + page(.calls, "call-voice", "callsVoice", [("call-voice", "callsVoice", "settingsIndexCallsVoiceDetail")], path: ["voice"])

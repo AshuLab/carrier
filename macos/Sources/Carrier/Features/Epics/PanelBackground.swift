@@ -55,6 +55,8 @@ extension EnvironmentValues {
     @Entry var windowBackdrop = WindowBackdrop.standard
     /// The sidebar's own surface while it is solid (Settings > Appearance > Layout > Sidebar); nil while it rests on the window's. Set by `windowBackdrop()`.
     @Entry var sidebarBackdrop: WindowBackdrop?
+    /// How far the sidebar's content is from the column's left and bottom: the gap while the sidebar is a card. Set by `onSidebarSurface()`.
+    @Entry var sidebarInset: CGFloat = 0
 }
 
 /// Works out the main window's surface (`WindowBackdrop`) from what Settings says and puts it in the environment, in a view of its own so a change of theme, tint, Translucent
@@ -99,6 +101,8 @@ struct SidebarSurface: View {
                     }
                 }
             }
+            // hidden, the surface is 0 wide and the line is not: without this half of it stays at the window's edge
+            .clipped()
             // the gap at the right is the detail's
             .padding([.leading, .top, .bottom], cards ? layout.gap : Tokens.Space.none)
     }
@@ -112,8 +116,10 @@ private struct OnSidebarSurface: ViewModifier {
     @AppStorage(Preference.appearanceCards) private var cards
 
     func body(content: Content) -> some View {
+        let inset = sidebar != nil && cards ? LayoutMetrics.gap : Tokens.Space.none
         content
-            .padding([.leading, .bottom], sidebar != nil && cards ? LayoutMetrics.gap : Tokens.Space.none)
+            .environment(\.sidebarInset, inset)
+            .padding([.leading, .bottom], inset)
             .environment(\.windowBackdrop, sidebar ?? window)
     }
 }

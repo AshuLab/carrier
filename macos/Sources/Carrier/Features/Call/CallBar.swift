@@ -8,7 +8,7 @@ struct CallBar: View {
 
     /// The first call after choosing a voice waits for its download: said with how much is left.
     private var waiting: String? {
-        guard call.active, call.phase == .preparing, let part = CallModels.shared.downloading(call.language) else { return nil }
+        guard call.active, call.phase == .preparing, let part = CallModels.shared.downloading(call.language, of: call.setup.model) else { return nil }
         return Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")
     }
 

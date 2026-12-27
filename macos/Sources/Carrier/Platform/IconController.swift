@@ -108,7 +108,7 @@ final class IconController {
 
     /// One line for the self-test log.
     var summary: String {
-        "connected=\(state.connected) working=\(state.working) attention=\(state.attention) dot=\(state.dot) call=\(state.call.map { $0.asks ? "asks" : $0.time ?? "ringing" } ?? "none") width=\(item.length) trail=\(trailMoves ? "moving" : "still") awake=\(state.awake) sessionsWaiting=\(state.sessionsWaiting)"
+        "connected=\(state.connected) working=\(state.working) attention=\(state.attention) dot=\(state.dot) failed=\(state.failed) call=\(state.call.map { $0.asks ? "asks" : $0.time ?? "ringing" } ?? "none") width=\(item.length) trail=\(trailMoves ? "moving" : "still") awake=\(state.awake) sessionsWaiting=\(state.sessionsWaiting)"
     }
 
     private func color(_ color: NSColor) -> CGColor {
@@ -176,7 +176,7 @@ final class IconController {
         // in the corner the logo leaves empty, on top of any state
         badge.isHidden = state.dot == false
         badge.frame = NSRect(x: x - 2.6, y: (thick + Self.logoSize.height) / 2 - 2.6, width: 6, height: 6)
-        badge.backgroundColor = color(.systemOrange)
+        badge.backgroundColor = color(state.failed ? .systemRed : .systemOrange)
         x += Self.logoSize.width
 
         text.isHidden = state.working == 0

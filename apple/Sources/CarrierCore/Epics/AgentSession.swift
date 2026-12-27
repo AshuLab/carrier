@@ -29,6 +29,14 @@ public struct AgentSession: Equatable {
     /// Fleet stopped in the middle of its latest run, which goes on once it starts.
     public var cut = false
 
+    /// The agent of this session the epic waits for, whose page takes the timeline's box; a disagreement is answered in the timeline only.
+    public func asker(of epic: PanelEpic, in steps: [TimelineStep]) -> TimelineAgent? {
+        guard ["agent_needs_human", "triage_human"].contains(epic.needsHumanKind),
+            let asker = steps.first(where: { if case .stopped = $0.state { true } else { false } })?.agents.first, runs.contains(where: { $0.id == asker.id })
+        else { return nil }
+        return asker
+    }
+
     /// The header's state capsule.
     public var header: SubagentHeader {
         SubagentHeader(title: title, type: agent.role, state: state, startedAt: startedAt, durationMs: state == .running ? nil : durationMs)

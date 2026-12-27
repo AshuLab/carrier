@@ -30927,6 +30927,176 @@
         }
       }
     },
+    "epicsErrorAuth.account": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent’s account was refused. Sign in to it again in Settings › Providers, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cuenta del agente fue rechazada. Vuelve a iniciar sesión en Ajustes › Proveedores y reanuda."
+          }
+        }
+      }
+    },
+    "epicsErrorAuth.identity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet could not use the agent’s GitHub identity: it was removed, or no token could be made for it. Fix it in Settings › Identities, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet no pudo usar la identidad de GitHub del agente: ya no está o no se pudo crear su token. Arréglala en Ajustes › Identidades y reanuda."
+          }
+        }
+      }
+    },
+    "epicsErrorAuth.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to the agent’s account in Settings › Providers, or fix its GitHub identity in Settings › Identities, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión en la cuenta del agente en Ajustes › Proveedores, o arregla su identidad de GitHub en Ajustes › Identidades, y reanuda."
+          }
+        }
+      }
+    },
+    "epicsErrorEngine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet hit an unexpected error. Resume to try again, and report it if it stops here again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet tuvo un error inesperado. Reanuda para intentarlo otra vez y repórtalo si vuelve a detenerse aquí."
+          }
+        }
+      }
+    },
+    "epicsErrorPrInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet cannot use the pull request as it is. Check that it exists, is open, closes this epic and has stopped changing, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet no puede usar el pull request así. Comprueba que exista, esté abierto, cierre este epic y haya dejado de cambiar, y reanuda."
+          }
+        }
+      }
+    },
+    "epicsErrorRetriesExhausted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent failed every time it was tried again. Fix what failed, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente falló cada vez que se volvió a intentar. Corrige lo que falló y reanuda."
+          }
+        }
+      }
+    },
+    "epicsErrorReviewersFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The review could not close without every verdict it needed. Fix what each reviewer reports, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La revisión no pudo cerrar sin todos los veredictos que necesitaba. Corrige lo que indica cada revisor y reanuda."
+          }
+        }
+      }
+    },
+    "epicsErrorSkillMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent’s account does not have a skill this stage needs. Install it, or choose another in Settings › Roles, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A la cuenta del agente le falta un skill que esta etapa necesita. Instálalo o elige otro en Ajustes › Roles y reanuda."
+          }
+        }
+      }
+    },
+    "epicsErrorTimeout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent ran past the time limit for one run. Raise “Time per agent run” in Settings › Behavior, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente superó el tiempo máximo de una ejecución. Sube “Tiempo por ejecución del agente” en Ajustes › Comportamiento y reanuda."
+          }
+        }
+      }
+    },
+    "epicsErrorWorkspace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet could not set up the folder it works in. Free the branch or fix the project’s folder, then resume."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet no pudo preparar la carpeta donde trabaja. Libera la rama o arregla la carpeta del proyecto y reanuda."
+          }
+        }
+      }
+    },
     "epicsEvidenceHide": {
       "extractionState": "manual",
       "localizations": {
@@ -33028,23 +33198,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Haz primero lo que pidió el agente en el pull request y luego reanuda."
-          }
-        }
-      }
-    },
-    "epicsResumeWordsFixCause": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fix the cause first, then resume to start the epic again from ship."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corrige primero la causa y luego reanuda para empezar el epic de nuevo desde ship."
           }
         }
       }
@@ -87501,6 +87654,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "falló la autenticación"
+          }
+        }
+      }
+    },
+    "sidebarNeedEngineError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet error"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "error de Fleet"
           }
         }
       }

@@ -53,7 +53,7 @@ final class EpicMenuSection: NSObject, NSMenuDelegate {
             ))
             return text
         }()
-        showIcon(epic.state.symbol, on: item, color: Self.color(epic.state))
+        showIcon(epic.state.symbol, on: item, color: epic.attention == .error ? .systemRed : Self.color(epic.state))
         if let badge = epic.badge { item.badge = NSMenuItemBadge(string: badge) }
         return item
     }

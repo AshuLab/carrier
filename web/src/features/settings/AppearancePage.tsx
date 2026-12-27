@@ -1,6 +1,7 @@
 import { Row, RowGroup } from '@/components/Rows';
 import * as copy from '../../core/copy/copy.generated.ts';
-import { AccentChoice, SchemeChoice, ThemeChoice } from '../look/LookChoices.tsx';
+import { AccentChoice, SchemeChoice } from '../look/LookChoices.tsx';
+import { ThemeGallery } from '../look/ThemeGallery.tsx';
 import { choicesOf, SelectRow, SliderRow, SwitchRow } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';
 
@@ -10,9 +11,10 @@ export function AppearancePage({ preferences }: SettingsProps) {
   return (
     <>
       <RowGroup title={copy.appearanceTheme(locale)}>
-        <div className="p-3"><ThemeChoice preferences={preferences} inRow /></div>
+        <ThemeGallery preferences={preferences} />
         <Row title={copy.appearanceColorScheme(locale)} detail={copy.appearanceColorSchemeDetail(locale)}><SchemeChoice preferences={preferences} /></Row>
         <Row title={copy.appearanceAccent(locale)} detail={copy.appearanceAccentDetail(locale)}><AccentChoice preferences={preferences} /></Row>
+        <SelectRow preferences={preferences} name="appearance.tint" title={copy.appearanceTint(locale)} detail={copy.appearanceTintDetail(locale)} choices={choicesOf({ off: copy.choiceTintOff(locale), subtle: copy.choiceTintSubtle(locale), strong: copy.choiceTintStrong(locale) })} />
       </RowGroup>
       <RowGroup title={copy.appearanceInterface(locale)}>
         <SliderRow preferences={preferences} name="appearance.textSize" title={copy.appearanceTextSize(locale)} detail={copy.appearanceTextSizeDetail(locale)} min={90} max={130} step={5} words={(size) => `${size}%`} />

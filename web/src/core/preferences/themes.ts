@@ -1,9 +1,10 @@
 import tokens from '../../../../design/tokens.json' with { type: 'json' };
+import palettes from './theme-palettes.json' with { type: 'json' };
 import type { Preferences } from './preferences.generated.ts';
 
 export type Theme = Preferences['appearance.theme'];
 export type Scheme = 'light' | 'dark';
-type Look = Pick<Preferences, 'appearance.theme' | 'appearance.accent'>;
+type Look = Pick<Preferences, 'appearance.theme' | 'appearance.accent' | 'appearance.tint'>;
 
 export const themes = Object.keys(tokens.theme) as Theme[];
 export const accents = tokens.accent;
@@ -16,25 +17,49 @@ export function accentOf(accent: string | undefined): string | undefined {
   return /^#[\da-f]{6}$/i.test(accent) ? accent : undefined;
 }
 
-/** Black or white, the one that is read better over the color. */
-export function inkOn(color: string): string {
-  const [red, green, blue] = [1, 3, 5].map((at) => {
-    const part = Number.parseInt(color.slice(at, at + 2), 16) / 255;
-    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.36 ? '#000000' : '#ffffff';
+const parts = (color: string) => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)) as [number, number, number];
+function luminance(color: string): number {
+  const [red, green, blue] = parts(color).map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+/** `over` laid on `under`, from 0 to 1. */
+function laid(under: string, over: string, share: number): string {
+  const top = parts(over);
+  return `#${parts(under).map((part, at) => Math.round(part + (top[at]! - part) * share).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Black or white on a fill of the accent: white, unless the color is so light that it is hard to read. */
+export const inkOn = (color: string): string => (luminance(color) > 0.36 ? '#000000' : '#ffffff');
+/** Black or white over a surface, the one that is read better. */
+const inkOver = (color: string): string => (luminance(color) > 0.179 ? '#000000' : '#ffffff');
+
+// Carrier's own surfaces and accent, as `index.css` has them
+const carrier = { light: { window: '#ffffff', sidebar: '#fafafa', accent: '#171717' }, dark: { window: '#0a0a0a', sidebar: '#171717', accent: '#e5e5e5' } };
+/** The accent a theme gives when the person chose none. */
+export const ownAccent = (theme: Theme, scheme: Scheme): string => themeColors(theme, scheme).accent ?? carrier[scheme].accent;
+
+/** What the picture of a theme is drawn with: the theme's three colors, the text over them, a selection, and the sixteen of the terminal. */
+export function tileColors(theme: Theme, scheme: Scheme) {
+  const { window, sidebar } = theme === 'carrier' ? carrier[scheme] : themeColors(theme, scheme);
+  const accent = ownAccent(theme, scheme);
+  const selection = laid(window, accent, 0.55);
+  return { window, sidebar, accent, ink: inkOver(window), sidebarInk: inkOver(sidebar), selection, selectionInk: inkOver(selection), palette: palettes[theme][scheme] };
 }
 
 const mix = (color: string, over: string, share: number) => `color-mix(in oklab, ${color}, ${over} ${share}%)`;
+const tints = { off: 0, subtle: 0.06, strong: 0.14 };
+const MAC_BLUE = { light: '#007aff', dark: '#0a84ff' };
 
-/** The variables of `index.css` a look changes. Carrier's own theme is what the file says. */
-export function lookVariables({ 'appearance.theme': theme, 'appearance.accent': chosen }: Look, scheme: Scheme): Record<string, string> {
-  const { window, sidebar, accent } = themeColors(theme, scheme);
-  const main = accentOf(chosen) ?? accent;
+/** The variables of `index.css` a look changes. Carrier's own theme with no tint is what the file says. */
+export function lookVariables({ 'appearance.theme': theme, 'appearance.accent': chosen, 'appearance.tint': tint }: Look, scheme: Scheme): Record<string, string> {
+  const colors = themeColors(theme, scheme);
+  const main = accentOf(chosen) ?? colors.accent;
+  // the tint is the theme's own color, never the accent the person chose for the buttons
+  const [window, sidebar] = (['window', 'sidebar'] as const).map((surface) => laid((theme === 'carrier' ? carrier[scheme] : colors)[surface], colors.accent ?? MAC_BLUE[scheme], tints[tint])) as [string, string];
   const ink = scheme === 'dark' ? '#ffffff' : '#000000';
   const raised = scheme === 'dark' ? mix(window, ink, 6) : mix(window, '#ffffff', 60);
   return {
-    ...(theme !== 'carrier' && {
+    ...((theme !== 'carrier' || tint !== 'off') && {
       '--background': window, '--card': raised, '--popover': raised,
       '--muted': mix(window, ink, 11), '--secondary': mix(window, ink, 11), '--accent': mix(window, ink, 11),
       '--muted-foreground': mix(window, ink, 64), '--border': mix(window, ink, 12), '--input': mix(window, ink, 17),

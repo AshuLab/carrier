@@ -37,7 +37,8 @@ public struct NumberedOptionRow: View {
             detailText(detail, lines: nil).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
         }
         .hidden()
-        .onChange(of: fullHeight > clampedHeight + 0.5, initial: true) { _, cut in onCut(cut) }
+        // a layout pass with no room measures nothing: it must not take back what a real one said
+        .onChange(of: clampedHeight > 0 && fullHeight > 0 ? fullHeight > clampedHeight + 0.5 : nil, initial: true) { _, cut in if let cut { onCut(cut) } }
     }
 
     public var body: some View {

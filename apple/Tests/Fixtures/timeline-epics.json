@@ -6292,7 +6292,7 @@
      "executionId": "limit_long-t52",
      "stage": "review",
      "role": "reviewer",
-     "reviewer": "reviewer",
+     "reviewer": "security",
      "round": 2,
      "agent": {
       "harness": "codex",
@@ -6342,7 +6342,7 @@
      "executionId": "limit_long-t50",
      "stage": "review",
      "role": "reviewer",
-     "reviewer": "reviewer",
+     "reviewer": "security",
      "round": 1,
      "agent": {
       "harness": "codex",

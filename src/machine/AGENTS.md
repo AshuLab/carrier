@@ -12,6 +12,7 @@ The Mac app does the same by itself, in Swift.
 - `open-file.ts`: opens one in its program, only when it is of a kind that cannot run; any other is shown, since what an agent names can be a program.
 - `hosts.ts`: the other machines, in `web/hosts.json` (mode 0600). `host-address.ts` has the rules of an address and `host-check.ts` asks a server who it is.
 - `dictations.ts`: what was dictated in the page (`web/dictations.jsonl`) and its counters (`web/dictation-statistics.json`), apart from the Mac app's.
+- `dictation-audio.ts`: the recording of each one, a WAV in `web/dictation-audio`, only while the person keeps the audio. It comes and goes in pieces, so a long one fits in a request.
 - `cleanup.ts`: the model servers of this machine that clean a dictation. It asks 127.0.0.1 and follows no redirect.
 - `private-file.ts`: writes a file only the user reads.
 - `refused.ts`: something the person can put right.

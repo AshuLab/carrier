@@ -1,8 +1,12 @@
 import { createRoot } from 'react-dom/client';
-import { askMachine, openHost, openWebSocket, takeAccess } from './connection/browser.ts';
+import { askMachine, openHost, openLocal, takeAccess } from './connection/browser.ts';
 import { audioClient } from './core/audio/client.ts';
-import { dictation } from './core/dictation/dictation.ts';
+import { deviceList } from './core/audio/device-list.ts';
+import { deviceTest } from './core/audio/device-test.ts';
+import { ANYWHERE, dictation } from './core/dictation/dictation.ts';
 import { speechRecognizer } from './core/dictation/listen.ts';
+import { recordingPlayer } from './core/dictation/recording.ts';
+import { dictationSounds } from './core/dictation/sounds.ts';
 import { speechEngine } from './core/call/audio-engine.ts';
 import { callStore } from './core/call/call.ts';
 import { checksStore } from './core/machine/checks.ts';
@@ -21,6 +25,7 @@ import { epicLimitWatch } from './core/usage/limits.ts';
 import { startDesktop } from './desktop.ts';
 import { App } from './features/shell/App.tsx';
 import { noticeWords } from './features/notice-words.ts';
+import { audioHardware } from './platform/audio-hardware.ts';
 import { browserFiles } from './platform/kept-files.ts';
 import { desktopPermissions } from './platform/desktop.ts';
 import { keepPage } from './platform/local-file.ts';
@@ -29,15 +34,23 @@ import { openSpeaker } from './platform/speaker.ts';
 import { askToNotify, browserPermissions, mayNotify, sharedTabs, showNotice } from './platform/notifications.ts';
 
 await takeAccess().catch(() => {}); // with no access the connection says so
+const preferences = preferencesStore(localStorage);
+/** The person asked for the sessions service in this page. */
+let isServerAsked = false;
+const openWebSocket = openLocal(() => isServerAsked || preferences.state()['server.startOnOpen']);
 const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
 const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}));
-const preferences = preferencesStore(localStorage);
 const bridge = window.carrierDesktop;
 // this machine's alone: what a person says is heard where their `carrier web` is
 const audio = audioClient(openWebSocket);
 const recognizer = speechRecognizer({ client: audio, microphone: openMicrophone, preferences, locale: navigator.language });
 const dictated = dictation({ ask: askMachine, preferences, recognizer, copy: (text) => bridge?.send({ do: 'copy', text }) });
 recognizer.start();
+dictated.start();
+const sounds = dictated.session && dictationSounds({ session: dictated.session, preferences, speaker: openSpeaker, owner: ANYWHERE });
+const recording = recordingPlayer({ ask: askMachine, speaker: openSpeaker, preferences });
+const devices = deviceList({ hardware: audioHardware, preferences });
+void devices.start();
 const platform = bridge ? desktopPlatform(bridge.mac, bridge.installed) : browserPlatform(navigator.platform.startsWith('Mac'));
 const where = navigation(hosts, localStorage, sessionStorage);
 const aside = asideMessages(localStorage, browserFiles());
@@ -82,6 +95,11 @@ addEventListener('focus', firstRun.look);
 void hosts.start();
 const isShown = (sessionId: string) => where.state().hostId === LOCAL && where.state().session?.sessionId === sessionId;
 const calls = callStore({ host: hosts.find(LOCAL)!, preferences, locale: navigator.language, isShown, engine: speechEngine({ client: audio, microphone: openMicrophone, speaker: openSpeaker, preferences, locale: navigator.language }) });
+const deviceTests = deviceTest({
+  microphone: openMicrophone, speaker: openSpeaker, preferences,
+  isBusy: () => ['off', 'stopped'].includes(calls.state().phase) === false || (dictated.session?.state().status ?? 'idle') !== 'idle',
+  opened: () => void devices.refresh(),
+});
 all.start();
 const isLimited = epicLimitWatch();
 fleet.snapshot.subscribe(() => {
@@ -104,6 +122,13 @@ createRoot(document.getElementById('root')!).render(
     preferences={preferences}
     platform={platform}
     dictation={dictated}
+    recording={recording}
+    sounds={sounds}
+    audio={{ list: devices, test: deviceTests }}
+    startServer={() => {
+      isServerAsked = true;
+      hosts.find(LOCAL)!.connection.again();
+    }}
     calls={calls}
     where={where}
     firstRun={firstRun}

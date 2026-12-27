@@ -25,7 +25,7 @@ test('the keys for any app are given once, run what they are of, and say when an
   let pick: (id: string) => void = () => {};
   const send = vi.fn<DesktopBridge['send']>();
   const toggle = vi.fn();
-  const keys = desktopKeys({ send, ask: (async () => ['keepAwake']) as unknown as DesktopBridge['ask'], onPick: (listener) => (pick = listener) }, { keepAwake: toggle, call: toggle, mute: toggle, hangUp: toggle, dictate: toggle });
+  const keys = desktopKeys({ send, ask: (async () => ['keepAwake']) as unknown as DesktopBridge['ask'], onPick: (listener) => (pick = listener) }, { keepAwake: toggle, call: toggle, mute: toggle, hangUp: toggle, cancelDictation: vi.fn(), dictate: toggle });
   await keys.give({});
   expect(send).not.toHaveBeenCalled();
   await keys.give({ keepAwake: 'mod+alt+k' });

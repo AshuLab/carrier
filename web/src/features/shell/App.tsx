@@ -12,9 +12,13 @@ import type { Platform } from '../../core/preferences/capabilities.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import type { WhileWorking } from '../../core/message/composing.ts';
+import type { RecordingPlayer } from '../../core/dictation/recording.ts';
+import type { DictationSounds } from '../../core/dictation/sounds.ts';
+import { AudioPage, type AudioParts } from '../audio/AudioPage.tsx';
 import { CallPanel } from '../call/CallPanel.tsx';
 import { ConversationPage } from '../chat/ConversationPage.tsx';
 import { DictationPage } from '../dictation/DictationPage.tsx';
+import { FloatingWindow } from '../floating/FloatingWindow.tsx';
 import { FleetPage } from '../fleet/FleetPage.tsx';
 import { HostsPage } from '../machine/HostsPage.tsx';
 import { MachinePage } from '../machine/MachinePage.tsx';
@@ -57,6 +61,11 @@ type Props = {
   preferences: PreferencesStore;
   platform: Platform;
   dictation: Dictation;
+  recording: RecordingPlayer;
+  sounds?: DictationSounds;
+  audio: AudioParts;
+  /** Starts the sessions service of this machine, for who does not want it to start by itself. */
+  startServer: () => void;
   calls: Calls;
   where: Navigation;
   firstRun: Onboarding;
@@ -69,10 +78,16 @@ type Props = {
 /** The first run, or everything else: never both, so the keys of what is behind it do nothing. */
 export function App(props: Props) {
   const { showing } = useSyncExternalStore(props.firstRun.subscribe, props.firstRun.state);
-  return showing ? <OnboardingPage flow={props.firstRun} checks={props.checks} preferences={props.preferences} locale={navigator.language} /> : <Panel {...props} />;
+  const { firstRun, checks, preferences, calls, dictation, desktop } = props;
+  return (
+    <>
+      {showing ? <OnboardingPage flow={firstRun} checks={checks} preferences={preferences} locale={navigator.language} /> : <Panel {...props} />}
+      {desktop && <FloatingWindow {...{ calls, dictation, preferences }} {...desktop.floating} locale={navigator.language} />}
+    </>
+  );
 }
 
-function Panel({ hosts, all, aside, fleet, epics, ask, preferences, platform, dictation, calls, where, firstRun, desktop, permission }: Props) {
+function Panel({ hosts, all, aside, fleet, epics, ask, preferences, platform, dictation, recording, sounds, audio, startServer, calls, where, firstRun, desktop, permission }: Props) {
   const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const { 'chat.whileWorking': whileWorking } = useSyncExternalStore(preferences.subscribe, preferences.state);
@@ -88,20 +103,21 @@ function Panel({ hosts, all, aside, fleet, epics, ask, preferences, platform, di
       <HostsPage hosts={hosts} preferences={preferences} chosen={host.id} choose={where.chooseHost} />
       <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo }} />
       <div id="sessions" tabIndex={-1}><SessionsPage {...{ all, hosts, preferences, where, list, setList }} /></div>
-      <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} ask={ask} />
+      <HostPage key={host.id} host={host} where={where} whileWorking={whileWorking} aside={aside} ask={ask} startServer={startServer} />
       <div id="usage" tabIndex={-1}><UsagePage key={`usage ${host.id}`} usage={host.usage} /></div>
       <div id="carrier" tabIndex={-1}><FleetPage fleet={fleet} epics={epics} host={local} where={where} /></div>
       <div id="settings" tabIndex={-1}><PreferencesPage store={preferences} platform={platform} permission={permission} openAtLogin={desktop?.openAtLogin} showWelcome={firstRun.show} /></div>
       {desktop && <div id="keepAwake" tabIndex={-1}><KeepAwakePage awake={desktop.awake} preferences={preferences} locale={navigator.language} /></div>}
       <CallPanel calls={calls} locale={navigator.language} open={(sessionId) => where.open(LOCAL, { sessionId })} />
-      <DictationPage dictation={dictation} preferences={preferences} />
+      <AudioPage {...audio} preferences={preferences} locale={navigator.language} />
+      <DictationPage {...{ dictation, recording, sounds, preferences }} />
       <MachinePage ask={ask} host={local.connection} />
     </main>
   );
 }
 
 /** What is on screen of one host: a session, or the one being written. */
-function HostPage({ host, where, whileWorking, aside, ask }: { host: Host; where: Navigation; whileWorking: WhileWorking; aside: AsideMessages; ask: AskMachine }) {
+function HostPage({ host, where, whileWorking, aside, ask, startServer }: { startServer: () => void; host: Host; where: Navigation; whileWorking: WhileWorking; aside: AsideMessages; ask: AskMachine }) {
   const { connection, sessions, catalog, newSession, conversations } = host;
   const { status } = useSyncExternalStore(connection.subscribe, connection.state);
   const { hostId, session } = useSyncExternalStore(where.subscribe, where.state);
@@ -111,6 +127,7 @@ function HostPage({ host, where, whileWorking, aside, ask }: { host: Host; where
   return (
     <>
       <p role="status">{words[status]}</p>
+      {status === 'noService' && host.id === LOCAL && <button onClick={startServer}>Start the sessions service</button>}
       <DraftsList
         store={sessions}
         open={(draft) => {
@@ -131,7 +148,7 @@ function HostPage({ host, where, whileWorking, aside, ask }: { host: Host; where
           whileWorking={whileWorking}
           aside={aside}
           usage={host.usage}
-          showFile={host.id === LOCAL ? (path) => ask('showFile', { path }) : undefined}
+          openHere={host.id === LOCAL ? ({ do: how, path }) => ask(how === 'open' ? 'openFile' : 'showFile', { path }) : undefined}
           {...open}
           cancelled={(plan) => {
             where.chooseHost(host.id);

@@ -31,9 +31,13 @@ export type MachineReplies = {
   editHost: HostRecord;
   removeHost: Done;
   dictations: ReturnType<DictationsFile['read']>;
-  recordDictation: Done;
+  recordDictation: ReturnType<DictationsFile['record']>;
   deleteDictation: Done;
   resetDictationStatistics: Done;
+  addDictationAudio: Done;
+  /** `bytes` is how long all of it is. */
+  dictationAudio: { sound: string; bytes: number };
+  deleteDictationAudio: Done;
   cleanupModels: { models: string[] };
   cleanUp: { text: string };
 };
@@ -76,9 +80,12 @@ export function machineAnswers({ startFleet, programs, showFile, openFile, shari
     editHost: hosts.edit,
     removeHost: (request) => (hosts.remove(request), {}),
     dictations: dictations.read,
-    recordDictation: (request) => (dictations.record(request), {}),
+    recordDictation: (request) => dictations.record(request),
     deleteDictation: ({ dictationId }) => (dictations.remove(dictationId), {}),
     resetDictationStatistics: () => (dictations.resetStatistics(), {}),
+    addDictationAudio: ({ dictationId, sound }) => (dictations.addAudio(dictationId, sound), {}),
+    dictationAudio: ({ dictationId, from }) => dictations.readAudio(dictationId, from),
+    deleteDictationAudio: ({ days }) => (dictations.clearAudio(days), {}),
     cleanupModels: async ({ server }) => ({ models: await cleanup.models(server) }),
     cleanUp: async (request) => ({ text: await cleanup.run(request) }),
   };

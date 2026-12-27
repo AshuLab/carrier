@@ -10,6 +10,7 @@ import { cloneCarrier, installedCarrier } from './carrier/program.ts';
 import { runCarrier } from './carrier/run.ts';
 import { setMenu } from './menu.ts';
 import { systemParts } from './system/system.ts';
+import { floatingWindow } from './window/floating.ts';
 import { guardSession } from './window/guard.ts';
 import { mainWindow, type MainWindow } from './window/main-window.ts';
 
@@ -49,11 +50,12 @@ function run(): void {
       const { url } = await carrier.start();
       if (window === undefined) {
         const page = new URL(url).origin;
-        system = await systemParts({ show: () => window?.show(), pick: (id) => bridge.pick(id), hidden });
+        const floating = floatingWindow({ hidden, moved: () => bridge.pick('floating') });
+        system = await systemParts({ floating, show: () => window?.show(), pick: (id) => bridge.pick(id), hidden });
         const bridge = openBridge(page, system.commands, system.answers);
         guardSession(session.defaultSession, page);
         window = mainWindow({
-          url, hidden, failed,
+          url, hidden, failed, floating,
           preload: join(import.meta.dirname, 'preload.cjs'),
           ready: carrier.start,
           staysOpen: system.canReopen,

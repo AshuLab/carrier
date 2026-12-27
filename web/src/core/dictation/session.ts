@@ -5,6 +5,8 @@ import { tentativeText, type Heard, type Range } from './tentative-text.ts';
 export type Listen = (on: {
   /** The seconds of audio so far; the first time says that it listens. */
   heard: (seconds: number) => void;
+  /** What was heard, as it travels. */
+  sound: (piece: string) => void;
   /** Its model is loaded. */
   ready: () => void;
   text: (heard: Heard) => void;
@@ -15,7 +17,7 @@ export type Listen = (on: {
 
 /** The box a dictation writes in. `tentative` is what may still change. */
 export type DictationField = { owner: string; text: () => string; caret: () => number; put: (text: string, caret: number, tentative?: Range) => void };
-export type Dictated = { owner: string; model: string; started: Date; text: string; cleaned?: string; audio: number; transcription: number; cleanupSeconds?: number; ending: 'stopped' | 'cancelled' | 'failed' };
+export type Dictated = { owner: string; model: string; started: Date; text: string; cleaned?: string; audio: number; transcription: number; cleanupSeconds?: number; ending: 'stopped' | 'cancelled' | 'failed'; /** All that was heard, when it was asked for. */ sound?: string[] };
 
 /** Why the dictation could not go on, besides what its parts say. */
 export class DictationTimeout extends Error {
@@ -41,7 +43,7 @@ const idle = { status: 'idle', modelReady: false, slow: false, owner: undefined 
 export const ANSWER_MS = 30_000;
 export const QUICK_MS = 250;
 
-type Request = { field: DictationField; clean?: (text: string) => Promise<string> };
+type Request = { field: DictationField; clean?: (text: string) => Promise<string>; keepsSound?: boolean };
 type Run = Request & {
   writing: ReturnType<typeof tentativeText>;
   engine?: ReturnType<Listen>;
@@ -51,6 +53,8 @@ type Run = Request & {
   stopped?: number;
   answered?: number;
   audio: number;
+  /** shortcut: held in memory until it ends, some 150 MB an hour; sent as it is heard if dictations get that long. */
+  sound: string[];
   cleaned?: { text: string; seconds: number };
   timers: ReturnType<typeof setTimeout>[];
 };
@@ -85,6 +89,7 @@ export function dictationSession({ listen, onEnd }: { listen: Listen; onEnd: (di
       audio: one.audio,
       transcription: one.stopped === undefined ? 0 : ((one.answered ?? now) - one.stopped) / 1000,
       ending,
+      ...(one.keepsSound && { sound: one.sound }),
       ...(one.cleaned && { cleaned: one.cleaned.text, cleanupSeconds: one.cleaned.seconds }),
     });
     const next = queued;
@@ -125,7 +130,7 @@ export function dictationSession({ listen, onEnd }: { listen: Listen; onEnd: (di
   };
   const begin = (request: Request) => {
     const { field } = request;
-    const one: Run = { ...request, writing: tentativeText(field.caret(), field.text()), finals: [], partial: '', started: Date.now(), audio: 0, timers: [] };
+    const one: Run = { ...request, writing: tentativeText(field.caret(), field.text()), finals: [], partial: '', started: Date.now(), audio: 0, sound: [], timers: [] };
     run = one;
     set({ ...idle, status: 'gettingReady', owner: field.owner, failure: undefined });
     after(one, ANSWER_MS, () => state().modelReady || end(one, 'failed', new DictationTimeout('model')));
@@ -136,6 +141,7 @@ export function dictationSession({ listen, onEnd }: { listen: Listen; onEnd: (di
         one.audio = seconds;
         if (one.stopped === undefined && state().status === 'gettingReady') set({ status: 'listening' });
       }),
+      sound: mine((piece) => void (one.keepsSound && one.sound.push(piece))),
       ready: mine(() => {
         set({ modelReady: true });
         if (one.stopped !== undefined) waitForAnswer(one);

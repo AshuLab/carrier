@@ -17,6 +17,7 @@ let sockets: Socket[];
 let clients: WebSocket[];
 let now: number;
 let asked: string[];
+let started: number;
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'web-'));
@@ -30,7 +31,8 @@ beforeEach(async () => {
   writeFileSync(join(dir, 'secret.html'), 'secret');
   access = webAccess(() => now);
   asked = [];
-  web = await startWebServer({ port: 0, folder: join(dir, 'page'), access, sockets: { engine: join(dir, 'e.sock'), sessions: join(dir, 's.sock'), audio: join(dir, 'a.sock') }, machine: async (body) => (asked.push(body), { ok: true, data: {} }), hosts: () => undefined });
+  started = 0;
+  web = await startWebServer({ port: 0, folder: join(dir, 'page'), access, sockets: { engine: join(dir, 'e.sock'), sessions: join(dir, 's.sock'), audio: join(dir, 'a.sock') }, machine: async (body) => (asked.push(body), { ok: true, data: {} }), starts: { sessions: async () => void (started += 1) }, hosts: () => undefined });
 });
 afterEach(() => {
   for (const client of clients) client.terminate();
@@ -153,6 +155,12 @@ test('only this page with its token asks something of the machine', async () => 
   expect(asked).toEqual([]);
   expect(await machine({ ...own(), ...bearer })).toMatchObject({ status: 200, body: '{"ok":true,"data":{}}' });
   expect(asked).toEqual(['{"cmd":"programs"}']);
+});
+
+test('a service that does not run is started for the page, unless it says not to', async () => {
+  const token = `token.${await tokenFor(access.newCode())}`;
+  expect([await open(['carrier', token], own(), '/sessions?start=no'), started]).toEqual([{ closed: 4503 }, 0]);
+  expect([await open(['carrier', token]), started]).toEqual([{ closed: 4503 }, 1]);
 });
 
 test('another machine is reached only by the id of one in the list, and with the token of this page', async () => {

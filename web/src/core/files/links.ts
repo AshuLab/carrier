@@ -6,6 +6,18 @@ export type FileLink = SessionsReplies['sessionLinks']['links'][number];
 /** The most names the host takes at once. */
 const BATCH = 200;
 
+/** What a click on a file does: it opens in the Files panel, in the program this machine has for it, or is shown in its folder. */
+export type LinkAction = { do: 'reveal'; path: string; line?: number; isFolder: boolean } | { do: 'open' | 'show'; path: string };
+
+/** `folder` is the session's, when its files are on this machine: only those can be opened or shown there, the first with ⌘ or Ctrl and the second with ⌥ or Alt. Undefined does nothing. */
+export function linkAction({ path, line, inside, kind }: FileLink, folder: string | undefined, { mod = false, alt = false }: { mod?: boolean; alt?: boolean } = {}): LinkAction | undefined {
+  const here = folder && (inside ? `${folder}${path === '' ? '' : `/${path}`}` : path);
+  if (here && alt) return { do: 'show', path: here };
+  if (here && mod) return { do: 'open', path: here };
+  if (inside) return { do: 'reveal', path, line, isFolder: kind === 'folder' };
+  return here ? { do: 'show', path: here } : undefined;
+}
+
 /** Which of the names an agent wrote are files, asked once for each and together for the ones that show at once. */
 export function fileLinks(files: Pick<FileReadings, 'links'>) {
   const { state, set, subscribe } = store<{ found: Record<string, FileLink> }>({ found: {} });

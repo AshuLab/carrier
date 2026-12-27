@@ -2,6 +2,12 @@ import type { AudioChoice } from './choices.ts';
 
 // The microphone and the speaker, which `platform/` gives. Sound is mono samples from -1 to 1.
 
+export type AudioSide = 'input' | 'output';
+export type AudioUse = 'dictation' | 'call';
+/** The devices there are. */
+export type DevicesNow = Record<AudioSide, AudioChoice[]> & { /** The name of the system's own one, when it is told. */ system: Partial<Record<AudioSide, string>> };
+export type Hardware = { read(): Promise<DevicesNow>; /** Tells when one is plugged in or taken out. */ watch(changed: () => void): void };
+
 /** What the core hears, in samples per second. */
 export const HEARD_RATE = 16_000;
 

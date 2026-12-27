@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { app, clipboard } from 'electron';
 import type { Answers, Commands } from '../bridge/bridge.ts';
 import { thisAppsUpdates } from '../update/this-app.ts';
+import type { FloatingWindow } from '../window/floating.ts';
 import { globalKeys } from './global-keys.ts';
 import { holdAwake } from './hold.ts';
 import { autostart } from './login.ts';
@@ -9,10 +10,10 @@ import { agentPermissions, openPane } from './permissions.ts';
 import { hasTray } from './tray-host.ts';
 import { trayItem } from './tray.ts';
 
-type Outside = { show: () => void; pick: (id: string) => void; /** With nobody looking, nothing is put on the screen. */ hidden: boolean };
+type Outside = { show: () => void; floating: FloatingWindow; pick: (id: string) => void; /** With nobody looking, nothing is put on the screen. */ hidden: boolean };
 
 /** What the page's requests do to the system. */
-export async function systemParts({ show, pick, hidden }: Outside) {
+export async function systemParts({ show, floating, pick, hidden }: Outside) {
   const mac = process.platform === 'darwin';
   const canDraw = hidden === false && (await hasTray());
   const file = autostart(process.env.APPIMAGE ?? process.execPath);
@@ -33,9 +34,10 @@ export async function systemParts({ show, pick, hidden }: Outside) {
     globalKeys: (wanted) => keys.set(hidden ? {} : wanted.keys),
     openAtLogin: ({ on }) => (mac ? app.setLoginItemSettings({ openAtLogin: on }) : file.set(on)),
     openSettings: ({ pane }) => mac && openPane(pane),
+    float: floating.place,
     update: ({ step }) => void updates?.[step](),
   };
-  const answers: Answers = { openAtLogin: () => (mac ? app.getLoginItemSettings().openAtLogin : file.read()), refusedKeys: keys.refused, agentPermissions, update: () => updates?.state() };
+  const answers: Answers = { openAtLogin: () => (mac ? app.getLoginItemSettings().openAtLogin : file.read()), refusedKeys: keys.refused, agentPermissions, floatingSpot: floating.spot, update: () => updates?.state() };
   return {
     commands,
     answers,
@@ -47,6 +49,7 @@ export async function systemParts({ show, pick, hidden }: Outside) {
     release: () => {
       hold({ system: false, screen: false });
       keys.set({});
+      floating.close();
     },
   };
 }

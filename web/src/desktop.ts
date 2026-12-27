@@ -5,9 +5,10 @@ import { chosenHosts } from './core/app/host-choices.ts';
 import { LOCAL, type Hosts } from './core/app/hosts.ts';
 import type { Navigation } from './core/app/navigation.ts';
 import * as copy from './core/copy/copy.generated.ts';
-import type { Dictation } from './core/dictation/dictation.ts';
+import { ANYWHERE, type Dictation } from './core/dictation/dictation.ts';
 import type { EpicActions } from './core/fleet/epics/actions.ts';
 import type { Fleet } from './core/fleet/fleet.ts';
+import { floating } from './core/floating/floating.ts';
 import { startOnOpen } from './core/fleet/start-on-open.ts';
 import { fleetStanding } from './core/fleet/standing.ts';
 import { keepAwake } from './core/keep-awake/keep-awake.ts';
@@ -19,14 +20,14 @@ import type { TrayActions, TrayFacts } from './core/tray/facts.ts';
 import { trayFace } from './core/tray/icon.ts';
 import { trayMenu } from './core/tray/menu.ts';
 import { updatesStore } from './core/updates/updates.ts';
-import { desktopKeys, desktopTray, watchPower } from './platform/desktop.ts';
+import { desktopKeys, desktopTray, pageSight, watchPower } from './platform/desktop.ts';
 import type { DesktopBridge, GlobalKey } from './platform/desktop-bridge.ts';
 import { showNotice } from './platform/notifications.ts';
 
 const DRAW_WAIT_MS = 200;
 type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; preferences: PreferencesStore; where: Navigation; calls: Calls; dictation: Dictation };
 
-/** What the client does only in the desktop app: it holds the machine awake, is in the tray and updates itself. */
+/** What the client does only in the desktop app: it holds the machine awake, is in the tray, is seen over the other apps and updates itself. */
 export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, preferences, where, calls, dictation }: App) {
   const locale = navigator.language;
   const awake = keepAwake({ preferences, locale, hold: (what) => bridge.send({ do: 'hold', ...what }), notify: (words) => showNotice(words, { sound: false }) });
@@ -83,7 +84,7 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
   const lookAtFleet = () => opening({ ...fleetNow(), isRead: settings.setup.state().value !== undefined });
   for (const one of [fleet, fleet.snapshot, settings.fleet, settings.setup]) one.subscribe(lookAtFleet);
 
-  const keys = desktopKeys(bridge, { keepAwake: awake.toggle, call: toggleCall, mute: toggleMute, hangUp: toggleCall, dictate: dictation.toggleAnywhere });
+  const keys = desktopKeys(bridge, { keepAwake: awake.toggle, call: toggleCall, mute: toggleMute, hangUp: toggleCall, dictate: dictation.toggleAnywhere, cancelDictation: () => dictation.session?.cancel() });
   const giveKeys = () => {
     const chosen = preferences.state();
     // each is taken from the other apps only while it does something
@@ -92,15 +93,20 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
       ...(isInCall() ? { mute: chosen['call.shortcut.mute'], hangUp: chosen['call.shortcut.hangUp'] } : { call: chosen['call.shortcut.call'] }),
       ...(canDictate() && { dictate: chosen['dictation.shortcut'] }),
     };
-    void keys.give(Object.fromEntries(Object.entries(live).flatMap(([name, stored]) => {
+    const named = Object.fromEntries(Object.entries(live).flatMap(([name, stored]) => {
       const combo = globalComboOf(stored ?? '');
       return combo === undefined ? [] : [[name, combo]];
-    })));
+    }));
+    void keys.give({ ...named, ...(dictation.session?.state().owner === ANYWHERE && { cancelDictation: 'escape' }) }); // Esc is every app's: only while it dictates
   };
   preferences.subscribe(giveKeys);
   calls.subscribe(giveKeys);
   dictation.subscribeMissing(giveKeys);
+  dictation.session?.subscribe(giveKeys);
   giveKeys();
+
+  const over = floating({ calls, dictation, preferences, sight: pageSight(bridge.mac) });
+  bridge.onPick((id) => id === 'floating' && void bridge.ask('floatingSpot').then(over.dragged));
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const draw = desktopTray(bridge);
@@ -137,6 +143,7 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
   return {
     awake,
     keys,
+    floating: { floating: over, send: bridge.send, openCall: actions.showCall },
     openAtLogin: { read: () => bridge.ask('openAtLogin'), set: (on: boolean) => bridge.send({ do: 'openAtLogin', on }) },
     updates: updatesStore({ bridge, preferences }),
   };

@@ -43,5 +43,5 @@ export function fakeDevices() {
     duck: () => {},
     close: () => void done.push('speaker'),
   });
-  return { microphone, speaker, done, played, hear: (length = 1600) => heard.at(-1)!.sound(new Float32Array(length)), silence: () => (sounding = undefined) };
+  return { microphone, speaker, done, played, hear: (length = 1600, level = 0) => heard.at(-1)!.sound(new Float32Array(length).fill(level)), silence: () => (sounding = undefined) };
 }

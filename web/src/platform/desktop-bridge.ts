@@ -1,13 +1,17 @@
 import type { TrayFace } from '../core/tray/icon.ts';
 import type { TrayLine } from '../core/tray/item.ts';
 
-// What the page can ask of the desktop app around it, and nothing else. `desktop/` implements it and checks every message; this file has only types.
+// What the page can ask of the desktop app around it, and nothing else. `desktop/` implements it and checks every message; this file has types and the name of a window.
 
 export type DesktopItem = 'line' | { heading: string } | (Omit<TrayLine, 'items' | 'run' | 'key'> & { items?: DesktopItem[]; /** What is told back when it is picked. */ id?: string });
 export type SettingsPane = 'notifications' | 'fullDiskAccess' | 'screenRecording';
 
 /** What a combination of keys does in any app. */
-export type GlobalKey = 'keepAwake' | 'call' | 'mute' | 'hangUp' | 'dictate';
+export type GlobalKey = 'keepAwake' | 'call' | 'mute' | 'hangUp' | 'dictate' | 'cancelDictation';
+
+/** The name of the one window the page can open, which is over the other apps. */
+export const FLOATING = 'carrier.floating';
+export type FloatingPlace = 'top' | 'bottom' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
 
 export type DesktopCommand =
   | { do: 'show' }
@@ -19,6 +23,8 @@ export type DesktopCommand =
   | { do: 'globalKeys'; keys: Partial<Record<GlobalKey, string>> }
   | { do: 'openAtLogin'; on: boolean }
   | { do: 'openSettings'; pane: SettingsPane }
+  /** Shows the floating window, so big and in its place; `spot` is where the person left it. */
+  | { do: 'float'; at: FloatingPlace; spot?: string; width: number; height: number }
   /** One step of the app's own update. */
   | { do: 'update'; step: 'check' | 'download' | 'install' };
 
@@ -33,6 +39,8 @@ export type DesktopAnswers = {
   /** Undefined for an app that does not update itself. */
   update: DesktopUpdate | undefined;
   openAtLogin: boolean;
+  /** Where the floating window is, to be kept. */
+  floatingSpot: string;
   /** Of the last ones asked for, the ones another app has. */
   refusedKeys: GlobalKey[];
   /** What macOS says this app may do, which an agent it starts may too. Undefined when it does not say. */
@@ -47,7 +55,7 @@ export type DesktopBridge = {
   ask: <Question extends keyof DesktopAnswers>(question: Question) => Promise<DesktopAnswers[Question]>;
   /** Where a file or a folder the person gave the page is; empty for one that is on no disk. */
   pathOf: (file: File) => string;
-  /** An item of the tray was picked, the keys `keys/<name>` pressed, or `update` changed. */
+  /** An item of the tray was picked, the keys `keys/<name>` pressed, `update` changed or `floating` was dragged. */
   onPick: (listener: (id: string) => void) => void;
 };
 

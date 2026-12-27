@@ -21,7 +21,7 @@ test('a dictation in the page is cleaned and kept by carrier web, and deleted wi
   expect(await one.cleanupModels()).toEqual(['small']);
   preferences.set('dictation.cleanup.model', 'small');
   preferences.set('dictation.cleanup.enabled', true);
-  one.start({ owner: 'box', text: () => text, caret: () => text.length, put: (next) => void (text = next) });
+  one.dictate({ owner: 'box', text: () => text, caret: () => text.length, put: (next) => void (text = next) });
   await eventually(() => expect(one.kept.state().value?.entries).toMatchObject([{ text: 'hola mundo', cleaned: 'HOLA MUNDO', cleanupModel: 'small' }]));
   expect(text).toBe('HOLA MUNDO');
 

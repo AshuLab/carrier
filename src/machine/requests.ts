@@ -23,6 +23,7 @@ export const cleanupServers = ['lmStudio', 'ollama'] as const;
 const server = z.enum(cleanupServers);
 const model = z.string().min(1).max(300);
 const words = z.string().max(100_000);
+const LONGEST_SOUND = 800_000;
 const seconds = z.number().min(0).max(86_400);
 export const dictation = z.strictObject({
   started: z.iso.datetime(),
@@ -63,6 +64,11 @@ export const machineRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ cmd: z.literal('recordDictation'), dictation, keep: z.boolean() }),
   z.strictObject({ cmd: z.literal('deleteDictation'), dictationId: z.uuid() }),
   z.strictObject({ cmd: z.literal('resetDictationStatistics') }),
+  // the recording of a dictation that was kept, in pieces of 16-bit mono samples in base64, each after the one before; `from` is a byte
+  z.strictObject({ cmd: z.literal('addDictationAudio'), dictationId: z.uuid(), sound: z.array(z.base64().max(LONGEST_SOUND)).min(1).max(10_000) }),
+  z.strictObject({ cmd: z.literal('dictationAudio'), dictationId: z.uuid(), from: z.int().min(0).multipleOf(2) }),
+  // the ones older than so many days, or all; the texts stay
+  z.strictObject({ cmd: z.literal('deleteDictationAudio'), days: z.int().min(1).max(3650).optional() }),
   z.strictObject({ cmd: z.literal('cleanupModels'), server }),
   z.strictObject({ cmd: z.literal('cleanUp'), server, model, prompt: z.string().trim().min(1).max(20_000), text: words }),
 ]);

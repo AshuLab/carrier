@@ -64,6 +64,16 @@ export function desktopKeys({ send, ask, onPick }: Pick<DesktopBridge, 'send' | 
   };
 }
 
+/** Whether the person has the page in sight. A Mac tells when other windows cover it; elsewhere it counts while it is the one in front. */
+export const pageSight = (mac: boolean) => ({
+  isInSight: () => document.visibilityState === 'visible' && (mac || document.hasFocus()),
+  watch: (changed: () => void) => {
+    document.addEventListener('visibilitychange', changed);
+    addEventListener('focus', changed);
+    addEventListener('blur', changed);
+  },
+});
+
 type Battery = EventTarget & { charging: boolean; level: number };
 /** How the machine is powered, now and at each change. */
 export async function watchPower(tell: (power: Power) => void): Promise<void> {

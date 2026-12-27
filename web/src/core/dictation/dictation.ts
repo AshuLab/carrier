@@ -1,7 +1,10 @@
 import type { AskMachine } from '../../connection/machine.ts';
 import { resource } from '../base/resource.ts';
+import { store } from '../base/store.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
+import { sendRecording } from './recording.ts';
 import { dictationSession, type DictationField, type Dictated, type Listen } from './session.ts';
+import type { Range } from './tentative-text.ts';
 
 /** What the person dictates with. Each dictation takes the model that is chosen when it starts. */
 export type Recognizer = {
@@ -15,23 +18,31 @@ export type Recognizer = {
 
 /** The owner of a dictation that is in no box: its text is copied. */
 export const ANYWHERE = 'anywhere';
+const DAY_MS = 86_400_000;
+/** After the page is drawn. */
+const SWEEP_MS = 10_000;
 
 /** Dictation in the message boxes, with its cleanup and what is kept of it. There is none without a recognizer. */
 type Parts = { ask: AskMachine; preferences: PreferencesStore; recognizer?: Recognizer; /** Puts a text in the clipboard. */ copy?: (text: string) => void };
 
 export function dictation({ ask, preferences, recognizer, copy }: Parts) {
+  const anywhere = store<{ text: string; tentative?: Range; /** The text is in the clipboard. */ isCopied: boolean }>({ text: '', isCopied: false });
   const kept = resource((read) => (read(), () => {}), () => ask('dictations', {}));
   const chosen = () => {
     const { 'dictation.cleanup.enabled': on, 'dictation.cleanup.server': server, 'dictation.cleanup.model': model, 'dictation.cleanup.prompt': prompt } = preferences.state();
     return on && server && model ? { server, model, prompt } : undefined;
   };
   let cleaner: string | undefined;
-  const keep = async ({ owner, started, ending, ...rest }: Dictated) => {
-    if (owner === ANYWHERE && ending === 'stopped' && rest.text !== '') copy?.(rest.cleaned ?? rest.text);
+  const keep = async ({ owner, started, ending, sound = [], ...rest }: Dictated) => {
+    if (owner === ANYWHERE && ending === 'stopped' && rest.text !== '' && copy) {
+      copy(rest.cleaned ?? rest.text);
+      anywhere.set({ isCopied: true });
+    }
     if (rest.model === '') return; // nothing heard it
     const keepText = preferences.state()['dictation.history.keepText'];
     const outcome = ending === 'stopped' ? 'pasted' : ending;
-    await ask('recordDictation', { keep: keepText, dictation: { ...rest, started: started.toISOString(), outcome, ...(rest.cleaned !== undefined && { cleanupModel: cleaner }) } });
+    const { dictationId } = await ask('recordDictation', { keep: keepText, dictation: { ...rest, started: started.toISOString(), outcome, ...(rest.cleaned !== undefined && { cleanupModel: cleaner }) } });
+    if (dictationId !== undefined) await sendRecording(ask, dictationId, sound).catch(() => {}); // its text is kept
     await kept.refresh();
   };
   const session = recognizer && dictationSession({ listen: recognizer.listen, onEnd: (dictated) => void keep(dictated).catch(() => {}) }); // the text is in the box, which is what counts
@@ -42,21 +53,42 @@ export function dictation({ ask, preferences, recognizer, copy }: Parts) {
   const start = (field: DictationField) => {
     const cleanup = chosen();
     cleaner = cleanup?.model;
-    session?.start({ field, ...(cleanup && { clean: async (text: string) => (await ask('cleanUp', { ...cleanup, text })).text }) });
+    const { 'dictation.history.keepText': keepText, 'dictation.history.keepAudio': keepAudio } = preferences.state();
+    session?.start({ field, keepsSound: keepText && keepAudio, ...(cleanup && { clean: async (text: string) => (await ask('cleanUp', { ...cleanup, text })).text }) });
+  };
+  /** Deletes the recordings older than the person wants. */
+  const sweep = async () => {
+    const days = preferences.state()['dictation.history.deleteAudioAfter'];
+    if (days > 0) await changed(ask('deleteDictationAudio', { days }));
   };
   return {
     session,
+    /** What is dictated in no box. */
+    anywhere: { state: anywhere.state, subscribe: anywhere.subscribe },
+    start: () => {
+      const run = () => void sweep().catch(() => {}); // the next one does it
+      let was = preferences.state()['dictation.history.deleteAudioAfter'];
+      preferences.subscribe(() => {
+        const now = preferences.state()['dictation.history.deleteAudioAfter'];
+        if (now !== was) run();
+        was = now;
+      });
+      setTimeout(run, SWEEP_MS);
+      setInterval(run, DAY_MS);
+    },
+    deleteAllAudio: () => changed(ask('deleteDictationAudio', {})),
     /** Why the box has no microphone; undefined when it has. */
     missing: (): 'off' | 'noRecognizer' | 'noModel' | undefined =>
       preferences.state()['dictation.enabled'] === false ? 'off' : recognizer === undefined ? 'noRecognizer' : recognizer.noModel() ? 'noModel' : undefined,
     subscribeMissing: (listener: () => void) => recognizer?.subscribe(listener) ?? (() => {}),
-    start,
+    dictate: start,
     /** Begins to dictate in no box, or ends the one that does: what the keys of any app and the menu do. */
     toggleAnywhere: () => {
       const { status, owner } = session?.state() ?? {};
       if (status !== 'idle' && owner === ANYWHERE) return session!.stop(ANYWHERE);
-      let text = '';
-      start({ owner: ANYWHERE, text: () => text, caret: () => text.length, put: (next) => void (text = next) });
+      anywhere.set({ text: '', tentative: undefined, isCopied: false });
+      const { state, set } = anywhere;
+      start({ owner: ANYWHERE, text: () => state().text, caret: () => state().text.length, put: (text, _caret, tentative) => set({ text, tentative }) });
     },
     /** What was dictated and its counters, read when it starts and after each change. */
     kept,

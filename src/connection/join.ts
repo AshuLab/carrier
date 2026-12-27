@@ -42,15 +42,15 @@ function open(path: string): Promise<Socket | null> {
   });
 }
 
-/** Opens a service's socket. One that is not running is started when a client asks for it, when `starts` says how (one start at a time); null when it is still not there. */
+/** Opens a service's socket. One that is not running is started when a client asks for it, when `starts` says how (one start at a time) and it may; null when it is still not there. */
 export function serviceReach(sockets: ServiceSockets, starts: ServiceStarts = {}) {
   const starting: Partial<Record<ServiceName, Promise<void>>> = {};
-  return async (service: ServiceName): Promise<Socket | null> => {
+  return async (service: ServiceName, mayStart = true): Promise<Socket | null> => {
     const path = sockets[service];
     if (path === undefined) return null;
     const upstream = await open(path);
     const start = starts[service];
-    if (upstream !== null || start === undefined) return upstream;
+    if (upstream !== null || start === undefined || mayStart === false) return upstream;
     starting[service] ??= start()
       .catch((error) => log.warn(`could not start the ${service} service`, error))
       .finally(() => delete starting[service]);

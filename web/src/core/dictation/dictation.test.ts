@@ -154,7 +154,7 @@ test('what is dictated is recorded as the person chose, and cleaned with their m
   preferences.set('dictation.cleanup.enabled', true);
   preferences.set('dictation.cleanup.model', 'small');
   preferences.set('dictation.history.keepText', false);
-  one.start(box().field);
+  one.dictate(box().field);
   all[0]!.on.heard(1);
   all[0]!.on.ready();
   all[0]!.on.text({ final: 'hola' });
@@ -200,7 +200,7 @@ test('a record is of the first day it was reached, and a day with none ends a st
 });
 
 test('the history is found by its words and its outcome, by day', () => {
-  const entry = (id: string, day: number, more: Partial<DictationEntry> = {}): DictationEntry => ({ id, started: new Date(2026, 11, day, 10).toISOString(), text: 'eh hola', model: 'm', audio: 1, transcription: 0, outcome: 'pasted', ...more });
+  const entry = (id: string, day: number, more: Partial<DictationEntry> = {}): DictationEntry => ({ id, started: new Date(2026, 11, day, 10).toISOString(), text: 'eh hola', model: 'm', audio: 1, transcription: 0, outcome: 'pasted', hasAudio: false, ...more });
   const entries = [entry('a', 25), entry('b', 25, { outcome: 'failed' }), entry('c', 24, { cleaned: 'Buenas' })];
   expect(dictationHistory(entries, {}).days.map(({ day, entries: own }) => [day, own.length])).toEqual([['2026-12-25', 2], ['2026-12-24', 1]]);
   expect(dictationHistory(entries, { query: ' BUENAS ' })).toMatchObject({ matched: 1, days: [{ day: '2026-12-24' }] });

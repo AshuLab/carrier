@@ -1,6 +1,6 @@
 import type { AskMachine } from './machine.ts';
 import { closeCodes, type MachineReply } from './protocol.ts';
-import { Disconnected, Refused } from './service.ts';
+import { Disconnected, Refused, type ServiceName } from './service.ts';
 import type { Ended, OpenTransport } from './transport.ts';
 
 // How a page reaches `carrier web`: the one place that knows of codes, the token and WebSockets.
@@ -38,8 +38,8 @@ export const askMachine: AskMachine = async (cmd, fields) => {
   return answer.data as never;
 };
 
-const openAt = (place: string): OpenTransport => (service, on) => {
-  const socket = new WebSocket(`ws://${location.host}${place}/${service}`, ['carrier', `token.${localStorage.getItem(tokenKey) ?? ''}`]);
+const openAt = (place: string, query: (service: ServiceName) => string = () => ''): OpenTransport => (service, on) => {
+  const socket = new WebSocket(`ws://${location.host}${place}/${service}${query(service)}`, ['carrier', `token.${localStorage.getItem(tokenKey) ?? ''}`]);
   socket.onmessage = (event) => on.message(event.data as string);
   socket.onclose = (event) => on.ended(reasons[event.code] ?? 'lost');
   const send = (message: string) => {
@@ -48,7 +48,7 @@ const openAt = (place: string): OpenTransport => (service, on) => {
   };
   return { send, close: () => socket.close() };
 };
-/** This machine's services. */
-export const openWebSocket = openAt('');
+/** This machine's services. The sessions service is started for this page when it does not run, unless the person does not want that. */
+export const openLocal = (startsSessions: () => boolean) => openAt('', (service) => (service === 'sessions' && startsSessions() === false ? '?start=no' : ''));
 /** The services of another machine, which `carrier web` reaches. */
 export const openHost = (hostId: string) => openAt(`/hosts/${hostId}`);

@@ -3,6 +3,7 @@ import { app, BrowserWindow } from 'electron';
 import { attempts } from '../attempts.ts';
 import { INSTALLED } from '../bridge/channels.ts';
 import { iconPath } from '../icon.ts';
+import { floatingOptions, type FloatingWindow } from './floating.ts';
 import { guardContents } from './guard.ts';
 
 /** Chromium's code for a navigation that another one replaced or that was refused. */
@@ -11,6 +12,7 @@ const ABORTED = -3;
 type Parts = {
   url: string;
   preload: string;
+  floating: FloatingWindow;
   hidden: boolean;
   /** Waits for a Carrier that serves. */
   ready: () => Promise<unknown>;
@@ -23,7 +25,7 @@ type Parts = {
 };
 
 /** The one window. `hidden` is for the checks, which must not come in front of what the person does. */
-export function mainWindow({ url, preload, hidden, ready, staysOpen, quitting, pageGone, failed }: Parts) {
+export function mainWindow({ url, preload, floating, hidden, ready, staysOpen, quitting, pageGone, failed }: Parts) {
   const window = new BrowserWindow({
     name: 'main',
     windowStatePersistence: true,
@@ -43,8 +45,9 @@ export function mainWindow({ url, preload, hidden, ready, staysOpen, quitting, p
     if (window.isMinimized()) window.restore();
     window.show();
   };
-  guardContents(webContents, new URL(url).origin);
+  guardContents(webContents, new URL(url).origin, { options: floatingOptions, take: floating.take });
   window.once('ready-to-show', show);
+  window.once('closed', floating.close); // the app ends with its last window
 
   // the page goes on, and tells what happens
   window.on('close', (event) => {

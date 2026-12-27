@@ -14,7 +14,7 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
 - `src/main.ts`: the only file that puts the rest together, and the life of the app: one copy for each Carrier folder, what quitting waits for, what is asked when something fails.
 - `src/carrier/`: the `carrier web` it runs.
   `run.ts` is one run (`carrier web --attached`), `keep.ts` starts another when it ends by itself, `port.ts` has the port of the page, `program.ts` which Carrier it is (an installed app runs a copy of the one inside it) and `environment.ts` the PATH it gets.
-- `src/window/`: `main-window.ts` is the window and how its page comes back, `guard.ts` what the page may do and `links.ts` where an address opens.
+- `src/window/`: `main-window.ts` is the window and how its page comes back, `floating.ts` the one over the other apps, which the page opens empty and draws (`place.ts` is where it goes), `guard.ts` what the page may do and `links.ts` where an address opens.
 - `src/bridge/`: what the page can ask of the app.
   The types are the page's (`web/src/platform/desktop-bridge.ts`), `messages.ts` checks each message, `preload.ts` is all the page sees of Electron and `bridge.ts` hears only the page of the window.
 - `src/system/`: what is done with it: the tray (`tray.ts`; `symbols.ts` has the drawing and colour of each line, `tray-icon.ts` the pictures of the Mac's icon, `bitmap.ts` how they are coloured, and `tray-host.ts` whether there is a tray), holding the machine awake, the keys that work in any app (`global-keys.ts`), opening at login and what macOS lets the app do.
@@ -33,6 +33,7 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
 ## Rules
 
 - The page runs in the sandbox, with no Node, and shows no other address.
+  It opens no other window but the floating one, which is empty and by its name.
   What it needs of the machine it asks of `src/machine` over HTTP, like in the browser; only what belongs to the window or to the app goes through Electron.
 - A new thing for the page to ask is a type in `desktop-bridge.ts`, a line in `messages.ts` and its place in `system.ts`; the rule of when to ask it is in `web/src/core`.
 - What an item of the tray does is told by a name and not by its place: a menu can be open while it changes.
@@ -41,6 +42,7 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
 - The port is chosen once and kept: the browser keeps the preferences by address, so another port would lose them.
 - The token is given to Carrier over its input, never on its command line, and is the same for every run of it, so the page reconnects without loading again.
 - Carrier ends when its input does. That is what leaves none behind when the app is killed: never hand that pipe to another process.
+- The name of the floating window is the one thing of `web/` that is not a type.
 - Only `src/config`, and the types of `src/connection/web/attached.ts`, are imported from Carrier's `src/`.
 - Files that import `electron` have no unit test: what can be decided without it is in a file apart (`links.ts`, `attempts.ts`).
 

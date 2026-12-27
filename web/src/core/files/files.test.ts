@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { settled } from '../base/fake.ts';
 import { keepExplorer, keptExplorer } from './kept.ts';
 import { clicked, fitted, lineReference, linesText, matchesIn, moved } from './lines.ts';
-import { fileLinks, type FileLink } from './links.ts';
+import { fileLinks, linkAction, type FileLink } from './links.ts';
 import { fileMentions } from './mentions.ts';
 import { fileSearch } from './search.ts';
 import { changedRows, treeRows, treeStep, type Changes, type Entry, type Folder, type TreeRow } from './tree.ts';
@@ -89,4 +89,14 @@ test('a search says what answers the last words, and a name is asked once until 
 test('the names of files in what an agent wrote, with their line; code, addresses and versions are none', () => {
   expect(fileMentions('I changed `src/a.ts:42` and src/b.test.ts:3-8. See README.md, `docs/` and `Makefile`.')).toEqual(['src/a.ts:42', 'docs/', 'Makefile', 'src/b.test.ts:3-8', 'README.md']);
   expect(fileMentions('`pnpm test a.ts` res.json() process.env Node.js 1.5 and/or/ https://x.dev/a.ts\n```ts\nimport "./c.ts"\n```')).toEqual([]);
+});
+
+test('a file is opened or shown on this machine only, and one outside the folder of the session is only shown', () => {
+  const inside = { name: 'a.ts', path: 'src/a.ts', kind: 'file', inside: true, line: 3 } as FileLink;
+  const outside = { name: '/etc/hosts', path: '/etc/hosts', kind: 'file', inside: false } as FileLink;
+  expect(linkAction(inside, '/work')).toEqual({ do: 'reveal', path: 'src/a.ts', line: 3, isFolder: false });
+  expect(linkAction(inside, '/work', { mod: true })).toEqual({ do: 'open', path: '/work/src/a.ts' });
+  expect(linkAction(inside, '/work', { mod: true, alt: true })).toEqual({ do: 'show', path: '/work/src/a.ts' });
+  expect(linkAction(inside, undefined, { mod: true })).toMatchObject({ do: 'reveal' });
+  expect([linkAction(outside, '/work'), linkAction(outside, '/work', { mod: true }), linkAction(outside, undefined, { mod: true })]).toEqual([{ do: 'show', path: '/etc/hosts' }, { do: 'open', path: '/etc/hosts' }, undefined]);
 });

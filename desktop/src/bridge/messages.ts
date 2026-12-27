@@ -31,9 +31,10 @@ export const desktopCommand: z.ZodType<DesktopCommand> = z.discriminatedUnion('d
   z.strictObject({ do: z.literal('badge'), count: z.int().min(0).max(100_000) }),
   z.strictObject({ do: z.literal('hold'), system: z.boolean(), screen: z.boolean() }),
   z.strictObject({ do: z.literal('tray'), face: z.strictObject({ count: z.int().min(0).max(1000), dot: z.boolean(), moves: z.boolean(), awake: z.boolean(), tip: words }), items: z.array(item).max(100) }),
-  z.strictObject({ do: z.literal('globalKeys'), keys: z.strictObject({ keepAwake: combo, call: combo, mute: combo, hangUp: combo, dictate: combo }) }),
+  z.strictObject({ do: z.literal('globalKeys'), keys: z.strictObject({ keepAwake: combo, call: combo, mute: combo, hangUp: combo, dictate: combo, cancelDictation: z.literal('escape').optional() }) }),
   z.strictObject({ do: z.literal('openAtLogin'), on: z.boolean() }),
   z.strictObject({ do: z.literal('openSettings'), pane: z.enum(['notifications', 'fullDiskAccess', 'screenRecording']) }),
+  z.strictObject({ do: z.literal('float'), at: z.enum(['top', 'bottom', 'topLeft', 'topRight', 'bottomLeft', 'bottomRight']), spot: z.string().max(100).optional(), width: z.int().min(1).max(2000), height: z.int().min(1).max(2000) }),
   z.strictObject({ do: z.literal('update'), step: z.enum(['check', 'download', 'install']) }),
 ]);
-export const desktopQuestion = z.enum(['openAtLogin', 'refusedKeys', 'agentPermissions', 'update']);
+export const desktopQuestion = z.enum(['openAtLogin', 'refusedKeys', 'agentPermissions', 'floatingSpot', 'update']);

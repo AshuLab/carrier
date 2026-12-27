@@ -17,6 +17,7 @@ const log = createScopedLogger('web');
 //   POST /code                   from another `carrier web`, with `Authorization: Bearer <key>`: a new code
 //   POST /machine {"cmd",...}     from the page, with `Authorization: Bearer <token>`: what it asks of this machine (`src/machine`), answered like a service answers
 //   GET  /engine, /sessions or /audio   from the page: upgrades to a WebSocket joined to that service
+//                                a service that does not run is started for it, unless it says `?start=no`
 //   GET  /hosts/<id>/sessions    from the page: the same, joined to that service of another machine; never its audio core
 //
 // Any page open in the browser can reach 127.0.0.1, so every request must name this address in `Host` (a name that was made to resolve here does not), and what gives access must come from this page's own `Origin`.
@@ -133,7 +134,8 @@ export async function startWebServer({ port, folder, access, sockets, starts, ma
       log.warn('a WebSocket that is not from this page was refused');
       return refuse('403 Forbidden');
     }
-    const place = placeOf(new URL(request.url ?? '/', `http://${host}`).pathname, sockets);
+    const { pathname, searchParams } = new URL(request.url ?? '/', `http://${host}`);
+    const place = placeOf(pathname, sockets);
     if (place === null) return refuse('404 Not Found');
     const accept = (joined: (client: WebSocket) => void) => wss.handleUpgrade(request, socket, head, joined);
     const close = (why: keyof typeof closeCodes) => accept((client) => client.close(closeCodes[why], why));
@@ -151,7 +153,7 @@ export async function startWebServer({ port, folder, access, sockets, starts, ma
         joinRemote(client, upstream, { ended: () => void remotes.delete(upstream) });
       });
     }
-    const upstream = await reach(place.service);
+    const upstream = await reach(place.service, searchParams.get('start') !== 'no');
     if (upstream === null) return close('noService');
     upstream.on('error', () => {}); // until the join takes over
     if (socket.destroyed) return void upstream.destroy();

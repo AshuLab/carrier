@@ -57,8 +57,10 @@ export function speechRecognizer({ client, microphone, preferences, locale }: Pa
       sound: (piece) => {
         if (isStopped || isOver) return;
         samples += piece.length;
-        if (isAsked) hear(encodeSound(piece));
-        else early.push(encodeSound(piece));
+        const sound = encodeSound(piece);
+        if (isAsked) hear(sound);
+        else early.push(sound);
+        on.sound(sound);
         on.heard(samples / HEARD_RATE);
       },
       lost: stop, // what was heard until then is written

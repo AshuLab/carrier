@@ -10,6 +10,7 @@ import { feedRows } from '../../core/chat/feed/feed.ts';
 import { preparations } from '../../core/chat/feed/preparations.ts';
 import { answerMessage } from '../../core/chat/feed/handed.ts';
 import type { FeedRow, Of } from '../../core/chat/feed/rows.ts';
+import type { LinkAction } from '../../core/files/links.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import type { SessionsStore } from '../../core/sessions/sessions.ts';
@@ -36,8 +37,8 @@ type Props = {
   whileWorking: WhileWorking;
   aside: AsideMessages;
   usage: UsageStore;
-  /** Shows a file of this machine in its folder; absent for a session of another. */
-  showFile?(path: string): Promise<unknown>;
+  /** Opens a file of this machine in its program, or shows it in its folder; absent for a session of another. */
+  openHere?(action: Extract<LinkAction, { do: 'open' | 'show' }>): Promise<unknown>;
   cancelled(plan: PlanRequest): void;
   open(sessionId: string): void;
 };
@@ -67,7 +68,7 @@ const wordsOf = (row: FeedRow): string => {
   return 'event' in row && 'text' in row.event ? row.event.text : '';
 };
 
-function Conversation({ host, otherHost, sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, files, links, aside, usage, showFile }: Props & OpenConversation) {
+function Conversation({ host, otherHost, sessions, catalog, sessionId, message, whileWorking, cancelled, open, conversation, box, cleared, files, links, aside, usage, openHere }: Props & OpenConversation) {
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
@@ -101,7 +102,7 @@ function Conversation({ host, otherHost, sessions, catalog, sessionId, message, 
         {rows.map((row) => (
           <li key={row.id}>
             {row.row}: <span style={{ whiteSpace: 'pre-wrap' }}>{row.row === 'user' ? <SentMessage host={host} message={row.event.text} /> : wordsOf(row)}</span>
-            {row.row === 'agent' && row.writing === false && <NamedFiles text={row.text} links={links} files={files} showFile={showFile && ((path) => run(showFile(path)))} />}
+            {row.row === 'agent' && row.writing === false && <NamedFiles text={row.text} links={links} files={files} folder={openHere && session?.folder} openHere={(action) => openHere && run(openHere(action))} />}
             {row.row === 'agent' && row.writing === false && <button onClick={() => box.setQuote(quoteOf(row.text))}>Quote</button>}
             {row.row === 'handedBack' && row.reading === 'unread' && <button disabled={activity !== 'idle'} onClick={() => run(conversation.send(answerMessage(answeredWords(row.event), row.event)))}>Read it in this chat</button>}
             {row.row === 'agent' && row.forkAt !== undefined && <button onClick={() => run(conversation.fork(row.forkAt!).then(({ session: made }) => open(made.id)))}>Fork</button>}

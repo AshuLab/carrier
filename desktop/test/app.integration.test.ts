@@ -25,6 +25,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
   test('the page has nothing of Node and goes nowhere else', async () => {
     expect(await app.page.evaluate(`[typeof process, typeof require, typeof module].join()`)).toBe('undefined,undefined,undefined');
     expect(await app.page.evaluate(`window.open('file:///etc/hosts') === null`)).toBe(true);
+    expect(await app.page.evaluate(`window.open('about:blank') === null`)).toBe(true);
     const before = await app.page.evaluate('location.href');
     await app.page.evaluate(`void (location.href = 'file:///etc/hosts')`);
     await app.page.evaluate(`void (location.href = 'data:text/html,hello')`);
@@ -32,6 +33,29 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     expect(await app.page.evaluate('location.href')).toBe(before);
     const asks = (media: string) => app.page.evaluate(`navigator.mediaDevices.getUserMedia({ ${media}: true }).then((stream) => (stream.getTracks().forEach((track) => track.stop()), 'given'), (error) => error.name)`);
     expect([await asks('audio'), await asks('video')]).toEqual(['given', 'NotAllowedError']);
+  });
+
+  test('a call is seen over the other apps while the page is not in sight, as big as what it says', async () => {
+    // nothing is downloaded nor opened: the call stops where it would ask
+    await app.page.evaluate(`window.confirm = () => { throw new Error('not here'); }; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange'))`);
+    await app.page.evaluate(`[...document.querySelectorAll('section[aria-label="Call"] button')][0].click()`);
+    await app.page.until(`window.carrierDesktop.ask('floatingSpot').then((is) => /^[01][.]\\d+,bottom,24$/.test(is))`);
+    await app.page.until(`document.querySelector('section[aria-label="Call"] [role=status]').innerText !== ''`);
+    await app.page.evaluate(`[...document.querySelectorAll('section[aria-label="Call"] button')][0].click()`); // hangs up
+    await app.page.until(`window.carrierDesktop.ask('floatingSpot').then((is) => is === '')`);
+    await app.page.evaluate(`delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'))`);
+  });
+
+  test('the page has one window over the other apps, which it draws, and says where it is', async () => {
+    const spot = `window.carrierDesktop.ask('floatingSpot')`;
+    expect(await app.page.evaluate(spot)).toBe('');
+    expect(await app.page.evaluate(`(window.over = window.open('about:blank', 'carrier.floating')).document.body.append('here'), over.document.body.innerText`)).toBe('here');
+    await app.page.evaluate(`window.carrierDesktop.send({ do: 'float', at: 'bottom', width: 300, height: 80 })`);
+    await app.page.until(`${spot}.then((is) => is === '0.5000,bottom,24')`);
+    expect(await app.page.evaluate(`[over.innerWidth, over.innerHeight].join()`)).toBe('300,80');
+    expect(await app.page.evaluate(`over.open('about:blank') === null`)).toBe(true);
+    await app.page.evaluate(`over.close()`);
+    await app.page.until(`${spot}.then((is) => is === '')`);
   });
 
   test('the page has four functions of the app, which does only what is on its list', async () => {

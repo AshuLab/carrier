@@ -1964,14 +1964,6 @@ public enum Copy {
         String(localized: "emptyReviewNotStartedLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func emptyNoFilesChangedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "emptyNoFilesChangedTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func emptyNoFilesChangedLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "emptyNoFilesChangedLine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func emptyNoSlicesTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "emptyNoSlicesTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5951,16 +5943,12 @@ public enum Copy {
         String(localized: "epicsSessionBack", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsSessionBackSpoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsSessionBackSpoken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func epicsSessionReadOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsSessionReadOnly", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsTabAgentOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsTabAgentOutput", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsTabFilesChanged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsTabFilesChanged", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsTabSlices(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -6739,82 +6727,6 @@ public enum Copy {
         String(localized: "epicsPrepSlowDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func epicsFileBinary(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileBinary", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileTooBig(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileTooBig", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileNoChanges(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileNoChanges", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileNoPreview(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileNoPreview", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFilesTotal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFilesTotal", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileWord(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileWord \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFilesSpoken(files: Int, added: Int, removed: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFilesSpoken \(files) \(added) \(removed)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFilesTotalHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFilesTotalHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFilesNotMerged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFilesNotMerged", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFilesMerged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFilesMerged", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileSpoken(path: String, added: Int, removed: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileSpoken \(path) \(added) \(removed)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsExpanded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsExpanded", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsCollapsed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsCollapsed", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileHide", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileShow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileCut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileCut", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileFailed", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileLoading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileLoading", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsFileAlsoIn(sessions: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsFileAlsoIn \(sessions)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func epicsMarkNew(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsMarkNew", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -7097,10 +7009,6 @@ public enum Copy {
 
     public static func epicsToolbarBackToSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsToolbarBackToSession", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsToolbarBackToOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsToolbarBackToOutput", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsToolbarInspectorHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {

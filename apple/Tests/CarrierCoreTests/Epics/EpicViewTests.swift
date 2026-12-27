@@ -49,15 +49,6 @@ private func line(_ subject: EpicSubject) -> [String] {
 
 // MARK: header
 
-// MARK: tabs
-
-@Test func theTabsListAgentOutputAndFilesChangedWithACountOnlyAboveZero() {
-    #expect(EpicTab.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Agent output", "Files changed"])
-    #expect(EpicTab.agentOutput.title(filesChanged: 7, bundle: english.bundle, locale: english.locale) == "Agent output")
-    #expect(EpicTab.filesChanged.title(filesChanged: 0, bundle: english.bundle, locale: english.locale) == "Files changed")
-    #expect(EpicTab.filesChanged.title(filesChanged: 3, bundle: english.bundle, locale: english.locale) == "Files changed · 3")
-}
-
 // MARK: finished epics
 
 private func ended(_ status: PanelSnapshot.FinishedEpic.Status, reason: String? = nil, pr: Int? = 50) -> PanelSnapshot.FinishedEpic {

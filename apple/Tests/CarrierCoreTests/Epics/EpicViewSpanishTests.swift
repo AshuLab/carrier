@@ -213,15 +213,10 @@ private func step(_ id: Int, _ step: String, _ status: String, action: String? =
     #expect(Copy.epicsItems(count: 1, bundle: b, locale: l) == "1 elemento" && Copy.epicsItems(count: 3, bundle: b, locale: l) == "3 elementos")
     #expect(Copy.epicsBlockers(count: 1, bundle: b, locale: l) == "1 bloqueante" && Copy.epicsBlockers(count: 0, bundle: b, locale: l) == "0 bloqueantes")
     #expect(Copy.epicsSuggestions(count: 1, bundle: b, locale: l) == "1 sugerencia" && Copy.epicsSuggestions(count: 4, bundle: b, locale: l) == "4 sugerencias")
-    #expect(Copy.epicsFileWord(count: 1, bundle: b, locale: l) == "archivo" && Copy.epicsFileWord(count: 7, bundle: b, locale: l) == "archivos")
     #expect(Copy.epicsMoreCommits(count: 2, bundle: b, locale: l) == "+ 2 más")
     #expect(Copy.epicsRepos(count: 1, bundle: b, locale: l) == "1 repo" && Copy.epicsRepos(count: 2, bundle: b, locale: l) == "2 repos")
 }
 
-@Test func theSpokenFilesAreSpanishInTheirSingularAndPluralCases() {
-    #expect(Copy.epicsFilesSpoken(files: 1, added: 1, removed: 1, bundle: b, locale: l) == "Total del epic: 1 archivo, 1 línea añadida, 1 eliminada")
-    #expect(Copy.epicsFilesSpoken(files: 7, added: 166, removed: 12, bundle: b, locale: l) == "Total del epic: 7 archivos, 166 líneas añadidas, 12 eliminadas")
-    #expect(Copy.epicsFileSpoken(path: "src/a.ts", added: 1, removed: 3, bundle: b, locale: l) == "src/a.ts, 1 línea añadida, 3 eliminadas")
-    #expect(Copy.epicsFileSpoken(path: "src/a.ts", added: 2, removed: 1, bundle: b, locale: l) == "src/a.ts, 2 líneas añadidas, 1 eliminada")
+@Test func theApproximateMarkIsSpanish() {
     #expect(Copy.epicsFindingApproximately(mark: "nuevo", bundle: b, locale: l) == "nuevo aproximadamente")
 }

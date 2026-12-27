@@ -24,6 +24,10 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 - Errors are red with their cause and how to fix it, and reviews are counted as "reviews", no longer as "rounds", in the app and in the terminal.
 - With `limits.autoResume`, a scheduled wait ends after about an hour without an answer from the provider, is cancelled when the new time is beyond `limits.autoResumeMaxHours`, and is removed when you turn `autoResume` off.
 
+### Removed
+
+- The Files changed tab of an epic's page in the Mac app: the page is the timeline alone.
+
 ## [0.44.0] - 2026-12-27
 
 The sidebar of the Mac app can be solid, in the theme's own color.

@@ -119,7 +119,7 @@ An epic's timeline, resume card, slices and findings, and Agent output are in [e
 
 ## Starting
 
-A running epic in its ship stage whose Agent output tab has no sessions yet (`isStarting`) shows `StartingView`: a card with three steps, Epic queued, Preparing the workspace (Workspace ready once the engine reports a worktree) and First agent starts (`startingSteps`, `CarrierCore/Lifecycle/StartingSteps.swift`).
+A running epic in its ship stage with no sessions yet (`isStarting`) shows `StartingView`: a card with three steps, Epic queued, Preparing the workspace (Workspace ready once the engine reports a worktree) and First agent starts (`startingSteps`, `CarrierCore/Lifecycle/StartingSteps.swift`).
 Each has a line with what the snapshot knows and leaves out what it does not: the wait for a slot (`queuedAt` to `startedAt`), the branch from the epic reply ("Branch …", then "Worktree on …" once there is one) and "Its output appears here".
 The clock at the right is the time the epic started on the first step and how long the workspace step has been going on the second, ticking once a second.
 
@@ -128,4 +128,4 @@ The clock at the right is the time the epic started on the first step and how lo
 `fileIcon(path, in:)` (`CarrierCore/Theme/FileIcons.swift`) is the one place that picks a file's icon: a bundled SVG of the set chosen in Appearance › File icons, Material Icon Theme (the default), Catppuccin, Symbols or Charmed (all MIT), for every file name and extension that set knows, else the category's symbol.
 A path that ends in `/` is a folder and wears the set's icon for its name, or its plain folder; a conversation draws it before a folder written as code.
 An icon the set draws differently for light backgrounds does so in a light appearance (`FileIconImages`).
-The Files changed tab draws it beside each file, and the text of a conversation before a file it names ([chat](chat.md)).
+The text of a conversation draws it before a file it names ([chat](chat.md)).

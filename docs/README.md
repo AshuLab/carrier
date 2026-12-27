@@ -125,7 +125,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [resume-a-stopped-epic](specs/resume-a-stopped-epic.md): a stopped epic can be resumed from the app. Implemented (v0.1.0).
 - [slices-tab-all-slices](specs/slices-tab-all-slices.md): the Slices tab shows every slice, up to date. Implemented (v0.1.0).
 - [agent-output-quiet-log](specs/agent-output-quiet-log.md): the Agent output tab reads as one quiet, ordered log. Implemented (v0.1.0).
-- [file-diff-in-files-changed](specs/file-diff-in-files-changed.md): a changed file opens to the edited fragment. Implemented (v0.1.0).
+- [file-diff-in-files-changed](specs/file-diff-in-files-changed.md): a changed file opens to the edited fragment. Implemented (v0.1.0); its tab was removed by fleet-timeline-and-answers.
 - [fleet-timeline-and-answers](specs/fleet-timeline-and-answers.md): each epic is one timeline, and a stopped epic is answered from the app. Implemented (unreleased).
 
 ### macOS app: sessions

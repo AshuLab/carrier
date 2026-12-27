@@ -148,14 +148,12 @@ public func sessionList(
 
 /// What the poller should ask for: of the session the person has open (`agent`, any of its runs), the events of the running run (live)
 /// and, once, those of the others, the newest first.
-public func epicFocus(_ epic: EpicRef, running: Bool, data: EpicData?, agent: String?, filesShown: Bool) -> EpicFocus {
+public func epicFocus(_ epic: EpicRef, running: Bool, data: EpicData?, agent: String?) -> EpicFocus {
     let history = (data?.sessions?.sessions ?? []).reversed() as [SessionsReply.Session]
     let runs = agent.flatMap { agentRuns($0, in: history) }?.runs.reversed() ?? []
     return EpicFocus(
         epic: epic,
         epicRunning: running,
-        // the tab's count shows before the tab is opened, so the files are asked until a reply with its totals came (an epic with no worktree yet has none); after that, only while the tab is on screen
-        filesTabVisible: filesShown || data?.files?.total == nil,
         transcript: runs.first { sessionState($0.status) == .running }?.executionId,
         counting: runs.filter { sessionState($0.status) != .running }.map(\.executionId)
     )

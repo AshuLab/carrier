@@ -13,12 +13,6 @@ import Observation
     public internal(set) var quota = QuotaCan()
     /// Whether the engine's hello lists `reload`: the settings pages then say Carrier applies a save to the next epic.
     public internal(set) var canReload = false
-    /// Whether the engine's hello lists `fileDiff`: without it the file rows do not open.
-    public internal(set) var canOpenFiles = false
-    /// The file rows opened in each epic's Files changed tab.
-    public var openFiles: [EpicRef: Set<OpenFile>] = [:]
-    /// Whether the Files changed tab is the one on screen: the open rows are asked for their fragments only then.
-    public var filesTabShown = false
     /// The epics whose Resume was confirmed and has not ended: kept here and not in the card's view, which is rebuilt when another
     /// epic is selected. An answered request ends it at once when it was refused; when it succeeded, the snapshot ending the stuck
     /// state does (`settleResuming`).
@@ -37,7 +31,6 @@ import Observation
                     self?.canResume = capabilities.contains(.resumeEpic)
                     self?.canAnswer = capabilities.contains(.resumeWithAnswer)
                     self?.quota = QuotaCan(wait: capabilities.contains(.waitForQuota), stage: capabilities.contains(.resumeFromStage), otherReviewers: capabilities.contains(.resumeReviewerOptions))
-                    self?.canOpenFiles = capabilities.contains(.fileDiff)
                     self?.canReload = capabilities.contains(.reload)
                 }
             },

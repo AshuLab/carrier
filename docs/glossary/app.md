@@ -1,9 +1,9 @@
 # App
 
-**Call group** - A run of the agent's tool calls (and thoughts, when the events carry them) with nothing between them but other calls, drawn in the Agent output tab and in a session's conversation as the same one glass card: "Ran 4 commands" (or Explored, Changed, Worked), what it counted, "N failed", and a timer and shimmer while the agent works in it. It folds until opened and then lists its steps. A message, a note, an error, a skill or a slice ends the run; a lone call is a group of one.
+**Call group** - A run of the agent's tool calls (and thoughts, when the events carry them) with nothing between them but other calls, drawn in an epic's agent session and in a session's conversation as the same one glass card: "Ran 4 commands" (or Explored, Changed, Worked), what it counted, "N failed", and a timer and shimmer while the agent works in it. It folds until opened and then lists its steps. A message, a note, an error, a skill or a slice ends the run; a lone call is a group of one.
 _Avoid_: batch (that is slices started together), step, turn.
 
-**Slice card** - The card of the Agent output tab that stands for one subagent building one slice: its state, its slice and title, its counts and pull request, placed in the log where the slice was taken and opening the subagent's view on its own calls.
+**Slice card** - The card of an epic's agent session that stands for one subagent building one slice: its state, its slice and title, its counts and pull request, placed in the log where the slice was taken and opening the subagent's view on its own calls.
 One card per subagent; a resumed one is still one card.
 _Avoid_: lane (the place it runs in), lane card, task.
 
@@ -114,7 +114,7 @@ See [onboarding](../macos/onboarding.md) and [0083](../adr/app/0083-the-first-ru
 _Avoid_: setup wizard (nothing is installed or required), welcome screen (that is its first step), tour.
 
 **File explorer** - The read-only panel to the right of a session's conversation that shows the folder the session works in: a tree, a preview of the open file, a Changes tab with its diff and a quick open. It opens from the Files button, which sits with the Terminal button, or from a file link, and it is drawn from what the session's host answers, so it works for a session of any host ([0091](../adr/app/0091-the-explorer-shows-only-the-sessions-folder-and-only-reads-it.md), [0093](../adr/app/0093-the-explorer-reads-through-read-only-requests-of-the-sessions-service-that-name-a-session-and-never-a-path-of-this-mac.md)).
-_Avoid_: file browser, Files view, Files panel (the Files changed tab is the epic's, a different thing).
+_Avoid_: file browser, Files view, Files panel.
 
 **Session root** - The folder the explorer reaches: the session's workspace, or its session worktree, on the host that owns the session. A path is inside the session or outside it, and only what is inside opens in the explorer.
 _Avoid_: project folder, base folder (that is the workspace's own folder as opposed to a worktree made from it), working directory.

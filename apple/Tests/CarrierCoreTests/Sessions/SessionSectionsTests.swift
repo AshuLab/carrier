@@ -92,28 +92,13 @@ func everySessionIsShownOldestFirst(total: Int) {
         session("d", "fix", round: 2, status: "running"), session("r", "review", round: 1, status: "finished", harness: "codex"),
         session("b", "fix", round: 1, status: "finished"), session("a", "ship", status: "finished")
     )
-    let closed = epicFocus(ref, running: true, data: data, agent: nil, filesShown: true)
+    let closed = epicFocus(ref, running: true, data: data, agent: nil)
     #expect(closed.transcript == nil && closed.counting.isEmpty)
 
-    let open = epicFocus(ref, running: true, data: data, agent: "a", filesShown: true)
+    let open = epicFocus(ref, running: true, data: data, agent: "a")
     #expect(open.transcript == "d" && open.counting == ["b", "a"])
-    #expect(epicFocus(ref, running: true, data: data, agent: "r", filesShown: true).counting == ["r"])
-    #expect(epicFocus(ref, running: true, data: nil, agent: "a", filesShown: true) == EpicFocus(epic: ref, epicRunning: true, filesTabVisible: true))
-}
-
-@Test func theFilesAreAskedUntilTheyAnsweredAndAfterThatOnlyWhileTheTabIsOnScreen() {
-    let ref = EpicRef(repo: "acme/web", issue: 12)
-    var data = EpicData()
-    // nothing read yet: asked, for the tab's count, though the tab is not open
-    #expect(epicFocus(ref, running: true, data: nil, agent: nil, filesShown: false).filesTabVisible)
-    #expect(epicFocus(ref, running: true, data: data, agent: nil, filesShown: false).filesTabVisible)
-    // answered without totals (an epic with no worktree yet): still asked, its count is not known
-    data.files = FilesReply(sections: [], total: nil, truncated: false)
-    #expect(epicFocus(ref, running: true, data: data, agent: nil, filesShown: false).filesTabVisible)
-    // answered: no more while the tab is hidden, and at once when it opens
-    data.files = FilesReply(sections: [], total: .init(files: 0, added: 0, removed: 0), truncated: false)
-    #expect(epicFocus(ref, running: true, data: data, agent: nil, filesShown: false).filesTabVisible == false)
-    #expect(epicFocus(ref, running: true, data: data, agent: nil, filesShown: true).filesTabVisible)
+    #expect(epicFocus(ref, running: true, data: data, agent: "r").counting == ["r"])
+    #expect(epicFocus(ref, running: true, data: nil, agent: "a") == EpicFocus(epic: ref, epicRunning: true))
 }
 
 // MARK: loading and lazy bodies

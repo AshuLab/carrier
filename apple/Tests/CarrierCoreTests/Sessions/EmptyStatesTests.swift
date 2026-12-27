@@ -2,8 +2,8 @@ import Testing
 @testable import CarrierCore
 
 @Test func noTwoEmptyStatesShareAnIconOrATitle() {
-    #expect(Set(EmptyState.allCases.map(\.icon)).count == 14)
-    #expect(Set(EmptyState.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) }).count == 14)
+    #expect(Set(EmptyState.allCases.map(\.icon)).count == 13)
+    #expect(Set(EmptyState.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) }).count == 13)
 }
 
 @Test func slicesUnavailableHasItsOwnIconTitleAndLine() {

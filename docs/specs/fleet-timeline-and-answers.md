@@ -53,7 +53,7 @@ Engine
 5. An agent can offer options - done when `needs_human`, and the completed triage that leaves the issue to a person, accept two to four `options` (`title`, optional `detail`), a malformed list is dropped without failing the result, and the snapshot carries them - seam: `parseCallerResult`, `parseTriageResult`, `snapshot.test.ts`
 6. A disagreement is decided - done when siding with the reviewer resumes at `fix`, siding with the author resumes at `review`, more reviews resumes at `fix` with no side, and the decision is in the next author's task and in every later review of that attempt - seam: `createEngine` with the fakes
 7. One epic waits for its quota - done when, with `limits.autoResume` off, a `usage_limit` stop carries the time the provider gives, `waitForQuota` schedules that epic alone, it wakes once, and the next stop does not schedule itself - seam: `createEngine` with the fake clock and probe
-8. Fleet stops when its agents finish - done when `stopWhenFinished` launches nothing more, imports what ends, shuts down after the last run, `keepRunning` goes back to normal and launches what was held, the snapshot says `stopping`, and the next start continues each epic at its next stage with no recovery counted - seam: `createEngine` with the fakes, `server.test.ts`
+8. Fleet stops when its agents finish - done when `stopWhenFinished` launches nothing more, imports what ends, shuts down ten seconds after the last run, `keepRunning` goes back to normal and launches what was held, the snapshot says `stopping`, and the next start continues each epic at its next stage with no recovery counted - seam: `createEngine` with the fakes, `server.test.ts`
 9. The app can tell the story - done when `epic` returns the answers of the epic (time, stage, round, text, option, file names) - seam: the golden `reply-epic.json`
 
 App
@@ -101,6 +101,7 @@ Close
 - "Stop when the epic finishes": it could take several more reviews, so it waits for the stage run.
 - The app waiting to stop: closing it would lose the stop, so the engine waits.
 - An epic of three parts: the pieces only make sense together.
+- The Files changed tab of the epic's page: it added little next to the timeline, so the page has no tabs; where the changed files go is decided later, and the engine still answers `files` and `fileDiff`.
 
 ## Out of scope
 

@@ -4,7 +4,7 @@ An epic in the window: its timeline, its resume card, its slices and findings, a
 
 ## The timeline
 
-The Agent output tab of an epic is its epic timeline, drawn from the bottom up (`CarrierCore/Epics/EpicTimeline.swift` decides the steps and every word, `Carrier/Features/Epics/EpicTimelineView.swift` draws them).
+An epic's page is its header and its timeline, drawn from the bottom up (`CarrierCore/Epics/EpicTimeline.swift` decides the steps and every word, `Carrier/Features/Epics/EpicTimelineView.swift` draws them).
 What is to come is on top, each step saying what has to happen to reach it, the current step is large, and the done ones are folded to one line each with what they left, who worked and how long it took.
 A review and the fixes it asked for are one step ("Review 2", "2 changes, fixed").
 The current step says "review 2 of 5" and its time, and an epic stopped in needs-human stops at its step.

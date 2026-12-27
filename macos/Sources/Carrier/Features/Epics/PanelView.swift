@@ -59,9 +59,7 @@ struct PanelView: View {
         let ref = EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)
         var running = false
         if case .active(let active) = epic.subject { running = active.status == .running }
-        var focus = epicFocus(ref, running: running, data: model.epics.data[ref], agent: agentId, filesShown: model.epics.filesTabShown)
-        focus.openFiles = model.epics.filesTabShown ? model.epics.openFiles[ref] ?? [] : []
-        return focus
+        return epicFocus(ref, running: running, data: model.epics.data[ref], agent: agentId)
     }
 
     /// The header's title and the line under it, as in the mockup: each screen says what it is.
@@ -142,12 +140,11 @@ struct PanelView: View {
         let data = model.epics.data[ref]
         let over: Bool = if case .ended = subject { true } else { false }
         EpicView(
-            subject: subject, reply: data?.epic, filesChanged: data?.filesChanged.fileCount ?? 0,
+            subject: subject, reply: data?.epic,
             sessions: sessionList(data?.sessions, transcripts: data?.transcripts ?? [:], slices: data?.epic?.slices ?? [], now: now, resumable: over == false, open: agentId.map { agentRunIds($0, in: data?.sessions) } ?? [], off: off),
-            sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.isStopping == true ? nil : snapshot?.slots, fleetStopping: snapshot?.isStopping == true, now: now, agent: agentId, open: { shell.selection = .agent(repo: ref.repo, issue: ref.issue, session: $0) }, back: { shell.leaveAgent() }, escapes: shell.paletteOpen == false && shell.isTerminalDrawerOpen(for: .epic(repo: ref.repo, issue: ref.issue)) == false, fleetOff: off, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader, filesModel: data?.filesChanged ?? .empty,
+            sessionsReply: data?.sessions, live: snapshot?.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [], slots: snapshot?.isStopping == true ? nil : snapshot?.slots, fleetStopping: snapshot?.isStopping == true, now: now, agent: agentId, open: { shell.selection = .agent(repo: ref.repo, issue: ref.issue, session: $0) }, back: { shell.leaveAgent() }, escapes: shell.paletteOpen == false && shell.isTerminalDrawerOpen(for: .epic(repo: ref.repo, issue: ref.issue)) == false, fleetOff: off, subagents: $shell.subagents, subagentHeader: $shell.subagentHeader,
             resume: resumeCard(subject).map { ($0, model.epics) },
             canAnswer: model.epics.canAnswer && engineRunning, quotaCan: model.epics.quota,
-            fileDiffs: epics.canOpenFiles && off == false ? FileDiffs(open: Binding(get: { epics.openFiles[ref] ?? [] }, set: { epics.openFiles[ref] = $0 }), shown: $epics.filesTabShown, fragments: data?.fragments ?? [:]) : nil,
             onContinueInTerminal: { section, resume in
                 continueEpicInTerminal(epic: ref, section: section, resume: resume)
             }

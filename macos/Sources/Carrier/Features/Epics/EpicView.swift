@@ -3,11 +3,10 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An epic's centre: the header, the two tabs and, in the first, the epic timeline.
+/// An epic's centre: the header and the epic timeline.
 struct EpicView: View {
     let subject: EpicSubject
     let reply: EpicReply?
-    let filesChanged: Int
     let sessions: SessionList
     /// The `sessions` reply as it came, which the timeline is built from; `sessions` has the transcripts of the open ones.
     let sessionsReply: SessionsReply?
@@ -25,24 +24,19 @@ struct EpicView: View {
     let escapes: Bool
     /// Fleet is stopped and this is what was kept of it: nothing here asks the engine.
     var fleetOff = false
-    /// The subagent views open over the tab, the window's (`WindowShell.subagents`; a slice card opens the one of its lane), and what the
+    /// The subagent views open over the timeline, the window's (`WindowShell.subagents`; a slice card opens the one of its lane), and what the
     /// window's header says of it.
     @Binding var subagents: [String]
     @Binding var subagentHeader: SubagentHeader?
-    /// What the Files changed tab draws, once the window has the `files` reply.
-    var filesModel = FilesChangedModel.empty
     /// The reason and the Resume button of a stopped epic, with the store that remembers a Resume in flight; nil for any other.
     var resume: (card: ResumeCard, store: EpicStore)?
     /// Whether the running engine takes an answer.
     var canAnswer = false
     var quotaCan = QuotaCan()
-    /// The file rows that are open and their fragments; nil when the engine cannot be asked (the rows do not open).
-    var fileDiffs: FileDiffs?
     var onContinueInTerminal: (SessionSection, ValidResume) -> Void = { _, _ in }
     /// The width the person chose for the chat's column: the timeline follows it.
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
-    @State private var tab = EpicTab.agentOutput
-    /// Read once when the tab appears; a profile changed in Settings shows when the epic is opened again.
+    /// Read once when the page appears; a profile changed in Settings shows when the epic is opened again.
     @State private var roles = RoleIdentities.none
 
     var body: some View {
@@ -51,8 +45,7 @@ struct EpicView: View {
             .onChange(of: sentWords) { _, words in
                 if let words { AccessibilityNotification.Announcement(words).post() }
             }
-            .onChange(of: tab, initial: true) { fileDiffs?.shown.wrappedValue = tab == .filesChanged }
-            // the tab stays mounted under the subagent view, so Back finds it as it was, but it is not drawn: the subagent view replaces it;
+            // the timeline stays mounted under the subagent view, so Back finds it as it was, but it is not drawn: the subagent view replaces it;
             // nothing under it takes keys or taps
             .covered(by: agent != nil || subagents.isEmpty == false)
             .overlay {
@@ -105,26 +98,11 @@ struct EpicView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s18) {
                 EpicHeaderView(header: epicHeader(subject, reply: reply, off: fleetOff, now: now))
-                UnderlineTabs(
-                    items: EpicTab.allCases.map { item in
-                        UnderlineTabs.Item(id: item, title: item.title(), icon: item.icon, count: item == .filesChanged && filesChanged > 0 ? "\(filesChanged)" : nil)
-                    },
-                    selection: $tab
-                )
-                tabContent
+                timeline.frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.top, Tokens.Space.s20).padding(.bottom, Tokens.Space.s20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .hiddenWhenCovered()
-        }
-    }
-
-    @ViewBuilder private var tabContent: some View {
-        switch tab {
-        case .agentOutput:
-            timeline.frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
-        case .filesChanged:
-            FilesChangedView(model: filesModel, fileDiffs: fileDiffs)
         }
     }
 
@@ -259,15 +237,6 @@ private struct Chip: View {
                 Text(text).lineLimit(1)
                 if opens { Glyph(.arrowUpRight, size: 9).opacity(0.8) }
             }
-        }
-    }
-}
-
-private extension EpicTab {
-    var icon: AppIcon {
-        switch self {
-        case .agentOutput: .terminal
-        case .filesChanged: .fileText
         }
     }
 }

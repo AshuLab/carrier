@@ -163,26 +163,3 @@ private extension EpicSubject {
 
     var quotaStop: PanelEpic? { if case .active(let epic) = self, epic.needsHumanKind == "usage_limit" { epic } else { nil } }
 }
-
-// MARK: tabs
-
-public enum EpicTab: CaseIterable {
-    case agentOutput, filesChanged
-
-    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch self {
-        case .agentOutput: Copy.epicsTabAgentOutput(bundle: bundle, locale: locale)
-        case .filesChanged: Copy.epicsTabFilesChanged(bundle: bundle, locale: locale)
-        }
-    }
-
-    /// The tab's label: Files changed carries the count only when it is above zero.
-    public func title(filesChanged: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        self == .filesChanged && filesChanged > 0 ? "\(title(bundle: bundle, locale: locale)) · \(filesChanged)" : title(bundle: bundle, locale: locale)
-    }
-}
-
-/// How many files the epic changed: each path once, whatever number of sessions touched it.
-public func filesChangedCount(_ reply: FilesReply?) -> Int {
-    Set((reply?.sections ?? []).flatMap { $0.files.map(\.path) }).count
-}

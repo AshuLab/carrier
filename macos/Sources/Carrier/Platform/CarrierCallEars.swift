@@ -8,8 +8,8 @@ actor CarrierCallEars: CallEars {
     private let connect: ConnectAudioCore
     private let model: String
     private let heard = Heard()
-    private var language = "es"
-    private var stream: (name: String, language: String)?
+    private var language = CallLanguage.es
+    private var stream: (name: String, language: CallLanguage)?
     private var following = false
 
     init(_ model: SpeechModel, connect: @escaping ConnectAudioCore) async throws {
@@ -54,12 +54,12 @@ actor CarrierCallEars: CallEars {
         let name = UUID().uuidString, heard = heard
         heard.clear()
         following = false
-        try await connection.listen(name, model: model, language: language, how: .call) { heard.take($0) }
+        try await connection.listen(name, model: model, language: language.rawValue, how: .call) { [language] in heard.take($0, in: language) }
         stream = (name, language)
         return name
     }
 
-    func listen(in language: String) { self.language = language }
+    func listen(in language: CallLanguage) { self.language = language }
 
     func reset() async {
         if let stream {
@@ -74,13 +74,13 @@ actor CarrierCallEars: CallEars {
         private var events: [CallListener.Event] = []
         private var failure: DictationFailure?
 
-        func take(_ heard: AudioHeard) {
+        func take(_ heard: AudioHeard, in language: CallLanguage) {
             lock.withLock {
                 switch heard {
                 case .began: events.append(.began)
                 case .talking(let words): events.append(.talking(words))
                 case .nothing: events.append(.nothing)
-                case .said(let words): events.append(isMurmur(words) ? .nothing : .said(words))
+                case .said(let words): events.append(isMurmur(words, in: language) ? .nothing : .said(words))
                 case .failed(let refusal): failure = DictationFailure(.audioCore(refusal))
                 case .partial, .final, .ended: break
                 }

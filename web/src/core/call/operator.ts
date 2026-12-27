@@ -8,7 +8,7 @@ import { chooseAll } from '../message/agent-options.ts';
 import { sessionMatches } from '../message/composing.ts';
 import { activityOf } from '../sessions/activity.ts';
 import type { ListedSession, SessionsStore } from '../sessions/sessions.ts';
-import type { CallLanguage } from './words.ts';
+import type { CallLanguage } from './language.ts';
 
 // The session a call is held with, which reaches the others with the sessions MCP. How it behaves is told by the host (`CALL` in `src/sessions/instructions.ts`).
 
@@ -67,7 +67,7 @@ export async function tell(conversation: ConversationStore, text: string, refere
 
 function opening(reach: Reached[], language: CallLanguage, before?: ListedSession): string {
   return [
-    `(Carrier: a call starts. Speak ${language === 'es' ? 'Spanish' : 'English'}. ${reach.length === 0 ? 'There are no other sessions.' : 'Their sessions, the most recent first; session_list says how each one is:'}`,
+    `(Carrier: a call starts. Speak ${new Intl.DisplayNames('en', { type: 'language' }).of(language)}. ${reach.length === 0 ? 'There are no other sessions.' : 'Their sessions, the most recent first; session_list says how each one is:'}`,
     ...reach.map(({ token, sessionId }) => `- "${token.slice(1)}" (id ${sessionId})`),
     ...(before ? [`The call before this one is the session with id ${before.id}: read it only if they speak of something from it.`] : []),
     ')\n\nGreet me in one short sentence, without using tools.',

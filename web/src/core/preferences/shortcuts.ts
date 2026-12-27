@@ -6,7 +6,7 @@ import type { PreferencesStore } from './preferences.ts';
 const defaults = {
   sessions: 'mod+2', carrier: 'mod+4', archive: 'mod+5', back: 'mod+[', forward: 'mod+]', palette: 'mod+p', quickOpen: 'mod+shift+o',
   newSession: 'mod+n', newScratch: 'mod+alt+n', search: 'mod+f', nextSession: 'mod+alt+arrowdown', previousSession: 'mod+alt+arrowup', archiveSession: 'mod+shift+a',
-  focusBox: 'mod+l', stopAgent: 'mod+.', latestMessage: 'mod+arrowdown', foldTools: 'mod+alt+e', copyAnswer: 'mod+shift+c',
+  focusBox: 'mod+l', stopAgent: 'mod+.', latestMessage: 'mod+arrowdown', foldTools: 'mod+alt+e', copyAnswer: 'mod+shift+c', takeSuggestion: 'tab', nextSuggestionTab: 'shift+tab',
   startOrStop: '', pauseOrResume: '', checkNow: '',
 } as const;
 export type ShortcutCommand = keyof typeof defaults;
@@ -17,19 +17,19 @@ export type KeyPress = { key: string; code: string; metaKey: boolean; ctrlKey: b
 
 /** The key by what it writes, or by where it is when a modifier changes what it writes (⌥E, ⇧1). */
 function keyOf({ key, code }: KeyPress): string | undefined {
-  if (key === 'ArrowUp' || key === 'ArrowDown') return key.toLowerCase();
+  if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'Tab') return key.toLowerCase();
   if (/^[a-z[\].,/;'\\=-]$/i.test(key)) return key.toLowerCase();
   const place = /^(?:Key|Digit)([A-Z0-9])$/.exec(code)?.[1];
   return place?.toLowerCase();
 }
 
-/** The combination of a press; undefined for one that is only typing: a key alone or with ⇧. */
+/** The combination of a press; undefined for one that is only typing: a key alone or with ⇧, but for Tab. */
 export function comboOf(press: KeyPress, { mac }: Pick<Platform, 'mac'>): string | undefined {
   if (mac === false && press.getModifierState?.('AltGraph')) return undefined; // AltGr writes letters, and Windows says it as Ctrl+Alt
   const key = keyOf(press);
   const mod = mac ? press.metaKey : press.ctrlKey;
   const ctrl = mac && press.ctrlKey;
-  if (key === undefined || (mac === false && press.metaKey) || (mod || ctrl || press.altKey) === false) return undefined;
+  if (key === undefined || (mac === false && press.metaKey) || (mod || ctrl || press.altKey || key === 'tab') === false) return undefined;
   return [mod && 'mod', ctrl && 'ctrl', press.altKey && 'alt', press.shiftKey && 'shift', key].filter(Boolean).join('+');
 }
 
@@ -37,6 +37,9 @@ export function comboOf(press: KeyPress, { mac }: Pick<Platform, 'mac'>): string
 const system = new Set([...'xcvazqwmh,'].map((key) => `mod+${key}`).concat('mod+shift+z'));
 /** What a browser never lets a page have. */
 const browsers = new Set(['mod+n', 'mod+t', 'mod+w', 'mod+shift+n', 'mod+shift+t', 'mod+shift+w']);
+
+/** Tab moves the keyboard between controls everywhere but in the message box's list, whose keys act only while it is open. */
+const takesTab = (command: ShortcutCommand) => command === 'takeSuggestion' || command === 'nextSuggestionTab';
 
 /** The combination of each action: the person's own where they set one, the default where not. A cleared one is none. */
 export function shortcutTable(preferences: Pick<PreferencesStore, 'state' | 'set'>, platform: Platform) {
@@ -53,7 +56,7 @@ export function shortcutTable(preferences: Pick<PreferencesStore, 'state' | 'set
     },
     /** Why these keys cannot be given to an action; undefined when they can. */
     problemOf: (combo: string, command: ShortcutCommand): { why: 'system' | 'browser' } | { why: 'taken'; by: ShortcutCommand } | undefined => {
-      if (system.has(combo)) return { why: 'system' };
+      if (system.has(combo) || (/(^|\+)tab$/.test(combo) && takesTab(command) === false)) return { why: 'system' };
       if (platform.allKeys === false && browsers.has(combo)) return { why: 'browser' };
       const by = other(combo, command);
       return by === undefined ? undefined : { why: 'taken', by };

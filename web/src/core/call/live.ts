@@ -1,13 +1,13 @@
 import type { EventsReply } from '../../connection/protocol.ts';
 import type { ConversationStore } from '../chat/conversation.ts';
-import * as copy from '../copy/copy.generated.ts';
 import { activityOf } from '../sessions/activity.ts';
 import type { ListedSession } from '../sessions/sessions.ts';
 import type { CallAudio, Heard } from './engine.ts';
+import { callPhrases, type CallLanguage } from './language.ts';
 import { answersAfter, failureAfter, reachable, tell, type CallHost } from './operator.ts';
 import { spokenText } from './spoken-text.ts';
 import { callVoice } from './voice.ts';
-import { cuttingIn, isAttention, isMurmur, isStopOrder, isUnfinished, takesTheWord, type CallLanguage } from './words.ts';
+import { cuttingIn, isAttention, isMurmur, isStopOrder, isUnfinished, takesTheWord } from './words.ts';
 
 export type Phase = 'calling' | 'listening' | 'hearing' | 'thinking' | 'speaking' | 'muted';
 export type LiveState = {
@@ -35,13 +35,14 @@ type Parts = { host: CallHost; sessionId: string; conversation: ConversationStor
 
 /** One call while it lasts: what the person says goes to its agent, what the agent writes is said, and the other sessions' news are told when nobody is talking. */
 export function liveCall({ host, sessionId, conversation, audio, language, state, set, failed }: Parts) {
+  const phrases = callPhrases[language];
   let isOver = false;
   /** The last event that was read. */
   let seen = 0;
   /** What the person said, to name the call by. */
   const saidSoFar: string[] = [];
   let isHearing = false;
-  let cuts = cuttingIn();
+  let cuts = cuttingIn(language);
   /** A sentence the person left in the middle, sent by itself when the rest does not come. */
   let half: { words: string; wait?: ReturnType<typeof setTimeout> } | undefined;
   let askedAt: number | undefined;
@@ -65,9 +66,9 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
     const cut = voice.unsaid().find(({ answer }) => answer);
     voice.drop();
     isTalkedOver = isWriting();
-    if (isStopOrder(said)) {
+    if (isStopOrder(said, language)) {
       if (isBusy()) await conversation.interrupt().catch(() => {}); // the turn that goes on says that it was not stopped
-      if (isOver === false) voice.say(copy.callsSayStopped(language));
+      if (isOver === false) voice.say(phrases.stopped);
       return;
     }
     [askedAt, isAcknowledged, telling] = [Date.now(), false, undefined];
@@ -78,7 +79,7 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
       if (isOver) return;
       askedAt = undefined;
       isAcknowledged = true;
-      voice.say(copy.callsSayNotSent(language, { reason: (error as Error).message }));
+      voice.say(phrases.notSent((error as Error).message));
     }
   };
   const sendLater = (words: string) => {
@@ -89,12 +90,12 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
     isHearing = false;
     const over = voice.unsaid().map(({ text }) => text);
     // a noise or "ajá" over the voice lets it go on, unless "sí" answers what it had asked or it ends a sentence left in the middle
-    const isAnswer = isAttention(words) && over.some((text) => text.endsWith('?'));
-    if (half === undefined && over.length > 0 && takesTheWord(words, over) === false && isAnswer === false) return voice.goOn();
+    const isAnswer = isAttention(words, language) && over.some((text) => text.endsWith('?'));
+    if (half === undefined && over.length > 0 && takesTheWord(words, over, language) === false && isAnswer === false) return voice.goOn();
     const whole = [half?.words, words].filter(Boolean).join(' ');
     clearTimeout(half?.wait);
     half = undefined;
-    if (isUnfinished(whole) === false || isStopOrder(whole)) return void send(whole);
+    if (isUnfinished(whole, language) === false || isStopOrder(whole, language)) return void send(whole);
     voice.hold();
     sendLater(whole);
   };
@@ -106,12 +107,12 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
       return failed(new Error(step?.kind === 'step' ? step.detail : undefined));
     }
     const [request] = now.approvals;
-    if (request !== undefined && state().request === undefined) voice.say(copy.callsSayAllowMe(language));
+    if (request !== undefined && state().request === undefined) voice.say(phrases.allowMe);
     if (request?.approvalId !== state().request?.approvalId) set({ request });
     const failure = failureAfter(now.events, seen);
     if (failure !== undefined) {
       [isAcknowledged, askedAt] = [true, undefined];
-      voice.say(copy.callsSayFailed(language, { reason: failure }));
+      voice.say(phrases.failed(failure));
     }
     const sentences: string[] = [];
     const take = (text: string, done: boolean) => {
@@ -150,8 +151,8 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
     } catch {
       if (isOver) return;
       for (const { title, state: now } of told) {
-        const named = { title: title || copy.callsSayUntitled(language) };
-        voice.say(now === 'waiting_approval' ? copy.callsSayNeedsYou(language, named) : copy.callsSayFinished(language, named));
+        const named = title || phrases.untitled;
+        voice.say(now === 'waiting_approval' ? phrases.needsYou(named) : phrases.finished(named));
       }
     } finally {
       isTelling = false;
@@ -179,8 +180,7 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
   const tick = setInterval(() => {
     if (askedAt !== undefined && isAcknowledged === false && isHearing === false && Date.now() - askedAt > REST_MS) {
       isAcknowledged = true;
-      const moments = [copy.callsSayMoment1, copy.callsSayMoment2, copy.callsSayMoment3];
-      voice.say(moments[Math.floor(Math.random() * moments.length)]!(language));
+      voice.say(phrases.moments[Math.floor(Math.random() * phrases.moments.length)]!);
     }
     void tellNews();
     show();
@@ -190,7 +190,7 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
     began: () => {
       if (state().muted) return;
       isHearing = true;
-      cuts = cuttingIn();
+      cuts = cuttingIn(language);
       clearTimeout(half?.wait);
     },
     talking: (words) => {
@@ -199,7 +199,7 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
       const since = audio.soundingSince();
       if (since !== undefined && Date.now() - since < LEAK_MS) return;
       if (cuts(words, over)) voice.hold();
-      else if (isMurmur(words) === false) audio.duck(true);
+      else if (isMurmur(words, language) === false) audio.duck(true);
     },
     nothing: () => {
       if (state().muted) return;

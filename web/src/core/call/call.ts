@@ -8,7 +8,7 @@ import type { CallAudio, CallEngine, Heard } from './engine.ts';
 import { callName } from './log.ts';
 import { liveCall, type LiveState } from './live.ts';
 import { callAgents, dial, lastCall, type CallHost } from './operator.ts';
-import { callLanguage } from './words.ts';
+import { callLanguage } from './language.ts';
 
 /** No agent of this machine can take a call. */
 export class NoAgent extends Error {}
@@ -130,6 +130,9 @@ export function callStore({ host, preferences, locale, engine, isShown }: Parts)
     /** Whether there can be calls here. */
     isAvailable: engine !== undefined,
     language,
+    /** What is asked before the models of a call are downloaded. */
+    downloadWords: (megabytes: number) =>
+      `${copy.callsDownloadTitle(locale)}\n\n${copy.callsDownloadMessage(locale, { size: `${megabytes} MB`, language: new Intl.DisplayNames(locale, { type: 'language' }).of(language()) ?? language() })}`,
     /** Calls with what the Calls page of Settings says. */
     start: async (mayDownload: Parameters<typeof begin>[2]) => {
       if (engine === undefined || call !== undefined) return;

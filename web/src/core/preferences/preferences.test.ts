@@ -50,6 +50,8 @@ test('the person changes and clears a shortcut, and is told why one cannot be', 
   expect(table.problemOf('mod+c', 'search')).toEqual({ why: 'system' });
   expect(table.problemOf('mod+n', 'search')).toEqual({ why: 'browser' });
   expect(table.problemOf('mod+l', 'search')).toEqual({ why: 'taken', by: 'focusBox' });
+  expect(table.commandOf(press('Tab', { shiftKey: true }))).toBe('nextSuggestionTab');
+  expect([table.problemOf('tab', 'search'), table.problemOf('mod+tab', 'search'), table.problemOf('tab', 'takeSuggestion')]).toEqual([{ why: 'system' }, { why: 'system' }, undefined]);
   table.set('search', undefined);
   expect(table.comboFor('search')).toBeUndefined();
   table.set('newSession', 'mod+alt+k');

@@ -21,6 +21,7 @@ export interface Preferences {
   "appearance.glass": boolean;
   "appearance.cards": boolean;
   "appearance.cardBorder": boolean;
+  "appearance.sidebarSolid": boolean;
   "appearance.background.image"?: string;
   "appearance.background.preset"?: string;
   "appearance.background.blur": number;
@@ -329,6 +330,7 @@ export const preferenceDefaults = {
   "appearance.glass": true,
   "appearance.cards": true,
   "appearance.cardBorder": true,
+  "appearance.sidebarSolid": false,
   "appearance.background.blur": 12,
   "appearance.background.veil": 0.35,
   "appearance.background.saturation": 1,
@@ -586,6 +588,7 @@ export const preferenceShapes = {
   "appearance.glass": "boolean",
   "appearance.cards": "boolean",
   "appearance.cardBorder": "boolean",
+  "appearance.sidebarSolid": "boolean",
   "appearance.background.image": "string",
   "appearance.background.preset": "string",
   "appearance.background.blur": "number",
@@ -896,6 +899,7 @@ export const preferencePages = {
   "appearance.glass": 'appearance',
   "appearance.cards": 'appearance',
   "appearance.cardBorder": 'appearance',
+  "appearance.sidebarSolid": 'appearance',
   "appearance.background.image": 'appearance',
   "appearance.background.preset": 'appearance',
   "appearance.background.blur": 'appearance',

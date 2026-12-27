@@ -44,7 +44,7 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
   const isInCall = () => calls.state().phase !== 'off';
   const mayDownload = (megabytes: number) => {
     bridge.send({ do: 'show' });
-    return confirm(`${copy.callsDownloadTitle(locale)}\n\n${copy.callsDownloadMessage(locale, { size: `${megabytes} MB` })}`);
+    return confirm(calls.downloadWords(megabytes));
   };
   const toggleCall = () => (isInCall() ? calls.hangUp() : void calls.start(mayDownload));
   const toggleMute = () => void (isInCall() && calls.setMuted(calls.state().muted === false));

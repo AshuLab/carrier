@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The models of a call, in the table of dictation's: the ones that can speak, and the ones that can hear, which are dictation's own files.
 struct CallModelGroups: View {
-    let language: String
+    @AppStorage(Preference.callLanguage) private var savedLanguage
     @AppStorage(Preference.callVoiceModel) private var saved
     // the chosen one is read through `CallModels.ear`; this makes the table redraw when it changes, Reset included
     @AppStorage(Preference.callListeningModel) private var savedEar
@@ -24,10 +24,11 @@ struct CallModelGroups: View {
         }
     }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        let _ = savedEar
         SettingsGroup(id: "voice-model", title: Copy.callsVoiceModel(), footer: Copy.callsVoiceModelFooter()) {
             SpeechModelsTable(
-                rows: CallVoiceModel.allCases.map { callVoiceRow($0, state: models.state($0, language), chosen: $0.rawValue == saved, deletes: models.canDelete($0) && models.busy == false, language: language) },
+                rows: CallVoiceModel.allCases.map { callVoiceRow($0, state: models.state($0, $0.language(savedLanguage)), chosen: $0.rawValue == saved, deletes: models.canDelete($0) && models.busy == false, language: $0.language(savedLanguage), onDisk: models.hasLoaded($0)) },
                 titles: (Copy.callsColumnVoices(), Copy.callsColumnBest()), choose: { voice($0, choose) }, download: { voice($0, get) }, delete: { voice($0) { deleting = .voice($0) } })
         }
         .problem(problem)
@@ -51,7 +52,7 @@ struct CallModelGroups: View {
     }
 
     /// The row says how it ends.
-    private func get(_ model: CallVoiceModel) { Task { _ = try? await models.mouth(language, of: model) } }
+    private func get(_ model: CallVoiceModel) { Task { _ = try? await models.mouth(model.language(savedLanguage), of: model) } }
 
     private func delete(_ one: Deleting) {
         problem = nil
@@ -63,7 +64,7 @@ struct CallModelGroups: View {
 }
 
 /// A voice model as a row of the table.
-@MainActor func callVoiceRow(_ model: CallVoiceModel, state: CallModels.State, chosen: Bool, deletes: Bool, language: String) -> SpeechModelRow {
+@MainActor func callVoiceRow(_ model: CallVoiceModel, state: CallModels.State, chosen: Bool, deletes: Bool, language: CallLanguage, onDisk: Bool = false) -> SpeechModelRow {
     let (size, voices) = (formatModelSize(model.download), Copy.callsVoiceCount(count: model.voices(language).count))
     let best = Copy.callsBestFor(what: model == .qwen ? .natural : .speed)
     let (action, status): (SpeechModelRow.Action, String) = switch state {
@@ -76,7 +77,8 @@ struct CallModelGroups: View {
     let there = switch state { case .ready, .onDisk, .activating: true; default: false }
     return SpeechModelRow(
         id: model.rawValue, name: model.name, recognizer: model.maker, licence: model.licence, card: model.card, size: size, languages: voices, detectsLanguage: false, text: best, live: model != .qwen,
-        radio: there ? chosen : nil, action: action,
+        // the chosen one stays marked when only the voice of this language is missing
+        radio: there || (chosen && onDisk) ? chosen : nil, action: action,
         label: Copy.dictationRowLabel(model: model.name, recognizer: model.maker, size: size, languages: voices, text: best, status: status))
 }
 
@@ -96,7 +98,7 @@ struct CallModelGroups: View {
 
 /// The voices of the chosen model as tiles, with a button that says a phrase in each.
 struct CallVoicesGroup: View {
-    let language: String
+    let language: CallLanguage
     @AppStorage(Preference.callVoiceModel) private var saved
     @AppStorage(Preference.callVoice) private var voice
     @State private var female: Bool?
@@ -106,20 +108,28 @@ struct CallVoicesGroup: View {
         // the page draws again when the model changes
         let model = CallVoiceModel(rawValue: saved) ?? .kokoro
         let chosen = model.voice(voice, language: language)
+        let voices = model.voices(language)
+        // hearing a voice never starts a download nobody asked for
+        let downloaded = switch CallModels.shared.state(model, language) { case .absent, .downloading: false; default: true }
         SettingsGroup(id: "call-voice", title: Copy.callsVoice(), card: false) {
-            SegmentedChoice(
-                options: [(value: nil, title: Copy.callsVoiceFilter(kind: .other), icon: nil), (value: true, title: Copy.callsVoiceFilter(kind: .female), icon: nil), (value: false, title: Copy.callsVoiceFilter(kind: .male), icon: nil)],
-                selection: $female)
+            // voices of one kind only leave nothing to filter
+            if Set(voices.map(\.female)).count > 1 {
+                SegmentedChoice(
+                    options: [(value: nil, title: Copy.callsVoiceFilter(kind: .other), icon: nil), (value: true, title: Copy.callsVoiceFilter(kind: .female), icon: nil), (value: false, title: Copy.callsVoiceFilter(kind: .male), icon: nil)],
+                    selection: $female)
+            }
         } content: {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: Tokens.Space.s8)], spacing: Tokens.Space.s8) {
-                ForEach(model.voices(language).filter { female == nil || $0.female == female }) { one in
-                    CallVoiceTile(voice: one, chosen: one == chosen, choose: { voice = one.id }, listen: { listen(one.id) })
+                ForEach(voices.filter { female == nil || $0.female == female }) { one in
+                    CallVoiceTile(voice: one, chosen: one == chosen, downloaded: downloaded, choose: { voice = one.id }, listen: { listen(one.id) })
                 }
             }
             .animation(.smooth(duration: 0.25), value: female)
         }
         .problem(problem)
-        .onChange(of: saved) { problem = nil }
+        // a filter left on could show none of the new voices
+        .onChange(of: saved) { (problem, female) = (nil, nil) }
+        .onChange(of: language) { (problem, female) = (nil, nil) }
     }
 
     private func listen(_ id: String) {
@@ -131,6 +141,7 @@ struct CallVoicesGroup: View {
 struct CallVoiceTile: View {
     let voice: CallVoiceModel.Voice
     let chosen: Bool
+    let downloaded: Bool
     let choose: () -> Void
     let listen: () -> Void
     private let sample = CallSample.shared
@@ -153,8 +164,8 @@ struct CallVoiceTile: View {
                 ZStack {
                     if mine, sounding == false { ProgressView().controlSize(.small) } else {
                         IconButton(
-                            icon: mine ? .stopFilled : .playFilled, name: mine ? Copy.callsListenStop() : Copy.callsListen(name: voice.name), enabled: CallController.shared.active == false,
-                            why: Copy.callsListenInCall(), filled: true, action: listen)
+                            icon: mine ? .stopFilled : .playFilled, name: mine ? Copy.callsListenStop() : Copy.callsListen(name: voice.name), enabled: downloaded && CallController.shared.active == false,
+                            why: downloaded ? Copy.callsListenInCall() : Copy.callsListenNeedsDownload(), filled: true, action: listen)
                     }
                 }
                 .frame(width: 28, height: 28).padding(.trailing, Tokens.Space.s10)

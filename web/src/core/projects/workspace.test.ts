@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { ChatOption, WorkspaceInfo } from '../../connection/protocol.ts';
 import { chooseAll, choose, shownOptions } from '../message/agent-options.ts';
-import { startPoint, startWarning, worktreeClash } from './workspace.ts';
+import { keptPick, startPoint, startWarning, worktreeClash } from './workspace.ts';
 
 const info: WorkspaceInfo = {
   folder: '/w', git: true, bare: false, linkedWorktree: false, repo: null, branch: 'dev', defaultBranch: 'main', dirty: 0, fetchedAt: null,
@@ -11,7 +11,8 @@ const info: WorkspaceInfo = {
 const from = (picked?: string, side?: 'remote' | 'local', more: Partial<WorkspaceInfo> = {}, toClone = false) => startPoint({ ...info, ...more }, { picked, side, setting: 'remote', toClone });
 
 test('a worktree starts from the picked branch on the side that has it, that was chosen or that the host says', () => {
-  expect(from()).toEqual({ branch: 'dev', side: 'local' }); // the checked-out one, which is only here
+  expect(from()).toEqual({ branch: 'main', side: 'remote' }); // the default one, whatever is checked out
+  expect(from(undefined, undefined, { defaultBranch: 'gone' })).toEqual({ branch: 'dev', side: 'local' });
   expect(from('main')).toEqual({ branch: 'main', side: 'remote' });
   expect(from('main', 'local')).toEqual({ branch: 'main', side: 'local' });
   expect(from('origin/new', 'local')).toEqual({ branch: 'new', side: 'remote' }); // only there
@@ -21,6 +22,13 @@ test('a worktree starts from the picked branch on the side that has it, that was
   expect(startWarning(info, { branch: 'main', side: 'local' })).toEqual({ kind: 'behind', count: 3 });
   expect(startWarning(info, { branch: 'main', side: 'remote' })).toEqual({ kind: 'notPushed', count: 2 });
   expect(startWarning(info, { branch: 'dev', side: 'local' })).toBeUndefined();
+});
+
+test('the branch of a kept plan is a pick only when the draft would not have it by itself', () => {
+  expect([keptPick(info, 'main', true), keptPick(info, 'dev', false), keptPick(info, undefined, true)]).toEqual([undefined, undefined, undefined]);
+  expect([keptPick(info, 'dev', true), keptPick(info, 'main', false)]).toEqual(['dev', 'main']);
+  const remote = { ...info, branches: [{ name: 'dev', remote: false }, { name: 'origin/main', remote: true }] };
+  expect([keptPick(remote, 'main', true), keptPick(remote, 'origin/main', true), keptPick(remote, 'main', false)]).toEqual([undefined, undefined, 'main']);
 });
 
 test('two projects cannot share the folder of their worktrees, by the table the Mac app and the host use', () => {

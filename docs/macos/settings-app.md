@@ -78,13 +78,16 @@ VoiceOver reads the gallery as a group called Themes and the chosen cell as sele
 The page's own file holds only the list of themes; the piece takes the cells, the chosen one's id and an action, so the terminal can use it too.
 
 The color goes with the theme: under the gallery, in the same group, are Color scheme, Accent color, Tint the windows and Translucent windows, so what sets how the app is colored is in one place.
-Next is **Layout**: a live drawing of the window first (`LayoutPreview` in `CarrierUI/Layout/LayoutPreview.swift`, under `SettingsPreview`: a miniature of the window with its traffic lights, the sidebar, the toolbar over the panel and the panel with a message and its message box, drawn from the values and not from the preferences), then Cards, Border and Surfaces.
+Next is **Layout**: a live drawing of the window first (`LayoutPreview` in `CarrierUI/Layout/LayoutPreview.swift`, under `SettingsPreview`: a miniature of the window with its traffic lights, the sidebar, the toolbar over the panel and the panel with a message and its message box, drawn from the values and not from the preferences), then Cards, Border, Surfaces and Sidebar.
 Cards (`appearance.cards`, on) says whether the panels without a sidebar are rounded cards; off, their content rests directly on the window's background.
 Border (`appearance.cardBorder`, on) is the card's fine edge; while Cards is off the switch is disabled and its line says it needs Cards.
 The card's corner radius and the space between the sidebar and the panels, and between panels, are not settings: they are `LayoutMetrics.radius`, a fixed 12 pt (with no sidebar it is the macOS window's own corner, and a card with a smaller corner looks wrong against it), and `LayoutMetrics.gap`, a fixed 8 pt; the corners inside a card stay concentric with the card's (`LayoutMetrics.innerRadius(inset:)`).
 The range and the clamp are `LayoutMetrics` (`CarrierCore/Theme/LayoutMetrics.swift`): a view reads `LayoutMetrics.stored()` or builds one from its own `@AppStorage` of the three keys, so a bad saved value reads clamped, and `bordered` is true only with cards.
 The drawing's message box is glass or flat as Surfaces says.
 Surfaces (`appearance.glass`, on): Glass or Flat, a `SegmentedChoice`, for the whole app: every surface that wears `glassSurface` (the toolbar's pills, the update pill, the Subagents and Processes buttons, the message box, the cards of the conversation, the command palette and the veils over a drop) is glass with it on and the window's solid color under a quiet fill and a fine edge with it off, with no blur and no shadow; the terminal's own translucency (Translucent windows, Opacity) is a separate setting and does not follow it (it replaced Chat's own Surfaces row, `chat.surface`, which is gone).
+Sidebar (`appearance.sidebarSolid`, off): See-through or Solid, a `SegmentedChoice`.
+See-through, the sidebar rests on the window's surface; Solid, it has the theme's own sidebar color (`solidSidebarBackdrop`), opaque over the picture and the blurred desktop too: a card like the panels with Cards on, with its edge when Border is, and a full-height column with a line at its right with Cards off.
+The drawing shows each.
 While the system's Reduce Transparency is on the Layout group's footer says the system already reduces glass.
 Translucent windows stays in Theme and the terminal's Opacity stays its own slider.
 **Background** (`AppearanceBackgroundGroup`) is the picture behind the whole window.
@@ -133,6 +136,18 @@ Tested in `NotificationsMutedTests` (the number, with a waiting session on an un
 A dev build shows "DEV" on its Dock icon.
 The count of what needs a person replaces it while it is above zero and "DEV" comes back at zero (`dockBadgeLabel(count:devBuild:)`, the one decision, tested; before, the first refresh of the badge, which any write to user defaults causes, cleared it).
 A release build shows only the count, and nothing at zero.
+
+## Keybindings
+
+The page (`KeybindingsTab.swift`) lists the actions of one table, `ShortcutCommand` in `CarrierCore/Shell/Shortcuts.swift`, in four groups: Go to, Sessions, Conversation and Fleet.
+A click on a shortcut records the next keys; Esc cancels, Delete removes the shortcut, Default puts one back and the page's Reset puts back all.
+Only what the person changed is kept, in the `keybindings` preference, and it works at once.
+A shortcut needs ⌘, ⌃ or ⌥.
+Tab, with or without other keys, is taken only by the two keys of the [`/` and `@` list](../components/suggestion-list.md#keys), in Conversation, because anywhere else it moves the keyboard between controls (`ShortcutCommand.takes`).
+Those two act in the message box while the list is open: the box reads them (`pressedListKey` in `CommandTextView.swift`), not the window.
+A combination another action has is flagged with that action's name and kept; while the list is open, an action of the window runs before the list's, and the list's before one of Fleet.
+One the system keeps for editing or the app (⌘C, ⌘Q) is refused.
+The send key is in Settings › Chat, and the shortcuts that work from any app are in Dictation, Calls and Keep awake.
 
 ## Terminal
 

@@ -12,8 +12,18 @@ export const hasOrigin = (info: WorkspaceInfo) => info.git && info.bare === fals
 
 const has = (info: WorkspaceInfo, name: string, remote: boolean) => info.branches.some((branch) => branch.name === name && branch.remote === remote);
 
-/** The branch a worktree starts from when none was picked: the checked-out one, else the default one, else none and the person is asked. */
-const usualStart = (info: WorkspaceInfo) => info.branch ?? (info.defaultBranch === null ? undefined : [info.defaultBranch, `origin/${info.defaultBranch}`].find((name) => info.branches.some((branch) => branch.name === name)));
+/** The branch a worktree starts from when none was picked: the default one as it is listed, else the checked-out one, else none and the person is asked. */
+const usualStart = (info: WorkspaceInfo) =>
+  [info.defaultBranch, `origin/${info.defaultBranch}`].find((name) => info.branches.some((branch) => branch.name === name)) ?? info.branch ?? undefined;
+
+/**
+ * The branch of a kept plan as a pick: only when it is not the one the draft has by itself. Kept as a pick, the default of a worktree would switch the base folder, and the base folder's branch would
+ * be where a worktree starts.
+ */
+export function keptPick(info: WorkspaceInfo, branch: string | undefined, worktree: boolean): string | undefined {
+  const own = worktree ? usualStart(info) : info.branch;
+  return own === branch || (worktree && own === `origin/${branch}`) ? undefined : branch;
+}
 
 export type StartPoint = { branch: string; side?: Side };
 /**

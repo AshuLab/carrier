@@ -81,7 +81,7 @@ public struct SuggestionList<Mark: View>: View {
             }
             #if os(macOS)
             Divider()
-            Text(Copy.chatSuggestionsKeys()).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
+            Text(suggestionKeys(hasRows: rows.isEmpty == false)).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
                 .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s6)
             #endif
         }

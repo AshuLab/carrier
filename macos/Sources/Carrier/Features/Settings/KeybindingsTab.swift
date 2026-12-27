@@ -62,7 +62,7 @@ struct KeybindingsTabView: View {
                 revision += 1
                 stopRecording()
             default:
-                if let combo = KeyCombo(key: event.charactersIgnoringModifiers ?? "", modifiers: .init(event.modifierFlags)) {
+                if let combo = KeyCombo(key: event.charactersIgnoringModifiers ?? "", modifiers: .init(event.modifierFlags)), command.takes(combo) {
                     if combo.isReserved {
                         refused = (command, combo)
                         stopRecording()

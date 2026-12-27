@@ -1,5 +1,5 @@
 import type { AudioChoice } from '../audio/choices.ts';
-import type { CallLanguage } from './words.ts';
+import type { CallLanguage } from './language.ts';
 
 // What a call needs of the machine: ears and a voice. It says nothing of sessions, so the engine can be any.
 

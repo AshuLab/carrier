@@ -8,7 +8,8 @@ import { decodeSound, encodeSound } from '../audio/pcm.ts';
 import * as copy from '../copy/copy.generated.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
 import type { CallAudio, CallEngine, Heard } from './engine.ts';
-import { isMurmur, type CallLanguage } from './words.ts';
+import type { CallLanguage } from './language.ts';
+import { isMurmur } from './words.ts';
 
 type Parts = { client: AudioClient; microphone: Microphone; speaker: Speaker; preferences: PreferencesStore; /** This client's language. */ locale: string };
 
@@ -55,7 +56,7 @@ export function speechEngine({ client, microphone, speaker, preferences, locale 
         if (what.is === 'began') heard.began();
         else if (what.is === 'talking') heard.talking(what.text);
         else if (what.is === 'nothing') heard.nothing();
-        else if (what.is === 'said') isMurmur(what.text) ? heard.nothing() : heard.said(what.text);
+        else if (what.is === 'said') isMurmur(what.text, language) ? heard.nothing() : heard.said(what.text);
         else if (what.is === 'failed') heard.failed(new Refused(what.error, what.code, what.params));
       };
       const stream = client.stream({ heard: told, lost: heard.failed });

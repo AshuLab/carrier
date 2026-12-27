@@ -75,7 +75,7 @@ struct MessageBox<Selects: View>: View {
     @State private var previewing: AttachedFile?
     /// Whether files are being dragged over the box.
     @State private var dropping = false
-    /// Where the text a dictation is still hearing is; it is drawn in a colour with a touch of the accent and with a dotted underline.
+    /// Where the text a dictation is still hearing is; it is drawn in a colour with a touch of the accent.
     @State private var tentative: Range<Int>?
     /// The text the dictation last wrote, so the text view knows a change of the text is the dictation's and keeps its caret.
     @State private var dictated: String?
@@ -276,9 +276,12 @@ struct MessageBox<Selects: View>: View {
         switch key {
         case .send:
             if dictationPresentation?.sendEnabled == false { dictation.stop(ownedBy: dictationOwner) } else if marked >= 0 { take(rows[marked]) } else { fire() }
-        case .tab, .backTab:
+        case .take:
+            guard marked >= 0 else { return false }
+            take(rows[marked])
+        case .nextTab:
             guard let open else { return false }
-            showTab(nextTab(after: tab, of: open.tabs.count, backwards: key == .backTab))
+            showTab((tab + 1) % open.tabs.count)
         case .up:
             guard marked >= 0 else { return false }
             highlighted = max(0, marked - 1)

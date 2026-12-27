@@ -29,6 +29,28 @@ private func words(_ count: Int, from first: Int = 0) -> [TimedWord] {
     #expect((pass?.samples.count ?? 0) >= 4_800)
 }
 
+@Test func aVoiceUnderTheLevelIsGivenToTheModelWholeWhateverWasSettledBefore() {
+    func quiet(_ seconds: Double) -> AudioBuffer { AudioBuffer(samples: Array(repeating: 0.001, count: Int(seconds * rate)), sampleRate: rate) }
+    var policy = ChunkPolicy(partials: true)
+    var given = 0
+    func run() {
+        while let pass = policy.nextPass() {
+            given += pass.samples.count
+            policy.finish(pass, words: words(1))
+        }
+    }
+    policy.add(speech(0.5))
+    policy.add(silence(0.2))
+    run()
+    for _ in 0..<40 {
+        policy.add(quiet(1))
+        run()
+    }
+    policy.end()
+    run()
+    #expect(given == Int(40.7 * rate))
+}
+
 @Test func aSegmentOf12sWithNoPauseSettlesTheWordsTwoPassesAgreeOnMinusTheLastTwoAndCutsInTheMiddleOfTheGap() {
     var policy = ChunkPolicy(partials: true)
     for second in 1...11 {

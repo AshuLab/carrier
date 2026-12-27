@@ -51,7 +51,7 @@ func theAudioCoreDictatesHearsACallAndSpeaks() async throws {
 
     let mouth = try await CarrierMouth(connect: running) { _ in }
     let (spoken, into) = AsyncThrowingStream<[Float], Error>.makeStream()
-    try await mouth.say("Listo, ya terminé.", voice: "f1", language: "es", into: into)
+    try await mouth.say("Listo, ya terminé.", voice: "f1", language: .es, into: into)
     into.finish()
     var made = 0
     for try await piece in spoken { made += piece.count }

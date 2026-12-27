@@ -6,7 +6,7 @@ import * as copy from '../../core/copy/copy.generated.ts';
 export function CallPanel({ calls, locale, open }: { calls: Calls; locale: string; /** Shows the conversation of a call. */ open(sessionId: string): void }) {
   const { phase, muted, request, caption, problem } = useSyncExternalStore(calls.subscribe, calls.state);
   if (calls.isAvailable === false) return <section aria-label="Call"><h2>Call</h2><p>There is no speech engine here yet.</p></section>;
-  const mayDownload = (megabytes: number) => confirm(`${copy.callsDownloadTitle(locale)}\n\n${copy.callsDownloadMessage(locale, { size: `${megabytes} MB` })}`);
+  const mayDownload = (megabytes: number) => confirm(calls.downloadWords(megabytes));
   const see = () => {
     const sessionId = calls.sessionId();
     if (sessionId !== undefined) open(sessionId);

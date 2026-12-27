@@ -40,9 +40,9 @@ export function chunkPolicy(partials: boolean) {
   let settled: string[] = [];
   let tentative: string[] = [];
 
-  /** With enough speech its last pass is asked for, without it the sound is only dropped. */
+  /** Its last pass is asked for whatever its level: a quiet microphone is under the threshold all along, and on silence the model writes nothing. */
   const closeSegment = () => {
-    if (speechFrames >= speechNeeded) waiting.push({ kind: 'closing', segment, samples: sound.slice(0, length) });
+    waiting.push({ kind: 'closing', segment, samples: sound.slice(0, length) });
     segment++;
     length = speechFrames = quietFrames = sinceRequest = 0;
     previous = undefined;
@@ -103,8 +103,8 @@ export function chunkPolicy(partials: boolean) {
       if (ended) {
         if (finalAsked) return;
         finalAsked = true;
-        // no speech, or less than the model takes, is no pass: nothing was said
-        if (partials ? speechFrames === 0 : length < minimumSamples) return void (complete = true);
+        // less than the model takes, with no speech in it, is no pass
+        if (speechFrames === 0 && length < minimumSamples) return void (complete = true);
         const samples = new Float32Array(Math.max(length, minimumSamples));
         samples.set(sound.subarray(0, length));
         return { kind: 'final', segment, samples };

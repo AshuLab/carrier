@@ -132,7 +132,7 @@ The button at the left of the message box (`ComposerMenuButton`) opens a panel w
 ### Naming a session or an agent
 
 Typing `@` at the start of a word in the message box lists the agents that can take a delegation (installed, and not Antigravity, which has no permission levels), then the person's other sessions, those of this repository first and each group the last active first; what is typed after it filters them, the agents by name and the sessions by title or by the start of the id.
-The list is the one of `/`, floating over the box: tabs by kind, arrows, Enter or a click to take a row, Escape to close ([SuggestionList](../components/suggestion-list.md)).
+The list is the one of `/`, floating over the box: tabs by kind, arrows, Tab, Enter or a click to take a row, ⇧Tab for the next tab, Escape to close ([SuggestionList](../components/suggestion-list.md)).
 A taken row is a tag in the text: a session's has the session icon and its title, an agent's the mark and color of its account with the model and reasoning it will run with.
 An agent's tag always starts on its account's defaults, never on what was picked the time before; the pointer is a hand over it and a click opens a panel to change them for this message only.
 The send carries what the tags stand for beside the text (`references`), which is what lets the agent of this session read that session ([ADR 0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)); a name typed by hand, with no tag, gives no access.

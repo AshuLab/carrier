@@ -27,7 +27,7 @@ actor CarrierMouth {
 
     deinit { connection.close() }
 
-    func say(_ text: String, voice: String, language: String, into out: AsyncThrowingStream<[Float], Error>.Continuation) async throws {
+    func say(_ text: String, voice: String, language: CallLanguage, into out: AsyncThrowingStream<[Float], Error>.Continuation) async throws {
         let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: CallAudio.voiceRate, channels: 1, interleaved: false)!
         let converting = Converting(to: target)
         // one that went away is opened again, since the voice is kept from call to call
@@ -42,7 +42,7 @@ actor CarrierMouth {
             let piece = String(rest.prefix(Self.longest)), utterance = UUID().uuidString
             rest = rest.dropFirst(piece.count)
             try await withTaskCancellationHandler {
-                try await connection.speak(utterance, model: model, voice: voice, language: language, text: piece) { samples, rate in
+                try await connection.speak(utterance, model: model, voice: voice, language: language.rawValue, text: piece) { samples, rate in
                     if let converted = converting.convert(samples, at: rate) { out.yield(converted) }
                 }
             } onCancel: {

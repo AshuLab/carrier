@@ -25,6 +25,27 @@ test('no pass is asked while the segment has less than 300 ms of speech', () => 
   expect(policy.nextPass()!.samples.length).toBeGreaterThanOrEqual(4800);
 });
 
+test('a voice under the level is given to the model whole, whatever was settled before', () => {
+  const policy = chunkPolicy(true);
+  let given = 0;
+  const run = () => {
+    for (let pass = policy.nextPass(); pass; pass = policy.nextPass()) {
+      given += pass.samples.length;
+      policy.finish(pass, words(1));
+    }
+  };
+  policy.add(speech(0.5));
+  policy.add(silence(0.2));
+  run();
+  for (let second = 0; second < 40; second++) {
+    policy.add(new Float32Array(rate).fill(0.001));
+    run();
+  }
+  policy.end();
+  run();
+  expect(given).toBe(40.7 * rate);
+});
+
 test('a segment of 12 s with no pause settles what two passes agree on minus the last two words, and cuts in the middle of the gap', () => {
   const policy = chunkPolicy(true);
   for (let second = 1; second <= 11; second++) {

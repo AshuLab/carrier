@@ -61,7 +61,7 @@ pnpm typecheck
 pnpm test
 ```
 
-Run `pnpm typecheck` and `pnpm test` before opening a PR. `pnpm test:integration` uses real tools and skips each file unless its `CARRIER_IT_*` / `CARRIER_TEST_*` variables are set (the header of each file lists them). All repo content (code, docs, tests, strings) is in English, except the Spanish translations in `design/copy/es.json`.
+Run `pnpm typecheck` and `pnpm test` before opening a PR. `pnpm test:integration` uses real tools and skips each file unless its `CARRIER_IT_*` / `CARRIER_TEST_*` variables are set (the header of each file lists them). All repo content (code, docs, tests, strings) is in English, except the Spanish translations in `design/copy/es.json` and what a call says and hears in each of its languages (`apple/Sources/CarrierCore/Call`).
 
 | Command | What it does |
 |---------|--------------|

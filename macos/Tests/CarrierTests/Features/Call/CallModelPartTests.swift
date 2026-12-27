@@ -60,8 +60,9 @@ import Testing
     let damaged = callEarRows(state: { _ in .downloaded }, chosen: ids[0], dictations: ids[0], busy: false, failure: { _ in "damaged" })
     #expect(damaged.map(\.action) == [.failed(cause: "damaged"), .delete, .delete, .delete])
 
-    let absent = callVoiceRow(.qwen, state: .absent, chosen: true, deletes: false, language: "es")
+    let absent = callVoiceRow(.qwen, state: .absent, chosen: true, deletes: false, language: .es)
     #expect(absent.radio == nil && absent.action == .download && absent.size == "1.0 GB")
-    #expect(callVoiceRow(.kokoro, state: .onDisk, chosen: true, deletes: true, language: "es").action == .delete)
-    #expect(callVoiceRow(.kokoro, state: .failed("no disk"), chosen: true, deletes: false, language: "es").action == .failed(cause: "no disk"))
+    #expect(callVoiceRow(.kokoro, state: .absent, chosen: true, deletes: true, language: .fr, onDisk: true).radio == true)
+    #expect(callVoiceRow(.kokoro, state: .onDisk, chosen: true, deletes: true, language: .es).action == .delete)
+    #expect(callVoiceRow(.kokoro, state: .failed("no disk"), chosen: true, deletes: false, language: .es).action == .failed(cause: "no disk"))
 }

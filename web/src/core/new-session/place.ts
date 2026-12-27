@@ -1,6 +1,6 @@
 import type { WorkspaceInfo } from '../../connection/protocol.ts';
 import { Refused } from '../../connection/service.ts';
-import { hasOrigin, offersWorktree, projectAt, projectOfClone, worktreeClash } from '../projects/workspace.ts';
+import { hasOrigin, keptPick, offersWorktree, projectAt, projectOfClone, worktreeClash } from '../projects/workspace.ts';
 import type { AgentChoice } from './agent.ts';
 import { found, nowhere, toClone, type Draft, type NewSessionState, type Place, type Wanted } from './state.ts';
 import type { WorktreeName } from './worktree-name.ts';
@@ -38,7 +38,7 @@ export function placeChoice({ host, catalog, state, set }: Draft, agent: AgentCh
     const wants = wanted;
     wanted = undefined;
     if (wants !== undefined) {
-      set({ picked: wants.branch, side: wants.startFrom });
+      set({ picked: keptPick(info, wants.branch, wants.worktree === true), side: wants.startFrom });
       if (wants.worktree !== true || offersWorktree(info) === false) return;
       set({ worktree: true });
       if (wants.worktreeName) return worktree.set(wants.worktreeName);

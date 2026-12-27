@@ -1923,20 +1923,6 @@ export function callsOperator(locale: string): string {
   }
 }
 
-export function callsSayFailed(locale: string, args: { reason: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "The provider failed. " + args.reason;
-    case 'es': return "El proveedor falló. " + args.reason;
-  }
-}
-
-export function callsSayAllowMe(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "I need your permission to go on. You can answer it on the call.";
-    case 'es': return "Necesito tu permiso para seguir. Puedes contestarlo en la llamada.";
-  }
-}
-
 export function callsAsks(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Asks permission";
@@ -2427,6 +2413,13 @@ export function callsLanguageDetail(locale: string): string {
   }
 }
 
+export function callsLanguageFooter(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "German, Italian, Portuguese and Russian need the Qwen3 or the Supertonic 3 voice model. A change starts with the next call.";
+    case 'es': return "Alemán, italiano, portugués y ruso necesitan el modelo de voz Qwen3 o Supertonic 3. Un cambio se aplica en la próxima llamada.";
+  }
+}
+
 export function callsVoice(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Voice";
@@ -2459,6 +2452,13 @@ export function callsListenStop(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Stop";
     case 'es': return "Detener";
+  }
+}
+
+export function callsListenNeedsDownload(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Download the voice model first";
+    case 'es': return "Primero descarga el modelo de voz";
   }
 }
 
@@ -2513,8 +2513,8 @@ export function callsVoiceAndModels(locale: string): string {
 
 export function callsVoiceAndModelsDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "How it sounds, and the models that speak and listen";
-    case 'es': return "Cómo suena, y los modelos que hablan y escuchan";
+    case 'en': return "The language, how it sounds, and the models that speak and listen";
+    case 'es': return "El idioma, cómo suena, y los modelos que hablan y escuchan";
   }
 }
 
@@ -2630,10 +2630,10 @@ export function callsDownloadTitle(locale: string): string {
   }
 }
 
-export function callsDownloadMessage(locale: string, args: { size: string }): string {
+export function callsDownloadMessage(locale: string, args: { size: string; language: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Carrier listens and speaks on this Mac with models of its own: about " + args.size + ", downloaded once. The text of what you say goes to the provider you choose in Settings › Calls, which can read your sessions and write to them when you ask.";
-    case 'es': return "Carrier escucha y habla en este Mac con modelos propios: unos " + args.size + ", que se descargan una sola vez. El texto de lo que dices va al proveedor que elijas en Ajustes › Llamadas, que puede leer tus sesiones y escribirles cuando se lo pidas.";
+    case 'en': return "Carrier listens and speaks on this Mac with models of its own: about " + args.size + ", downloaded once. The call is in " + args.language + ", which you can change in Settings › Calls › Voice and models. The text of what you say goes to the provider you choose in Settings › Calls, which can read your sessions and write to them when you ask.";
+    case 'es': return "Carrier escucha y habla en este Mac con modelos propios: unos " + args.size + ", que se descargan una sola vez. La llamada es en " + args.language + ", y se cambia en Ajustes › Llamadas › Voz y modelos. El texto de lo que dices va al proveedor que elijas en Ajustes › Llamadas, que puede leer tus sesiones y escribirles cuando se lo pidas.";
   }
 }
 
@@ -2644,66 +2644,10 @@ export function callsDownloadConfirm(locale: string): string {
   }
 }
 
-export function callsSayStopped(locale: string): string {
+export function settingsIndexCallsLanguageKeywords(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Done, stopped.";
-    case 'es': return "Listo, paré.";
-  }
-}
-
-export function callsSayNotSent(locale: string, args: { reason: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "I could not send the message. " + args.reason;
-    case 'es': return "No pude mandar el mensaje. " + args.reason;
-  }
-}
-
-export function callsSayMoment1(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Let me look.";
-    case 'es': return "Voy a mirar.";
-  }
-}
-
-export function callsSayMoment2(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Let me see.";
-    case 'es': return "A ver.";
-  }
-}
-
-export function callsSayMoment3(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "One second.";
-    case 'es': return "Un segundo.";
-  }
-}
-
-export function callsSayNeedsYou(locale: string, args: { title: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "The session " + args.title + " needs your permission.";
-    case 'es': return "La sesión " + args.title + " necesita tu permiso.";
-  }
-}
-
-export function callsSayFinished(locale: string, args: { title: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "The session " + args.title + " finished.";
-    case 'es': return "La sesión " + args.title + " terminó.";
-  }
-}
-
-export function callsSayUntitled(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "with no title";
-    case 'es': return "sin título";
-  }
-}
-
-export function callsSaySample(locale: string, args: { name: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Hi, I am " + args.name + ". Two sessions are working and one is waiting for you.";
-    case 'es': return "Hola, soy " + args.name + ". Hay dos sesiones trabajando y una te está esperando.";
+    case 'en': return "spanish english french german italian portuguese russian";
+    case 'es': return "español inglés francés alemán italiano portugués ruso";
   }
 }
 
@@ -7565,10 +7509,31 @@ export function chatSuggestionsNoReference(locale: string): string {
   }
 }
 
-export function chatSuggestionsKeys(locale: string): string {
+export function chatSuggestionsKeyTake(locale: string, args: { keys: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "⇥ next tab · ↑↓ move · ↵ take · esc close";
-    case 'es': return "⇥ otra pestaña · ↑↓ mover · ↵ elegir · esc cerrar";
+    case 'en': return args.keys + " take";
+    case 'es': return args.keys + " elegir";
+  }
+}
+
+export function chatSuggestionsKeyMove(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "↑↓ move";
+    case 'es': return "↑↓ mover";
+  }
+}
+
+export function chatSuggestionsKeyTab(locale: string, args: { keys: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.keys + " next tab";
+    case 'es': return args.keys + " otra pestaña";
+  }
+}
+
+export function chatSuggestionsKeyClose(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "esc close";
+    case 'es': return "esc cerrar";
   }
 }
 
@@ -27998,6 +27963,20 @@ export function appearanceSurfacesDetail(locale: string): string {
   }
 }
 
+export function appearanceSidebar(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Sidebar";
+    case 'es': return "Barra lateral";
+  }
+}
+
+export function appearanceSidebarDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Solid gives it its own color. See-through shares the window's background";
+    case 'es': return "Sólida tiene su propio color. Transparente comparte el fondo de la ventana";
+  }
+}
+
 export function appearanceGlassReduced(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Reduce Transparency is on in the system, which already reduces glass";
@@ -28828,6 +28807,20 @@ export function choiceSurfaceFlat(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Flat";
     case 'es': return "Plano";
+  }
+}
+
+export function choiceSidebarSeeThrough(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "See-through";
+    case 'es': return "Transparente";
+  }
+}
+
+export function choiceSidebarSolid(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Solid";
+    case 'es': return "Sólida";
   }
 }
 
@@ -30753,6 +30746,20 @@ export function shortcutCopyAnswer(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Copy the last answer";
     case 'es': return "Copiar la última respuesta";
+  }
+}
+
+export function shortcutTakeSuggestion(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Take the marked row of the / and @ list";
+    case 'es': return "Elegir la fila marcada de la lista de / y @";
+  }
+}
+
+export function shortcutNextSuggestionTab(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Next tab of the / and @ list";
+    case 'es': return "Pestaña siguiente de la lista de / y @";
   }
 }
 

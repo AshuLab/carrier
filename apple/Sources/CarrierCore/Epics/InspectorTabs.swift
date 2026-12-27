@@ -41,7 +41,7 @@ public struct InspectorCount: Equatable {
     public var needsYou = false
 }
 
-/// Slices merged over total, `R2` for the round, nothing for Details. The `epic` reply fills what the snapshot lacks.
+/// Slices merged over total, the number of the latest review, nothing for Details. The `epic` reply fills what the snapshot lacks.
 public func inspectorCount(_ tab: InspectorTab, _ subject: EpicSubject?, reply: EpicReply? = nil) -> InspectorCount {
     var active: PanelEpic?
     if case .active(let epic)? = subject { active = epic }
@@ -52,7 +52,7 @@ public func inspectorCount(_ tab: InspectorTab, _ subject: EpicSubject?, reply: 
         return InspectorCount(text: all.isEmpty ? nil : "\(all.filter { $0.state == "closed" }.count)/\(all.count)")
     case .review:
         let round = active?.round ?? reply?.rounds.last?.round
-        return InspectorCount(text: round.map { "R\($0)" }, needsYou: active?.status == .needsHuman)
+        return InspectorCount(text: round.map(String.init), needsYou: active?.status == .needsHuman)
     case .details:
         return InspectorCount(text: nil)
     }

@@ -1217,7 +1217,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       if ((now.leadRound ?? 1) < limit) updateOf(tx, now.id)({ stage: 'fix', stageStartedAt: clock.now(), lastError: null });
       else {
         const blockers = result.blockers.map((b) => b.title).join(' · ');
-        toNeedsHuman(tx, now.id, 'lead_limit', { code: 'epic.stop.leadLimit', text: `the lead reviewer still asked for changes in each of its ${limit} rounds (limits.maxLeadRounds): ${blockers} · fix them yourself or raise limits.maxLeadRounds, then resume the epic`, params: { limit, blockers } });
+        toNeedsHuman(tx, now.id, 'lead_limit', { code: 'epic.stop.leadLimit', text: `the lead reviewer still asked for changes in each of its ${limit} reviews (limits.maxLeadRounds): ${blockers} · fix them yourself or raise limits.maxLeadRounds, then resume the epic`, params: { limit, blockers } });
       }
       return;
     }
@@ -1236,16 +1236,16 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     if (round.kind === 'failed') {
       if (round.none.every(({ kind }) => kind === 'usage_limit')) return round.none;
       const detail = round.none.map(({ slot, why }) => `${slot}: ${why}`).join(' · ');
-      toNeedsHuman(tx, now.id, 'reviewers_failed', { code: 'epic.stop.reviewersFailed', text: `no reviewer gave a verdict in round ${now.round} · ${detail} · fix what each says, then resume the epic`, params: { round: now.round ?? 0, detail } });
+      toNeedsHuman(tx, now.id, 'reviewers_failed', { code: 'epic.stop.reviewersFailed', text: `no reviewer gave a verdict in review ${now.round} · ${detail} · fix what each says, then resume the epic`, params: { round: now.round ?? 0, detail } });
     }
     // Every verdict completed, but a reviewer whose blockers are open gave none: not agreement, and nothing for the author to fix.
     else if (round.kind === 'open_blockers') {
       const detail = round.none.map(({ slot, why }) => `${slot}: ${why}`).join(' · ');
-      toNeedsHuman(tx, now.id, 'reviewers_failed', { code: 'epic.stop.reviewersNotAgreed', text: `round ${now.round} is not agreed: ${round.none.map(({ slot, why }) => `${slot} asked for changes before, its blockers are still open, and it gave no verdict (${why})`).join(' · ')} · fix what each says, then resume the epic`, params: { round: now.round ?? 0, detail } });
+      toNeedsHuman(tx, now.id, 'reviewers_failed', { code: 'epic.stop.reviewersNotAgreed', text: `review ${now.round} is not agreed: ${round.none.map(({ slot, why }) => `${slot} asked for changes before, its blockers are still open, and it gave no verdict (${why})`).join(' · ')} · fix what each says, then resume the epic`, params: { round: now.round ?? 0, detail } });
     }
     // The round stays: the fix turn answers it, and the next review numbers the following one.
     else if (round.kind === 'changes_requested') {
-      if ((now.round ?? 0) >= roundCap(now)) toNeedsHuman(tx, now.id, 'review_limit', { code: 'epic.stop.reviewLimit', text: `review limit: round ${now.round} of ${roundCap(now)} still has requested changes`, params: { round: now.round ?? 0, cap: roundCap(now) } });
+      if ((now.round ?? 0) >= roundCap(now)) toNeedsHuman(tx, now.id, 'review_limit', { code: 'epic.stop.reviewLimit', text: `review limit: review ${now.round} of ${roundCap(now)} still has requested changes`, params: { round: now.round ?? 0, cap: roundCap(now) } });
       else update({ stage: 'fix', stageStartedAt: clock.now() });
     }
     // The one observations pass: the author answers them on the same round, and the reviewed head and verification wait for how it ends.

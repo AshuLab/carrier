@@ -61,7 +61,7 @@ test('an issue in triage or refine (reported as ship with preparing set) shows t
 
 test('an epic in the stage lead (reported as review with lead set) shows the lead as the active stage, and an epic in review does not show it', () => {
   const lead = plain(snap({ epics: [epic({ stage: 'review', lead: true, round: 2 })] }));
-  expect(lead).toContain('┃ ship ▸ review ▸ fix ▸ [lead] · round ● ● ○ ○ ○');
+  expect(lead).toContain('┃ ship ▸ review ▸ fix ▸ [lead] · review ● ● ○ ○ ○');
   expect(lead).not.toContain('[review]');
   expect(plain(snap({ epics: [epic({ stage: 'review', round: 2 })] }))).not.toContain('lead');
 });
@@ -86,7 +86,7 @@ test('queue, needs you, ready for test, and a problem banner', () => {
 test('a ready-for-test epic with observations nobody answered says how many and why', () => {
   const done = { repo: 'AshuLab/carrier', issue: 28, title: 'Menu bar', labels: [], prNumber: 44, finishedAt: now - 7_200_000, executionId: null };
   expect(plain(snap({ done: [{ ...done, unansweredObservations: { count: 2, reason: 'already_taken' } }] }))).toContain('Menu bar\n   2 unanswered observations: pass already taken');
-  expect(plain(snap({ done: [{ ...done, unansweredObservations: { count: 1, reason: 'last_round' } }] }))).toContain('1 unanswered observation: last round');
+  expect(plain(snap({ done: [{ ...done, unansweredObservations: { count: 1, reason: 'last_round' } }] }))).toContain('1 unanswered observation: last review');
   // the reason is never cut, down to the 50-column floor
   for (const reason of ['already_taken', 'last_round'] as const) expect(plain(snap({ done: [{ ...done, unansweredObservations: { count: 12, reason } }] }), 50)).toContain(unansweredLine({ count: 12, reason }));
   expect(plain(snap({ done: [done] }))).not.toContain('unanswered');
@@ -220,7 +220,7 @@ test('a needs-you row and a ready-for-test row show their stages too, asked once
   const draw = () => renderDashboard(s, { columns: 80, color: false, detail }).join('\n');
   const out = draw();
   draw();
-  expect(out).toContain('inconclusive review\n   ship ✓ 14m 00s · review ↻ changes round 1 4m 00s · [fix] round 1 2m 00s\n');
+  expect(out).toContain('inconclusive review\n   ship ✓ 14m 00s · review ↻ changes review 1 4m 00s · [fix] review 1 2m 00s\n');
   expect(out).toContain('Menu bar\n   ship ✓ 14m 00s ·');
   expect(calls).toEqual(['AshuLab/carrier#29', 'AshuLab/carrier#28']);
   expect(renderDashboard(s, { color: false }).join('\n')).not.toContain('ship ✓');
@@ -273,14 +273,14 @@ test('with keys an unselected running card is two lines and the selected one has
   const activity = (id: string) => [`${id} working`];
   const out = withKeys(s, { activity, ui: { selected: 'AshuLab/carrier#32' } }).join('\n');
   // the first card: a title and one line, with no URL, no agent output, no reviewers and no blocker titles
-  expect(out).toContain(' ┃ AshuLab/carrier #31  First\n ┃ [review] · round ●●○○○ · blockers 2 · slices 1/3 · 12m 40s · active 8s ago\n\n');
+  expect(out).toContain(' ┃ AshuLab/carrier #31  First\n ┃ [review] · review ●●○○○ · blockers 2 · slices 1/3 · 12m 40s · active 8s ago\n\n');
   expect(out).not.toContain('pull/9');
   expect(out).not.toContain('e1 working');
   expect(out).not.toContain('reviewers 1 of 2');
   expect(out).not.toContain('  · a\n');
   // the selected one is the whole card
   expect(out).toContain(' › AshuLab/carrier #32   Second\n');
-  expect(out).toContain(' ▌ ship ▸ review ▸ [fix] · round ● ○ ○ ○ ○\n ▌ 12m 40s in stage · active 8s ago\n ▌ https://github.com/AshuLab/carrier/pull/10\n ▌ now  e2 working');
+  expect(out).toContain(' ▌ ship ▸ review ▸ [fix] · review ● ○ ○ ○ ○\n ▌ 12m 40s in stage · active 8s ago\n ▌ https://github.com/AshuLab/carrier/pull/10\n ▌ now  e2 working');
   // selecting the first expands it, and its reviewers show again
   const first = withKeys(s, { activity, ui: { selected: 'AshuLab/carrier#31' } }).join('\n');
   expect(first).toContain('reviewers 1 of 2 gave a verdict\n ▌   · reviewer: ran out of usage');
@@ -294,7 +294,7 @@ test('with keys an unselected running card is two lines and the selected one has
 test('a compact card fits the narrowest panel with its blockers, slices and times, and a stage that is just starting', () => {
   const s = snap({ epics: [epic({ stage: 'review', round: 5, maxReviews: 5, blockers: 12, slices: { done: 10, total: 12 }, stageSince: now - 5 * 3_600_000 }), epic({ issue: 32, stage: null, lastActivityAt: null })] });
   const out = withKeys(s, { columns: 80, ui: { selected: 'AshuLab/carrier#32' } });
-  expect(out.join('\n')).toContain(' ┃ [review] · round ●●●●● · blockers 12 · slices 10/12 · 5h 00m · active 8s ago\n');
+  expect(out.join('\n')).toContain(' ┃ [review] · review ●●●●● · blockers 12 · slices 10/12 · 5h 00m · active 8s ago\n');
   expect(out.join('\n')).toContain(' › AshuLab/carrier #32 \n ▌ starting\n');
   expect(out.join('\n')).toContain('no activity yet');
 });

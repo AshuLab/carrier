@@ -9,7 +9,7 @@ What is to come is on top, each step saying what has to happen to reach it, the 
 A review and the fixes it asked for are one step ("Review 2", "2 changes, fixed").
 The current step says "review 2 of 5" and its time, and an epic stopped in needs-human stops at its step.
 A time is time worked: the sessions' own spans, parallel ones once, so the hours an epic sat stopped are left out.
-A round is told apart by the sessions it had, so a restart from the build, which counts reviews from 1 again, keeps each attempt's verdicts.
+A review is told apart by the sessions it had, so a restart from the build, which counts reviews from 1 again, keeps each attempt's verdicts.
 A review set aside because the head moved, or run again by a resume, decides no line and shows no verdict.
 The pass after an approval says "Working on the 2 suggestions", and its done step "approved, 2 suggestions".
 The page never waits for `sessions`: while it is missing or failing the timeline draws what the snapshot and `epic` say, the resume card included.
@@ -23,9 +23,15 @@ A repository's own `agents` override is not read.
 
 While Fleet is stopped, the step that was running is halfway (a pause on the line), its agent says "cut" and that it goes on in the same session, and the pill under the title says where it stopped ([what is kept](lifecycle.md#the-fleet-home-while-the-engine-starts-stops-and-is-off)).
 
+## With an older engine
+
+The app offers a piece only when the engine's hello lists it, and every newer reply field is optional.
+Against an engine without them the timeline shows with less in it, a stop has the [resume card](#resume-card) (no answer box, no side to take, no waiting for a quota), Stop asks the old question, and the sidebar marks no single issue.
+`--fixture --fixture-old-engine` shows it over `snapshot-old-engine.json` (`--fixture-epic 12` running, `4` stopped); `ContractTests` runs the app's models over it.
+
 ## An agent's session
 
-It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header goes back through the history; Back under the session and Esc always return to the timeline, where it was, scroll and folds included.
+It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header goes back through the history; Back (Volver in Spanish) under the session and Esc always return to the timeline, where it was, scroll and folds included.
 It is a place of the window's history (`Selection.agent`), so › opens it again.
 Esc does nothing while the epic's terminal drawer or the command palette is open.
 The session of the agent the epic waits for has the [box of the timeline](#answering-an-agent) in the place of the read-only note, with the same draft and the same send; while the person writes in it, Esc is the box's, and ‹ in the header is the way back.
@@ -97,10 +103,10 @@ Fixture states `limit` (2256), `lead_limit` (2270), `limit_long` (2271), `limit_
 In the builder's session each slice is a glass card of its own, in the order it happened between what the builder said and did: its state, `#730` and title, a quiet line (the step it is on while it works, calls, edits, test runs, errors, the lane, when it ran) and its pull request with a dot for its state (merged, open, draft), which opens GitHub.
 Tapping the card opens that subagent's **Subagent view** over the session, the one a row of the Subagents list opens in a conversation (`subagentWork(lane:in:epic:)` gives it the lane's own call groups, thoughts and messages, all the runs of a resumed subagent in one view, and `brief: nil`, wearing the same Brief card when a brief is present and none without one).
 The window's header then has a ‹ Back button next to the sidebar's, the slice's title as the title (the subagent's own description when the slice is not in the epic's list), "<Builder or Reviewer> · <the epic's title>" under it and the state (Running with a timer, or alone while the lane's start has not arrived; Finished with its duration; Failed) where the epic's links are, with no Stop button; Back, or the ‹ Back to the session button where the message box would be, returns to the session.
-In a reviewer's session a second card shows the review: its verdict ("Ready", "Changes requested"), the round and the reviewer's name, its blockers first and then its suggestions, each with its kind as a word, its id, a line, whether it is new, carried (still open) or fixed (verified by the next round, dimmed), and the whole row opens the discussion on GitHub.
+In a reviewer's session a second card shows the review: its verdict ("Ready", "Changes requested"), the review's number and the reviewer's name, its blockers first and then its suggestions, each with its kind as a word, its id, a line, whether it is new, carried (still open) or fixed (verified by the next review, dimmed), and the whole row opens the discussion on GitHub.
 An approval's suggestions wait behind one line ("4 suggestions").
 The reviewer's verification (CI passed or no CI) is the foot of that card and opens on its evidence, so the reviewer's session has no separate "Completed" row (a stop keeps its row); the engine sends no commit, so the foot names none.
-The fixer's session shows the same round's blockers with the ones the next review verified marked fixed, under its own result row.
+The fixer's session shows the same review's blockers with the ones the next review verified marked fixed, under its own result row.
 A note "created 946 (branch)", which Claude Code emits when the agent publishes a change (`code_change_published`), is a quiet line with the pull request as a link; a skill, the closing result and Continue in Terminal are lines of the same card family.
 How they are drawn is in [the look of the app](../ui.md#cards-in-the-feed).
 

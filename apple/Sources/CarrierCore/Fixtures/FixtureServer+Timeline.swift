@@ -22,6 +22,18 @@ extension FixtureServer {
         }
     }
 
+    static func addOldEngine(_ fixtures: String, to data: inout [String: Data]) throws {
+        let file = fixtures + "/snapshot-old-engine.json"
+        guard var snapshot = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any],
+            var reply = try JSONSerialization.jsonObject(with: data["epic"] ?? Data()) as? [String: Any]
+        else { throw FixtureError.unreadable(file) }
+        // the app opens `--fixture-epic` in acme/web, so the stuck epic of the golden file is served there too
+        snapshot["epics"] = (snapshot["epics"] as? [[String: Any]])?.map { $0.merging(["repo": "acme/web"]) { $1 } }
+        reply["answers"] = nil
+        data["snapshot"] = try JSONSerialization.data(withJSONObject: snapshot, options: .sortedKeys)
+        data["epic"] = try JSONSerialization.data(withJSONObject: reply, options: .sortedKeys)
+    }
+
     /// The short execution ids of `timeline-epics.json` as the UUIDs the app asks for events with: the id's bytes in the last group.
     public static func timelineExecutionId(_ short: String) -> String {
         let hex = short.utf8.map { String(format: "%02x", $0) }.joined()

@@ -52,7 +52,7 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
     let engine = EngineNotificationSource(bundle: spanish.bundle, locale: spanish.locale)
     hub.feed(engine, Note.running(Note.snapshot()))
     hub.feed(engine, Note.running(Note.snapshot([Note.epic(2, .needsHuman)])))
-    #expect(centre.titles == [["a/b #2 necesita tu atención"]])
+    #expect(centre.titles == [["a/b #2 te necesita"]])
 }
 
 // the Dock badge

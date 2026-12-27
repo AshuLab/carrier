@@ -22,10 +22,6 @@ public enum EpicSubject: Equatable {
         }
     }
 
-    public var isQueued: Bool {
-        if case .queued = self { true } else { false }
-    }
-
     public var issue: Int {
         switch self {
         case .queued(let epic, _): epic.issue

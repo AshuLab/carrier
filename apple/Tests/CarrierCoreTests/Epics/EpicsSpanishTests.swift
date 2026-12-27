@@ -84,7 +84,7 @@ private func epic(
         done: [.init(repo: "acme/web", issue: 4, prNumber: 9, finishedAt: nil, executionId: nil), .init(repo: "acme/web", issue: 6, prNumber: nil, finishedAt: nil, executionId: nil)]
     )
     let menu = try #require(epicMenu(all, showEpics: true, bundle: b, locale: l))
-    #expect(menu.items.map(\.detail) == ["requiere atención", "revisando · 2 de 5", "iniciando"])
+    #expect(menu.items.map(\.detail) == ["te necesita", "revisando · 2 de 5", "iniciando"])
     #expect(menu.more == "… y 3 más")
     let rest = try #require(epicMenu(snapshot(queue: all.queue, done: all.done), showEpics: true, bundle: b, locale: l))
     #expect(rest.items.map(\.detail) == ["en espera", "listo para probar · PR #9", "listo para probar"] && rest.more == nil)
@@ -93,12 +93,12 @@ private func epic(
 @Test func thePipelineAndTheStateLabelsAreSpanish() throws {
     let snapshot = try fixture()
     func names(_ subject: EpicSubject) -> [String] { pipelineSteps(subject, bundle: b, locale: l).map(\.name) }
-    #expect(names(.queued(snapshot.queue[0], position: 1)) == ["En cola", "Construcción", "Revisión / Corrección", "Listo"])
+    #expect(names(.queued(snapshot.queue[0], position: 1)) == ["En cola", "Construcción", "Revisión / Arreglo", "Listo"])
     let ended = pipelineSteps(.ended(snapshot.finished[1]), bundle: b, locale: l)
     #expect(ended.compactMap(\.label) == ["cancelado"])
     #expect(pipelineSteps(.active(snapshot.epics[2]), bundle: b, locale: l).compactMap(\.label) == ["límite de revisiones alcanzado"])
     let states: [EpicMenuState] = [.needsYou, .running, .waiting, .ready, .done, .cancelled]
-    #expect(states.map { $0.label(bundle: b, locale: l) } == ["Requiere atención", "En marcha", "En cola", "Listo para probar", "Hecho", "Cancelado"])
+    #expect(states.map { $0.label(bundle: b, locale: l) } == ["Te necesita", "En marcha", "En cola", "Listo para probar", "Hecho", "Cancelado"])
     #expect(EpicMenuState.ready.glyphLook(bundle: b, locale: l).label == "Listo para probar")
     #expect(EpicTab.allCases.map { $0.title(bundle: b, locale: l) } == ["Salida del agente", "Archivos modificados"])
     #expect(EpicTab.filesChanged.title(filesChanged: 3, bundle: b, locale: l) == "Archivos modificados · 3")

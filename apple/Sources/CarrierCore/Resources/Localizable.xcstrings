@@ -4772,13 +4772,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The lead reviewer and the author, one exchange at a time, apart from review rounds. Then the epic waits for you"
+            "value": "The lead reviewer and the author, one exchange at a time, apart from the other reviews. Then the epic waits for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El revisor líder y el autor, un intercambio cada vez, aparte de las rondas de revisión. Después el epic queda esperándote"
+            "value": "El revisor líder y el autor, un intercambio cada vez, aparte de las demás revisiones. Después el epic queda esperándote"
           }
         }
       }
@@ -4789,13 +4789,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lead reviewer rounds apply once you turn one on in Roles"
+            "value": "Lead reviews apply once you turn one on in Roles"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las rondas del revisor líder se aplican cuando activas uno en Roles"
+            "value": "Las revisiones del revisor líder se aplican cuando activas uno en Roles"
           }
         }
       }
@@ -4823,13 +4823,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lead reviewer rounds before asking you"
+            "value": "Lead reviews before asking you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rondas del revisor líder antes de consultarte"
+            "value": "Revisiones del revisor líder antes de consultarte"
           }
         }
       }
@@ -5010,13 +5010,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A round counts once, however many reviewers it has. Then the epic waits for you"
+            "value": "A review counts once, however many reviewers take part. Then the epic waits for you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una ronda cuenta una vez, tenga los revisores que tenga. Después el epic queda esperándote"
+            "value": "Una revisión cuenta una vez, participen los revisores que participen. Después el epic queda esperándote"
           }
         }
       }
@@ -5027,13 +5027,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Review rounds before asking you"
+            "value": "Reviews before asking you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rondas de revisión antes de consultarte"
+            "value": "Revisiones antes de consultarte"
           }
         }
       }
@@ -27336,13 +27336,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet splits the epic into slices before it starts shipping."
+            "value": "Fleet splits the epic into slices before it starts building."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet divide el epic en slices antes de empezar a entregar."
+            "value": "Fleet divide el epic en slices antes de empezar a construir."
           }
         }
       }
@@ -30673,13 +30673,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Review round"
+            "value": "Review"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ronda de revisión"
+            "value": "Revisión"
           }
         }
       }
@@ -30984,13 +30984,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "starts after ship"
+            "value": "starts after the build"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "empieza después de ship"
+            "value": "empieza después de la construcción"
           }
         }
       }
@@ -31058,7 +31058,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corrigiendo"
+            "value": "Arreglando"
           }
         }
       }
@@ -31086,13 +31086,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shipping"
+            "value": "Building"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entregando"
+            "value": "Construyendo"
           }
         }
       }
@@ -32569,13 +32569,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "since R%1$lld"
+            "value": "since review %1$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "desde R%1$lld"
+            "value": "desde la revisión %1$lld"
           }
         }
       }
@@ -32603,13 +32603,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "needs attention"
+            "value": "needs you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "requiere atención"
+            "value": "te necesita"
           }
         }
       }
@@ -33293,13 +33293,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The epic starts again from ship, reusing its worktree and its pull request."
+            "value": "The epic starts again from the build, reusing its worktree and its pull request."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El epic empieza de nuevo desde ship, reutilizando su worktree y su pull request."
+            "value": "El epic empieza de nuevo desde la construcción, reutilizando su worktree y su pull request."
           }
         }
       }
@@ -33541,13 +33541,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Now · Round %1$lld"
+            "value": "Now · Review %1$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahora · Ronda %1$lld"
+            "value": "Ahora · Revisión %1$lld"
           }
         }
       }
@@ -33558,13 +33558,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Result · Round %1$lld"
+            "value": "Result · Review %1$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resultado · Ronda %1$lld"
+            "value": "Resultado · Revisión %1$lld"
           }
         }
       }
@@ -33575,13 +33575,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "round %1$lld of %2$lld"
+            "value": "review %1$lld of %2$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ronda %1$lld de %2$lld"
+            "value": "revisión %1$lld de %2$lld"
           }
         }
       }
@@ -33626,13 +33626,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "in round %1$lld"
+            "value": "in review %1$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "en la ronda %1$lld"
+            "value": "en la revisión %1$lld"
           }
         }
       }
@@ -33891,13 +33891,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "round %1$lld"
+            "value": "review %1$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ronda %1$lld"
+            "value": "revisión %1$lld"
           }
         }
       }
@@ -34129,6 +34129,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agente de %1$@"
+          }
+        }
+      }
+    },
+    "epicsSessionBack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver"
           }
         }
       }
@@ -34954,13 +34971,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needs attention"
+            "value": "Needs you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requiere atención"
+            "value": "Te necesita"
           }
         }
       }
@@ -35039,13 +35056,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needs attention · %1$@"
+            "value": "Needs you · %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requiere atención · %1$@"
+            "value": "Te necesita · %1$@"
           }
         }
       }
@@ -35657,7 +35674,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revisión / Corrección"
+            "value": "Revisión / Arreglo"
           }
         }
       }
@@ -37822,23 +37839,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vuelve a preguntar a cada proveedor, sin esperar el minuto que el servicio de sesiones guarda su respuesta"
-          }
-        }
-      }
-    },
-    "epicsToolbarChecking": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checking GitHub…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comprobando GitHub…"
           }
         }
       }
@@ -44569,23 +44569,6 @@
         }
       }
     },
-    "lifecycleConnecting": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connecting…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conectando…"
-          }
-        }
-      }
-    },
     "lifecycleEngineInApp": {
       "extractionState": "manual",
       "localizations": {
@@ -49083,13 +49066,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ #%2$@ needs your attention"
+            "value": "%1$@ #%2$@ needs you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ #%2$@ necesita tu atención"
+            "value": "%1$@ #%2$@ te necesita"
           }
         }
       }
@@ -74964,13 +74947,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg round"
+                      "value": "%arg review"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg rounds"
+                      "value": "%arg reviews"
                     }
                   }
                 }
@@ -74992,13 +74975,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg ronda"
+                      "value": "%arg revisión"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg rondas"
+                      "value": "%arg revisiones"
                     }
                   }
                 }
@@ -81826,7 +81809,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corrección"
+            "value": "Arreglo"
           }
         }
       }
@@ -103776,7 +103759,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the lead reviewer still asked for changes in each of its %1$lld rounds (limits.maxLeadRounds): %2$@ · fix them yourself or raise limits.maxLeadRounds, then resume the epic"
+            "value": "the lead reviewer still asked for changes in each of its %1$lld reviews (limits.maxLeadRounds): %2$@ · fix them yourself or raise limits.maxLeadRounds, then resume the epic"
           }
         },
         "es": {
@@ -103793,13 +103776,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg ronda"
+                      "value": "%arg revisión"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg rondas"
+                      "value": "%arg revisiones"
                     }
                   }
                 }
@@ -103981,13 +103964,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "review limit: round %1$@ of %2$@ still has requested changes"
+            "value": "review limit: review %1$@ of %2$@ still has requested changes"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "límite de revisión: la ronda %1$@ de %2$@ aún tiene cambios pedidos"
+            "value": "límite de revisiones: la revisión %1$@ de %2$@ aún tiene cambios pedidos"
           }
         }
       }
@@ -103998,13 +103981,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no reviewer gave a verdict in round %1$@ · %2$@ · fix what each says, then resume the epic"
+            "value": "no reviewer gave a verdict in review %1$@ · %2$@ · fix what each says, then resume the epic"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ningún revisor dio un veredicto en la ronda %1$@ · %2$@ · corrige lo que dice cada uno y reanuda el epic"
+            "value": "ningún revisor dio un veredicto en la revisión %1$@ · %2$@ · corrige lo que dice cada uno y reanuda el epic"
           }
         }
       }
@@ -104015,13 +103998,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "round %1$@ is not agreed: %2$@ · fix what each says, then resume the epic"
+            "value": "review %1$@ is not agreed: %2$@ · fix what each says, then resume the epic"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "la ronda %1$@ no tiene acuerdo: %2$@ · corrige lo que dice cada uno y reanuda el epic"
+            "value": "la revisión %1$@ no tiene acuerdo: %2$@ · corrige lo que dice cada uno y reanuda el epic"
           }
         }
       }
@@ -104072,7 +104055,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "triage dejó una decisión para una persona: responde a su comentario en el issue y vuelve a poner la etiqueta %1$@"
+            "value": "el triaje dejó una decisión para una persona: responde a su comentario en el issue y vuelve a poner la etiqueta %1$@"
           }
         }
       }
@@ -105842,13 +105825,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "--extra-rounds grants rounds to an epic that stopped on the review limit, and this epic stopped for another reason."
+            "value": "--extra-rounds grants more reviews to an epic that stopped on the review limit, and this epic stopped for another reason."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "--extra-rounds concede rondas a un epic que se detuvo por el límite de revisión, y este epic se detuvo por otro motivo."
+            "value": "--extra-rounds concede más revisiones a un epic que se detuvo por el límite de revisión, y este epic se detuvo por otro motivo."
           }
         }
       }
@@ -105859,13 +105842,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "--extra-rounds needs --from review or --from fix: a restart from ship starts the rounds over."
+            "value": "--extra-rounds needs --from review or --from fix: a restart from ship starts the reviews over."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "--extra-rounds necesita --from review o --from fix: un reinicio desde ship empieza las rondas de nuevo."
+            "value": "--extra-rounds necesita --from review o --from fix: un reinicio desde ship empieza las revisiones de nuevo."
           }
         }
       }

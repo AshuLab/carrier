@@ -117,7 +117,7 @@ test('sections come from git: two lanes with uncommitted work, three merged slic
   expect(byId['slice-101']).toMatchObject({ kind: 'merged', title: 'Slice #101 (PR #201)', added: 7, removed: 0 });
   expect(byId['slice-102']!.files).toEqual([{ path: 'b.ts', added: 3, removed: 0, alsoIn: [] }]);
   expect(byId['slice-103']).toMatchObject({ added: 7, removed: 6 });
-  expect(byId[fixId]).toMatchObject({ kind: 'session', title: 'Fix, round 1', added: 6, removed: 0, files: [{ path: 'fix.ts', added: 6, removed: 0, alsoIn: [] }] });
+  expect(byId[fixId]).toMatchObject({ kind: 'session', title: 'Fix, review 1', added: 6, removed: 0, files: [{ path: 'fix.ts', added: 6, removed: 0, alsoIn: [] }] });
 
   // every section against git itself
   const gitRows = (cwd: string, ...range: string[]) => git(cwd, 'diff', '--numstat', '--no-renames', ...range).split('\n').filter(Boolean).map((l) => l.split('\t'));

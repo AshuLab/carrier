@@ -53,7 +53,7 @@ struct AgentSessionView: View {
                 if let box {
                     AnswerPieceView(piece: box.piece, epic: box.epic, agents: [box.asker], resume: box.resume).id(box.piece.stop)
                 } else {
-                    ReadOnlyNote(words: Copy.epicsSessionReadOnly(), backToChat: back, backTitle: Copy.epicsToolbarBack(), backLabel: Copy.epicsToolbarBackToOutput())
+                    ReadOnlyNote(words: Copy.epicsSessionReadOnly(), backToChat: back, backTitle: Copy.epicsSessionBack(), backLabel: Copy.epicsToolbarBackToOutput())
                 }
             }
             .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s12)
@@ -62,7 +62,7 @@ struct AgentSessionView: View {
         }
         // not on the note's Back: a key equivalent runs before the text view, and would take the box's own Esc
         .background {
-            if escapes { Button(Copy.epicsToolbarBack(), action: escape).keyboardShortcut(.cancelAction).focusable(false).opacity(0).accessibilityHidden(true) }
+            if escapes { Button(Copy.epicsSessionBack(), action: escape).keyboardShortcut(.cancelAction).focusable(false).opacity(0).accessibilityHidden(true) }
         }
         .scaledFont(13)
         .background(Color.themeWindow)

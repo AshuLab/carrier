@@ -6,9 +6,9 @@ import Testing
 
 @Test func anEpicThatNeedsYouIsAnOrangeDiscAndRedWhenSomethingFailed() {
     let asks = EpicMenuState.needsYou.glyphLook(attention: .input, bundle: english.bundle, locale: english.locale)
-    #expect(asks == StateGlyphLook(form: .disc, tint: .orange, mark: "!", shape: .needsAttention, label: "Needs attention"))
+    #expect(asks == StateGlyphLook(form: .disc, tint: .orange, mark: "!", shape: .needsAttention, label: "Needs you"))
     let failed = EpicMenuState.needsYou.glyphLook(attention: .error, bundle: english.bundle, locale: english.locale)
-    #expect(failed == StateGlyphLook(form: .disc, tint: .red, mark: "!", shape: .problem, label: "Needs attention"))
+    #expect(failed == StateGlyphLook(form: .disc, tint: .red, mark: "!", shape: .problem, label: "Needs you"))
     // a kind the app does not know is a person's input
     #expect(EpicMenuState.needsYou.glyphLook(bundle: english.bundle, locale: english.locale) == asks)
 }

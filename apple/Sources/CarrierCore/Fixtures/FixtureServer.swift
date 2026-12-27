@@ -162,8 +162,9 @@ public final class FixtureServer {
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
     /// `timeline`: the snapshot holds one epic for each state of the epic timeline (`timeline-epics.json`), each with its own `sessions` and `epic` replies.
     /// `stopping`: whether the snapshot says Fleet stops when its agents finish; nil leaves the golden one, which does.
+    /// `oldEngine`: an engine that predates answering, waiting for a quota and stopping when the agents finish: `snapshot-old-engine.json`, and none of the three is announced.
     /// `noEngineConfig`: Carrier is not set up on this host, so the home has no `engine.json` (`createEngineConfig` makes it) and, as there is nothing to run on, the engine is off.
-    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, longChatStreams: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = [], timeline: Bool = false, stopping: Bool? = nil) throws {
+    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, longChatStreams: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = [], timeline: Bool = false, stopping: Bool? = nil, oldEngine: Bool = false) throws {
         let engineRunning = engineRunning && noEngineConfig == false
         self.engineRunning = engineRunning
         var data: [String: Data] = [:]
@@ -184,6 +185,7 @@ public final class FixtureServer {
             let reply = EventsReply(events: longTranscriptEvents(rounds: 400), next: 3600, running: true, structured: true)
             data["events"] = try JSONEncoder().encode(reply)
         }
+        if oldEngine { try Self.addOldEngine(fixtures, to: &data) }
         if timeline {
             do { try Self.addTimeline(fixtures + "/timeline-epics.json", to: &data) } catch { throw FixtureError.unreadable("\(fixtures)/timeline-epics.json") }
         }
@@ -252,7 +254,7 @@ public final class FixtureServer {
         }
         self.data = data
         let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "resumeWithAnswer", "waitForQuota", "stopWhenFinished", "recoverEpic", "dismissEpic", "reload"]
-        let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
+        let names = announced.filter { oldEngine == false || ["resumeWithAnswer", "waitForQuota", "stopWhenFinished"].contains($0) == false }.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
         sessionsHello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":0,\"startedAt\":\(Int(Date().timeIntervalSince1970 - 2 * 86400) * 1000),\"version\":\"fixture\"}\n".utf8)
 

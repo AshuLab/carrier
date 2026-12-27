@@ -246,7 +246,24 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     public func shownNeedsHumanReason(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         // the engine's words for this one send the person to GitHub
         if needsHumanKind == "triage_human" { return Copy.epicsAnswerTriageWords(bundle: bundle, locale: locale) }
-        return needsHumanReason.map { shownText($0, code: needsHumanCode, params: needsHumanParams, bundle: bundle, locale: locale) }
+        var params = needsHumanParams
+        // the engine sends its own stage names: a person reads the timeline's
+        if case .string(let stage)? = params?["stage"], let word = stageNoun(stage, bundle: bundle, locale: locale) { params?["stage"] = .string(word) }
+        return needsHumanReason.map { shownText($0, code: needsHumanCode, params: params, bundle: bundle, locale: locale) }
+    }
+
+    private func stageNoun(_ stage: String, bundle: Bundle?, locale: Locale) -> String? {
+        let kind: Copy.EpicsTimelineNoun
+        switch stage {
+        case "triage": kind = .triage
+        case "refine": kind = .refine
+        case "ship": kind = .build
+        case "review": kind = .review
+        case "lead": kind = .final
+        case "fix": return Copy.sessionPlaceFix(bundle: bundle, locale: locale).lowercased()
+        default: return nil
+        }
+        return Copy.epicsTimelineNoun(kind: kind, bundle: bundle, locale: locale).lowercased()
     }
 }
 

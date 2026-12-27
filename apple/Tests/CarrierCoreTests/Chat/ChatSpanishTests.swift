@@ -193,6 +193,7 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     func header(_ state: SubagentStatus, started: Int? = 0, ms: Int? = nil, epic: String? = nil) -> SubagentHeader { SubagentHeader(title: "t", type: "Explore", state: state, startedAt: started, durationMs: ms, epic: epic) }
     #expect(header(.running).stateWords(now: 72_000, bundle: es.bundle, locale: es.locale) == "En marcha 1m 12s")
     #expect(header(.running, started: nil).stateWords(now: 0, bundle: es.bundle, locale: es.locale) == "En marcha")
+    #expect(header(.running).stateWords(now: 0, bundle: es.bundle, locale: es.locale) == "En marcha")
     #expect(header(.completed, ms: 42_000).stateWords(now: 0, bundle: es.bundle, locale: es.locale) == "Terminó · 42 s")
     #expect(header(.failed).stateWords(now: 0, bundle: es.bundle, locale: es.locale) == "Falló" && header(.stopped).stateWords(now: 0, bundle: es.bundle, locale: es.locale) == "Detenido")
     #expect(header(.running).subtitle(of: "Arreglar el login", bundle: es.bundle, locale: es.locale) == "Explore · Subagente de Arreglar el login")

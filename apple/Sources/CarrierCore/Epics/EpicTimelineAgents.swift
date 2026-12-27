@@ -17,7 +17,7 @@ extension TimelineBuilder {
         return made.filter(\.working).reversed() + made.filter { $0.working == false }
     }
 
-    private func agent(_ session: SessionsReply.Session, in group: Group, attempt: Int, asking: Bool) -> TimelineAgent {
+    func agent(_ session: SessionsReply.Session, in group: Group, attempt: Int, asking: Bool) -> TimelineAgent {
         // a session the engine left marked as running in an epic that is stopped is not working
         let working = session.status == "running" && epic?.status == .running && off == false
         let cut = session.status == "running" && epic?.status == .running && off

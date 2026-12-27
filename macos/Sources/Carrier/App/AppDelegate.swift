@@ -187,6 +187,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // to look at a state of the epic timeline with nobody to click: the epic of `timeline-epics.json` with this issue is selected
         if let issue = Self.argument("--fixture-epic").flatMap(Int.init) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { WindowController.shared.selectEpic(repo: "acme/web", issue: issue) }
+            // and then, over it, the session of one of its agents
+            if let agent = Self.argument("--fixture-agent") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { WindowController.shared.selectAgent(FixtureServer.timelineExecutionId(agent), repo: "acme/web", issue: issue) }
+            }
         }
         // the reports belong to the real app: a fixture, a self-test and a smoke run leave none
         if Self.fixturesPath() == nil, Self.selfTestPath() == nil, CommandLine.arguments.contains("--smoke-window") == false {

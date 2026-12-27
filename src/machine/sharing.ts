@@ -10,8 +10,9 @@ export type Sharing = {
   startedAt: number | null;
   serverId: string | null;
   version: string | null;
-  /** The login job: it is the server's own, so a page only says it. */
+  /** The login job that keeps it running, which only macOS has. */
   startup: { installed: boolean; loaded: boolean; stale: boolean };
+  canKeep: boolean;
   supervised: boolean;
   tokenFile: string;
   idFile: string;

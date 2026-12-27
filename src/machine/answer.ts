@@ -21,6 +21,7 @@ export type MachineReplies = {
   sharing: Sharing;
   startSharing: Sharing;
   stopSharing: Sharing;
+  keepSharing: Sharing;
   /** The token another device shows, and the link of the code with it in. */
   sharingToken: { token: string; link: string | null };
   renewSharingToken: Done;
@@ -49,7 +50,7 @@ export type MachinePorts = {
   programs(): Promise<MachineReplies['programs']>;
   showFile(path: string): Promise<void>;
   openFile(path: string): Promise<MachineReplies['openFile']>;
-  sharing: { status(): Promise<Sharing>; start(): Promise<void>; stop(): Promise<void>; token(): Promise<MachineReplies['sharingToken']>; renewToken(): void; block(device: string): void; allow(device: string): void };
+  sharing: { status(): Promise<Sharing>; start(): Promise<void>; stop(): Promise<void>; keep(on: boolean): Promise<void>; token(): Promise<MachineReplies['sharingToken']>; renewToken(): void; block(device: string): void; allow(device: string): void };
   hosts: HostsFile;
   dictations: DictationsFile;
   cleanup: Cleanup;
@@ -71,6 +72,7 @@ export function machineAnswers({ startFleet, programs, showFile, openFile, shari
     sharing: sharing.status,
     startSharing: () => once('start', sharing.start).then(sharing.status),
     stopSharing: () => once('stop', sharing.stop).then(sharing.status),
+    keepSharing: ({ on }) => once('keep', () => sharing.keep(on)).then(sharing.status),
     sharingToken: sharing.token,
     renewSharingToken: () => (sharing.renewToken(), {}),
     blockDevice: ({ device }) => (sharing.block(device), sharing.status()),

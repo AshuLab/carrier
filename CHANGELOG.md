@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
   Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
   Settings › Appearance has the Mac app's themes, layouts, backgrounds, icons and code fonts, and Settings › Sidebar what each session shows: its project's icon, its pull request, the lines it changed and the accounts it used.
+  Settings › Server stops the server, keeps it running after you log in, and has the map of who connects to whom.
   It has no terminals.
 - Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.

@@ -46,11 +46,12 @@ afterEach(async () => {
 const down = async () => Promise.reject(new Error('down'));
 function fakeSharing(): MachinePorts['sharing'] {
   let running = false;
+  let installed = false;
   const status = async (): Promise<Sharing> => ({
-    running, listen: running ? { host: '100.64.0.1', port: 47770 } : null, pid: null, startedAt: null, serverId: null, version: null, startup: { installed: false, loaded: false, stale: false }, supervised: false,
+    running, listen: running ? { host: '100.64.0.1', port: 47770 } : null, pid: null, startedAt: null, serverId: null, version: null, startup: { installed, loaded: false, stale: false }, canKeep: true, supervised: false,
     tokenFile: '', idFile: '', tailscale: { installed: true, state: 'Running', ips: ['100.64.0.1'], dnsName: 'here.tail1.ts.net' }, code: null, devices: [], blocked: [], ssh: { user: 'me', hosts: ['here.local'] },
   });
-  return { status, start: async () => void (running = true), stop: async () => void (running = false), token: async () => ({ token: 'secret', link: null }), renewToken: () => {}, block: () => {}, allow: () => {} };
+  return { status, start: async () => void (running = true), stop: async () => void (running = false), keep: async (on) => void ([installed, running] = [on, on || running]), token: async () => ({ token: 'secret', link: null }), renewToken: () => {}, block: () => {}, allow: () => {} };
 }
 /** What the service reads from this machine: a Claude that is signed in, and nothing else. */
 const machine: Machine = { resolveBinary: (name) => `/opt/bin/${name}`, version: async () => '1.0', login: async () => 'in', localModels: down };

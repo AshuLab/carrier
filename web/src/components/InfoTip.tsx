@@ -7,6 +7,6 @@ import * as copy from '../core/copy/copy.generated.ts';
 export const InfoTip = ({ children }: { children: string }) => (
   <Popover>
     <PopoverTrigger render={<Button type="button" variant="ghost" size="icon-xs" className="inline-flex align-middle text-muted-foreground" aria-label={copy.pieceNumberMore(navigator.language)} />}><InfoIcon /></PopoverTrigger>
-    <PopoverContent className="w-72 text-sm">{children}</PopoverContent>
+    <PopoverContent className="w-72 text-sm wrap-anywhere whitespace-pre-line">{children}</PopoverContent>
   </Popover>
 );

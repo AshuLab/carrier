@@ -20,7 +20,7 @@ import { loadConfigFile, noConfig } from '../config-file.ts';
 import { pidAt, startDetached } from '../detached.ts';
 import { serverAllow, serverBlock, serverNewToken } from './server-access.ts';
 import { serverCode } from './server-code.ts';
-import { serverStart, serverStop } from './server-control.ts';
+import { serverInstall, serverStart, serverStop, serverUninstall } from './server-control.ts';
 import { serverReport } from './server-report.ts';
 
 /** A command's own failure as the page's. The end of a log is not said here, where it could hold a secret: where the log is, is. */
@@ -55,7 +55,7 @@ export function webMachine(folder: string) {
   const hosts = hostsFile(webHostsPathOf(folder), checkHost);
   const status = async () => {
     const report = await serverReport(folder);
-    return { ...report, ssh: sshWays(report.tailscale) };
+    return { ...report, ssh: sshWays(report.tailscale), canKeep: process.platform === 'darwin' };
   };
   return {
     hosts,
@@ -76,6 +76,13 @@ export function webMachine(folder: string) {
           await serverStart(folder, startup.installed ? {} : { listen: `${host ?? '127.0.0.1'}:${defaultPort}` }).catch(asRefused);
         },
         stop: async () => void (await serverStop(folder).catch(asRefused)),
+        keep: async (on) => {
+          const { listen, tailscale } = await serverReport(folder);
+          // the job finds the address of Tailscale each time, since it can change
+          if (on) return void (await serverInstall(folder, { listen: tailscale.installed ? `tailscale:${defaultPort}` : `127.0.0.1:${defaultPort}` }).catch(asRefused));
+          await serverUninstall(folder).catch(asRefused);
+          if (listen !== null) await serverStart(folder, { listen: `${listen.host}:${listen.port}` }).catch(asRefused); // it ran, and only the job was to go
+        },
         token: async () => {
           const token = command(() => serverToken(serverTokenPathOf(folder)));
           return { token, link: serverCode(runningServer(serverStatePathOf(folder)), await tailscaleInfo(), token)?.link ?? null };

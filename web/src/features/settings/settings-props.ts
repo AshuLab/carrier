@@ -1,6 +1,7 @@
 import type { AskMachine } from '../../connection/machine.ts';
 import type { Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
+import type { ServerSwitch } from '../../core/app/server-switch.ts';
 import type { DeviceList } from '../../core/audio/device-list.ts';
 import type { DeviceTest } from '../../core/audio/device-test.ts';
 import type { AudioModels } from '../../core/audio/models.ts';
@@ -39,8 +40,8 @@ export type SettingsParts = {
   calls: Calls;
   fleet: Fleet;
   epics: EpicActions;
-  /** Starts the sessions service of this machine, for who does not want it to start by itself. */
-  startServer(): void;
+  /** The sessions service of this machine. */
+  server: ServerSwitch;
 };
 export type SettingsProps = SettingsParts & {
   /** What is open in the page: the parts of `settingsPath` after it. */

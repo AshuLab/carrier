@@ -19,6 +19,7 @@ import { fleetConnection } from './core/fleet/fleet.ts';
 import { allSessions } from './core/app/all-sessions.ts';
 import { LOCAL, hostsStore } from './core/app/hosts.ts';
 import { navigation } from './core/app/navigation.ts';
+import { serverSwitch } from './core/app/server-switch.ts';
 import { ASIDE_KEY, asideMessages } from './core/message/aside.ts';
 import type { Notice } from './core/notifications/notices.ts';
 import { notifications } from './core/notifications/notifications.ts';
@@ -46,9 +47,8 @@ const preferences = preferencesStore(localStorage);
 const scheme = followColorScheme(preferences);
 const kept = browserFiles();
 const background = backgroundStore({ preferences, scheme, pictures: browserPictures(kept) });
-/** The person asked for the sessions service in this page. */
-let isServerAsked = false;
-const openWebSocket = openLocal(() => isServerAsked || preferences.state()['server.startOnOpen']);
+const server = serverSwitch(preferences, () => hosts.find(LOCAL)!.connection);
+const openWebSocket = openLocal(server.starts);
 const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
 const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}));
 const bridge = window.carrierDesktop;
@@ -141,10 +141,7 @@ createRoot(document.getElementById('root')!).render(
       sounds={sounds}
       models={audioModels(audio, preferences)}
       audio={{ list: devices, test: deviceTests }}
-      startServer={() => {
-        isServerAsked = true;
-        hosts.find(LOCAL)!.connection.again();
-      }}
+      server={server}
       calls={calls}
       where={where}
       firstRun={firstRun}

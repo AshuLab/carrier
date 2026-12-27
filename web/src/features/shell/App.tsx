@@ -39,7 +39,7 @@ export function App(props: Props) {
 
 /** The sidebar, and beside it the page the person is at. */
 function Window(props: Props) {
-  const { hosts, all, fleet, epics, preferences, platform, startServer, where } = props;
+  const { hosts, all, fleet, epics, preferences, platform, server, where } = props;
   const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
@@ -60,7 +60,7 @@ function Window(props: Props) {
       <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo }} />
       <AppSidebar {...{ all, fleet, calls: props.calls, hosts, where, preferences }} variant={layout.variant} className={cn(layout.sidebar)} />
       <SidebarInset className={cn(layout.page)}>
-        <HostNotice host={host} startServer={startServer} />
+        <HostNotice host={host} startServer={server.start} />
         <CodeReading value={reading}><Page key={host.id} {...props} host={host} /></CodeReading>
       </SidebarInset>
     </SidebarProvider>

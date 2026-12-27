@@ -32,6 +32,8 @@ export function sharingStore(ask: AskMachine) {
     changes,
     turnOn: () => changes.save('sharing', () => ask('startSharing', {})),
     turnOff: () => changes.save('sharing', () => ask('stopSharing', {})),
+    /** Whether it starts when the person logs in and again if it fails, and so does not need the app. */
+    keep: (on: boolean) => changes.save('keep', () => ask('keepSharing', { on })),
     block: (device: string) => changes.save(device, () => ask('blockDevice', { device })),
     allow: (device: string) => changes.save(device, () => ask('allowDevice', { device })),
     /** The token and the code that has it, shown when the person asks. */
@@ -44,6 +46,13 @@ export function sharingStore(ask: AskMachine) {
   };
 }
 export type SharingStore = ReturnType<typeof sharingStore>;
+
+/** How the login job that keeps it running stands. */
+export function keptState({ startup, running, tailscale }: Sharing): 'off' | 'on' | 'waitingForTailscale' | 'notRunning' {
+  if (startup.installed === false) return 'off';
+  if (running) return 'on';
+  return tailscale.installed && tailscale.state !== 'Running' ? 'waitingForTailscale' : 'notRunning';
+}
 
 export type TailscaleState = 'notInstalled' | 'signedOut' | 'stopped' | 'running';
 export function tailscaleState({ tailscale }: Sharing): TailscaleState {

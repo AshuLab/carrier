@@ -21,7 +21,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `PickLine` | One thing to pick in a list: its icon, its words and what says more of it | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |
 | `RowButton` | The words of a row that press the whole of it, when the row has other buttons too | A row of Settings (`LinkRow`) |
 | `StepPage` | A screen of a guide: where it is in it, what it asks, and back and next (the first run, the setup of Fleet) | A form of Settings |
-| `WithPanel` | A panel at the right of the page that the person can resize (the files, the inspector of an epic) | The sidebar |
+| `WithPanel` | A panel at the right of the page that the person can resize (the files, the inspector of an epic); in a narrow window it goes under the content | The sidebar |
 | `WebLink` | Something that opens in the browser: a button or, among words, a tag (`asTag`) | A link inside what an agent wrote (`Markdown`) |
 | `InfoTip` | More about the words beside it, for who wants it | What everyone has to read (`detail` of a `Row`) |
 | `ChoiceSelect` | One of a list | A few short ones that fit side by side (`Segmented`) |

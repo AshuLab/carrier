@@ -50,6 +50,8 @@ export const machineRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ cmd: z.literal('sharing') }),
   z.strictObject({ cmd: z.literal('startSharing') }),
   z.strictObject({ cmd: z.literal('stopSharing') }),
+  // whether the login job of macOS keeps it running
+  z.strictObject({ cmd: z.literal('keepSharing'), on: z.boolean() }),
   z.strictObject({ cmd: z.literal('sharingToken') }),
   z.strictObject({ cmd: z.literal('renewSharingToken') }),
   z.strictObject({ cmd: z.literal('blockDevice'), device }),

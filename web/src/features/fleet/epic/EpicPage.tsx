@@ -1,5 +1,6 @@
 import { PanelRightIcon } from '@/components/icons';
 import { useMemo, useState } from 'react';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { WithPanel } from '@/components/WithPanel';
 import { WebLink } from '@/components/WebLink';
 import { Badge } from '@/components/ui/badge';
@@ -39,7 +40,8 @@ export function EpicPage({ fleet, where, chosen, config, row, actions, snapshot 
   const { value: ran, refused: noSessions } = useResource(readings.sessions);
   const { value: files, refused: noFiles } = useResource(readings.files);
   const [tab, setTab] = useState<'output' | 'files'>('output');
-  const [hasInspector, setInspector] = useState(true);
+  const isNarrow = useIsMobile();
+  const [hasInspector = isNarrow === false, setInspector] = useState<boolean>();
   const sessions = ran && epicSessions(ran, config);
   const pr = pullRequestOf(row, detail);
   const changed = files ? changedFiles(files).count : 0;

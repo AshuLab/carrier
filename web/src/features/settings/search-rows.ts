@@ -10,7 +10,7 @@ const rows = (path: string, titles: string[], desktop?: true): SearchRow[] => {
 
 /** The settings the search finds by their title, which is the one the page draws. */
 export const searchRows: SearchRow[] = [
-  ...rows('server', [copy.serverShareTitle(locale), copy.serverMobileTitle(locale), copy.serverSSHTitle(locale), copy.serverDevicesTitle(locale), copy.engineServerStartOnOpenTitle(locale), copy.engineStartOnOpenTitle(locale), copy.serverShareTailscaleTitle(locale)]),
+  ...rows('server', [copy.serverShareTitle(locale), copy.serverMobileTitle(locale), copy.serverSSHTitle(locale), copy.serverDevicesTitle(locale), copy.serverMapView(locale), copy.serverStartupTitle(locale), copy.engineServerStartOnOpenTitle(locale), copy.engineStartOnOpenTitle(locale), copy.serverShareTailscaleTitle(locale)]),
   ...rows('server/mobile', [copy.serverCodeTitle(locale), copy.serverCodeLinkTitle(locale)]),
   ...rows('hosts', [copy.serversAddSheetTitle(locale)]),
   ...rows('general', [copy.generalTimeFormat(locale), copy.generalClock(locale)]),

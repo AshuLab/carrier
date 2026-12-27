@@ -1,7 +1,7 @@
 import { ChartNoAxesColumnIcon, SettingsIcon } from '@/components/icons';
 import { useEffect, useSyncExternalStore, type ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
-import { Sidebar } from '@/components/ui/sidebar';
+import { Sidebar, useSidebar } from '@/components/ui/sidebar';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { LOCAL } from '../../core/app/hosts.ts';
 import { followSections, openSection } from '../../core/app/sidebar-section.ts';
@@ -25,6 +25,8 @@ export function AppSidebar({ all, fleet, calls, variant, className, ...app }: Pr
   useSyncExternalStore(preferences.subscribe, preferences.state);
   const { view } = useSyncExternalStore(where.subscribe, where.state);
   useEffect(() => followSections(where, preferences), [where, preferences]);
+  const { setOpenMobile } = useSidebar();
+  useEffect(() => where.subscribe(() => setOpenMobile(false)), [where, setOpenMobile]); // in a narrow window it covers the page
   const open = openSection(preferences);
   const setOpen = (section: typeof open) => preferences.set('sidebar.open', section);
   const go = (to: 'sessions' | 'fleet') => () => {

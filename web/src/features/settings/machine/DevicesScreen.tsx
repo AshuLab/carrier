@@ -4,6 +4,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import type { Sharing } from '../../../connection/protocol.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
+import { isTunnel } from '../../../core/machine/network-map.ts';
 import type { SharingStore } from '../../../core/machine/sharing.ts';
 import { timeAgoWords } from '../../../core/preferences/time.ts';
 import { usePreferences } from '../preference-rows.tsx';
@@ -11,8 +12,6 @@ import type { SettingsProps } from '../settings-props.ts';
 
 const locale = navigator.language;
 type Device = Sharing['devices'][number];
-/** Everyone who comes in through a tunnel, who has no address of their own and so cannot be blocked one by one. */
-const isTunnel = ({ address }: Device) => address === null || address === '::1' || address.startsWith('127.');
 
 /** Who uses this machine, who did, and who cannot. */
 export function DevicesScreen({ value: { devices, blocked }, sharing, preferences }: { value: Sharing; sharing: SharingStore; preferences: SettingsProps['preferences'] }) {

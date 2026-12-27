@@ -1,3 +1,6 @@
+import { AccountMark } from '@/components/AccountMark';
+import { LineCounts } from '@/components/LineCounts';
+import { ProjectTile } from '@/components/ProjectTile';
 import { BotIcon, FolderIcon, InboxIcon, PencilIcon, TerminalIcon } from '@/components/icons';
 import { useState } from 'react';
 import { Bars, Figure } from '@/components/Bars';
@@ -71,6 +74,11 @@ export function Carrier() {
       <Piece name="Dot, Badge">
         {tones.map((tone) => <span key={tone} className="flex items-center gap-2 text-sm"><Dot tone={tone} />{tone}</span>)}
         <Badge variant="success">Running</Badge><Badge variant="warning">Needs you</Badge><Badge variant="destructive">Failed</Badge><Badge variant="secondary">Idle</Badge>
+      </Piece>
+      <Piece name="ProjectTile, AccountMark, LineCounts">
+        <ProjectTile path="/w/shop" name="shop" /><ProjectTile path="/w/api" name="my-api" icon={{ color: 'teal', mark: 'cube' }} /><ProjectTile path="" name="" scratch />
+        {['claude', 'codex', 'agy'].map((harness) => <AccountMark key={harness} account={{ name: harness, harness }} />)}<AccountMark account={{ name: 'work', harness: 'claude', icon: 'briefcase', color: 'orange' }} />
+        <LineCounts added={86} removed={12} />
       </Piece>
       <Piece name="Figure, Bars, Meter, Slots">
         <Figure name="Tokens" value="1.2M" note="Input, cache and output" />

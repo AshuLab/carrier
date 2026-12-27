@@ -208,7 +208,7 @@ final class MarkdownTextView: NSTextView {
 
     /// A text view sets its beam wherever the pointer is in its frame, also under a button drawn over it (a table's Copy): there the cursor is the arrow. Under another text
     /// (the message box, with the feed behind it) the cursor is that text's. True when something is over this one.
-    private func isCovered(_ event: NSEvent) -> Bool {
+    private func takesCursorIfCovered(_ event: NSEvent) -> Bool {
         guard let content = window?.contentView else { return false }
         let point = content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow
         let top = content.hitTest(point)
@@ -220,11 +220,11 @@ final class MarkdownTextView: NSTextView {
     }
 
     override func cursorUpdate(with event: NSEvent) {
-        if isCovered(event) == false { super.cursorUpdate(with: event) }
+        if takesCursorIfCovered(event) == false { super.cursorUpdate(with: event) }
     }
 
     override func mouseMoved(with event: NSEvent) {
-        guard isCovered(event) == false else { return light(at: nil) }
+        guard takesCursorIfCovered(event) == false else { return light(at: nil) }
         super.mouseMoved(with: event)
         light(at: convert(event.locationInWindow, from: nil))
     }

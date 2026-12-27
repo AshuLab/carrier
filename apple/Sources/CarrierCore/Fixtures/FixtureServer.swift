@@ -241,7 +241,7 @@ public final class FixtureServer {
             longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: longChatRounds))) as? [[String: Any]]
         }
         self.data = data
-        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload"]
+        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "resumeWithAnswer", "recoverEpic", "dismissEpic", "reload"]
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
         sessionsHello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":0,\"startedAt\":\(Int(Date().timeIntervalSince1970 - 2 * 86400) * 1000),\"version\":\"fixture\"}\n".utf8)

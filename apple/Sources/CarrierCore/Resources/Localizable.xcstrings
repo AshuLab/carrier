@@ -102393,6 +102393,40 @@
         }
       }
     },
+    "text.resume.answerFileRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of the files attached to the answer cannot be used, so nothing was changed. Attach it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede usar uno de los archivos adjuntos a la respuesta, así que no se cambió nada. Vuelve a adjuntarlo."
+          }
+        }
+      }
+    },
+    "text.resume.answerFileTooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A file attached to the answer is larger than 25 MB, so nothing was changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un archivo adjunto a la respuesta supera los 25 MB, así que no se cambió nada."
+          }
+        }
+      }
+    },
     "text.resume.didNotRestart": {
       "extractionState": "manual",
       "localizations": {

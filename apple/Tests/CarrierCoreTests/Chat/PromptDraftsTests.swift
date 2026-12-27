@@ -45,6 +45,15 @@ import Testing
         return attachedFile(at: URL(fileURLWithPath: folder + "/" + name), carrierFolder: self.folder)
     }
 
+    @Test func aDraftThatHoldsAFolderIsKnownBeforeItIsTaken() throws {
+        defer { clean() }
+        try FileManager.default.createDirectory(atPath: outside + "/sub", withIntermediateDirectories: true)
+        let drafts = store()
+        drafts.save(BoxContent(files: [attachedFile(at: URL(fileURLWithPath: outside + "/sub"), carrierFolder: folder)]), origin: "")
+        drafts.save(BoxContent(files: [try theirs("a.txt")]), origin: "")
+        #expect(drafts.all.map { drafts.holdsFolder($0.id) } == [false, true])
+    }
+
     @Test func aDraftSurvivesTheAppAndComesBackWhole() throws {
         defer { clean() }
         let file = try temporary("shot.png")

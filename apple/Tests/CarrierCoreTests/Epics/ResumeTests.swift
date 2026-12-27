@@ -23,6 +23,18 @@ private let allKinds = ["review_limit", "agent_needs_human"] + failures
     ])
 }
 
+@Test func aTriageThatLeftItToAPersonIsOrangeAndSaysSoInTheAppsWords() {
+    var epic = stuck("triage_human")
+    epic.needsHumanReason = "triage left a decision for a person: answer its comment on the issue"
+    epic.needsHumanCode = "epic.stop.triageHuman"
+    epic.needsHumanParams = ["label": "solve:triage"]
+    #expect(Attention(kind: "triage_human") == .input)
+    let card = resumeCard(epic, canResume: true, bundle: english.bundle, locale: english.locale)
+    #expect((card?.title, card?.attention) == ("The agent needs you", .input))
+    #expect(resumeCard(epic, canResume: true, bundle: spanish.bundle, locale: spanish.locale)?.title == "El agente te necesita")
+    #expect(epic.shownNeedsHumanReason(bundle: spanish.bundle, locale: spanish.locale) == "El triaje dejó una decisión para ti.")
+}
+
 // MARK: the request
 
 private func connect(_ engine: FixtureEngine) throws -> ControlClient {

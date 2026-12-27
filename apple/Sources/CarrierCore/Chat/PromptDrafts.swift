@@ -97,6 +97,10 @@ public struct PromptDraft: Codable, Equatable, Identifiable, Sendable {
         return (BoxContent(text: draft.text, files: files, references: draft.references ?? []), { copies.forEach { Self.removeCopy($0, in: drafts) } })
     }
 
+    public func holdsFolder(_ id: UUID) -> Bool {
+        all.first { $0.id == id }?.files.contains { attachedFile(at: URL(fileURLWithPath: $0.path), carrierFolder: carrier).kind == .folder } ?? false
+    }
+
     public func delete(_ id: UUID) {
         guard let index = all.firstIndex(where: { $0.id == id }) else { return }
         all.remove(at: index).files.forEach { Self.removeCopy($0.path, in: places.appDrafts) }

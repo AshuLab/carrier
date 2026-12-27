@@ -167,6 +167,8 @@ public struct EpicReply: Codable, Equatable {
         public var text: String?
         public var option: String?
         public var files: [String]
+        /// `author`, `reviewer` or `more`; a string so a side added later does not break the reply.
+        public var side: String? = nil
     }
 
     public struct Slice: Codable, Equatable {

@@ -209,7 +209,9 @@ public struct PanelEpic: Codable, Equatable, Sendable {
 
     /// `needsHumanReason` in the person's language: the copy of its code, else the engine's words.
     public func shownNeedsHumanReason(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-        needsHumanReason.map { shownText($0, code: needsHumanCode, params: needsHumanParams, bundle: bundle, locale: locale) }
+        // the engine's words for this one send the person to GitHub
+        if needsHumanKind == "triage_human" { return Copy.epicsAnswerTriageWords(bundle: bundle, locale: locale) }
+        return needsHumanReason.map { shownText($0, code: needsHumanCode, params: needsHumanParams, bundle: bundle, locale: locale) }
     }
 }
 

@@ -70,6 +70,8 @@ public struct TimelineAnswer: Equatable {
     public var text: String?
     public var option: String?
     public var files: [String]
+    /// The side taken in a disagreement, in words.
+    public var side: String?
     /// The execution id of the agent that asked.
     public var above: String?
 }

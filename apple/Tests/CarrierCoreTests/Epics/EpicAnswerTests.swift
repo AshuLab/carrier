@@ -173,6 +173,8 @@ private func uploaded(_ path: String) -> AttachedFile {
         reply.answers = [EpicReply.Answer(at: 10_100, stage: "ship", text: "Keep it", files: [])]
         answers.settle(try snapshot([asking()], now: 20_000), replies: { _ in reply })
         #expect(store().box(ref, stop: "500").text == "")
+        #expect(answers.answered(ref, stop: "500"), "the box goes, although the epic still waits")
+        #expect(answers.answers(ref, reply: reply) == reply.answers && answers.answers(ref, reply: nil) == reply.answers)
     }
 }
 
@@ -194,14 +196,41 @@ private func uploaded(_ path: String) -> AttachedFile {
     }
 }
 
-@MainActor @Test func anAnswerSavedByAStoppingEngineIsNotOfferedAgain() throws {
+@MainActor @Test(arguments: ["resume.savedWhileStopping", "resume.savedNotRestarted"])
+func anAnswerTheEngineSavedIsNotOfferedAgainAndSaysItDidNotRestart(code: String) throws {
     try withStore { store in
         let answers = store()
         let box = answers.box(ref, stop: "500")
         box.text = "Keep it"
         let question = try #require(piece(asking()))
         _ = answers.begin(box, at: 10_000)
-        answers.finished(ref, box, piece: question, result: .refused(Refusal(code: "resume.savedWhileStopping", text: "saved while stopping")))
+        answers.finished(ref, box, piece: question, result: .refused(Refusal(code: code, text: "saved")), bundle: english.bundle, locale: english.locale)
         #expect(answers.answered(ref, stop: question.stop) && answers.answers(ref, reply: nil).map(\.text) == ["Keep it"])
+        #expect(answers.note(ref, stop: question.stop)?.hasPrefix("Saved.") == true && answers.note(ref, stop: "900") == nil)
     }
+}
+
+@MainActor @Test func aFileThatDidNotGoUpStaysInTheDraft() async throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("answer-\(UUID().uuidString).txt")
+    try Data("abc".utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    let suite = "epic-answers-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    func store() -> EpicAnswers { EpicAnswers(defaults: defaults, carrierFolder: "/tmp/no-carrier", host: { nil }) }
+    let answers = store()
+    let first = answers.box(ref, stop: "500")
+    let gone = file.path + ".gone"
+    first.files = [file.path, gone].map {
+        var chip = AttachedFile(path: $0, kind: .other, size: 3, problem: .notUploaded)
+        chip.source = $0
+        return chip
+    }
+    let again = store()
+    let back = again.box(ref, stop: "500")
+    await back.uploads.settled()
+    #expect(back.files.map(\.path) == [file.path, gone])
+    // no host here: the one still there is tried again and says so, the other says it is gone
+    #expect(back.files.last?.problem == .missing)
+    #expect(back.files.first?.problem != nil && back.files.first?.problem != .missing && back.files.first?.source == file.path)
 }

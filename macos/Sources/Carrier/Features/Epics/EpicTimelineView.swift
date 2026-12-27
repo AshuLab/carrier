@@ -101,6 +101,8 @@ struct EpicTimelineView: View {
         let epic = EpicRef(repo: subject.repo, issue: subject.issue)
         if let answer, EpicAnswers.standard.answered(epic, stop: answer.stop) == false {
             AnswerPieceView(piece: answer, epic: epic, asker: step.agents.first, resume: resume).id("\(epic.repo)#\(epic.issue) \(answer.stop)")
+        } else if let answer, let note = EpicAnswers.standard.note(epic, stop: answer.stop) {
+            Text(note).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         } else if answer == nil, let resume {
             ResumeCardView(card: resume.card, store: resume.store, epic: epic)
         }
@@ -295,6 +297,7 @@ private struct TimelineAnswerView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 Text(Copy.epicsAnswerYou()).scaledFont(13.5, weight: .semibold)
+                if let side = answer.side { Text(side).scaledFont(13.5, weight: .medium) }
                 if let option = answer.option { Text(option).scaledFont(13.5, weight: .medium) }
                 if let text = answer.text { Text(text).scaledFont(13.5).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
                 if answer.files.isEmpty == false {

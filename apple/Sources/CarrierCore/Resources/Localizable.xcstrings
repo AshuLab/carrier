@@ -28809,6 +28809,74 @@
         }
       }
     },
+    "epicsAnswerSide.author": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go with the builder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Que se haga como dice el constructor"
+          }
+        }
+      }
+    },
+    "epicsAnswerSide.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let them go on with more reviews"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Que sigan con más revisiones"
+          }
+        }
+      }
+    },
+    "epicsAnswerSide.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You decided the disagreement"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decidiste el desacuerdo"
+          }
+        }
+      }
+    },
+    "epicsAnswerSide.reviewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go with the reviewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Que se haga como dice el revisor"
+          }
+        }
+      }
+    },
     "epicsAnswerStopped.fix": {
       "extractionState": "manual",
       "localizations": {
@@ -103954,6 +104022,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El epic no tiene ese revisor ni ese líder. Nombra solo los roles que tiene su configuración."
+          }
+        }
+      }
+    },
+    "text.resume.savedNotRestarted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. The epic has not restarted yet, and the next check takes it. There is nothing to send again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado. El epic aún no se reinició y la próxima comprobación lo recoge. No hace falta enviarlo de nuevo."
           }
         }
       }

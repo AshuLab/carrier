@@ -151,6 +151,8 @@ let answerConfirmWait = 60_000
     private struct Sent {
         var stop: String
         var answer: EpicReply.Answer
+        /// Why the epic has not restarted on it yet.
+        var note: String?
     }
 
     private var sent: [EpicRef: [Sent]] = [:]
@@ -215,7 +217,7 @@ let answerConfirmWait = 60_000
         let empty = box.text.isEmpty && box.option == nil && box.files.isEmpty && sentAt == nil
         stored[name(epic)] = empty ? nil : Stored(
             stop: box.stop, text: box.text, option: box.option,
-            files: box.files.filter { $0.problem == nil }.map { .init(path: $0.path, source: $0.source, size: $0.size, copy: $0.copy?.id, copiedAt: $0.copy?.at) },
+            files: box.files.map { .init(path: $0.path, source: $0.source, size: $0.size, copy: $0.copy?.id, copiedAt: $0.copy?.at) },
             sentAt: sentAt
         )
     }
@@ -228,6 +230,9 @@ let answerConfirmWait = 60_000
     /// Whether this stop has its answer: the box goes although the snapshot still shows the epic stopped.
     public func answered(_ epic: EpicRef, stop: String) -> Bool { sent[epic]?.contains { $0.stop == stop } == true }
 
+    /// The engine's words for an answer it saved and has not restarted the epic on yet.
+    public func note(_ epic: EpicRef, stop: String) -> String? { sent[epic]?.last { $0.stop == stop }?.note }
+
     /// The request to send, or nil when it cannot go or one is on its way.
     public func begin(_ box: AnswerBox, at now: Int) -> EpicAnswer? {
         guard box.canSend else { return nil }
@@ -238,24 +243,31 @@ let answerConfirmWait = 60_000
 
     public func finished(_ epic: EpicRef, _ box: AnswerBox, piece: AnswerPiece, result: ResumeResult, bundle: Bundle? = nil, locale: Locale = .current) {
         guard case .sending(let at) = box.phase else { return }
-        // a stopping engine refuses the restart and keeps the answer: there is nothing to send again
+        // the engine keeps the answer and restarts on it later: there is nothing to send again
         var result = result
-        if case .refused(let refusal) = result, refusal.has("resume.savedWhileStopping") { result = .resumed }
+        var note: String?
+        if case .refused(let refusal) = result, refusal.has("resume.savedWhileStopping") || refusal.has("resume.savedNotRestarted") {
+            (result, note) = (.resumed, refusal.shown(bundle: bundle, locale: locale))
+        }
         switch result {
         case .resumed:
             let answer = box.answer
-            sent[epic, default: []].append(Sent(stop: piece.stop, answer: EpicReply.Answer(
+            took(epic, box, EpicReply.Answer(
                 at: at, stage: piece.stage, round: piece.round, slot: nil, text: answer.text, option: answer.option, files: box.files.map(\.name)
-            )))
-            // the engine has its own copy of the files by now
-            for file in box.files { box.uploads.remove(file) }
-            drop(epic)
+            ), note: note)
         case .unanswered:
             box.phase = .unconfirmed(since: at)
         default:
             box.phase = .idle
             box.problem = resumeFailureWords(result, bundle: bundle, locale: locale)
         }
+    }
+
+    private func took(_ epic: EpicRef, _ box: AnswerBox, _ answer: EpicReply.Answer, note: String? = nil) {
+        sent[epic, default: []].append(Sent(stop: box.stop, answer: answer, note: note))
+        // the engine has its own copy of the files by now
+        for file in box.files { box.uploads.remove(file) }
+        drop(epic)
     }
 
     /// The reply's answers with the ones sent from here that it does not list yet.
@@ -277,8 +289,8 @@ let answerConfirmWait = 60_000
             // a send on its way ends by its own reply
             if case .sending = box.phase { continue }
             if case .unconfirmed(let at) = box.phase {
-                if replies(epic)?.answers?.contains(where: { $0.at >= at - 1000 }) == true {
-                    drop(epic)
+                if let listed = replies(epic)?.answers?.last(where: { $0.at >= at - 1000 }) {
+                    took(epic, box, listed)
                 } else if snapshot.now >= at + answerConfirmWait, let stuck = active[epic], stuck.status == .needsHuman, answerStop(stuck) == box.stop {
                     box.phase = .idle
                     box.problem = Copy.epicsAnswerNotTaken(bundle: bundle, locale: locale)

@@ -256,3 +256,29 @@ private func next(_ steps: [TimelineStep]) -> String? { steps.first { $0.state =
     #expect(then(true) == "Your answer gets it going again.")
     #expect(then(false) == "It goes on when you resume it.")
 }
+
+@Test(arguments: [("stopped", "agent_needs_human"), ("ask", "triage_human")])
+func anAnsweredStopIsNotWaitingAnyMoreAlthoughTheSnapshotStillSaysStopped(name: String, kind: String) throws {
+    let fixture = state(name)
+    let epic = try #require(fixture.active)
+    #expect(epic.needsHumanKind == kind)
+    let steps: (Bool) -> [TimelineStep] = { answered in
+        epicTimeline(
+            .active(epic), sessions: fixture.sessions.map { SessionsReply(sessions: $0) }, reply: fixture.reply, answering: answered == false, answered: answered,
+            now: file.now, bundle: english.bundle, locale: english.locale
+        )
+    }
+    #expect(current(steps(false)).agents.first?.badge?.text == "waiting for you")
+    if case .stopped = current(steps(false)).state {} else { Issue.record("not stopped before the answer") }
+    #expect(current(steps(true)).agents.first?.badge == TimelineAgent.Badge(text: "asked", tone: .neutral))
+    #expect(current(steps(true)).state == .current)
+    #expect(next(steps(true)) != next(steps(false)))
+}
+
+@Test func aSideTakenIsSaidInWordsAndAnUnknownOneDoesNotBreakTheReply() throws {
+    let decoded = try ["author", "reviewer", "more", "brand_new"].map {
+        try JSONDecoder().decode(EpicReply.Answer.self, from: Data(#"{"at":1,"stage":"lead","files":[],"side":"\#($0)"}"#.utf8))
+    }
+    let steps = epicTimeline(state("lead").subject, sessions: nil, reply: nil, answers: decoded, now: file.now, bundle: english.bundle, locale: english.locale)
+    #expect(steps.flatMap(\.answers).map(\.side) == ["Go with the builder", "Go with the reviewer", "Let them go on with more reviews", "You decided the disagreement"])
+}

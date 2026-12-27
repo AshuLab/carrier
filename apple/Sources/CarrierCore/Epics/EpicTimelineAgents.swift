@@ -83,7 +83,8 @@ extension TimelineBuilder {
         let outcome = asking && epic?.needsHumanKind == "triage_human" ? "needs_human" : session.result?.outcome
         switch outcome {
         case "needs_human":
-            return .init(text: asking ? Copy.epicsTimelineWaitingForYou(bundle: bundle, locale: locale) : Copy.epicsTimelineAsked(bundle: bundle, locale: locale), tone: asking ? .warning : .neutral)
+            let waiting = asking && answered == false
+            return .init(text: waiting ? Copy.epicsTimelineWaitingForYou(bundle: bundle, locale: locale) : Copy.epicsTimelineAsked(bundle: bundle, locale: locale), tone: waiting ? .warning : .neutral)
         case "changes_requested":
             let count = changes(group, slot: session.reviewer)
             return .init(text: count > 0 ? Copy.epicsTimelineChanges(count: count, bundle: bundle, locale: locale) : Copy.epicsTimelineChangesAsked(bundle: bundle, locale: locale), tone: .warning)

@@ -6090,6 +6090,16 @@ public enum Copy {
         String(localized: "epicsAnswerYou", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public enum EpicsAnswerSide: Sendable { case author; case reviewer; case more; case other }
+    public static func epicsAnswerSide(side: EpicsAnswerSide, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch side {
+        case .author: return String(localized: "epicsAnswerSide.author", bundle: bundle ?? carrierResources, locale: locale)
+        case .reviewer: return String(localized: "epicsAnswerSide.reviewer", bundle: bundle ?? carrierResources, locale: locale)
+        case .more: return String(localized: "epicsAnswerSide.more", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "epicsAnswerSide.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
     public static func epicsAnswerBox(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsAnswerBox", bundle: bundle ?? carrierResources, locale: locale)
     }

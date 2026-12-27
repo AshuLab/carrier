@@ -333,7 +333,7 @@ func runningLine(_ epic: PanelEpic, bundle: Bundle? = nil, locale: Locale = .cur
 func interventionLine(_ epic: PanelEpic, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     switch epic.needsHumanKind {
     case "review_limit": Copy.sidebarNeedReviewLimit(bundle: bundle, locale: locale)
-    case "agent_needs_human": Copy.sidebarNeedAgentNeedsHuman(bundle: bundle, locale: locale)
+    case "agent_needs_human", "triage_human": Copy.sidebarNeedAgentNeedsHuman(bundle: bundle, locale: locale)
     case "retries_exhausted": Copy.sidebarNeedRetriesExhausted(bundle: bundle, locale: locale)
     case "timeout": Copy.sidebarNeedTimeout(bundle: bundle, locale: locale)
     case "auth": Copy.sidebarNeedAuth(bundle: bundle, locale: locale)

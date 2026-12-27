@@ -611,6 +611,8 @@
   "text.resume.pullRequestNotOpen": "La pull request del epic ya no está abierta, así que no se cambió nada. Reinícialo desde ship, o reabre la pull request.",
   "text.resume.reviewersWithoutKey": "El epic se guardó antes de que sus revisores extra tuvieran nombre, así que no se puede reiniciar. Empiézalo de nuevo desde su issue.",
   "text.resume.roleUnknown": "El epic no tiene ese revisor ni ese líder. Nombra solo los roles que tiene su configuración.",
+  "text.resume.sideNeedsDisagreement": "Solo un epic detenido por un desacuerdo admite tomar partido, y este se detuvo por otro motivo.",
+  "text.resume.sideTakesNoStage": "Tomar partido ya dice por dónde sigue el epic: envíalo sin etapa.",
   "text.session.action.failed": "{action} falló: {output}",
   "text.session.action.failedWithCode": "{action} falló con el código de salida {exitCode}: {output}",
   "text.session.agentRemoved": "El agente \"{agent}\" de esta sesión ya no está configurado",

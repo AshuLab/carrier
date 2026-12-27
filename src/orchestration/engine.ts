@@ -14,7 +14,7 @@ import { failureDetail } from '../execution/failure.ts';
 import { parseCallerResult, parseTriageResult, type AgentOption, type CallerResult } from '../execution/caller-result.ts';
 import { importResult } from '../execution/import-result.ts';
 import { BranchInProjectFolder, type Workspaces } from '../execution/workspaces.ts';
-import { answers, closeAnswers, pendingAnswer, type Answer } from '../storage/answers.ts';
+import { answers, closeAnswers, decisionsOf, pendingAnswer, type Answer } from '../storage/answers.ts';
 import { epicReviewThreads } from '../storage/epic-review-threads.ts';
 import { epicSlices } from '../storage/epic-slices.ts';
 import { defaultSkills } from '../config/skills.ts';
@@ -482,6 +482,13 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     return runs.find((run) => db.select().from(callerResults).where(and(eq(callerResults.executionId, run.executionId), eq(callerResults.outcome, 'needs_human'))).get()) ?? runs[0];
   }
 
+  // What a disagreement was about, kept with the decision: the runs after it are told which points are settled.
+  const disputeOf = (epic: Epic) => {
+    const of = epic.needsHumanKind === 'lead_limit' ? 'lead' as const : 'reviewer' as const;
+    const open = of === 'lead' ? latestLeadBlockers(db, epic.id) : latestBlockers(db, epic);
+    return { of, blockers: open.slice(0, 20).map((b) => b.title.slice(0, 200)) };
+  };
+
   // A resume that keeps the epic's stage needs its pull request open and its head to be the stored one.
   // A resume at review looks at whatever the head is (ADR 0047): it passes `onMoved`, which is told the head found instead of refusing.
   async function pullRequestRefusal(epic: Epic, onMoved?: (headSha: string) => void): Promise<ResumeRefused | undefined> {
@@ -830,6 +837,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       await stopRunsOf(epic.id);
       return applyLabels(fresh(epic.id));
     }
+    const decisions = stage === 'fix' || reviewing || leading ? decisionsOf(db, epic.id) : [];
     const executionId = randomUUID();
     const resultPath = join(places.state, 'results', `${executionId}.json`);
     const { maxExecutionHours: hoursLimit, idleMinutes } = settings(); // read once: the run keeps the timeout and the idle limit it launches with
@@ -863,7 +871,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         ...(observations ? { observations } : leadBlockers.length > 0 ? { blockers: leadBlockers } : (stage === 'fix' || (reviewing && (epic.round ?? 0) > 1)) && { blockers: latestBlockers(db, epic, reviewing ? { slot: slot! } : { tagged: several }) }),
         ...(reviewing && several && { severalReviewers: true as const }),
         ...((retryOf || earlier.length > 0 || (answered && !resumeSession)) && { verifyStateFirst: true }),
-        ...(answered && { answer: { ...(answered.text !== null && { text: answered.text }), ...(answered.option !== null && { option: answered.option }), files: answered.files } }),
+        ...(decisions.length > 0 && { decisions: decisions.map(({ side, dispute, text, option, files }) => ({ side: side!, ...dispute!, ...(text !== null && { text }), ...(option !== null && { option }), files })) }),
+        ...(answered && answered.side === null && { answer: { ...(answered.text !== null && { text: answered.text }), ...(answered.option !== null && { option: answered.option }), files: answered.files } }),
         ...(!isPreparation(stage) && stage !== 'fix' && db.select({ id: executions.executionId }).from(executions).where(and(eq(executions.epicId, epic.id), eq(executions.stage, 'triage'))).get() && { triaged: true as const }),
         ...(pr && { pr }),
         ...(epic.round && { round: epic.round }),
@@ -2107,8 +2116,11 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       const preparing = preparationOf(epic);
       if (preparing && chosen.from) throw new ResumeRefused('resume.notShippedYet', 'not shipped yet');
       const { answer } = chosen;
-      // With an answer and no `from`, the stage that stopped is the one that goes on.
-      const stopped = chosen.from ?? preparing ?? epic.stage ?? epic.resumeStage ?? 'ship';
+      const side = answer?.side;
+      if (side && epic.needsHumanKind !== 'review_limit' && epic.needsHumanKind !== 'lead_limit') throw new ResumeRefused('resume.sideNeedsDisagreement', 'side needs a disagreement');
+      if (side && chosen.from) throw new ResumeRefused('resume.sideTakesNoStage', 'side takes no stage');
+      // With an answer and no `from`, the stage that stopped is the one that goes on; a side says which of the two goes on instead.
+      const stopped = chosen.from ?? (side && (side === 'author' ? 'review' as const : 'fix' as const)) ?? preparing ?? epic.stage ?? epic.resumeStage ?? 'ship';
       const kept = chosen.from ?? (answer && !preparing ? stopped : undefined);
       const keeping = kept === 'review' || kept === 'fix' || kept === 'lead' ? kept : null;
       if (chosen.extraRounds !== undefined && !keeping) throw new ResumeRefused('resume.extraRoundsNeedStage', 'extra rounds need a stage');
@@ -2128,7 +2140,8 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       // The rounds granted go with it, counted from the round the epic is at; a resume that grants none leaves the cap as it was.
       // It also takes the wake-up's time away now: a poll that probes while the label is put must not resume the epic itself over what was asked here.
       // The epic was read before GitHub was asked, so the write holds only while it is still stopped (a wake-up may have moved it meanwhile).
-      const grant = chosen.extraRounds ?? (epic.needsHumanKind === 'review_limit' ? settings().maxReviews : undefined);
+      const grant = chosen.extraRounds ?? (side || epic.needsHumanKind === 'review_limit' ? settings().maxReviews : undefined);
+      const dispute = side ? disputeOf(epic) : null;
       // `labelPending` goes too: the poll takes the `ready` of a stopped epic with a write still pending for Carrier's own, and this one is a person's.
       const copied = answer?.files?.length ? copyAnswerFiles(answer.files, pendingDir, places.state) : undefined;
       const dropFiles = () => copied && rmSync(copied.folder, { recursive: true, force: true });
@@ -2139,7 +2152,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
           const row = tx.update(epics).set({ labelPending: false, resumeStage: preparing ?? keeping, resumeAt: null, prHeadSha: adopted ?? epic.prHeadSha, roundLimit: keeping && grant !== undefined ? (epic.round ?? 0) + grant : epic.roundLimit }).where(and(eq(epics.id, epic.id), eq(epics.status, 'needs_human'))).returning().get();
           if (row && answer) {
             const asked = askerOf(epic, stopped);
-            answerId = tx.insert(answers).values({ epicId: epic.id, at: clock.now(), stage: stopped, round: epic.round, text: answer.text ?? null, option: answer.option ?? null, files: copied?.files ?? [], executionId: asked?.executionId ?? null, slot: asked ? slotOf(asked) : stopped === 'review' ? 'reviewer' : stopped === 'lead' ? 'lead' : null }).returning().get().id;
+            answerId = tx.insert(answers).values({ epicId: epic.id, at: clock.now(), stage: stopped, round: epic.round, text: answer.text ?? null, option: answer.option ?? null, files: copied?.files ?? [], side: side ?? null, dispute, executionId: asked?.executionId ?? null, slot: asked ? slotOf(asked) : stopped === 'review' ? 'reviewer' : stopped === 'lead' ? 'lead' : null }).returning().get().id;
           }
           return row;
         });

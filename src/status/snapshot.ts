@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { EffectiveRepoConfig } from '../config/resolve.ts';
-import { latestBlockers, latestLeadBlockers } from '../orchestration/blockers.ts';
+import { latestAuthorSummary, latestBlockers, latestLeadBlockers } from '../orchestration/blockers.ts';
 import { agentOfSlot, roundSlots } from '../orchestration/slots.ts';
 import type { Labels, StageName } from '../orchestration/github.ts';
 import { latestRoundTally, leadApproval } from '../orchestration/round.ts';
@@ -8,7 +8,7 @@ import { lastBySlot } from '../orchestration/retry.ts';
 import { queueOrder } from '../orchestration/reserve.ts';
 import type { Db } from '../storage/db.ts';
 import { redact } from '../logging/redact.ts';
-import { executions, slotOf } from '../storage/executions.ts';
+import { executions, slotOf, type Slot } from '../storage/executions.ts';
 import { epics } from '../storage/schema.ts';
 import type { ControlSnapshot, EpicOptions, PanelAgent, PanelAgents, PanelEpic, PanelReviewers, PanelSession } from './types.ts';
 
@@ -50,6 +50,25 @@ const reviewersOf = (db: Db, epic: { id: number; startedAt: number | null; confi
 
 const maxBlockerTitles = 10;
 const maxBlockerTitleLength = 200;
+
+const maxSummaryLength = 1000;
+
+/** Who defends what on a disagreement; agents wrote it all, so it is redacted and bounded. */
+const positionsOf = (db: Db, epic: { id: number; startedAt: number | null; config: EffectiveRepoConfig | null; needsHumanKind: string | null }): PanelEpic['positions'] => {
+  if (epic.needsHumanKind !== 'review_limit' && epic.needsHumanKind !== 'lead_limit') return undefined;
+  const open = epic.needsHumanKind === 'lead_limit'
+    ? latestLeadBlockers(db, epic.id).map(({ title }) => ({ title, reviewer: 'lead' as const }))
+    : latestBlockers(db, epic, { tagged: true }) as { title: string; reviewer: Slot }[];
+  const order = roundSlots(epic.config);
+  const slot = order.find((s) => open.some((b) => b.reviewer === s)) ?? open[0]?.reviewer;
+  if (slot === undefined) return undefined;
+  const nameOf = (s: Slot) => epic.config?.agents.extraReviewers?.find((extra) => extra.key === s)?.name;
+  const rank = (s: Slot) => (s === slot ? -1 : order.indexOf(s));
+  const blockers = open.toSorted((a, b) => rank(a.reviewer) - rank(b.reviewer)).slice(0, maxBlockerTitles)
+    .map(({ title, reviewer }) => redact(reviewer === slot ? title : `${nameOf(reviewer) ?? reviewer}: ${title}`).slice(0, maxBlockerTitleLength));
+  const summary = latestAuthorSummary(db, epic);
+  return { reviewer: { slot, ...spread('name', nameOf(slot)), blockers }, author: summary === null ? null : { summary: redact(summary).slice(0, maxSummaryLength) } };
+};
 
 /**
  * What the panel shows, read from SQLite: slots, the queue (oldest first) and each epic that is running or waiting for a person.
@@ -142,6 +161,7 @@ export function buildSnapshot(
         needsHumanReason: e.needsHumanReason,
         ...(e.needsHumanCode !== null && { needsHumanCode: e.needsHumanCode, needsHumanParams: e.needsHumanParams ?? {} }),
         ...(e.status === 'needs_human' && e.needsHumanOptions && { needsHumanOptions: e.needsHumanOptions.map(({ title, detail }) => ({ title: redact(title), ...(detail !== undefined && { detail: redact(detail) }) })) }),
+        ...(e.status === 'needs_human' && spread('positions', positionsOf(db, e))),
         slices: slices(e.repo, e.issue),
         executionId: lastExecution(e.id),
         title: e.title,

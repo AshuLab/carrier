@@ -213,10 +213,10 @@ test('the answers of a person come oldest first, with the names of their files a
   expect(await reply()).not.toHaveProperty('answers');
   const { id } = db.select().from(epics).get()!;
   const given = { epicId: id, stage: 'review' as const, round: 1, slot: 'reviewer' };
-  db.insert(answers).values([{ ...given, at: 1, text: 'first', files: ['/state/answers/u/0/plan.png', '/state/answers/u/1/a b.txt'] }, { ...given, at: 2, option: 'Second', files: [], doneAt: 3 }]).run();
+  db.insert(answers).values([{ ...given, at: 1, text: 'first', files: ['/state/answers/u/0/plan.png', '/state/answers/u/1/a b.txt'] }, { ...given, at: 2, option: 'Second', files: [], doneAt: 3, side: 'author' }]).run();
   expect((await reply()).answers).toEqual([
-    { at: 1, stage: 'review', round: 1, slot: 'reviewer', text: 'first', option: null, files: ['plan.png', 'a b.txt'] },
-    { at: 2, stage: 'review', round: 1, slot: 'reviewer', text: null, option: 'Second', files: [] },
+    { at: 1, stage: 'review', round: 1, slot: 'reviewer', text: 'first', option: null, files: ['plan.png', 'a b.txt'], side: null },
+    { at: 2, stage: 'review', round: 1, slot: 'reviewer', text: null, option: 'Second', files: [], side: 'author' },
   ]);
 });
 

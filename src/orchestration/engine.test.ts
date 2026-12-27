@@ -2358,6 +2358,8 @@ async function stoppedEpic() {
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 // the code each reason of a refusal carries ([ADR 0055](../../docs/adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)): `refusal` checks it beside the words
 const codeOf: Record<ResumeRefusal | RecoverRefusal, string> = {
+  'side needs a disagreement': 'resume.sideNeedsDisagreement',
+  'side takes no stage': 'resume.sideTakesNoStage',
   'unknown epic': 'epic.unknown',
   'github unavailable': 'github.unavailable',
   'not stopped': 'resume.notStopped',
@@ -5426,4 +5428,114 @@ test('a failover keeps the answer in the run on the next option', async () => {
   await vi.waitFor(() => expect(runner.tasks).toHaveLength(2));
   expect(runner.tasks[1]).toMatchObject({ option: 'codex', context: { answer: said } });
   expect(runner.tasks[1]!.resumeSession).toBeUndefined();
+});
+
+// --- deciding a disagreement (ADR 0116) ---
+
+const disputed = 'rename the column';
+const authorSaid = 'the column is public';
+// An epic stopped on the review limit, or the lead's: the author's ship, its fix and the review that still asked.
+function disputedAt(db: Db, kind: 'review_limit' | 'lead_limit', epic: Partial<typeof epics.$inferInsert> = {}) {
+  const stage = kind === 'lead_limit' ? 'lead' as const : 'review' as const;
+  seedEpic(db, 1, { status: 'needs_human', stage, needsHumanKind: kind, needsHumanReason: 'limit', round: 2, prNumber: 50, prHeadSha: SHA, workspace: '/w/epic', ...(kind === 'lead_limit' && { leadRound: 3 }), ...epic });
+  const asked = JSON.stringify({ outcome: 'changes_requested', summary: 's', blockers: [{ title: disputed }] });
+  seedExecution(db, 'ship', 1, { status: 'finished', option: 'o' });
+  seedExecution(db, 'fix', 1, { status: 'finished', stage: 'fix', option: 'o', round: 1 });
+  db.insert(callerResults).values({ executionId: 'fix', outcome: 'completed', result: JSON.stringify({ outcome: 'completed', summary: authorSaid }) }).run();
+  seedExecution(db, 'last', 1, { status: 'finished', stage, reviewer: kind === 'lead_limit' ? 'lead' : 'reviewer', option: 'o', round: 2, headSha: SHA });
+  db.insert(callerResults).values({ executionId: 'last', outcome: 'changes_requested', result: asked }).run();
+  github.ready = { 'AshuLab/a': ready(1) };
+  pull(50);
+}
+const panelOf = (db: Db) => buildSnapshot(db, { now: clock.now(), maxConcurrentEpics: 1, maxReviews: 5, finishedWindowDays: 15, startedAt: 0, repos: 1, nextCheckAt: null, problem: null, paused: false, slices: () => null, version: 'x', pollIntervalMs: 1, labels: defaultLabels }).epics[0]!;
+const decided = (side: 'author' | 'reviewer' | 'more', of: 'reviewer' | 'lead' = 'reviewer') => ({ side, of, blockers: [disputed], files: [] });
+
+test.each([
+  ['review_limit', 'reviewer', 'fix'], ['review_limit', 'more', 'fix'], ['review_limit', 'author', 'review'],
+  ['lead_limit', 'reviewer', 'fix'], ['lead_limit', 'more', 'fix'], ['lead_limit', 'author', 'review'],
+] as const)('a %s decided for %s goes on at %s with maxReviews more, and the run gets the decision', async (kind, side, stage) => {
+  const engine = await start(1, kind === 'lead_limit' ? [withLead()] : repos, 4, 3, 2);
+  disputedAt(engine.db, kind);
+  await answerResume(engine, { side });
+  expect(runner.tasks).toHaveLength(1);
+  expect(runner.tasks[0]).toMatchObject({ stage, context: { decisions: [decided(side, kind === 'lead_limit' ? 'lead' : 'reviewer')] } });
+  expect(runner.tasks[0]!.context.answer).toBeUndefined();
+  expect(rows(engine.db)[0]).toMatchObject({ stage, round: 2, prNumber: 50, roundLimit: 4, leadRound: kind === 'lead_limit' && stage === 'fix' ? 1 : null });
+  expect(storedAnswers(engine.db)).toMatchObject([{ side, stage }]);
+});
+
+test.each(['author', 'reviewer'] as const)('a decision for %s is given to the author and to every later review and lead run of the attempt', async (side) => {
+  const engine = await start(1, [withLead()]);
+  disputedAt(engine.db, 'review_limit', { config: withLead() });
+  let asks = side === 'author' ? 1 : 0; // one more round of changes, so the author has a turn either way
+  runner.behavior = (task): Behavior => {
+    const pr = { number: 50, headSha: SHA };
+    if (task.stage === 'fix') return fixDone(task);
+    if (task.stage === 'review' && asks-- > 0) return { write: result(task, { outcome: 'changes_requested', pr, blockers: [{ title: 'another' }] }) };
+    if (task.stage === 'review') return { write: result(task, { ...ok, pr }) };
+    return { exit: 'hang' };
+  };
+  await answerResume(engine, { side, text: 'keep it' });
+  await vi.waitFor(() => expect(runner.tasks.at(-1)!.stage).toBe('lead'));
+  expect(runner.tasks.map((t) => t.stage)).toEqual(side === 'author' ? ['review', 'fix', 'review', 'lead'] : ['fix', 'review', 'lead']);
+  for (const task of runner.tasks) expect(task.context.decisions).toEqual([{ ...decided(side), text: 'keep it' }]);
+});
+
+test('a restart from ship ends the decision', async () => {
+  const engine = await start(1, repos, 4, 3, 2);
+  disputedAt(engine.db, 'review_limit');
+  await answerResume(engine, { side: 'more' });
+  runner.tasks = [];
+  runner.behavior = (task): Behavior => (task.stage === 'ship' ? { write: completed(task) } : { exit: 'hang' });
+  engine.db.update(executions).set({ status: 'interrupted' }).where(eq(executions.status, 'running')).run();
+  engine.db.update(epics).set({ status: 'needs_human', needsHumanKind: 'agent_needs_human' }).run();
+  await clock.advance(1000);
+  const again = engine.resumeEpic('AshuLab/a', 1, { from: 'ship' });
+  await flush();
+  await clock.advance(1000);
+  await again;
+  await vi.waitFor(() => expect(runner.tasks.map((t) => t.stage)).toEqual(['ship', 'review']));
+  expect(runner.tasks.map((t) => t.context.decisions)).toEqual([undefined, undefined]);
+});
+
+test.each([
+  ['a side on a stop that is no disagreement', 'agent_needs_human', { answer: { side: 'more' } }, 'side needs a disagreement'],
+  ['a side with a stage', 'review_limit', { answer: { side: 'more' }, from: 'review' }, 'side takes no stage'],
+] as const)('%s is refused and stores nothing', async (_name, kind, chosen, reason) => {
+  const engine = await start(1);
+  disputedAt(engine.db, 'review_limit', { needsHumanKind: kind });
+  expect(await refusal(engine.resumeEpic('AshuLab/a', 1, chosen))).toBe(reason);
+  expect(storedAnswers(engine.db)).toEqual([]);
+  expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', resumeStage: null });
+});
+
+test('an epic decided once and stopped again on the limit resumes with no side', async () => {
+  const engine = await start(1, repos, 4, 3, 2);
+  disputedAt(engine.db, 'review_limit');
+  engine.db.insert(answers).values({ epicId: 1, at: 0, stage: 'fix', side: 'more', dispute: { of: 'reviewer', blockers: [] }, files: [], doneAt: 0 }).run();
+  const resumed = engine.resumeEpic('AshuLab/a', 1, { from: 'review' });
+  await flush();
+  await clock.advance(1000);
+  await resumed;
+  expect(runner.tasks[0]).toMatchObject({ stage: 'review', context: { decisions: [{ side: 'more' }] } });
+});
+
+test.each([['review_limit', 'reviewer'], ['lead_limit', 'lead']] as const)('the snapshot of a %s stop says who defends each position', async (kind, slot) => {
+  const engine = await start(0);
+  disputedAt(engine.db, kind, { config: withLead() });
+  expect(panelOf(engine.db).positions).toEqual({ reviewer: { slot, blockers: [disputed] }, author: { summary: authorSaid } });
+  engine.db.update(epics).set({ needsHumanKind: 'agent_needs_human' }).run();
+  expect(panelOf(engine.db).positions).toBeUndefined();
+});
+
+test('with several reviewers the position is the first one with blockers, by its name, and the others are named on theirs', async () => {
+  const engine = await start(0);
+  disputedAt(engine.db, 'review_limit', { config: everyRole(false)[0] });
+  engine.db.update(executions).set({ reviewer: 'usabilidad' }).where(eq(executions.executionId, 'last')).run();
+  expect(panelOf(engine.db).positions!.reviewer).toEqual({ slot: 'usabilidad', name: 'Usabilidad', blockers: [disputed] });
+  seedExecution(engine.db, 'main', 1, { status: 'finished', stage: 'review', reviewer: 'reviewer', round: 2 });
+  engine.db.insert(callerResults).values({ executionId: 'main', outcome: 'changes_requested', result: JSON.stringify({ blockers: [{ title: 'ghp_012345678901234567890123456789012345' }] }) }).run();
+  const { slot, blockers } = panelOf(engine.db).positions!.reviewer;
+  expect(slot).toBe('reviewer');
+  expect(blockers).toEqual([expect.not.stringContaining('ghp_0123'), `Usabilidad: ${disputed}`]);
 });

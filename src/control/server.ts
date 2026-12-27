@@ -4,7 +4,7 @@ import type { AvailableRepo } from '../integrations/available-repos.ts';
 import { controlSocketIn } from '../config/places.ts';
 import { slugPattern } from '../config/extra-reviewer-key.ts';
 import { optionNamePattern } from '../config/providers.ts';
-import type { Answer } from '../storage/answers.ts';
+import { sides, type Answer } from '../storage/answers.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { DismissRefused } from '../orchestration/dismiss-refused.ts';
 import { RecoverRefused } from '../orchestration/recover-refused.ts';
@@ -32,7 +32,7 @@ const extraRounds = z.int().min(1);
 // The option of each extra reviewer the epic has, by its key; an extra reviewer is at most three (the engine refuses a key the epic does not have).
 const extraReviewerOptions = z.record(z.string().regex(slugPattern), optionName).refine((options) => Object.keys(options).length <= 3);
 const resumeAnswer = z
-  .strictObject({ text: z.string().min(1).max(8000).optional(), option: z.string().min(1).max(200).optional(), files: z.array(z.string().min(1).max(1024)).min(1).max(10).optional() })
+  .strictObject({ text: z.string().min(1).max(8000).optional(), option: z.string().min(1).max(200).optional(), files: z.array(z.string().min(1).max(1024)).min(1).max(10).optional(), side: z.enum(sides).optional() })
   .refine((given) => Object.values(given).some((value) => value !== undefined));
 // An allowlist: any other command, field or type is rejected before anything acts on it.
 export const request = z.union([

@@ -433,6 +433,11 @@ Two kinds of stop belong to this, each with its optional label under `labels.rea
 Resume the epic after reading the reason, as for the other kinds.
 For `lead_limit`, read the lead's blockers in the reason, fix them yourself or raise `limits.maxLeadRounds`, and resume the epic.
 
+`review_limit` and `lead_limit` are disagreements, and a resume with an answer can decide one (the answer's `side`).
+With `reviewer` or `more` (no side, more reviews) the epic goes on at the author's fix, and with `author` it goes on at the review, on the reviewers first also after `lead_limit`.
+Each grants `limits.maxReviews` more rounds, and the lead's rounds start over.
+The author's fixes and every review of the reviewers and the lead are told the decision until the epic starts again from `ship`.
+
 The other stops that name the lead are the ordinary kinds of any role: `agent_needs_human` when it cannot conclude (the reason begins "the lead reviewer cannot conclude"), `retries_exhausted` when its retries are out (counted for the lead alone) and `usage_limit` when its failover is.
 The lead moves through `failover.roles.leadReviewer` when its quota runs out, or through `failover.roles.reviewer` when it declares none, and a `usage_limit` stop of the lead wakes up by itself (see `limits.autoResume`) at the lead's stage, with its lead round kept and no review round repeated.
 `skill_missing` names the skill and the role `lead`.

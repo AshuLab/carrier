@@ -102631,6 +102631,40 @@
         }
       }
     },
+    "text.resume.sideNeedsDisagreement": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only an epic stopped on a disagreement takes a side, and this one stopped for another reason."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo un epic detenido por un desacuerdo admite tomar partido, y este se detuvo por otro motivo."
+          }
+        }
+      }
+    },
+    "text.resume.sideTakesNoStage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A side already says where the epic goes on: send it without a stage."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomar partido ya dice por dónde sigue el epic: envíalo sin etapa."
+          }
+        }
+      }
+    },
     "text.session.action.failed %@ %@": {
       "extractionState": "manual",
       "localizations": {

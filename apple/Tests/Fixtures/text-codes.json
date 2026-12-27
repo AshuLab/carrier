@@ -697,6 +697,12 @@
   "resume.roleUnknown": {
     "params": {}
   },
+  "resume.sideNeedsDisagreement": {
+    "params": {}
+  },
+  "resume.sideTakesNoStage": {
+    "params": {}
+  },
   "session.action.failed": {
     "params": {
       "action": "example",

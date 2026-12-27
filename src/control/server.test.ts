@@ -571,8 +571,12 @@ test('resumeEpic passes an answer, the longest one included, and refuses an empt
   const longest = { text: 'é'.repeat(8000), option: 'B', files: ['/p/a'] };
   expect(await ask(longest)).toEqual({ id: 4, ok: true });
   expect(resumeEpic).toHaveBeenLastCalledWith('AshuLab/carrier', 5, { answer: longest });
+  for (const side of ['author', 'reviewer', 'more']) {
+    expect(await ask({ side })).toEqual({ id: 4, ok: true });
+    expect(resumeEpic).toHaveBeenLastCalledWith('AshuLab/carrier', 5, { answer: { side } });
+  }
   resumeEpic.mockClear();
-  for (const answer of [{}, null, 'yes', { text: '' }, { text: 'x'.repeat(8001) }, { option: '' }, { files: [] }, { files: Array(11).fill('/p/a') }, { text: 'x', side: 'author' }]) expect(await ask(answer)).toMatchObject({ ok: false, code: 'request.invalid' });
+  for (const answer of [{}, null, 'yes', { text: '' }, { text: 'x'.repeat(8001) }, { option: '' }, { files: [] }, { files: Array(11).fill('/p/a') }, { side: 'nobody' }, { text: 'x', sides: 'author' }]) expect(await ask(answer)).toMatchObject({ ok: false, code: 'request.invalid' });
   expect(resumeEpic).not.toHaveBeenCalled();
 });
 

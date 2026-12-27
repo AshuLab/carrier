@@ -54,6 +54,8 @@ export type PanelEpic = {
   options?: EpicOptions;
   /** Only an epic with several reviewers that has a decided round has it: the latest one's count. */
   reviewers?: PanelReviewers;
+  /** The two sides of an epic stopped on the review limit or the lead's: the reviewer's open blockers (another reviewer's carry its name) and the author's last summary. */
+  positions?: { reviewer: { slot: Slot; name?: string; blockers: string[] }; author: { summary: string } | null };
   /** ms since epoch: when an epic stopped on its quota resumes by itself; absent when it does not. */
   resumeAt?: number;
   /** ms since epoch: when the retry of a running epic's `api_error` starts; absent when none waits. */

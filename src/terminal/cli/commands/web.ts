@@ -12,6 +12,7 @@ import type { Flags } from '../args.ts';
 import { CliError } from '../cli-error.ts';
 import { startDetached } from '../detached.ts';
 import { openWebPage } from '../open-url.ts';
+import { olderServices, replaceOlder } from './older-services.ts';
 import { webMachine } from './web-machine.ts';
 
 const defaultPort = 47780;
@@ -28,15 +29,19 @@ function portOf(value: string | undefined): number {
 /** Serves the page of this Carrier. It starts the sessions service and the audio core when the page asks for them and they are not running, like `carrier server`, and Fleet only when the person asks for it. */
 async function serve(folder: string, port: number, access: WebAccess) {
   const machine = webMachine(folder);
+  const { sessions, audio, fleet, server } = olderServices(folder);
+  await replaceOlder({ sessions, audio }); // before the page connects to them
   const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: sessionsSocketIn(sessionsPlacesOf(folder).state), audio: audioPlacesOf(folder).socket };
   try {
-    return await startWebServer({
+    const web = await startWebServer({
       port, folder: pageFolder, access, sockets, machine: machine.answer, hosts: machine.hosts.reach,
       starts: {
         sessions: async () => void (await startDetached({ label: 'The sessions service', args: ['sessions-host'], socketPath: sockets.sessions, logPath: join(sessionsPlacesOf(folder).logs, 'start.log') })),
         audio: async () => void (await startDetached({ label: 'The audio core', args: ['audio-host'], socketPath: sockets.audio, logPath: join(audioPlacesOf(folder).logs, 'start.log') })),
       },
     });
+    setTimeout(() => void replaceOlder({ fleet, server }), 1000).unref(); // what they say goes to the output, where the app waits for one line first
+    return web;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') throw new CliError(1, `port ${port} is taken by another program.`, 'Choose another one with: carrier web --port <number>');
     throw new CliError(1, `could not listen on 127.0.0.1:${port}: ${error instanceof Error ? error.message : String(error)}`);

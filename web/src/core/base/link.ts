@@ -7,11 +7,11 @@ export type HostStatus = 'connecting' | 'connected' | Ended | 'otherVersion';
 /** `answers` names the requests Fleet's program takes: it can be older than this page. The sessions service names none and takes all of its own. */
 export type LinkState = { status: HostStatus; answers: string[] };
 
-/** How often a host that does not let this machine in is tried again: the person may be putting it right there. */
+/** How often a host that does not let this machine in, or is of another version, is tried again: the person may be putting it right there, and an older service is replaced once it is free. */
 const REFUSED_MS = 30_000;
 /** How many connections apart there are at once; what serves the page takes 64 for every tab. */
 export const MOST_APART = 16;
-const waits = { lost: 'soon', noService: 'soon', unreachable: 'soon', needsToken: 'later', blocked: 'later' } as const;
+const waits = { lost: 'soon', noService: 'soon', unreachable: 'soon', needsToken: 'later', blocked: 'later', otherVersion: 'later' } as const;
 
 type Options = {
   retryMs: number;

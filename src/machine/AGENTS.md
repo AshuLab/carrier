@@ -6,7 +6,7 @@ The Mac app does the same by itself, in Swift.
 
 - `requests.ts`: every request, each an object with `cmd`, checked with a strict schema.
 - `answer.ts`: the reply of each one (`MachineReplies`) and the ports that do the work. A refusal has a code and its parameters, like a service's.
-- `sharing.ts`: what is said of `carrier server` on this machine, and its names for SSH.
+- `sharing.ts`: what is said of `carrier server` on this machine, and its names for SSH, and whether macOS has Remote Login on.
   `keepSharing` installs or removes its login job; only a Mac has one (`canKeep`).
 - `programs.ts`: `git` and `gh`.
 - `show-file.ts`: shows a file in the file manager.

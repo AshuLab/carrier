@@ -18,7 +18,7 @@ export function FloatingWindow({ floating, calls, dictation, preferences, send, 
   const place = (size: { width: number; height: number }) => send({ do: 'float', ...floating.place(chosen), ...size });
   return (
     <Apart key={shows} place={place}>
-      {shows === 'call' ? <div className="overflow-hidden rounded-[20px] border bg-popover text-popover-foreground"><CallControl {...{ calls, openCall }} showsWords={chosen['call.widget.text']} hide={floating.hideCall} /></div> : <DictationWidget dictation={dictation} looks={chosen} dismiss={floating.dismiss} />}
+      {shows === 'call' ? <div className="overflow-hidden rounded-[20px] border bg-popover text-popover-foreground"><CallControl {...{ calls, openCall }} showsWords={chosen['call.widget.text']} hide={floating.hideCall} /></div> : <DictationWidget dictation={dictation} looks={chosen} dismiss={floating.dismiss} send={send} />}
     </Apart>
   );
 }

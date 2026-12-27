@@ -31,6 +31,7 @@ export const searchRows: SearchRow[] = [
   ...rows('calls', [copy.callsProvider(locale), copy.callsModel(locale), copy.callsVoice(locale), copy.callsLanguage(locale), copy.callsHistory(locale)]),
   ...rows('calls', [copy.callsShortcutMute(locale), copy.callsHangUp(locale), copy.callsWidgetShown(locale), copy.callsWidgetText(locale), copy.callsWidgetPlace(locale)], true),
   ...rows('keepAwake', [copy.awakeRowLength(locale), copy.awakeRowShortcut(locale), copy.awakeRowAgents(locale), copy.awakeRowGrace(locale), copy.awakeRowBattery(locale), copy.awakeRowScreen(locale), copy.awakeRowNotify(locale)]),
+  ...rows('permissions', [copy.dictationItemMicrophone(locale), copy.dictationItemAccessibility(locale), copy.permissionsFullDiskAccess(locale), copy.permissionsScreenRecording(locale)], true),
   ...rows('providers', [copy.providersInUse(locale), copy.providersTitlesTitle(locale)]),
   ...rows('sessions', [copy.sessionsSettingsStartsWith(locale), copy.sessionsSettingsWorkIn(locale), copy.sessionsSettingsStartFrom(locale), copy.sessionsSettingsInstructions(locale), copy.sessionsSettingsSleepAfter(locale), copy.sessionsSettingsScratch(locale)]),
   ...rows('identities', [copy.engineProfileTitle(locale)]),

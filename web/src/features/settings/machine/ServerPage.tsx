@@ -31,7 +31,7 @@ export function ServerPage(props: SettingsProps) {
   const sharing = useMemo(() => sharingStore(ask), [ask]);
   const { value, refused } = useResource(sharing);
   if (value && screen === 'mobile') return <MobileScreen value={value} sharing={sharing} />;
-  if (value && screen === 'ssh') return <SshScreen value={value} sharing={sharing} />;
+  if (value && screen === 'ssh') return <SshScreen value={value} sharing={sharing} openSharing={props.platform.permissions ? () => props.desktop?.floating.send({ do: 'openSettings', pane: 'sharing' }) : undefined} />;
   if (value && screen === 'map') return <NetworkMapScreen {...props} value={value} sharing={sharing} />;
   if (value && screen === 'devices') return <DevicesScreen value={value} sharing={sharing} preferences={preferences} />;
   return <FirstScreen {...props} sharing={sharing} value={value} refused={refused?.message} />;
@@ -90,11 +90,12 @@ function TailscaleRow({ value }: { value: Sharing }) {
   const address = value.running && isLoopback(value) === false ? sharedAddress(value) : undefined;
   const words = {
     notInstalled: copy.serverShareTailscaleMissing(locale), signedOut: copy.serverShareTailscaleSignedOut(locale), stopped: copy.serverShareTailscaleStopped(locale),
-    running: address !== undefined ? copy.serverShareTailscaleConnected(locale) : value.running ? copy.serverShareTailscaleNotListening(locale) : copy.serverShareTailscaleFooter(locale),
+    running: address !== undefined ? copy.serverShareTailscaleConnected(locale) : value.running ? (value.startup.installed ? copy.serverShareTailscaleNotListeningStartup(locale) : copy.serverShareTailscaleNotListening(locale)) : copy.serverShareTailscaleFooter(locale),
   }[state];
   return (
     <Row title={copy.serverShareTailscaleTitle(locale)} detail={words} below={address && <CopyLine text={address} />}>
       {state === 'notInstalled' && <Button size="sm" variant="outline" nativeButton={false} render={<a href="https://tailscale.com/download" target="_blank" rel="noreferrer noopener" />}>{copy.serverShareGetTailscale(locale)}</Button>}
+      {(state === 'notInstalled' || state === 'signedOut') && <Button size="sm" variant="outline" nativeButton={false} render={<a href="https://login.tailscale.com/start" target="_blank" rel="noreferrer noopener" />}>{copy.serverShareTailscaleCreate(locale)}</Button>}
     </Row>
   );
 }

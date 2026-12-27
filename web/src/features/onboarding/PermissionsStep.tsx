@@ -1,4 +1,4 @@
-import { BellIcon, HardDriveIcon, MonitorIcon } from '@/components/icons';
+import { AccessibilityIcon, BellIcon, HardDriveIcon, MicIcon, MonitorIcon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,9 @@ import type { Onboarding, PermissionRow } from '../../core/onboarding/onboarding
 import { permissionName } from './words.ts';
 
 const locale = navigator.language;
-const icons = { notifications: BellIcon, fullDiskAccess: HardDriveIcon, screenRecording: MonitorIcon };
+const icons = { microphone: MicIcon, accessibility: AccessibilityIcon, notifications: BellIcon, fullDiskAccess: HardDriveIcon, screenRecording: MonitorIcon };
+
+const isOfAgents = ({ name }: PermissionRow) => name === 'fullDiskAccess' || name === 'screenRecording';
 
 /** What the system lets Carrier do, and apart what it lets the agents. */
 export function PermissionsStep({ flow }: { flow: Onboarding }) {
@@ -25,7 +27,7 @@ export function PermissionsStep({ flow }: { flow: Onboarding }) {
       </Row>
     );
   };
-  const [ofCarrier, ofAgents] = [permissions.filter(({ name }) => name === 'notifications'), permissions.filter(({ name }) => name !== 'notifications')];
+  const [ofCarrier, ofAgents] = [permissions.filter((one) => isOfAgents(one) === false), permissions.filter(isOfAgents)];
   return (
     <>
       <RowGroup title={copy.onboardingPermissionsGroupCarrier(locale)}>{ofCarrier.map(row)}</RowGroup>

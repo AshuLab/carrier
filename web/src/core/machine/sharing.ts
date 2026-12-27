@@ -38,6 +38,8 @@ export function sharingStore(ask: AskMachine) {
     allow: (device: string) => changes.save(device, () => ask('allowDevice', { device })),
     /** The token and the code that has it, shown when the person asks. */
     token: { state: secret.state, subscribe: secret.subscribe, show, hide: () => secret.set({ shown: undefined }) },
+    /** For a line that is copied with it in, which nobody sees. */
+    tokenToCopy: async () => (await changes.save('token', () => ask('sharingToken', {})))?.token,
     /** Makes a new token: every device that used the old one is out. */
     renewToken: async () => {
       const made = await changes.save('token', () => ask('renewSharingToken', {}));
@@ -69,7 +71,7 @@ export function sharedAddress({ listen, tailscale }: Sharing): string | undefine
 }
 
 /** The way in without Tailscale: the command that opens an SSH tunnel on the other device, through one of the names of `ssh.hosts`, and the address to type there. */
-export function tunnel({ listen, ssh }: Sharing, host = ssh.hosts[0]): { command: string; address: string } | undefined {
+export function tunnel({ listen, ssh }: Sharing, host = ssh.hosts[0]): { command: string; address: string; /** What tries it from the other device: it answers 200. */ test: (token: string) => string } | undefined {
   if (listen === null || host === undefined) return undefined;
-  return { command: `ssh -N -L ${TUNNEL_PORT}:${listen.host}:${listen.port} ${ssh.user}@${host}`, address: `127.0.0.1:${TUNNEL_PORT}` };
+  return { test: (token) => `curl -i --oauth2-bearer ${token} http://127.0.0.1:${TUNNEL_PORT}/info`, command: `ssh -N -L ${TUNNEL_PORT}:${listen.host}:${listen.port} ${ssh.user}@${host}`, address: `127.0.0.1:${TUNNEL_PORT}` };
 }

@@ -1,6 +1,7 @@
 import { SearchIcon } from '@/components/icons';
 import { useState } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
+import { Badge } from '@/components/ui/badge';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { fold } from '../../core/base/fold.ts';
@@ -10,15 +11,15 @@ import { pageGroups, pageNames } from './page-names.ts';
 import { searchRows } from './search-rows.ts';
 
 const locale = navigator.language;
-type Props = { isDesktop: boolean; pages: SettingsPage[]; page: SettingsPage; /** `row` is the title of what was looked for. */ open(path: string, row?: string): void };
+type Props = { isDesktop: boolean; /** How many things a page asks for. */ counts: Partial<Record<SettingsPage, number>>; pages: SettingsPage[]; page: SettingsPage; /** `row` is the title of what was looked for. */ open(path: string, row?: string): void };
 
-const Line = ({ words, detail, isActive, go }: { words: string; detail?: string; isActive?: boolean; go(): void }) => (
+const Line = ({ words, detail, count = 0, isActive, go }: { words: string; detail?: string; count?: number; isActive?: boolean; go(): void }) => (
   <SidebarMenuItem>
-    <SidebarMenuButton isActive={isActive} aria-current={isActive ? 'page' : undefined} className="h-auto min-h-8 flex-col items-start gap-0 py-1.5" onClick={go}>{words}{detail && <span className="text-xs text-muted-foreground">{detail}</span>}</SidebarMenuButton>
+    <SidebarMenuButton isActive={isActive} aria-current={isActive ? 'page' : undefined} className="h-auto min-h-8 flex-col items-start gap-0 py-1.5" onClick={go}><span className="flex w-full items-center gap-2"><span className="flex-1">{words}</span>{count > 0 && <Badge variant="warning">{count}</Badge>}</span>{detail && <span className="text-xs text-muted-foreground">{detail}</span>}</SidebarMenuButton>
   </SidebarMenuItem>
 );
 
-export function SettingsNav({ isDesktop, pages, page, open }: Props) {
+export function SettingsNav({ isDesktop, counts, pages, page, open }: Props) {
   const [typed, setTyped] = useState('');
   const words = fold(typed.trim());
   const has = (...texts: (string | undefined)[]) => texts.some((text) => text !== undefined && fold(text).includes(words));
@@ -34,7 +35,7 @@ export function SettingsNav({ isDesktop, pages, page, open }: Props) {
       {words === '' && groups.map((group, at) => (
         <SidebarGroup key={at} className="p-0">
           {group.title && <SidebarGroupLabel render={<h2 />}>{group.title}</SidebarGroupLabel>}
-          <SidebarMenu>{group.pages.map((one) => <Line key={one} words={pageNames[one].title} isActive={one === page} go={() => open(one)} />)}</SidebarMenu>
+          <SidebarMenu>{group.pages.map((one) => <Line key={one} words={pageNames[one].title} count={counts[one]} isActive={one === page} go={() => open(one)} />)}</SidebarMenu>
         </SidebarGroup>
       ))}
       {words !== '' && (

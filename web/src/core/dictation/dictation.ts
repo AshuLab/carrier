@@ -16,17 +16,20 @@ export type Recognizer = {
   start: () => void;
 };
 
-/** The owner of a dictation that is in no box: its text is copied. */
+/** Where the text of a dictation in no box went; the last three are why it was only copied. */
+export type Delivered = 'pasted' | 'copied' | 'noField' | 'noPermission' | 'secureField';
+
+/** The owner of a dictation that is in no box: its text goes where the cursor is, or is copied. */
 export const ANYWHERE = 'anywhere';
 const DAY_MS = 86_400_000;
 /** After the page is drawn. */
 const SWEEP_MS = 10_000;
 
 /** Dictation in the message boxes, with its cleanup and what is kept of it. There is none without a recognizer. */
-type Parts = { ask: AskMachine; preferences: PreferencesStore; recognizer?: Recognizer; /** Puts a text in the clipboard. */ copy?: (text: string) => void };
+type Parts = { ask: AskMachine; preferences: PreferencesStore; recognizer?: Recognizer; /** Puts a text where the cursor is, in any app. */ deliver?: (text: string) => Promise<Delivered> };
 
-export function dictation({ ask, preferences, recognizer, copy }: Parts) {
-  const anywhere = store<{ text: string; tentative?: Range; /** The text is in the clipboard. */ isCopied: boolean }>({ text: '', isCopied: false });
+export function dictation({ ask, preferences, recognizer, deliver }: Parts) {
+  const anywhere = store<{ text: string; tentative?: Range; /** `going` until it is known. */ delivered?: Delivered | 'going' }>({ text: '' });
   const kept = resource((read) => (read(), () => {}), () => ask('dictations', {}));
   const chosen = () => {
     const { 'dictation.cleanup.enabled': on, 'dictation.cleanup.server': server, 'dictation.cleanup.model': model, 'dictation.cleanup.prompt': prompt } = preferences.state();
@@ -34,9 +37,10 @@ export function dictation({ ask, preferences, recognizer, copy }: Parts) {
   };
   let cleaner: string | undefined;
   const keep = async ({ owner, started, ending, sound = [], ...rest }: Dictated) => {
-    if (owner === ANYWHERE && ending === 'stopped' && rest.text !== '' && copy) {
-      copy(rest.cleaned ?? rest.text);
-      anywhere.set({ isCopied: true });
+    if (owner === ANYWHERE && ending === 'stopped' && rest.text !== '' && deliver) {
+      anywhere.set({ delivered: 'going' });
+      const text = rest.cleaned ?? rest.text;
+      anywhere.set({ text, tentative: undefined, delivered: await deliver(text).catch(() => 'copied' as const) });
     }
     if (rest.model === '') return; // nothing heard it
     const keepText = preferences.state()['dictation.history.keepText'];
@@ -82,11 +86,12 @@ export function dictation({ ask, preferences, recognizer, copy }: Parts) {
       preferences.state()['dictation.enabled'] === false ? 'off' : recognizer === undefined ? 'noRecognizer' : recognizer.noModel() ? 'noModel' : undefined,
     subscribeMissing: (listener: () => void) => recognizer?.subscribe(listener) ?? (() => {}),
     dictate: start,
+    stopAnywhere: () => session?.stop(ANYWHERE),
     /** Begins to dictate in no box, or ends the one that does: what the keys of any app and the menu do. */
     toggleAnywhere: () => {
       const { status, owner } = session?.state() ?? {};
       if (status !== 'idle' && owner === ANYWHERE) return session!.stop(ANYWHERE);
-      anywhere.set({ text: '', tentative: undefined, isCopied: false });
+      anywhere.set({ text: '', tentative: undefined, delivered: undefined });
       const { state, set } = anywhere;
       start({ owner: ANYWHERE, text: () => state().text, caret: () => state().text.length, put: (text, _caret, tentative) => set({ text, tentative }) });
     },

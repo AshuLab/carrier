@@ -84,7 +84,8 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
   const lookAtFleet = () => opening({ ...fleetNow(), isRead: settings.setup.state().value !== undefined });
   for (const one of [fleet, fleet.snapshot, settings.fleet, settings.setup]) one.subscribe(lookAtFleet);
 
-  const keys = desktopKeys(bridge, { keepAwake: awake.toggle, call: toggleCall, mute: toggleMute, hangUp: toggleCall, dictate: dictation.toggleAnywhere, cancelDictation: () => dictation.session?.cancel() });
+  const over = floating({ calls, dictation, preferences, sight: pageSight(bridge.mac) });
+  const keys = desktopKeys(bridge, { keepAwake: awake.toggle, call: toggleCall, mute: toggleMute, hangUp: toggleCall, dictate: dictation.toggleAnywhere, letGo: dictation.stopAnywhere, cancelDictation: () => (dictation.session?.state().owner === ANYWHERE ? dictation.session.cancel() : over.dismiss()) });
   const giveKeys = () => {
     const chosen = preferences.state();
     // each is taken from the other apps only while it does something
@@ -97,15 +98,14 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
       const combo = globalComboOf(stored ?? '');
       return combo === undefined ? [] : [[name, combo]];
     }));
-    void keys.give({ ...named, ...(dictation.session?.state().owner === ANYWHERE && { cancelDictation: 'escape' }) }); // Esc is every app's: only while it dictates
+    void keys.give({ ...named, ...(over.state().shows === 'dictation' && { cancelDictation: 'escape' }) }, preferences.state()['dictation.activation'] === 'hold' && bridge.mac ? 'dictate' : undefined); // Esc is every app's: only while the widget is there
   };
   preferences.subscribe(giveKeys);
   calls.subscribe(giveKeys);
   dictation.subscribeMissing(giveKeys);
-  dictation.session?.subscribe(giveKeys);
+  over.subscribe(giveKeys);
   giveKeys();
 
-  const over = floating({ calls, dictation, preferences, sight: pageSight(bridge.mac) });
   bridge.onPick((id) => id === 'floating' && void bridge.ask('floatingSpot').then(over.dragged));
 
   if (bridge.mac) followTranslucency(bridge, preferences);

@@ -19,7 +19,7 @@ export const openMicrophone: Microphone = async (device, on) => {
   let context: AudioContext | undefined;
   const close = () => {
     for (const track of stream?.getTracks() ?? []) track.stop();
-    void context?.close();
+    if (context?.state !== 'closed') void context?.close();
   };
   try {
     stream = await navigator.mediaDevices.getUserMedia({

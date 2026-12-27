@@ -1,12 +1,14 @@
 import { join } from 'node:path';
 import { app, clipboard } from 'electron';
+import type { Delivered } from '../../../web/src/platform/desktop-bridge.ts';
 import type { Answers, Commands } from '../bridge/bridge.ts';
 import { thisAppsUpdates } from '../update/this-app.ts';
 import type { FloatingWindow } from '../window/floating.ts';
 import { globalKeys } from './global-keys.ts';
 import { holdAwake } from './hold.ts';
 import { autostart } from './login.ts';
-import { agentPermissions, openPane } from './permissions.ts';
+import { pasteText } from './paste.ts';
+import { askMicrophone, openPane, permissions, resetAccessibility } from './permissions.ts';
 import { hasTray } from './tray-host.ts';
 import { trayItem } from './tray.ts';
 
@@ -18,12 +20,14 @@ export async function systemParts({ show, setTranslucent, floating, pick, hidden
   const canDraw = hidden === false && (await hasTray());
   const file = autostart(process.env.APPIMAGE ?? process.execPath);
   const hold = holdAwake();
-  const keys = globalKeys((key) => pick(`keys/${key}`));
+  const keys = globalKeys((key) => pick(`keys/${key}`), (key) => pick(`keys/${key}/up`));
+  let pasted: Promise<Delivered> = Promise.resolve('copied');
   const updates = thisAppsUpdates(() => pick('update'));
   let draw: ReturnType<typeof trayItem> | undefined;
   const commands: Commands = {
     show,
     copy: ({ text }) => clipboard.writeText(text),
+    paste: ({ text }) => void (pasted = pasteText(text)),
     badge: ({ count }) => void app.setBadgeCount(count),
     hold,
     translucent: ({ on }) => setTranslucent(on),
@@ -32,13 +36,14 @@ export async function systemParts({ show, setTranslucent, floating, pick, hidden
       draw ??= trayItem(join(app.getAppPath(), 'assets'), { open: show, pick });
       draw(face, items);
     },
-    globalKeys: (wanted) => keys.set(hidden ? {} : wanted.keys),
+    globalKeys: (wanted) => keys.set(hidden ? {} : wanted.keys, wanted.held),
     openAtLogin: ({ on }) => (mac ? app.setLoginItemSettings({ openAtLogin: on }) : file.set(on)),
     openSettings: ({ pane }) => mac && openPane(pane),
+    resetAccessibility: () => mac && resetAccessibility(),
     float: floating.place,
     update: ({ step }) => void updates?.[step](),
   };
-  const answers: Answers = { openAtLogin: () => (mac ? app.getLoginItemSettings().openAtLogin : file.read()), refusedKeys: keys.refused, agentPermissions, floatingSpot: floating.spot, update: () => updates?.state() };
+  const answers: Answers = { openAtLogin: () => (mac ? app.getLoginItemSettings().openAtLogin : file.read()), refusedKeys: keys.refused, permissions, microphone: askMicrophone, pasted: () => pasted, floatingSpot: floating.spot, update: () => updates?.state() };
   return {
     commands,
     answers,

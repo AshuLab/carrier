@@ -37,7 +37,7 @@ import { audioHardware } from './platform/audio-hardware.ts';
 import { followColorScheme } from './platform/color-scheme.ts';
 import { browserFiles } from './platform/kept-files.ts';
 import { browserPictures } from './platform/pictures.ts';
-import { desktopPermissions } from './platform/desktop.ts';
+import { deliver, desktopPermissions } from './platform/desktop.ts';
 import { keepPage } from './platform/local-file.ts';
 import { openMicrophone } from './platform/microphone.ts';
 import { openSpeaker } from './platform/speaker.ts';
@@ -57,7 +57,7 @@ if (bridge?.mac) document.documentElement.dataset.window = 'inset';
 // this machine's alone: what a person says is heard where their `carrier web` is
 const audio = audioClient(openWebSocket);
 const recognizer = speechRecognizer({ client: audio, microphone: openMicrophone, preferences, locale: navigator.language });
-const dictated = dictation({ ask: askMachine, preferences, recognizer, copy: (text) => bridge?.send({ do: 'copy', text }) });
+const dictated = dictation({ ask: askMachine, preferences, recognizer, ...(bridge && { deliver: (text) => deliver(bridge, text) }) });
 recognizer.start();
 dictated.start();
 const sounds = dictated.session && dictationSounds({ session: dictated.session, preferences, speaker: openSpeaker, owner: ANYWHERE });

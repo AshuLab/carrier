@@ -85,12 +85,16 @@ test('sharing and the checks, as the page asks for them', async () => {
   await sharing.turnOn();
   await eventually(() => expect(sharing.state().value?.running).toBe(true));
   expect(sharedAddress(sharing.state().value!)).toBe('here.tail1.ts.net:47770');
-  expect(tunnel(sharing.state().value!)).toEqual({ command: 'ssh -N -L 47771:100.64.0.1:47770 me@here.local', address: '127.0.0.1:47771' });
+  const way = tunnel(sharing.state().value!)!;
+  expect(way.test('secret')).toBe('curl -i --oauth2-bearer secret http://127.0.0.1:47771/info');
+  expect(way).toMatchObject({ command: 'ssh -N -L 47771:100.64.0.1:47770 me@here.local', address: '127.0.0.1:47771' });
   await sharing.keep(true);
   await eventually(() => expect(keptState(sharing.state().value!)).toBe('on'));
   await sharing.keep(false);
   await eventually(() => expect(keptState(sharing.state().value!)).toBe('off'));
   expect(sharing.state().value?.running).toBe(true);
+  expect(await sharing.tokenToCopy()).toBe('secret');
+  expect(sharing.token.state().shown).toBeUndefined();
   await sharing.token.show();
   expect(sharing.token.state().shown?.token).toBe('secret');
   sharing.stop();

@@ -6,12 +6,13 @@ import { SaveField } from '@/components/SaveField';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { FleetConfig } from '../../../core/settings/roles.ts';
 import type { SettingsProps } from '../settings-props.ts';
+import { FleetFiles } from './FleetFiles.tsx';
 import { FleetSettings, useProblem } from './FleetSettings.tsx';
 
 const locale = navigator.language;
 const levels = ['debug', 'info', 'warn', 'error'];
 
-export const BehaviorPage = (props: SettingsProps) => <FleetSettings {...props}>{(config) => <Rows {...props} config={config} />}</FleetSettings>;
+export const BehaviorPage = (props: SettingsProps) => <FleetSettings {...props}>{(config) => <><Rows {...props} config={config} /><FleetFiles ask={props.ask} /></>}</FleetSettings>;
 
 function Rows({ settings, open, config }: SettingsProps & { config: FleetConfig }) {
   const { limits } = config;
@@ -47,7 +48,7 @@ function Rows({ settings, open, config }: SettingsProps & { config: FleetConfig 
         {hasLead || <LinkRow title={copy.behaviorLeadOffTitle(locale)} detail={copy.behaviorLeadOffDetail(locale)} value={copy.behaviorOpenLead(locale)} open={() => open('roles/leadReviewer')} />}
         {number('retries', copy.behaviorRetriesTitle(locale), copy.behaviorRetriesDetail(locale), limits.maxExecutionRetries, undefined, 0, (maxExecutionRetries) => ({ limits: { maxExecutionRetries } }))}
         {hours === 'unlimited'
-          ? <Row title={copy.behaviorRunTimeTitle(locale)} detail={copy.behaviorRunTimeDetail(locale)} problem={problem('hours')}><TimeLimit isLimited={false} choose={() => change('hours', { limits: { maxExecutionHours: 6 } })} /></Row>
+          ? <Row title={copy.behaviorRunTimeTitle(locale)} detail={copy.behaviorRunTimeDetail(locale)} problem={problem('hours')}><TimeLimit isLimited={false} choose={() => change('hours', { limits: { maxExecutionHours: 4 } })} /></Row>
           : number('hours', copy.behaviorRunTimeTitle(locale), copy.behaviorRunTimeDetail(locale), hours, 'hours', 1, (maxExecutionHours) => ({ limits: { maxExecutionHours } }), { before: <TimeLimit isLimited choose={() => change('hours', { limits: { maxExecutionHours: 'unlimited' } })} /> })}
       </RowGroup>
       <RowGroup title={copy.behaviorHousekeeping(locale)}>

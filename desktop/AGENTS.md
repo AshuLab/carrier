@@ -17,7 +17,8 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
 - `src/window/`: `main-window.ts` is the window and how its page comes back, `floating.ts` the one over the other apps, which the page opens empty and draws (`place.ts` is where it goes), `guard.ts` what the page may do and `links.ts` where an address opens.
 - `src/bridge/`: what the page can ask of the app.
   The types are the page's (`web/src/platform/desktop-bridge.ts`), `messages.ts` checks each message, `preload.ts` is all the page sees of Electron and `bridge.ts` hears only the page of the window.
-- `src/system/`: what is done with it: the tray (`tray.ts`; `symbols.ts` has the drawing and colour of each line, `tray-icon.ts` the pictures of the Mac's icon, `bitmap.ts` how they are coloured, and `tray-host.ts` whether there is a tray), holding the machine awake, the keys that work in any app (`global-keys.ts`), opening at login and what macOS lets the app do.
+- `src/system/`: what is done with it: the tray (`tray.ts`; `symbols.ts` has the drawing and colour of each line, `tray-icon.ts` the pictures of the Mac's icon, `bitmap.ts` how they are coloured, and `tray-host.ts` whether there is a tray), holding the machine awake, the keys that work in any app (`global-keys.ts`; `key-up.ts` says when the held ones are let go), opening at login and what macOS lets the app do (`permissions.ts`).
+  `paste.ts` puts what was dictated where the cursor is in another app. It and `key-up.ts` use what macOS has and Electron does not give, with a script of `osascript` (`mac-script.ts`), which acts with the app's own permission.
   `system.ts` puts them together.
 - `src/update/`: how an installed app replaces itself.
   `updates.ts` has the steps and nothing of Electron, `feed.ts` finds and downloads a release, `signature.ts` says whether it is ours, `install.ts` puts it in place and opens it again, and `this-app.ts` picks them for this copy.
@@ -37,6 +38,7 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
   What it needs of the machine it asks of `src/machine` over HTTP, like in the browser; only what belongs to the window or to the app goes through Electron.
 - A new thing for the page to ask is a type in `desktop-bridge.ts`, a line in `messages.ts` and its place in `system.ts`; the rule of when to ask it is in `web/src/core`.
 - What an item of the tray does is told by a name and not by its place: a menu can be open while it changes.
+- What was dictated goes to a script over its input and never on a command line, which every program can read.
 - The window has no bar of its own: the page draws it (`window-bar` in `web/src/index.css`, the top of the sidebar and `PageHeader`), and leaves room for the system's buttons.
 - Closing the window hides it where something can bring it back (the Dock, or a tray), and quits where nothing can.
 - When the page goes, what it held goes with it: the machine is let go.

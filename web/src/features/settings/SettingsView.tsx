@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { LOCAL } from '../../core/app/hosts.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import { permissionsInTheWay } from '../../core/onboarding/onboarding.ts';
 import { settingsPages } from '../../core/preferences/capabilities.ts';
 import { settingsAt } from '../../core/settings/place.ts';
 import { settingsStore } from '../../core/settings/settings.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { keptPage, pageGroups, pageNames } from './page-names.ts';
+import { usePreferences } from './preference-rows.tsx';
 import { SettingsNav } from './SettingsNav.tsx';
 import { SettingsPageOf } from './SettingsPageOf.tsx';
 import type { SettingsParts } from './settings-props.ts';
@@ -29,6 +31,8 @@ export function SettingsView(props: SettingsParts) {
   const [wanted, setWanted] = useState<string>();
   const { title, detail } = pageNames[page];
   const kept = keptPage(page);
+  const { permissions } = useSyncExternalStore(props.firstRun.subscribe, props.firstRun.state);
+  const counts = { permissions: permissionsInTheWay(permissions, usePreferences(preferences)).length };
   const open = (next: string) => where.show('settings', next);
   useEffect(() => void content.current?.scrollTo(0, 0), [path]);
   useEffect(() => {
@@ -52,7 +56,7 @@ export function SettingsView(props: SettingsParts) {
         )}
       </PageHeader>
       <div className="@container flex min-h-0 flex-1">
-        <SettingsNav isDesktop={props.desktop !== undefined} pages={pages} page={page} open={(next, row) => {
+        <SettingsNav counts={counts} isDesktop={props.desktop !== undefined} pages={pages} page={page} open={(next, row) => {
           open(next);
           setWanted(row);
         }} />

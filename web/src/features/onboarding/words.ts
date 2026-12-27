@@ -30,5 +30,5 @@ export function doneWords(rows: ToolRow[], locale: string): { title: string; lea
   return { title: copy.onboardingAlmostTitle(locale), lead: copy.onboardingAlmostLead(locale, { names }) };
 }
 
-const names: Record<PermissionName, (locale: string) => string> = { notifications: copy.settingsPageNotifications, fullDiskAccess: copy.permissionsFullDiskAccess, screenRecording: copy.permissionsScreenRecording };
+const names: Record<PermissionName, (locale: string) => string> = { microphone: copy.dictationItemMicrophone, accessibility: copy.dictationItemAccessibility, notifications: copy.settingsPageNotifications, fullDiskAccess: copy.permissionsFullDiskAccess, screenRecording: copy.permissionsScreenRecording };
 export const permissionName = (name: PermissionName, locale: string) => names[name](locale);

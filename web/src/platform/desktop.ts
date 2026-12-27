@@ -4,6 +4,7 @@ import type { PermissionName, Permissions } from '../core/onboarding/onboarding.
 import type { PreferencesStore } from '../core/preferences/preferences.ts';
 import type { TrayFace } from '../core/tray/icon.ts';
 import type { TrayItem } from '../core/tray/item.ts';
+import type { Delivered } from '../core/dictation/dictation.ts';
 import type { DesktopBridge, DesktopItem, GlobalKey } from './desktop-bridge.ts';
 import { askToNotify } from './notifications.ts';
 
@@ -47,18 +48,18 @@ export function desktopTray({ send, onPick }: DesktopBridge) {
 }
 
 /** Gives the app the keys that work in any other one. `refused` are the ones it could not have, which do nothing. */
-export function desktopKeys({ send, ask, onPick }: Pick<DesktopBridge, 'send' | 'ask' | 'onPick'>, runs: Record<GlobalKey, () => void>) {
+export function desktopKeys({ send, ask, onPick }: Pick<DesktopBridge, 'send' | 'ask' | 'onPick'>, runs: Record<GlobalKey, () => void> & { letGo?: () => void }) {
   const { state, set, subscribe } = store<{ refused: GlobalKey[] }>({ refused: [] });
   let given = '{}';
-  onPick((id) => Object.entries(runs).find(([key]) => id === `keys/${key}`)?.[1]());
+  onPick((id) => (id === 'keys/dictate/up' ? runs.letGo : Object.entries(runs).find(([key]) => id === `keys/${key}`)?.[1])?.());
   return {
     state,
     subscribe,
-    give: async (keys: Partial<Record<GlobalKey, string>>) => {
-      const now = JSON.stringify(keys);
+    give: async (keys: Partial<Record<GlobalKey, string>>, held?: 'dictate') => {
+      const now = JSON.stringify(held ? { ...keys, held } : keys);
       if (now === given) return;
       given = now;
-      send({ do: 'globalKeys', keys });
+      send({ do: 'globalKeys', keys, ...(held && { held }) });
       const refused = await ask('refusedKeys');
       if (now === given) set({ refused });
     },
@@ -90,12 +91,27 @@ const said = (allowed: boolean | undefined) => (allowed === undefined ? 'unknown
 export const desktopPermissions = ({ mac, ask, send }: DesktopBridge): Permissions => ({
   look: async () => {
     if (mac === false) return { notifications: 'allowed' };
-    const { fullDiskAccess, screenRecording } = await ask('agentPermissions');
-    return { notifications: 'unknown', fullDiskAccess: said(fullDiskAccess), screenRecording: said(screenRecording) };
+    const { microphone = 'unknown', accessibility, fullDiskAccess, screenRecording } = await ask('permissions');
+    return { microphone, accessibility: said(accessibility), notifications: 'unknown', fullDiskAccess: said(fullDiskAccess), screenRecording: said(screenRecording) };
   },
-  ask: askToNotify,
-  ...(mac && { openSettings: (pane: PermissionName) => send({ do: 'openSettings', pane }) }),
+  ask: (name) => (name === 'microphone' ? ask('microphone') : askToNotify()),
+  ...(mac && {
+    reset: () => send({ do: 'resetAccessibility' }),
+    openSettings: (pane: PermissionName) => send({ do: 'openSettings', pane }),
+  }),
 });
+
+const takesText = (field: Element | null) => field instanceof HTMLTextAreaElement || (field instanceof HTMLInputElement && ['text', 'search'].includes(field.type)) || (field instanceof HTMLElement && field.isContentEditable);
+/** Puts a dictated text where the cursor is: in this page, or in the app in front. */
+export async function deliver({ mac, send, ask }: Pick<DesktopBridge, 'mac' | 'send' | 'ask'>, text: string): Promise<Delivered> {
+  if (document.hasFocus() && takesText(document.activeElement) && document.execCommand('insertText', false, text)) return 'pasted'; // the one way that leaves its undo
+  if (mac) {
+    send({ do: 'paste', text });
+    return ask('pasted');
+  }
+  send({ do: 'copy', text });
+  return 'copied';
+}
 
 /** The window lets what is behind it through as the person chose, or as the system says while they have not. */
 export function followTranslucency({ send }: Pick<DesktopBridge, 'send'>, preferences: PreferencesStore) {

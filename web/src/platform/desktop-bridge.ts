@@ -1,10 +1,13 @@
+import type { Delivered } from '../core/dictation/dictation.ts';
+import type { PermissionState } from '../core/onboarding/onboarding.ts';
 import type { TrayFace } from '../core/tray/icon.ts';
 import type { TrayLine } from '../core/tray/item.ts';
 
 // What the page can ask of the desktop app around it, and nothing else. `desktop/` implements it and checks every message; this file has types and the name of a window.
 
 export type DesktopItem = 'line' | { heading: string } | (Omit<TrayLine, 'items' | 'run' | 'key'> & { items?: DesktopItem[]; /** What is told back when it is picked. */ id?: string });
-export type SettingsPane = 'notifications' | 'fullDiskAccess' | 'screenRecording';
+export type { Delivered };
+export type SettingsPane = 'microphone' | 'accessibility' | 'notifications' | 'fullDiskAccess' | 'screenRecording' | 'sharing';
 
 /** What a combination of keys does in any app. */
 export type GlobalKey = 'keepAwake' | 'call' | 'mute' | 'hangUp' | 'dictate' | 'cancelDictation';
@@ -17,12 +20,16 @@ export type DesktopCommand =
   | { do: 'show' }
   /** Puts a text in the clipboard, which a page that is not in front cannot. */
   | { do: 'copy'; text: string }
+  /** Puts it where the cursor is in the app in front; the question `pasted` says how it went. */
+  | { do: 'paste'; text: string }
   | { do: 'badge'; count: number }
   | { do: 'hold'; system: boolean; screen: boolean }
   | { do: 'tray'; face: TrayFace; items: DesktopItem[] }
-  | { do: 'globalKeys'; keys: Partial<Record<GlobalKey, string>> }
+  | { do: 'globalKeys'; keys: Partial<Record<GlobalKey, string>>; /** The one that is told of too when its keys are let go, as `keys/<name>/up`. */ held?: 'dictate' }
   | { do: 'openAtLogin'; on: boolean }
   | { do: 'openSettings'; pane: SettingsPane }
+  /** Takes the app out of the list of Accessibility and asks again. */
+  | { do: 'resetAccessibility' }
   /** Shows the floating window, so big and in its place; `spot` is where the person left it. */
   | { do: 'float'; at: FloatingPlace; spot?: string; width: number; height: number }
   /** Lets what is behind the window through it, on a Mac. */
@@ -45,8 +52,12 @@ export type DesktopAnswers = {
   floatingSpot: string;
   /** Of the last ones asked for, the ones another app has. */
   refusedKeys: GlobalKey[];
-  /** What macOS says this app may do, which an agent it starts may too. Undefined when it does not say. */
-  agentPermissions: { fullDiskAccess?: boolean; screenRecording?: boolean };
+  /** What macOS says this app may do; the last two are for an agent it starts. Undefined when it does not say. */
+  permissions: { microphone?: PermissionState; accessibility?: boolean; fullDiskAccess?: boolean; screenRecording?: boolean };
+  /** Asks the person for it the first time. */
+  microphone: boolean;
+  /** How the last `paste` went. */
+  pasted: Delivered;
 };
 
 export type DesktopBridge = {

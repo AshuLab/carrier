@@ -42,6 +42,8 @@ export const dictation = z.strictObject({
 export const machineRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ cmd: z.literal('startFleet') }),
   z.strictObject({ cmd: z.literal('programs') }),
+  // where Carrier keeps its files
+  z.strictObject({ cmd: z.literal('places') }),
   // in the file manager of this machine
   z.strictObject({ cmd: z.literal('showFile'), path }),
   // in the program this machine has for it, or only shown when it could run

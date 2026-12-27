@@ -14,7 +14,7 @@ import { lookAtPrograms, realProgramsHost } from '../../../machine/programs.ts';
 import { MachineRefused } from '../../../machine/refused.ts';
 import { openFile } from '../../../machine/open-file.ts';
 import { showFile } from '../../../machine/show-file.ts';
-import { sshWays } from '../../../machine/sharing.ts';
+import { isRemoteLoginOn, sshWays } from '../../../machine/sharing.ts';
 import { CliError } from '../cli-error.ts';
 import { loadConfigFile, noConfig } from '../config-file.ts';
 import { pidAt, startDetached } from '../detached.ts';
@@ -50,18 +50,25 @@ export async function startFleet(folder: string): Promise<void> {
   }
 }
 
+function placesOf(folder: string) {
+  const { logs } = enginePlacesOf(folder);
+  const place = (path: string) => ({ path, exists: existsSync(path) });
+  return { folder: place(folder), logs: place(logs), startLog: place(join(logs, 'start.log')) };
+}
+
 /** What `carrier web` does for its page on this machine: the commands a person would type. */
 export function webMachine(folder: string) {
   const hosts = hostsFile(webHostsPathOf(folder), checkHost);
   const status = async () => {
-    const report = await serverReport(folder);
-    return { ...report, ssh: sshWays(report.tailscale), canKeep: process.platform === 'darwin' };
+    const [report, remoteLogin] = await Promise.all([serverReport(folder), isRemoteLoginOn(realProgramsHost)]);
+    return { ...report, remoteLogin, ssh: sshWays(report.tailscale), canKeep: process.platform === 'darwin' };
   };
   return {
     hosts,
     answer: machineAnswers({
       startFleet: () => startFleet(folder),
       programs: () => lookAtPrograms(realProgramsHost),
+      places: () => placesOf(folder),
       showFile: (path) => showFile(realProgramsHost, path),
       openFile: (path) => openFile(realProgramsHost, path),
       hosts,

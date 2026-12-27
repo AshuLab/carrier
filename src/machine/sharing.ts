@@ -1,5 +1,6 @@
 import { networkInterfaces, hostname, userInfo } from 'node:os';
 import type { BlockedDevice, SeenDevice } from '../connection/access/devices.ts';
+import type { ProgramsHost } from './programs.ts';
 import type { TailscaleInfo } from '../connection/access/tailscale.ts';
 
 /** Letting other devices use this machine (`carrier server`): whether it is on and where, who uses it and how one gets in. The token is never here. */
@@ -24,7 +25,12 @@ export type Sharing = {
   blocked: BlockedDevice[] | null;
   /** How another device reaches this machine with SSH, for the tunnel: the best name first. */
   ssh: { user: string; hosts: string[] };
+  /** Whether macOS lets another device open an SSH session here; null elsewhere. */
+  remoteLogin: boolean | null;
 };
+
+/** The service is there only while Remote Login is on, and asking needs no administrator. */
+export const isRemoteLoginOn = async ({ system, run }: Pick<ProgramsHost, 'system' | 'run'>): Promise<boolean | null> => (system === 'darwin' ? (await run('/bin/launchctl', ['print', 'system/com.openssh.sshd'], 5000)).code === 0 : null);
 
 /** The names of this machine for SSH: its own on the network, its address there and its name in Tailscale. */
 export function sshWays(tailscale: TailscaleInfo, { name = hostname(), interfaces = networkInterfaces(), user = userInfo().username } = {}): Sharing['ssh'] {

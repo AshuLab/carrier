@@ -30,7 +30,7 @@ async function readServer(folder: string) {
 }
 
 /** What `carrier server status --json` prints, for the front-ends. The token is not in it. */
-export async function serverReport(folder: string): Promise<Omit<Sharing, 'ssh' | 'canKeep'>> {
+export async function serverReport(folder: string): Promise<Omit<Sharing, 'ssh' | 'canKeep' | 'remoteLogin'>> {
   const { state, tailscale, job, startup, blocked, devices } = await readServer(folder);
   return {
     running: state !== undefined,

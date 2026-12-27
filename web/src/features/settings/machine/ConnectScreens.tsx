@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Notice } from '@/components/Notice';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
+import { InfoTip } from '@/components/InfoTip';
 import { CopyLine } from '@/components/CopyLine';
 import { QrCode } from '@/components/QrCode';
 import { Row, RowGroup } from '@/components/Rows';
@@ -37,13 +38,18 @@ export function MobileScreen({ value: { code }, sharing }: Props) {
 }
 
 /** The way in with no Tailscale: a tunnel, and the token. */
-export function SshScreen({ value, sharing }: Props) {
+export function SshScreen({ value, sharing, openSharing }: Props & { /** Where macOS has Remote Login; only the desktop app opens it. */ openSharing?: () => void }) {
   const [host, setHost] = useState(value.ssh.hosts[0]);
   const shown = useToken(sharing);
   const { saving, problems } = useSyncExternalStore(sharing.changes.subscribe, sharing.changes.state);
   const ask = useAsk();
   useEffect(() => sharing.token.hide, [sharing]);
   const way = tunnel(value, host);
+  const { remoteLogin, tailscale } = value;
+  const test = async () => {
+    const token = await sharing.tokenToCopy();
+    return token && way?.test(token);
+  };
   const renew = async () => {
     const said = await ask({ title: copy.serverTokenRenewTitle(locale), detail: copy.serverTokenRenewMessage(locale), action: copy.serverTokenRenewConfirm(locale), destructive: true });
     if (said !== undefined) await sharing.renewToken();
@@ -52,6 +58,7 @@ export function SshScreen({ value, sharing }: Props) {
     <>
       {way && (
         <RowGroup title={copy.serverGroupTunnel(locale)} note={copy.serverSSHSubtitle(locale)}>
+          {remoteLogin !== null && <Row title={<>{copy.serverShareRemoteLoginTitle(locale)}<InfoTip>{copy.serverShareRemoteLoginInfo(locale)}</InfoTip></>} detail={remoteLogin === false ? copy.serverShareRemoteLoginOff(locale) : tailscale.installed && tailscale.state === 'Running' ? copy.serverShareRemoteLoginOnTailscale(locale) : copy.serverShareRemoteLoginOn(locale)}>{openSharing && <Button size="sm" variant={remoteLogin ? 'outline' : 'default'} onClick={openSharing}>{copy.serverShareOpenSharing(locale)}</Button>}</Row>}
           {value.ssh.hosts.length > 1 && <Row title={copy.serverGroupNetwork(locale)}><ChoiceSelect label={copy.serverGroupNetwork(locale)} value={host} choices={value.ssh.hosts.map((one) => ({ value: one, words: one }))} choose={(next) => setHost(next)} /></Row>}
           <Row title={copy.serverGroupTunnel(locale)} below={<CopyLine text={way.command} />} />
           <Row title={copy.serversAddressTitle(locale)} below={<CopyLine text={way.address} />} />
@@ -63,6 +70,7 @@ export function SshScreen({ value, sharing }: Props) {
           <Button size="sm" variant="outline" disabled={saving.includes('token')} onClick={() => void renew()}>{copy.serverTokenRenew(locale)}</Button>
         </Row>
       </RowGroup>
+      {way && <RowGroup title={copy.serverGroupTest(locale)}><Row title={<>{copy.serverShareTestTitle(locale)}<InfoTip>{copy.serverShareTestInfo(locale)}</InfoTip></>} below={<CopyLine label={copy.serverShareTestTitle(locale)} text={way.test('•••••')} full={test} />} /></RowGroup>}
     </>
   );
 }

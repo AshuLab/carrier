@@ -10,6 +10,7 @@ const both = (lucide: Lucide.LucideIcon, tabler: Tabler.Icon): Icon => function 
   return <Drawn {...props} />;
 };
 
+export const AccessibilityIcon = both(Lucide.AccessibilityIcon, Tabler.IconAccessible);
 export const AlarmClockIcon = both(Lucide.AlarmClockIcon, Tabler.IconAlarm);
 export const AlarmClockOffIcon = both(Lucide.AlarmClockOffIcon, Tabler.IconAlarmOff);
 export const ArchiveIcon = both(Lucide.ArchiveIcon, Tabler.IconArchive);

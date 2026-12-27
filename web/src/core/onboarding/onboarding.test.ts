@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { preferencesStore } from '../preferences/preferences.ts';
-import { onboarding, onboardingSteps, type Permissions } from './onboarding.ts';
+import { onboarding, onboardingSteps, permissionsInTheWay, type Permissions } from './onboarding.ts';
 
 function setUp({ memory = new Map<string, string>(), permissions = {} }: { memory?: Map<string, string>; permissions?: Partial<Permissions> } = {}) {
   const preferences = preferencesStore({ getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) });
@@ -54,5 +54,13 @@ test('what the person answers is read again', async () => {
   let is: 'notAsked' | 'allowed' = 'notAsked';
   const { flow } = setUp({ permissions: { look: async () => ({ notifications: is }), ask: async () => (is = 'allowed') } });
   await flow.ask('notifications');
-  expect(flow.state().permissions).toEqual([{ name: 'notifications', offer: 'allowed' }]);
+  expect(flow.state().permissions).toEqual([{ name: 'notifications', is: 'allowed', offer: 'allowed' }]);
+});
+
+test('a permission is in the way only of what is turned on', () => {
+  const rows = (['microphone', 'accessibility', 'notifications', 'fullDiskAccess'] as const).map((name) => ({ name, is: 'denied', offer: 'openSettings' }) as const);
+  const inTheWay = (dictates: boolean, anywhere: boolean) => permissionsInTheWay(rows, { 'dictation.enabled': dictates, 'dictation.global': anywhere });
+  expect(inTheWay(true, true)).toEqual(['microphone', 'accessibility', 'notifications']);
+  expect(inTheWay(true, false)).toEqual(['microphone', 'notifications']);
+  expect(inTheWay(false, true)).toEqual(['notifications']);
 });

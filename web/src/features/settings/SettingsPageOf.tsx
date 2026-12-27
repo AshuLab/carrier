@@ -15,6 +15,7 @@ import { KeepAwakePage } from './KeepAwakePage.tsx';
 import { KeybindingsPage } from './KeybindingsPage.tsx';
 import { HostsPage } from './machine/HostsPage.tsx';
 import { ServerPage } from './machine/ServerPage.tsx';
+import { PermissionsPage } from './PermissionsPage.tsx';
 import { NotificationsPage } from './NotificationsPage.tsx';
 import { ProjectsPage } from './projects/ProjectsPage.tsx';
 import { ProvidersPage } from './providers/ProvidersPage.tsx';
@@ -29,7 +30,7 @@ const pages: Record<Exclude<SettingsPage, 'keepAwake'>, ComponentType<SettingsPr
   general: GeneralPage, appearance: AppearancePage, notifications: NotificationsPage, keybindings: KeybindingsPage,
   chat: ChatPage, sidebar: SidebarPage,
   dictation: DictationPage, calls: CallsPage, audio: AudioPage,
-  about: AboutPage,
+  permissions: PermissionsPage, about: AboutPage,
 };
 
 export function SettingsPageOf({ page, ...props }: SettingsProps & { page: SettingsPage }) {

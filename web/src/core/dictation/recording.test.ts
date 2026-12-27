@@ -30,15 +30,15 @@ function setUp() {
   let on!: Parameters<Listen>[0];
   const listen: Listen = (told) => ((on = told), { stop: () => {}, cancel: () => {}, model: () => 'voz' });
   const computer = machine();
-  const copy = vi.fn();
+  const deliver = vi.fn(async (_text: string) => 'pasted' as const);
   const devices = fakeDevices();
-  const one = dictation({ ask: computer.ask, preferences, copy, recognizer: { listen, noModel: () => false, subscribe: () => () => {}, start: () => {} } });
+  const one = dictation({ ask: computer.ask, preferences, deliver, recognizer: { listen, noModel: () => false, subscribe: () => () => {}, start: () => {} } });
   const sounds = dictationSounds({ session: one.session!, preferences, speaker: devices.speaker, owner: ANYWHERE });
-  return { ...computer, preferences, copy, devices, one, sounds, on: () => on };
+  return { ...computer, preferences, deliver, devices, one, sounds, on: () => on };
 }
 
-test('the recording of a dictation in any app goes to the machine when the person keeps it, and the text is seen and copied', async () => {
-  const { one, on, preferences, named, copy } = setUp();
+test('the recording of a dictation in any app goes to the machine when the person keeps it, and the text is seen and pasted', async () => {
+  const { one, on, preferences, named, deliver } = setUp();
   const dictate = async () => {
     one.toggleAnywhere();
     on().heard(1);
@@ -46,7 +46,7 @@ test('the recording of a dictation in any app goes to the machine when the perso
     on().ready();
     on().text({ firm: 'ho', tentative: 'la' });
     on().sound('AwQ=');
-    expect(one.anywhere.state()).toEqual({ text: 'hola', tentative: { from: 2, to: 4 }, isCopied: false });
+    expect(one.anywhere.state()).toEqual({ text: 'hola', tentative: { from: 2, to: 4 } });
     one.toggleAnywhere();
     on().text({ final: 'hola' });
     on().ended();
@@ -57,7 +57,7 @@ test('the recording of a dictation in any app goes to the machine when the perso
   preferences.set('dictation.history.keepAudio', true);
   await dictate();
   expect(named('addDictationAudio')).toEqual([{ dictationId: ID, sound: ['AQI=', 'AwQ='] }]);
-  expect([one.anywhere.state(), copy.mock.calls.length]).toEqual([{ text: 'hola', tentative: undefined, isCopied: true }, 2]);
+  expect([one.anywhere.state(), deliver.mock.calls.length]).toEqual([{ text: 'hola', tentative: undefined, delivered: 'pasted' }, 2]);
   preferences.set('dictation.history.keepText', false);
   await dictate();
   expect(named('addDictationAudio')).toHaveLength(1);

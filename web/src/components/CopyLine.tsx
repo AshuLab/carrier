@@ -6,16 +6,19 @@ import * as copy from '../core/copy/copy.generated.ts';
 const locale = navigator.language;
 
 /** A line to take somewhere else: a command, an address. */
-export function CopyLine({ text, label = text }: { text: string; label?: string }) {
+export function CopyLine({ text, label = text, full }: { text: string; label?: string; /** What is copied, when the line shows less than it. */ full?: () => Promise<string | undefined> }) {
   const [isCopied, setCopied] = useState(false);
-  const take = () => void navigator.clipboard.writeText(text).then(() => {
+  const take = async () => {
+    const taken = full ? await full() : text;
+    if (taken === undefined) return;
+    await navigator.clipboard.writeText(taken);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
-  });
+  };
   return (
     <InputGroup>
       <InputGroupInput readOnly aria-label={label} title={text} value={text} className="font-mono text-xs" onFocus={({ target }) => target.select()} />
-      <InputGroupAddon align="inline-end"><InputGroupButton onClick={take}>{isCopied ? <CheckIcon /> : <CopyIcon />}{isCopied ? copy.pieceCopied(locale) : copy.onboardingCopy(locale)}</InputGroupButton></InputGroupAddon>
+      <InputGroupAddon align="inline-end"><InputGroupButton onClick={() => void take()}>{isCopied ? <CheckIcon /> : <CopyIcon />}{isCopied ? copy.pieceCopied(locale) : copy.onboardingCopy(locale)}</InputGroupButton></InputGroupAddon>
     </InputGroup>
   );
 }

@@ -1,16 +1,16 @@
 import { store } from '../base/store.ts';
 import type { Calls, CallState } from '../call/call.ts';
-import { ANYWHERE, type Dictation } from '../dictation/dictation.ts';
+import { ANYWHERE, type Delivered, type Dictation } from '../dictation/dictation.ts';
 import type { DictationState } from '../dictation/session.ts';
 import type { Preferences, PreferencesStore } from '../preferences/preferences.ts';
 
 export type Floats = 'dictation' | 'call' | undefined;
-/** How long it says that the text was copied. */
-const COPIED_MS = 4000;
+/** How long it says where the text went; why it was not pasted stays until it is read. */
+const SAID_MS: Partial<Record<Delivered, number>> = { pasted: 1500, copied: 4000 };
 
-/** What is shown over the other apps: a dictation in no box, from the press until its text was copied or its failure is taken away; else a call while the page is out of sight. */
-export function whatFloats({ dictation, wasCopied, call, isInSight, showsCall }: { dictation?: DictationState; wasCopied: boolean; call: CallState['phase']; isInSight: boolean; showsCall: boolean }): Floats {
-  if (dictation?.owner === ANYWHERE || dictation?.failure?.owner === ANYWHERE || wasCopied) return 'dictation';
+/** What is shown over the other apps: a dictation in no box, from the press until it said where its text went or its failure is taken away; else a call while the page is out of sight. */
+export function whatFloats({ dictation, isTelling, call, isInSight, showsCall }: { dictation?: DictationState; isTelling: boolean; call: CallState['phase']; isInSight: boolean; showsCall: boolean }): Floats {
+  if (dictation?.owner === ANYWHERE || dictation?.failure?.owner === ANYWHERE || isTelling) return 'dictation';
   return call !== 'off' && showsCall && isInSight === false ? 'call' : undefined;
 }
 
@@ -19,7 +19,7 @@ type Parts = { calls: Calls; dictation: Dictation; preferences: PreferencesStore
 export function floating({ calls, dictation, preferences, sight }: Parts) {
   const { state, set, subscribe } = store<{ shows: Floats }>({ shows: undefined });
   const { session, anywhere } = dictation;
-  let wasCopied = false;
+  let isTelling = false;
   /** The person hid the control in this call. */
   let isCallHidden = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -27,23 +27,24 @@ export function floating({ calls, dictation, preferences, sight }: Parts) {
     const { phase } = calls.state();
     if (phase === 'off') isCallHidden = false;
     const showsCall = preferences.state()['call.widget.shown'] && isCallHidden === false;
-    const shows = whatFloats({ dictation: session?.state(), wasCopied, call: phase, isInSight: sight.isInSight(), showsCall });
+    const shows = whatFloats({ dictation: session?.state(), isTelling, call: phase, isInSight: sight.isInSight(), showsCall });
     if (shows !== state().shows) set({ shows });
   };
   const forget = () => {
     clearTimeout(timer);
-    wasCopied = false;
+    isTelling = false;
     look();
   };
-  let before = anywhere.state().isCopied;
+  let before = anywhere.state().delivered;
   anywhere.subscribe(() => {
-    const now = anywhere.state().isCopied;
-    if (now !== before) {
-      forget();
-      wasCopied = now;
-      if (now) timer = setTimeout(forget, COPIED_MS);
+    const { delivered } = anywhere.state();
+    if (delivered !== before) {
+      clearTimeout(timer);
+      isTelling = delivered !== undefined;
+      const most = delivered === undefined || delivered === 'going' ? undefined : SAID_MS[delivered];
+      if (most !== undefined) timer = setTimeout(forget, most);
     }
-    before = now;
+    before = delivered;
     look();
   });
   for (const one of [calls, preferences, ...(session ? [session] : [])]) one.subscribe(look);

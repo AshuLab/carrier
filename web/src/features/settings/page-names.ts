@@ -24,6 +24,7 @@ export const pageNames: Record<SettingsPage, { title: string; detail: string }> 
   calls: { title: copy.settingsPageCalls(locale), detail: copy.settingsPageCallsDetail(locale) },
   audio: { title: copy.settingsPageAudio(locale), detail: copy.settingsPageAudioDetail(locale) },
   keepAwake: { title: copy.settingsPageKeepAwake(locale), detail: copy.settingsPageKeepAwakeDetail(locale) },
+  permissions: { title: copy.settingsPagePermissions(locale), detail: copy.settingsPagePermissionsDetail(locale) },
   about: { title: copy.aboutGroupAbout(locale), detail: '' },
 };
 
@@ -35,7 +36,7 @@ export const pageGroups: { title?: string; pages: SettingsPage[] }[] = [
   { pages: ['general', 'appearance', 'notifications', 'keybindings'] },
   { title: copy.settingsGroupWorkspace(locale), pages: ['chat', 'sidebar'] },
   { title: copy.settingsGroupVoice(locale), pages: ['dictation', 'calls', 'audio'] },
-  { title: copy.settingsGroupSystem(locale), pages: ['keepAwake', 'about'] },
+  { title: copy.settingsGroupSystem(locale), pages: ['keepAwake', 'permissions', 'about'] },
 ];
 
 /** The pages whose settings this client keeps, which go back to their defaults together. */

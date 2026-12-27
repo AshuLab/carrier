@@ -73,16 +73,18 @@ Known edges: an execution that starts between the last read and the stop is clos
 
 ## The Fleet home while the engine starts, stops and is off
 
-The [block of controls](../ui.md) is the first thing on the Fleet home in every state (`fleetControl`, `CarrierCore/Fleet/FleetControl.swift`, `FleetControlTests`): Running, Idle, Paused, Starting, Stopped, Problem, and a start that failed.
+The [block of controls](../ui.md) is the first thing on the Fleet home in every state (`fleetControl`, `CarrierCore/Fleet/FleetControl.swift`, `FleetControlTests`): Running, Idle, Paused, Starting, Stopping, Stopped, Problem, and a start that failed.
+Paused has only Stop and Resume.
 Stop does what the menu's Stop does.
 
 ### Stop when the agents finish
 
-With agents working, every Stop asks ([ui](../ui.md)): When they finish, Stop now or Cancel.
+With agents working, every Stop asks ([ui](../ui.md)): When they finish (the default), Stop now or Cancel.
 An engine that does not say which agents are working asks while an epic is running, with no number.
 When they finish sends `stopWhenFinished`: each agent ends the step it is in, not the whole epic, and then the engine stops, whether the app is open or not.
 With nobody working it stops at once, as it does with "Ask before stopping Fleet" off, and an engine without the `stopWhenFinished` capability is asked the old Stop question.
 While the snapshot says `stopping` the block, the sidebar's badge and the menu bar say so and offer Keep running (`keepRunning`) and Stop now.
+In the block Keep running is the primary one, and the sidebar's row has no play or pause.
 Nothing that starts work is offered or promised meanwhile: no Check now, Pause or Resume, no Resume on an epic, and the free slot, the queue and each epic's current step say that nothing new starts.
 The answer box stays; an engine that is stopping refuses the answer, so the box keeps the draft and says why.
 The stop that ends the wait raises no "Fleet stopped" notification, and the Fleet home shows the kept snapshot.
@@ -100,6 +102,7 @@ The sidebar's badge says Starting or Could not start, as the block does.
 Cancel ends the process that start spawned, and only that one.
 A second press does nothing from the first one on.
 A start that fails marks its step with the last line of `app-start.log` and offers Retry, with the end of the log under the steps when it has more than that line.
+With something missing, a failed start shows what is missing and the way to Settings.
 A running engine that is heard, however it was started, clears the failure.
 A start from the block says it there; one from the menu, or at open, still shows the alert.
 
@@ -107,10 +110,11 @@ The app keeps the engine's last snapshot in `<folder>/app/state/fleet-snapshot.j
 It holds only what is drawn while the engine is off: no session, no engine or repository facts, no error or blocker text, and no last activity of a running epic.
 It is written when something in it changes, and once a minute when only the clock moved.
 It is not shown when it cannot be decoded, is of another format or was written for another Carrier folder.
-While the engine is stopped the window draws it: the sidebar's rows dimmed and still, "Left halfway" with the epics that were running, what needs the person and what is ready, and each epic's timeline with its current step halfway and its agent "cut".
+While the engine is stopped the window draws it: the sidebar's rows dimmed and still, "Left halfway" with the epics that were running or waiting for their quota, what needs the person and what is ready, and each epic's timeline with its current step halfway and its agent "cut".
 Nothing of an epic left halfway has an age or a step time: not its sidebar row, its card, its timeline or its Details.
 Before the app has heard from the engine it draws neither, so a launch over a running engine never reads as stopped.
 Nothing drawn from it offers Resume, Check now, Pause or Stop, and a live snapshot always replaces it.
+An epic that needs the person says to start Fleet to answer or resume it.
 The finished steps of an epic's timeline come from the `sessions` and `epic` replies, which are not kept: after the app opens again it has the current step and what is to come.
 
 ## The buttons of Your turn

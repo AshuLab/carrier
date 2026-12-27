@@ -39,9 +39,9 @@ Three feeds reach it (`Carrier/App/AppDelegate.swift`): the engine's states (`Ap
 
 | Kind | Switch (`notify.*`) | When | Opens |
 | --- | --- | --- | --- |
-| An epic needs a person | `needsYou` | an epic becomes `needs_human` | the epic |
+| An epic needs a person | `needsYou` | an epic becomes `needs_human`; one that waits for its quota does not count | the epic |
 | An epic is ready for test | `readyForTest` | an epic enters the ready-for-test list | the epic |
-| A problem | `problem` | the snapshot's `problem` text appears or changes; GitHub starts refusing a watched repo; Carrier stops and the app did not ask for it | the window |
+| A problem | `problem` | the snapshot's `problem` text appears or changes; GitHub starts refusing a watched repo; Carrier stops and the app did not ask for it; a stop that waits for the agents is silent, whoever asked for it | the window |
 | A session needs attention | `chatNeedsAttention` | a live session goes from working to waiting for an approval or an answer; or a session it started (a delegation) begins to wait | the session |
 | A session failed | `chatFailed` | an idle session that did not have one now has a failure: the host could not prepare it, or its last turn ended in an error (`lastOutcome` of the host's list) | the session |
 | A session is done | `chatDone` | a live session goes from working to idle with no failure | the session |

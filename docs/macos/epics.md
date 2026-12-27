@@ -15,6 +15,7 @@ The pass after an approval says "Working on the 2 suggestions", and its done ste
 The page never waits for `sessions`: while it is missing or failing the timeline draws what the snapshot and `epic` say, the resume card included.
 An agent shows its role, account, model, effort and GitHub identity, only what is set; while it works, one card under it shows its latest action.
 Clicking an agent opens [its whole session](#an-agents-session) in the centre.
+A single issue says so in its page header.
 An engine that does not send the newer reply fields (the review slot, the other reviewers' blockers, the lead, what a preparation does) gives the same steps with less in them.
 A queued epic shows when it starts and no Triage or Final review, which are not known before it starts.
 The engine's `sessions` reply gives the key of `profiles` a session acted as (`profile`), and the app reads `engine.json` to say whose account that is (`RoleIdentities`): a `forge` profile is named by its Agent Forge bot, a `gh` profile has no name in the file, and a key the file does not have stays as sent.
@@ -47,7 +48,7 @@ The header says the agent's role (and the review, for a reviewer) over "Agent of
 A running session opens at its end and follows it, a finished one opens at its start.
 Only the runs of the open session are read, a page at a time: the running one live, the others newest first.
 A run that ended with no events says its transcript was not kept.
-A read that fails is asked again every 10 s.
+A session that cannot be read says so, and is asked again every 10 s.
 While Fleet is stopped nothing is read: the page shows what is in memory, says in one line that the rest can be read once Fleet starts, and marks the run it cut ("cut"), with no Continue in Terminal for it.
 `CarrierCore/Epics/AgentSession.swift` decides the runs, the cuts and the header (`AgentSessionTests`), and `Carrier/Features/Epics/AgentSessionView.swift` draws it.
 
@@ -57,7 +58,8 @@ An epic stopped in needs-human shows a notice in its current step, under the age
 The errors (the red [attention colour](../glossary/app.md)) say their cause and how to fix it in that line, with the engine's own reason, selectable, under it; no error has a text field.
 An authentication error names Settings › Providers when the agent's account was refused, and Settings › Identities when its GitHub identity was removed or no token could be made.
 The same line is the epic's text in the menu bar menu and the notification; the Fleet home's row gives only the kind and the age, and the red is the one of the header, the home, the menu and the menu bar icon's dot.
-It has a Resume button only when the engine's hello lists `resumeEpic` (`EpicStore.canResume`, read from the connection the epic poller uses); against any other engine the card shows the reason and the words with no button.
+It has a Resume button only when the engine's hello lists `resumeEpic` (`EpicStore.canResume`, read from the connection the epic poller uses) and Fleet is not stopping; otherwise the card shows the reason and the words with no button.
+While Fleet is stopped, an epic that needs the person says to start Fleet to answer or resume it.
 Resume opens a sheet saying what will happen; confirming sends `resumeEpic` with the epic's repository and number on a connection of its own (the engine answers when the epic has started, up to 30 seconds), the button reads "Resuming…" until then and until the snapshot shows the epic out of needs-human, or stopped again after the answer (kept in `EpicStore.resuming`, so selecting another epic and coming back does not lose it), and a refusal (`unknown epic`, `not stopped`, `github unavailable`, `did not restart`) is shown in words, in orange, under the notice's line.
 
 ## Answering an agent
@@ -80,6 +82,9 @@ A side taken in a disagreement is one line under "You".
 An answer just sent is never dated before the newest run, so it sorts above the agent that asked.
 The notice of a refused folder or a failed dictation sits between the question and the message box, over no text.
 Under the box, Resume without answering is still there for whoever did what was asked some other way.
+It is disabled while the box has text or files.
+The engine refuses a second resume of an epic while one is still being taken.
+A newer answer replaces one that no agent received, and a resume with `from: 'ship'` and no answer drops an answer not yet handed over.
 Minimized it is one line; Escape minimizes it.
 The global dictation shortcut and Focus message box do not reach this box: its own microphone does.
 Tested in `EpicAnswerTests`, `ResumeTests` (the request) and `EpicTimelineTests`; the view with the fixture states `ask`, `stopped` and `answered` of `timeline-epics.json` (`--fixture-epic 2268`, `2255`, `2269`).
@@ -94,14 +99,14 @@ Text or files with no option picked go as side `more`, so the decision reaches t
 Under "You", `more` with text or files reads "You decided the disagreement", since the engine cannot tell it from the option picked.
 A position is cut at four lines, and "Show the full positions" shows while one does not fit them at the column's width (measured), opening both.
 The box is marked "Both", since the decision reaches both, with the icon of the builder and of the reviewer it is with, from the epic's sessions.
-Under it, Resume without deciding is the resume card's own Resume.
+Under it, Resume without deciding is the resume card's own Resume, disabled too while the box has text or files.
 With no `positions`, no blockers or an engine without `resumeWithAnswer`, the [resume card](#resume-card) is all there is.
 Fixture states `limit` (2256), `lead_limit` (2270), `limit_long` (2271), `limit_silent` (2272) and `limit_decided` (2273).
 
 ## No quota
 
 A `usage_limit` stop ends its step in a piece with no text field (`CarrierCore/Epics/Quota.swift` decides it, `Carrier/Features/Epics/QuotaPieceView.swift` draws it): the account that ran out, its choices and Continue.
-It needs a running engine whose hello lists `waitForQuota`; with any other, for a stop on a server error (`cause` `serverError`) and with nothing to offer, the [resume card](#resume-card) is as before.
+It needs a running engine whose hello lists `waitForQuota`; with any other, while Fleet is stopping, for a stop on a server error (`cause` `serverError`) and with nothing to offer, the [resume card](#resume-card) is as before.
 Wait until the time shows only when the snapshot carries `quotaBackAt`, and sends `waitForQuota`.
 Once that time has passed the title says the account has its quota back and the choice reads "Go on with" it: the same request, which the engine takes at its next check.
 Each other account the epic declares (`options.names`), but the ones that already ran out in the attempt, is a choice: it sends `resumeEpic` with that account for every role that ran out (`needsHumanParams.roles`: `author`, `reviewer`, `lead` or an extra reviewer's key; `role` on an engine that names one) and `from` the stage that stopped; a stop at the lead goes back through the reviewers.
@@ -109,7 +114,7 @@ An account that ran out for any of them (`ranOut`, `outOptions`) is not offered:
 A move from `fix` that the engine refuses because the author pushed before running out (`resume.pullRequestHeadChanged`) is sent again from `review`.
 The lead and the extra reviewers need `resumeReviewerOptions`.
 A refusal of the wait is shown in the engine's words, under the choices.
-Under the box, Resume on the same account is the resume card's own Resume.
+Under the choices, Resume on the same account is the resume card's own Resume.
 An epic that waits (`resumeAt`, whoever scheduled it, `limits.autoResume` included) asks nothing: it is not in Needs you, Your turn, the menu bar's attention or its notifications.
 Its step is paused, its agent says when it goes on (in the Time format's clock; "tomorrow" or the day when it is not today; "at the next check" once the time passed), and one line under it keeps Resume.
 With Fleet paused or stopping the engine wakes nothing, so every place says it goes on when Fleet is resumed instead of a time.

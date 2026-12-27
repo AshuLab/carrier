@@ -29,7 +29,7 @@ _Avoid_: process (technical termination is something else), epic.
 **Caller result** - Structured conclusion of an execution, in JSON: `completed`, `changes_requested` or `needs_human`. It is independent of whether the process ended well or badly.
 _Avoid_: process success/failure, CLI state.
 
-**Human intervention** - State of an epic that is stopped (`carrier:status:needs-human`) by `needs_human`, timeout, exhausted limit, inconclusive review or authentication error. Diego resolves it outside Carrier; Carrier takes it back only when he puts `solve:ready` on the issue again.
+**Human intervention** - State of an epic that is stopped (`carrier:status:needs-human`) by `needs_human`, timeout, exhausted limit, inconclusive review or authentication error. Diego answers or resumes it from the app or with `carrier restart`, or resolves it outside Carrier and puts `solve:ready` on the issue again.
 _Avoid_: error, failure, pause.
 
 **Control socket** - Local channel (a Unix socket, `engine/state/control.sock` in the Carrier folder) a running Carrier opens so another process can watch it and drive it: the snapshot and the agent's output come out, and pause, check now and stop go in. The macOS app is a client of it. It is the engine's [local connection](server.md); from another machine the same protocol arrives through the server's remote connection. See [0005](../adr/app/0005-engine-independent-of-the-macos-app.md).

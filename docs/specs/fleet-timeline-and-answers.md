@@ -1,6 +1,6 @@
 # Fleet: a timeline for each epic, and answering it from the app
 
-Status: spec
+Status: implemented (unreleased)
 Source: AshuLab/carrier#2229
 
 The approved prototype is [fleet-redesign-final.html](../research/macos-app-design/explorations/fleet-redesign-final.html); its points are numbered 1.1 to 6.7 and this spec cites them.
@@ -89,6 +89,7 @@ Close
 - Stop when finished lives in memory: an engine that restarts meanwhile runs as usual. An epic waiting for a retry does not hold the stop.
 - The box has no context ring, because the engine does not keep how full an agent's context is.
 - **First thing to prove**: that a finished review, triage or refine session continues in Claude, Codex and Antigravity, since today only the author's does. If one cannot, that harness takes the new-session path of story 2.
+  Proven by hand on 2026-12-26: a finished session of Claude, Codex and Antigravity was resumed from another folder; a real Fleet run of the review, triage and refine stages is still to be done.
 
 **Lost**
 

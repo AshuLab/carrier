@@ -66,7 +66,6 @@ What `core` has, a folder for each part of the app:
   `sounds.ts` is when the one in any app sounds, and `recording.ts` sends the audio the person keeps and plays it.
   `dictation.ts` puts it together with the cleanup and what is kept, `history.ts` finds in it and `statistics.ts` has its figures.
   `listen.ts` is its `Listen` over the audio core, and when its model is kept in memory.
-  No audio of a dictation is kept yet.
 - `audio/`: what reaches [the audio core](../src/audio/AGENTS.md).
   `device-list.ts` is which microphone and speaker there are and which is used for what, `device-test.ts` tries them, and `tones.ts` makes the short sounds.
   `client.ts` is its connection, which lasts only while something holds it, `models.ts` its models for Settings and which one each use takes, `lease.ts` how long they stay loaded, `devices.ts` what it needs of the microphone and the speaker, `resample.ts` and `pcm.ts` the sound, and `choices.ts` the devices the person picked, shared or one for dictation and one for calls.

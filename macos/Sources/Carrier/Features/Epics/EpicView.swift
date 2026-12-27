@@ -114,7 +114,7 @@ struct EpicView: View {
         let piece: AnswerPiece? = if case .active(let epic) = subject { answerPiece(epic, sessions: sessionsReply, canAnswer: canAnswer, running: fleetOff == false) } else { nil }
         let answered = piece.map { EpicAnswers.standard.answered(ref, stop: $0.stop) } ?? false
         let quota: QuotaPiece? = if case .active(let epic) = subject {
-            quotaPiece(epic, can: quotaCan, running: fleetOff == false, now: now, name: { ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id) })
+            quotaPiece(epic, can: quotaCan, running: fleetOff == false, now: now, name: { agentName(ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id)) })
         } else { nil }
         let steps = epicTimeline(
             subject, sessions: sessionsReply, reply: reply, live: live, slots: slots, roles: roles, answers: EpicAnswers.standard.answers(ref, reply: reply),

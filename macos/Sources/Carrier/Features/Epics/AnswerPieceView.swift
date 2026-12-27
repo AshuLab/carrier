@@ -102,6 +102,7 @@ private struct AnswerForm: View {
 
     var body: some View {
         AskFrame(title: piece.title, subtitle: piece.subtitle, icon: .question, minimized: box.minimized, minimize: minimize) { full }
+            .onAppear { if EpicAnswers.standard.isAsked(epic) { box.minimized = false } }
     }
 
     @ViewBuilder private var full: some View {
@@ -179,6 +180,9 @@ private struct AnswerForm: View {
             }
         }
         .disabled(sending || resuming)
+        .onAppear {
+            if EpicAnswers.standard.takeFocus(epic) { focused = true }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Copy.epicsAnswerBox())
     }

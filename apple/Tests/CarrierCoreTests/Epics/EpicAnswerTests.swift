@@ -340,3 +340,13 @@ private func run(_ id: String, _ stage: String, _ harness: String, at: Int, revi
         #expect(rows.map(\.id) == ["you 9000", "r1"])
     }
 }
+
+@MainActor @Test func aRequestToFocusTheBoxIsTakenOnceByItsOwnEpic() {
+    withStore { make in
+        let answers = make()
+        answers.askFocus(ref)
+        #expect(answers.takeFocus(EpicRef(repo: "acme/web", issue: 13)) == false)
+        #expect(answers.isAsked(ref) && answers.takeFocus(ref))
+        #expect(answers.takeFocus(ref) == false && answers.isAsked(ref) == false)
+    }
+}

@@ -6320,6 +6320,22 @@ public enum Copy {
         String(localized: "epicsAnswerDecideNothing", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func epicsYourTurnAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsYourTurnAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsYourTurnDecide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsYourTurnDecide", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsYourTurnChoose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsYourTurnChoose", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsYourTurnSee(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsYourTurnSee", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public enum EpicsQuotaAt: Sendable { case today; case tomorrow; case other }
     public static func epicsQuotaAt(kind: EpicsQuotaAt, time: String, day: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch kind {

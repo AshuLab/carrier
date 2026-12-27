@@ -114,6 +114,7 @@ private func piece(_ epic: PanelEpic, can: QuotaCan = all, running: Bool = true,
     snapshot.problem = nil
     snapshot.sessions = []
     snapshot.now = file.now
+    snapshot.paused = false
     #expect(yourTurn(snapshot).isEmpty)
     let groups = sidebarGroups(snapshot, by: .status, bundle: english.bundle, locale: english.locale)
     #expect(groups.map(\.id) == ["working"])
@@ -123,6 +124,12 @@ private func piece(_ epic: PanelEpic, can: QuotaCan = all, running: Bool = true,
     #expect(groups[0].countLabel(bundle: english.bundle, locale: english.locale).hasPrefix("0 of"))
     #expect(epicMenu(snapshot, showEpics: true, bundle: english.bundle, locale: english.locale)?.items.map(\.state) == [.waiting])
     #expect(epicHeader(.active(epic("quota-waiting")), now: file.now, bundle: english.bundle, locale: english.locale).state == .waiting)
+    #expect(ConnectionState.running(snapshot).menuStatus(bundle: english.bundle, locale: english.locale).tone == (snapshot.paused ? .attention : .running))
+    var before = snapshot
+    before.epics = []
+    #expect(EngineNotificationSource(bundle: english.bundle, locale: english.locale).events(from: before, to: snapshot).isEmpty)
+    #expect(repoEpics(epic("quota-waiting").repo, snapshot: snapshot)?.needsYou == 0)
+    #expect(leftHalfway(snapshot).count == 1)
 }
 
 @Test func theStepSaysNoQuotaThenWhenItGoesOnAndNothingFailed() {
@@ -148,6 +155,7 @@ private func piece(_ epic: PanelEpic, can: QuotaCan = all, running: Bool = true,
     #expect(asking.first { $0.state == .toCome }?.line == "When all 4 slices are done, the reviewer looks at it." || asking.first { $0.state == .toCome }?.line == "When it is done, a reviewer looks at it.")
     let waiting = steps("quota-waiting", choosing: false).first { $0.state == .waiting }!
     #expect(waiting.title == "Build")
+    #expect(steps("quota-waiting", choosing: false).first { $0.state == .toCome }?.line == asking.first { $0.state == .toCome }?.line)
     #expect(waiting.agents.first?.badge == .init(text: "goes on at 12:00", tone: .neutral))
 }
 
@@ -172,4 +180,12 @@ private func piece(_ epic: PanelEpic, can: QuotaCan = all, running: Bool = true,
     #expect(quotaFailureWords(refused, waiting: true, bundle: english.bundle, locale: english.locale) == "quota time unknown")
     #expect(quotaFailureWords(.resumed, waiting: true) == nil)
     #expect(quotaFailureWords(refused, waiting: false, bundle: english.bundle, locale: english.locale) != "quota time unknown")
+}
+
+@Test func anAnsweredWaitLeavesNothingInFlight() {
+    let store = EpicStore()
+    let ref = EpicRef(repo: "acme/web", issue: 2274)
+    store.startResuming(ref)
+    store.answeredWait(ref, refusal: "quota time unknown")
+    #expect(store.resuming.isEmpty && store.resumeRefusals[ref] == "quota time unknown")
 }

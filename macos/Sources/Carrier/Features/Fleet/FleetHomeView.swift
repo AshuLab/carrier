@@ -7,6 +7,7 @@ import SwiftUI
 struct FleetHomeView: View {
     let state: ConnectionState?
     @Binding var selection: Selection
+    let epics: EpicStore
     let openSettings: () -> Void
     @ObservedObject private var start = StartController.shared
     @ObservedObject private var setup = SetupController.shared
@@ -22,7 +23,7 @@ struct FleetHomeView: View {
                     if let blocked { WindowController.shared.showSettings(blocked.page) } else { openSettings() }
                 }
                 if let live {
-                    Running(snapshot: live, selection: $selection)
+                    Running(snapshot: live, selection: $selection, epics: epics)
                 } else if control.kind == .starting || control.kind == .failed {
                     steps(shown?.snapshot)
                 } else if let shown, shown.off {

@@ -233,7 +233,7 @@ struct PanelView: View {
                                 FleetInvalidView(detail: fleetInvalidDetail(EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id))) { WindowController.shared.showSettings(.behavior) }
                             }
                         } else {
-                            FleetHomeView(state: model.state, selection: $shell.selection) { WindowController.shared.showSettings(.server) }
+                            FleetHomeView(state: model.state, selection: $shell.selection, epics: model.epics) { WindowController.shared.showSettings(.server) }
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -9,9 +9,11 @@ struct YourTurnView: View {
     let snapshot: PanelSnapshot
     var title = Copy.epicsYourTurn()
     @Binding var selection: Selection
+    /// The running engine's; nil for a kept snapshot.
+    var epics: EpicStore?
 
     var body: some View {
-        let all = yourTurn(snapshot)
+        let all = yourTurn(snapshot, canAnswer: epics?.canAnswer ?? false, quota: epics?.quota ?? QuotaCan())
         let items = all.filter { $0.kind != .ready }
         let ready = all.filter { $0.kind == .ready }
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
@@ -46,7 +48,13 @@ struct YourTurnView: View {
             }
             Spacer(minLength: 8)
             OpenLink(title: Copy.epicsOpenIssue(), url: item.issueLink)
-            OpenLink(title: Copy.epicsOpenPr(), url: item.prLink)
+            if let action = item.action, let target = item.selection {
+                Button(action) {
+                    if case .epic(let repo, let issue) = target { EpicAnswers.standard.askFocus(EpicRef(repo: repo, issue: issue)) }
+                    selection = target
+                }
+                .buttonStyle(.carrier())
+            }
         }
     }
 }

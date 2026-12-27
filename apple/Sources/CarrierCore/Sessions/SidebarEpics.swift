@@ -116,7 +116,7 @@ private func allSidebarGroups(_ snapshot: PanelSnapshot, by groupBy: GroupBy, wi
         if let line = goesOnLine(epic, now: snapshot.now, bundle: bundle, locale: locale) {
             var waiting = row(
                 .active(epic), .waiting, off ? Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale) : line,
-                age: off ? "" : ago(epic.finishedAt), single: single, bar: SidebarBar(done: at), providers: providers(epic))
+                age: off ? "" : ago(epic.finishedAt), single: single, bar: SidebarBar(done: at, current: off == false), providers: providers(epic))
             waiting.halfway = off
             return waiting
         }

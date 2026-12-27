@@ -4,8 +4,7 @@ import FluidAudio
 import Foundation
 
 /// FluidAudio's recognizer, on Core ML. The batch models (Parakeet TDT v3 and Ultra) keep the audio in memory while the person speaks and go
-/// through the core's chunking (`ChunkedRecognizer`): Parakeet TDT v3 passes the rule of the spike and shows partial text (`.chunked`), Ultra
-/// has not been measured and gives its text when they stop (`.atTheEnd`). The streaming ones (Parakeet EOU, Nemotron, Parakeet
+/// through the core's chunking (`ChunkedRecognizer`): both pass the rule of the spike and show partial text (`.chunked`). The streaming ones (Parakeet EOU, Nemotron, Parakeet
 /// Unified) decode as the audio arrives and give partial text natively. A model is loaded from `<root>/fluidaudio/<model>/` and never fetched:
 /// the loaders used here do not touch FluidAudio's downloader, and its offline mode is on besides, so a damaged folder fails with its cause
 /// instead of being deleted and downloaded again. Only `FluidAudioDownloader`, on the person's explicit action, goes online.
@@ -43,7 +42,7 @@ final class FluidAudioRecognizer: Recognizer, @unchecked Sendable {
     /// The list, from FluidAudio's `Models.md` at 0.18.3 and the models' cards; the sizes are those of the files each download brings.
     static let entries: [(model: SpeechModel, engine: Engine)] = [
         (entry("parakeet-tdt-v3", "Parakeet TDT v3", 483_000_000, parakeetLanguages, true, .chunked, "CC-BY-4.0", "parakeet-tdt-0.6b-v3-coreml"), .batch(.v3, .parakeetV3)),
-        (entry("parakeet-ultra", "Parakeet Ultra", 632_000_000, parakeetLanguages, true, .atTheEnd, "CC-BY-4.0", "parakeet-ultra-coreml"), .batch(.ultra, .parakeetUltra)),
+        (entry("parakeet-ultra", "Parakeet Ultra", 632_000_000, parakeetLanguages, true, .chunked, "CC-BY-4.0", "parakeet-ultra-coreml"), .batch(.ultra, .parakeetUltra)),
         (entry("parakeet-eou-120m", "Parakeet EOU 120M", 224_000_000, ["en"], false, .native, "NVIDIA Open Model License", "parakeet-realtime-eou-120m-coreml"), .eou),
         (entry("nemotron-streaming-en", "Nemotron Streaming EN", 627_000_000, ["en"], false, .native, "NVIDIA Open Model License", "nemotron-speech-streaming-en-0.6b-coreml"), .nemotron),
         (entry("nemotron-3.5-multilingual", "Nemotron 3.5 Multilingual", 664_000_000, ["de", "en", "es", "fr", "it", "ja", "pt", "zh"], true, .native, "OpenMDW-1.1", "Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-CoreML"), .nemotronMultilingual),

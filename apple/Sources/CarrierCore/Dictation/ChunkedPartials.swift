@@ -119,9 +119,10 @@ public struct ChunkPolicy: Sendable {
         if quietFrames == Int((Self.pause * 100).rounded()), Double(speechFrames) >= Self.minimumSpeech * 100 { closeSegment() }
     }
 
-    /// The segment ends here: with enough speech its last pass is asked for, without it the audio is only dropped.
+    /// The segment ends here and its last pass is asked for.
     private mutating func closeSegment() {
-        if Double(speechFrames) >= Self.minimumSpeech * 100 { waiting.append(Pass(kind: .closing, segment: segment, samples: samples, sampleRate: sampleRate)) }
+        // whatever its level: a quiet microphone is under the threshold all along, and on silence the model writes nothing
+        waiting.append(Pass(kind: .closing, segment: segment, samples: samples, sampleRate: sampleRate))
         segment += 1
         samples = []
         speechFrames = 0
@@ -139,8 +140,8 @@ public struct ChunkPolicy: Sendable {
         if ended {
             guard finalAsked == false else { return nil }
             finalAsked = true
-            // no speech, or less than the model takes, is no pass: nothing was said
-            guard partials ? speechFrames > 0 : samples.count >= max(1, minimumSamples) else {
+            // less than the model takes, with no speech in it, is no pass
+            guard speechFrames > 0 || samples.count >= max(1, minimumSamples) else {
                 isComplete = true
                 return nil
             }

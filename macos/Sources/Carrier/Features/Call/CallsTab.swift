@@ -24,48 +24,75 @@ struct CallsTabView: View {
     private var agent: String { CallController.agents.first { $0.name == provider }?.name ?? CallController.agents.first?.name ?? "" }
     private var families: [[ModelOption]] { modelFamilies(modelOptions(catalog.offers[agent])) }
 
+    private var speaks: CallVoiceModel { CallVoiceModel(rawValue: voiceModel) ?? .kokoro }
+    /// The language of the next call: one under way keeps its own.
+    private var next: CallLanguage { speaks.language(language) }
+
     /// What the Voice and models row says is inside.
     private var voices: String {
-        let speaks = CallVoiceModel(rawValue: voiceModel) ?? .kokoro
-        return [speaks.voice(voice, language: call.language).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
+        [dictationLanguageName(next.rawValue), speaks.voice(voice, language: next).name, speaks.name, CallModels.ear.name].joined(separator: " · ")
     }
 
     var body: some View {
+        // the Voice and models summary reads it through `CallModels.ear`
+        let _ = listeningModel
         switch place.path.first {
         case "history":
             SettingsPageBody { CallHistoryGroup() }.id("history")
                 .preference(key: SettingsTitleKey.self, value: SettingsTitle(text: Copy.callsHistory(), subtitle: callsSummary(call.log.count)))
         case "voice":
             SettingsPageBody {
-                CallVoicesGroup(language: call.language)
-                CallModelGroups(language: call.language)
+                languageGroup
+                missingModels
+                CallVoicesGroup(language: next)
+                CallModelGroups()
             }
             .id("voice")
             .onDisappear { CallSample.shared.stop() }
             .onChange(of: voiceModel) { CallSample.shared.stop() }
+            .onChange(of: language) { CallSample.shared.stop() }
             .preference(key: SettingsTitleKey.self, value: SettingsTitle(text: Copy.callsVoiceAndModels(), subtitle: voices))
         default: first
         }
     }
 
+    /// The languages of the voice model; a saved one it lacks shows as Automatic and comes back with a model that has it.
+    private var languageGroup: some View {
+        let languages = speaks.languages
+        return SettingsGroup(id: "call-language", title: "", footer: Copy.callsLanguageFooter()) {
+            SettingsTabRow(id: "language", title: Copy.callsLanguage(), detail: Copy.callsLanguageDetail(), first: true) {
+                ChoicePopUp(
+                    label: Copy.callsLanguage(), options: [(value: "", title: Copy.callsAutomatic())] + languages.map { (value: $0.rawValue, title: dictationLanguageName($0.rawValue)) },
+                    selection: Binding(get: { languages.contains { $0.rawValue == language } ? language : "" }, set: { language = $0 }))
+            }
+        }
+    }
+
     /// What a call still needs; nothing when it can be made.
     @ViewBuilder private var needs: some View {
-        let models = CallModels.shared
         if CallController.agents.isEmpty {
             SettingsGroup(title: "", card: false) {
                 AlertView(.warning, line: Copy.callsNoProviderNotice(), action: (Copy.fleetSetupOpenProviders(), { go(SettingsPlace(.providers)) }))
             }
-        } else if let part = models.downloading(call.language) {
+        } else {
+            missingModels
+        }
+    }
+
+    /// What is left to download of the models, on the first screen and where the language and the voice are chosen.
+    @ViewBuilder private var missingModels: some View {
+        let models = CallModels.shared
+        if let part = models.downloading(next) {
             SettingsGroup(title: "") { ProgressLine(part, Copy.callsVoiceDownloading(percent: "\(Int(part * 100))")).padding(.vertical, Tokens.Space.s14) }
-        } else if let cause = models.failure(call.language) {
+        } else if let cause = models.failure(next) {
             SettingsGroup(title: "", card: false) {
-                AlertView(.error, line: Copy.callsModelsFailed(cause: cause), action: (Copy.dictationRetry(), { Task { await models.fetch(call.language) } }))
+                AlertView(.error, line: Copy.callsModelsFailed(cause: cause), action: (Copy.dictationRetry(), { Task { await models.fetch(next) } }))
             }
-        } else if models.missingMegabytes(call.language) > 0 {
+        } else if models.missingMegabytes(next) > 0 {
             SettingsGroup(title: "", card: false) {
                 AlertView(
-                    .neutral, icon: .download, line: Copy.callsModelsMissing(size: formatModelSize(Int64(models.missingMegabytes(call.language)) * 1_000_000)),
-                    action: (Copy.dictationDownload(), { Task { await models.fetch(call.language) } }))
+                    .neutral, icon: .download, line: Copy.callsModelsMissing(size: formatModelSize(Int64(models.missingMegabytes(next)) * 1_000_000)),
+                    action: (Copy.dictationDownload(), { Task { await models.fetch(next) } }))
             }
         }
     }
@@ -84,11 +111,6 @@ struct CallsTabView: View {
                         label: Copy.callsModel(), options: [(value: "", title: Copy.callsAutomatic())] + families.joined().map { (value: $0.id, title: $0.label) },
                         // a line between a family and the next, and after Automatic
                         groups: Set(families.indices.map { 1 + families[..<$0].joined().count }), selection: $model)
-                }
-                SettingsTabRow(id: "language", title: Copy.callsLanguage(), detail: Copy.callsLanguageDetail()) {
-                    ChoicePopUp(
-                        label: Copy.callsLanguage(), options: [(value: "", title: Copy.callsAutomatic())] + callLanguages.map { (value: $0, title: dictationLanguageName($0)) },
-                        selection: $language)
                 }
             }
             SettingsGroup(id: "call-voices", title: Copy.callsVoice()) {

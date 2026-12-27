@@ -50,7 +50,7 @@ import Observation
     @ObservationIgnored private var round = 0
     @ObservationIgnored private var making: Line?
     @ObservationIgnored private var hearing = false
-    @ObservationIgnored private var cutting = CuttingIn()
+    @ObservationIgnored private var cutting = CuttingIn(in: .en)
     @ObservationIgnored private var askedAt: Date?
     @ObservationIgnored private var acknowledged = true
     /// The other sessions whose turn ended, or that wait for the person, and that the agent has not told yet.
@@ -58,11 +58,14 @@ import Observation
     /// The titles of the sessions whose news it is telling.
     @ObservationIgnored private var telling: String?
 
+    @ObservationIgnored var atStart: Setup?
+
     /// Calls Carrier with what the Calls page of Settings says; pressed again, hangs up.
     func toggle() {
         if active { return hangUp() }
         guard mayDownload() else { return }
         CallSample.shared.stop()
+        atStart = setup
         active = true
         steady = SteadyPhase(.preparing)
         phase = .preparing
@@ -74,7 +77,7 @@ import Observation
     /// Loads the ears and the voice, which takes some ten seconds after a while with no call: the pointer over the button asks for it before the person presses it (`CallModels.warm`).
     func prepare() async throws {
         async let ears = CallModels.shared.ears()
-        async let mouth = CallModels.shared.mouth(language)
+        async let mouth = CallModels.shared.mouth(language, of: setup.model)
         (listener, voice) = try await (ears, mouth)
     }
 
@@ -89,7 +92,7 @@ import Observation
         }
         audio?.stop()
         (work, audio, active, muted, queue, news) = (nil, nil, false, false, [], [])
-        (listener, voice) = (nil, nil)
+        (listener, voice, atStart) = (nil, nil, nil)
         CallModels.shared.used()
         calls += 1
         (answeredAt, request, caption, telling) = (nil, nil, nil, nil)
@@ -125,7 +128,7 @@ import Observation
             let preferences = AppPreferences()
             guard let agent = agents.first(where: { $0.name == preferences.value(Preference.callProvider) }) ?? agents.first else { throw DictationFailure(Copy.callsNoProvider()) }
             // nothing is opened while a download lasts; with all on disk everything starts at once
-            if CallModels.shared.onDisk(language) == false { try await prepare() }
+            if CallModels.shared.onDisk(language, of: setup.model) == false { try await prepare() }
             try Task.checkCancellation()
             let models = Task { try await prepare() }
             let line = Task { try await dial(agent) }
@@ -183,12 +186,12 @@ import Observation
                 switch event {
                 case .began:
                     hearing = true
-                    cutting = CuttingIn()
+                    cutting = CuttingIn(in: language)
                     half?.wait.cancel()
                 case .talking(let words):
                     // the first half second of the voice leaks a little until the echo canceller learns the room
                     if let playing = audio?.playingFor, playing < 0.5 { continue }
-                    if cutting.takes(words, over: unsaid.map(\.text)) { interrupt() } else if isMurmur(words) == false { audio?.duck(true) }
+                    if cutting.takes(words, over: unsaid.map(\.text)) { interrupt() } else if isMurmur(words, in: language) == false { audio?.duck(true) }
                 case .nothing:
                     hearing = false
                     resume()
@@ -197,13 +200,13 @@ import Observation
                     hearing = false
                     // a noise or "ajá" over the voice lets it go on, unless "sí" answers what it had asked or it ends a sentence left in the middle
                     let over = unsaid
-                    if half == nil, over.isEmpty == false, takesTheWord(words, over: over.map(\.text)) == false, (isBackchannel(words) && over.contains { $0.text.hasSuffix("?") }) == false {
+                    if half == nil, over.isEmpty == false, takesTheWord(words, over: over.map(\.text), in: language) == false, (isBackchannel(words, in: language) && over.contains { $0.text.hasSuffix("?") }) == false {
                         resume()
                         continue
                     }
                     let whole = [half?.words, words].compactMap(\.self).joined(separator: " ")
                     half = nil
-                    if isUnfinished(whole), isStopOrder(whole) == false {
+                    if isUnfinished(whole, in: language), isStopOrder(whole, in: language) == false {
                         interrupt()
                         sendLater(whole, model)
                     } else {
@@ -249,10 +252,10 @@ import Observation
         held = nil
         talkedOver = model.writing.isEmpty == false
         audio?.duck(false)
-        if isStopOrder(said) {
+        if isStopOrder(said, in: language) {
             if model.busy { await model.stop() }
             guard call == calls else { return }
-            queue.append(Line(text: Copy.callsSayStopped(bundle: words.bundle, locale: words.locale)))
+            queue.append(Line(text: phrases.stopped))
             return
         }
         (askedAt, acknowledged, telling) = (Date(), false, nil)
@@ -264,7 +267,7 @@ import Observation
         guard call == calls else { return }
         if taken == false, model.queued == nil {
             askedAt = nil
-            queue.append(Line(text: Copy.callsSayNotSent(reason: model.refusal?.shown() ?? "", bundle: words.bundle, locale: words.locale)))
+            queue.append(Line(text: phrases.notSent(model.refusal?.shown() ?? "")))
         }
     }
 
@@ -287,7 +290,7 @@ import Observation
             let preferences = AppPreferences()
             var (held, headStart) = ([Float](), voice.headStart)
             do {
-                for try await samples in try await voice.say(line.text, voice: preferences.value(Preference.callVoice), language: language) {
+                for try await samples in try await voice.say(line.text, voice: setup.voice(saved: preferences.value(Preference.callVoice)), language: language) {
                     guard mine == round, Task.isCancelled == false else { break }
                     held += samples
                     guard held.count >= headStart else { continue }
@@ -319,11 +322,11 @@ import Observation
             var sentences: [String] = []
             if let reason = model.failure(after: seen) {
                 (acknowledged, askedAt) = (true, nil)
-                queue.append(Line(text: Copy.callsSayFailed(reason: reason, bundle: words.bundle, locale: words.locale)))
+                queue.append(Line(text: phrases.failed(reason)))
             }
             if model.waitsForPermission != asked {
                 asked.toggle()
-                if asked { queue.append(Line(text: Copy.callsSayAllowMe(bundle: words.bundle, locale: words.locale))) }
+                if asked { queue.append(Line(text: phrases.allowMe)) }
             }
             for message in model.answers(after: seen) {
                 let rest = spoken.take(message.text, done: true)
@@ -340,7 +343,7 @@ import Observation
                 if held == nil { queue += lines } else { held! += lines }
             } else if let askedAt, acknowledged == false, hearing == false, Date().timeIntervalSince(askedAt) > 1.5 {
                 acknowledged = true
-                queue.append(Line(text: [Copy.callsSayMoment1(bundle: words.bundle, locale: words.locale), Copy.callsSayMoment2(bundle: words.bundle, locale: words.locale), Copy.callsSayMoment3(bundle: words.bundle, locale: words.locale)].randomElement()!))
+                queue.append(Line(text: phrases.moments.randomElement()!))
             }
             for session in others(model.key) {
                 // a turn is over when the session stops working: what its agent writes between tools changes nothing here
@@ -389,8 +392,8 @@ import Observation
             guard call == calls, Task.isCancelled == false else { return }
             callLog("the news could not be given to the agent: \(error)")
             for session in others(model.key) where about.contains(session.id) {
-                let title = session.title ?? Copy.callsSayUntitled(bundle: words.bundle, locale: words.locale)
-                queue.append(Line(text: session.state == .waitingApproval ? Copy.callsSayNeedsYou(title: title, bundle: words.bundle, locale: words.locale) : Copy.callsSayFinished(title: title, bundle: words.bundle, locale: words.locale)))
+                let title = session.title ?? phrases.untitled
+                queue.append(Line(text: session.state == .waitingApproval ? phrases.needsYou(title) : phrases.finished(title)))
             }
         }
     }

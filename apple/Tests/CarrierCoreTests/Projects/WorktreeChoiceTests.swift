@@ -21,9 +21,12 @@ private let web = "/Users/dev/web"  // git, clean, detached HEAD, never fetched
 private let notes = "/Users/dev/notes"  // not a git repository
 private let bare = "/Users/dev/bare.git"
 
-@Test func theStartingBranchIsTheCheckedOutOneThenTheDefaultOneThenNilToAsk() throws {
+@Test func theStartingBranchIsTheDefaultOneThenTheCheckedOutOneThenNilToAsk() throws {
     #expect(defaultStartBranch(try workspace(carrier)) == "main")
     #expect(defaultStartBranch(try workspace("/Users/dev/work/web")) == "develop")
+    // another branch checked out: still the default one, on the side the setting says
+    let elsewhere = WorkspaceInfo(folder: "/w", branch: "docs/x", defaultBranch: "main", branches: [.init(name: "main", remote: false), .init(name: "docs/x", remote: false), .init(name: "origin/main", remote: true)])
+    #expect(startPoint(picked: nil, in: elsewhere, choice: nil, setting: .remote)?.ref == "origin/main")
     // detached: the repository's default branch, as the host lists it
     #expect(defaultStartBranch(try workspace(web)) == "main")
     let remoteOnly = WorkspaceInfo(folder: "/w", defaultBranch: "trunk", branches: [.init(name: "origin/trunk", remote: true)])

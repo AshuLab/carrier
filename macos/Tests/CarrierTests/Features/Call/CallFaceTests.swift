@@ -182,18 +182,18 @@ private struct CallFaceSpeech {
     UserDefaults.standard.set("kokoro", forKey: Preference.callVoiceModel.name)
     defer { UserDefaults.standard.removeObject(forKey: Preference.callVoiceModel.name) }
     let models = CallModels.shared
-    let before = models.state(.kokoro, "es")
+    let before = models.state(.kokoro, .es)
     var states: [CallModels.State] = []
-    let load = Task { try await models.mouth("es") }
+    let load = Task { try await models.mouth(.es) }
     let begun = Date()
     while states.last != .ready, Date().timeIntervalSince(begun) < 60 {
         try await Task.sleep(for: .milliseconds(20))
-        let state = models.state(.kokoro, "es")
+        let state = models.state(.kokoro, .es)
         if case .failed(let reason) = state { Issue.record("\(reason)"); break }
         guard state != states.last else { continue }
         states.append(state)
         let name = switch state { case .downloading(let part): part > 0.3 ? "downloading" : ""; case .activating: "activating"; case .ready: "ready"; default: "" }
-        if name.isEmpty == false { try draw(CallModelGroups(language: "es").frame(width: 640).padding(12).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, .dark), "model-\(name)", .dark) }
+        if name.isEmpty == false { try draw(CallModelGroups().frame(width: 640).padding(12).background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, .dark), "model-\(name)", .dark) }
     }
     _ = try await load.value
     print("STATES from \(before): \(states)")

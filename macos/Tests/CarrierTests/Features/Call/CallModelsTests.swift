@@ -18,7 +18,7 @@ private let phrases = [
 @Test(.enabled(if: samplesFolder != nil), arguments: CallVoiceModel.allCases)
 func theVoiceIsUnderstoodByTheEars(_ model: CallVoiceModel) async throws {
     let loading = Date()
-    let voice = try await CallVoice(.init(model: model, language: "es"))
+    let voice = try await CallVoice(.init(model: model, language: .es))
     print(String(format: "CALL \(model) ready in %.1f s", Date().timeIntervalSince(loading)))
     let ears = try await CallListener()
     let folder = URL(fileURLWithPath: samplesFolder!)
@@ -51,7 +51,7 @@ func theVoiceIsUnderstoodByTheEars(_ model: CallVoiceModel) async throws {
 /// The real microphone and speaker: the call does not hear its own voice, and hears somebody else's (`say`, on the Mac's own speaker). It sounds in the room.
 @Test(.enabled(if: samplesFolder != nil))
 func aCallHearsThePersonAndNotItself() async throws {
-    let (voice, ears, audio) = (try await CallVoice(.init(model: .qwen, language: "es")), try await CallListener(), CallAudio())
+    let (voice, ears, audio) = (try await CallVoice(.init(model: .qwen, language: .es)), try await CallListener(), CallAudio())
     let heard = try await audio.start()
     let listening = Task {
         var (said, count) = ([(Date, String)](), 0)
@@ -83,16 +83,16 @@ func aCallHearsThePersonAndNotItself() async throws {
 @Test(.enabled(if: samplesFolder != nil))
 @MainActor func aVoiceSaysItsSample() async throws {
     let sample = CallSample.shared
-    let first = Task { try await sample.play("ef_dora", language: "es") }
+    let first = Task { try await sample.play("ef_dora", language: .es) }
     var loudest: Float = 0
     let start = Date()
     while sample.sounding == false, Date().timeIntervalSince(start) < 60 { try await Task.sleep(for: .milliseconds(20)) }
     while sample.sounding { loudest = max(loudest, sample.sound(at: Date()).bands.max()!); try await Task.sleep(for: .milliseconds(20)) }
     try await first.value
     #expect(loudest > 0.1 && sample.voice == nil)
-    let second = Task { try await sample.play("ef_dora", language: "es") }
+    let second = Task { try await sample.play("ef_dora", language: .es) }
     while sample.sounding == false, Date().timeIntervalSince(start) < 90 { try await Task.sleep(for: .milliseconds(20)) }
-    try await sample.play("ef_dora", language: "es")
+    try await sample.play("ef_dora", language: .es)
     #expect(sample.voice == nil)
     try await second.value
 }
@@ -100,7 +100,7 @@ func aCallHearsThePersonAndNotItself() async throws {
 /// Over the voice, noises, "ajá" and its own echo leave it alone and a sentence takes the word: how many of each, and how long the sentence takes.
 @Test(.enabled(if: samplesFolder != nil))
 func aNoiseDoesNotTakeTheWord() async throws {
-    let (ears, voice) = (try await CallListener(), try await CallVoice(.init(model: .kokoro, language: "es")))
+    let (ears, voice) = (try await CallListener(), try await CallVoice(.init(model: .kokoro, language: .es)))
     func say(_ text: String, _ who: String) async throws -> [Float] {
         var audio: [Float] = []
         for try await samples in try await voice.say(text, voice: who) { audio += samples }
@@ -122,14 +122,14 @@ func aNoiseDoesNotTakeTheWord() async throws {
     let words = ["Esperá, mejor contame de la otra sesión.", "No, no, eso no.", "Pará.", "¿Y cuánto falta para que termine?"]
     func taken(_ audio: [Float]) async throws -> Double? {
         await ears.reset()
-        var (fed, cutting) = (0, CuttingIn())
+        var (fed, cutting) = (0, CuttingIn(in: .es))
         for start in stride(from: 0, to: audio.count + 16_000, by: 1600) {
             let block = start < audio.count ? Array(audio[start..<min(start + 1600, audio.count)]) : [Float](repeating: 0, count: 1600)
             fed += block.count
             for event in try await ears.hear(block, follows: true) {
                 switch event {
                 case .talking(let heard): if cutting.takes(heard, over: [saying]) { return Double(fed) / 16_000 }
-                case .said(let heard): if takesTheWord(heard, over: [saying]) { return Double(fed) / 16_000 }
+                case .said(let heard): if takesTheWord(heard, over: [saying], in: .es) { return Double(fed) / 16_000 }
                 case .began, .nothing: break
                 }
             }
@@ -151,7 +151,7 @@ func aNoiseDoesNotTakeTheWord() async throws {
 /// The ears are kept from call to call: what the person was saying when they hung up is not heard in the next one.
 @Test(.enabled(if: samplesFolder != nil))
 func aNewCallDoesNotHearTheLastOne() async throws {
-    let (ears, voice) = (try await CallListener(), try await CallVoice(.init(model: .kokoro, language: "es")))
+    let (ears, voice) = (try await CallListener(), try await CallVoice(.init(model: .kokoro, language: .es)))
     var audio: [Float] = []
     for try await samples in try await voice.say("Decile a la sesión del release que borre la rama.", voice: "") { audio += samples }
     let cut = Array(try AudioConverter().resample(audio, from: CallAudio.voiceRate).prefix(32_000))
@@ -246,7 +246,7 @@ private let scratchHome = ProcessInfo.processInfo.environment["CARRIER_HOME"]?.h
     let call = CallController.shared
     let start = Date()
     while CallController.agents.isEmpty, Date().timeIntervalSince(start) < 20 { try await Task.sleep(for: .milliseconds(100)) }
-    let person = try await CallVoice(.init(model: .qwen, language: "es"))
+    let person = try await CallVoice(.init(model: .qwen, language: .es))
     var said: [String: [Float]] = [:]
     for text in ["Contame en tres frases largas qué es un volcán.", "Ajá.", "Esperá, mejor decime cuánto es dos más dos."] {
         var audio: [Float] = []
@@ -277,4 +277,11 @@ private let scratchHome = ProcessInfo.processInfo.environment["CARRIER_HOME"]?.h
     let messages = mine().dropFirst(before)
     print("CALL over: \(messages.joined(separator: " || ").replacingOccurrences(of: "\n", with: " ")) => \(call.conversation?.answers(after: 0).suffix(2).map(\.text) ?? [])")
     #expect(messages.count == 2 && messages.last!.contains("I talked over you"))
+}
+
+@MainActor @Test func theVoiceCanChangeDuringACallOnlyToOneItCanSpeak() {
+    let setup = CallController.Setup(model: .kokoro, language: .es, voice: "em_alex")
+    #expect(setup.voice(saved: "ef_dora") == "ef_dora")
+    // a voice of another language or model, chosen for the next call
+    #expect(setup.voice(saved: "af_heart") == "em_alex" && setup.voice(saved: "serena") == "em_alex")
 }

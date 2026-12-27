@@ -56,6 +56,8 @@ import Observation
     public internal(set) var cursor = 0
     /// When each message, cut and notice happened (ms since the epoch), by the id of its row; the message in progress has none yet.
     public internal(set) var times: [String: Int] = [:]
+    /// When the turn that goes on began (ms since the epoch); nil while none is recorded.
+    public internal(set) var turnStart: Int?
     /// Called when a turn fails with a quota error (the Usage page's quotas are then out of date).
     @ObservationIgnored public var onQuotaError: (@MainActor () -> Void)?
     /// What is typed in the box; kept in `memory` as it changes, so it is still there when the person comes back to the session.

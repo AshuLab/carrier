@@ -38,7 +38,7 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 
 - `remote-socket.ts`: `GET /info`, then the WebSocket to the other host's sessions service, with its heartbeat (ADR 0111) and why it cannot be had (`HostUnreachable`).
   Plain `ws://` goes only where `CarrierCore`'s `serverURL` lets it, and no error carries the token.
-  It runs under Node and under Bun, whose `ws` does not tell the status of a refused upgrade, so `/info` is asked again.
+  The released engine runs it under Bun, which has its own `ws`: try a change to it there too.
 
 ## access
 

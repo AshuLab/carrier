@@ -67,7 +67,7 @@ export async function openRemoteSocket({ address, token, message, timeoutMs, hea
     const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
     const { serverId, version } = await readInfo(base, headers, timeoutMs);
 
-    const socket = new WebSocket(new URL('/sessions', base), { headers });
+    const socket = new WebSocket(new URL('/sessions', base), { headers, handshakeTimeout: timeoutMs });
     const closed = new Promise<void>((resolve) => socket.once('close', () => resolve()));
     socket.on('error', () => {}); // `close` follows, and the error could hold the token
     let alive = true;
@@ -78,11 +78,9 @@ export async function openRemoteSocket({ address, token, message, timeoutMs, hea
       hear();
       message(data.toString());
     });
-    const late = setTimeout(() => socket.terminate(), timeoutMs); // not `ws`'s `handshakeTimeout`: Bun's has none
     const opened = await Promise.race([new Promise<true>((resolve) => socket.once('open', () => resolve(true))), closed.then(() => false)]);
-    clearTimeout(late);
     if (opened === false) {
-      // the status of a refused upgrade is not told by every runtime's `ws` (Bun's), so it is asked again: what still lets this in has no sessions service
+      // `/info` says why: a way in refused since it was read, and else there is no sessions service
       await readInfo(base, headers, timeoutMs);
       throw new HostUnreachable('down');
     }

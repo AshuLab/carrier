@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Dot, type Tone } from '@/components/Dot';
-import { ImageIcon, MessageSquarePlusIcon, PinIcon, XIcon } from '@/components/icons';
+import { ImageIcon, PinIcon, PlusIcon, XIcon } from '@/components/icons';
 import { MarkGrid } from '@/components/MarkPicker';
 import { colorMark, iconMark, noColorMark } from '@/components/mark-choices';
 import { SaveField } from '@/components/SaveField';
@@ -15,6 +15,7 @@ import type { Projects } from '../../../core/projects/projects.ts';
 import { initialsOf } from '../../../core/projects/tile.ts';
 import { iconOf } from '../../../platform/project-icon.ts';
 import { ProjectIcon } from '../../projects/ProjectIcon.tsx';
+import { HeaderActions } from '../header-actions.tsx';
 import { markWords, projectName } from './project-words.ts';
 
 const locale = navigator.language;
@@ -40,6 +41,10 @@ export function ProjectHero({ host, hostName, status, store, project, problem, s
   const wrong = iconProblem ?? problem('icon') ?? problem('name') ?? problem('tags') ?? problem('pin');
   return (
     <section className="flex flex-col gap-2 px-1">
+      <HeaderActions>
+        <Button size="sm" variant="secondary" aria-pressed={pinned === true} title={pinned ? copy.projectsUnpinHelp(locale) : copy.projectsPinHelp(locale)} onClick={() => void store.change('pin', 'updateProject', { path, pinned: pinned !== true })}><PinIcon className={pinned ? 'fill-current' : undefined} />{pinned ? copy.projectsPinned(locale) : copy.projectsPin(locale)}</Button>
+        {start && <Button size="sm" onClick={start}><PlusIcon />{copy.projectsNewSessionHere(locale)}</Button>}
+      </HeaderActions>
       <div className="flex items-center gap-4">
         <Popover>
           <PopoverTrigger aria-label={copy.projectsChangeIcon(locale)} className="group/icon relative shrink-0 rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring">
@@ -52,8 +57,8 @@ export function ProjectHero({ host, hostName, status, store, project, problem, s
             <span className="text-xs font-medium text-muted-foreground">{copy.projectsMark(locale)}</span>
             <MarkGrid label={copy.projectsMark(locale)} value={icon?.mark ?? ''} choices={[{ value: '', words: copy.rolesInitials(locale), mark: <span className="text-xs font-semibold">{initialsOf(name)}</span> }, ...Object.entries(markWords).map(([value, words]) => ({ value, words, mark: iconMark(value) }))]} choose={(mark) => changeIcon({ mark: mark || null })} />
             <div className="flex gap-2">
-              <Button size="sm" variant="secondary" className="rounded-full" onClick={() => picture.current?.click()}><ImageIcon />{copy.projectsChooseImage(locale)}</Button>
-              {icon && <Button size="sm" variant="ghost" className="rounded-full" onClick={() => changeIcon({ color: null, mark: null, image: null })}>{copy.projectsReset(locale)}</Button>}
+              <Button size="sm" variant="secondary" onClick={() => picture.current?.click()}><ImageIcon />{copy.projectsChooseImage(locale)}</Button>
+              {icon && <Button size="sm" variant="ghost" onClick={() => changeIcon({ color: null, mark: null, image: null })}>{copy.projectsReset(locale)}</Button>}
             </div>
           </PopoverContent>
         </Popover>
@@ -73,10 +78,6 @@ export function ProjectHero({ host, hostName, status, store, project, problem, s
               if (tag !== '') void store.change('tags', 'updateProjectTags', { path, add: [tag], remove: [] }).then((done) => done && form.reset());
             }}><Input name="tag" aria-label={copy.projectsAddTag(locale)} placeholder={copy.projectsAddTag(locale)} className="h-5.5 w-24 rounded-full px-2.5 text-xs!" maxLength={40} /></form>
           </div>
-        </div>
-        <div className="flex shrink-0 flex-col items-stretch gap-1.5 self-start">
-          {start && <Button size="sm" className="rounded-full" onClick={start}><MessageSquarePlusIcon />{copy.projectsNewSessionHere(locale)}</Button>}
-          <Button size="sm" variant="secondary" className="rounded-full" aria-pressed={pinned === true} title={pinned ? copy.projectsUnpinHelp(locale) : copy.projectsPinHelp(locale)} onClick={() => void store.change('pin', 'updateProject', { path, pinned: pinned !== true })}><PinIcon className={pinned ? 'fill-current' : undefined} />{pinned ? copy.projectsPinned(locale) : copy.projectsPin(locale)}</Button>
         </div>
       </div>
       {wrong && <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">{wrong}</p>}

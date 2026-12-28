@@ -4,6 +4,9 @@ import { SaveField } from '@/components/SaveField';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import type { ListedProject } from '../../../connection/protocol.ts';
+import { PlusIcon } from '@/components/icons';
+import { useScreenTitle } from '../screen-title.ts';
+import { projectName } from './project-words.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { Projects } from '../../../core/projects/projects.ts';
 
@@ -11,11 +14,13 @@ const locale = navigator.language;
 type Action = NonNullable<ListedProject['actions']>[number];
 
 /** The commands that run for a new worktree or after a clone, in order. The host keeps the whole list each time. */
-export function ProjectActions({ project: { path, actions = [] }, store, problem }: { project: ListedProject; store: Projects; problem?: string }) {
+export function ProjectActions({ project, store, problem }: { project: ListedProject; store: Projects; problem?: string }) {
+  const { path, actions = [] } = project;
+  useScreenTitle(copy.projectsActionsTitle(locale), projectName(project));
   const save = (next: Action[]) => void store.change('actions', 'updateProjectActions', { path, actions: next });
   const change = (at: number, fields: Partial<Action>) => save(actions.map((action, index) => (index === at ? { ...action, ...fields } : action)));
   return (
-    <RowGroup title={copy.projectsActionsTitle(locale)} note={[actions.some(({ when }) => when === 'newWorktree') && copy.projectsActionsFooterNewWorktree(locale), actions.some(({ when }) => when === 'afterClone') && copy.projectsActionsFooterAfterClone(locale)].filter(Boolean).join(' ')} action={<Button size="sm" variant="secondary" onClick={() => save([...actions, { name: copy.projectsActionNamePrompt(locale), command: copy.projectsActionCommandPrompt(locale), when: 'newWorktree', on: false }])}>{copy.projectsAddAction(locale)}</Button>}>
+    <RowGroup note={[actions.some(({ when }) => when === 'newWorktree') && copy.projectsActionsFooterNewWorktree(locale), actions.some(({ when }) => when === 'afterClone') && copy.projectsActionsFooterAfterClone(locale)].filter(Boolean).join(' ')} action={<Button size="sm" variant="secondary" onClick={() => save([...actions, { name: copy.projectsActionNamePrompt(locale), command: copy.projectsActionCommandPrompt(locale), when: 'newWorktree', on: false }])}><PlusIcon />{copy.projectsAddAction(locale)}</Button>}>
       {problem && <p role="alert" className="px-4 py-3 text-sm text-destructive">{problem}</p>}
       {actions.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{copy.projectsActionsDetail(locale)}</p>}
       {actions.map((action, at) => (

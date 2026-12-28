@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+/* the desktop app on a Mac, whose window has no bar of its own */
+@custom-variant inset-window (&:is([data-window='inset'] *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --font-mono: var(--mono);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --icon-weight: 1.5;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+/* The words a quote came from, for a moment (`features/chat/go-to-quote.ts`) */
+::highlight(quote) { background-color: oklch(0.86 0.17 92); color: black; }
+/* What goes along a line of the network map; as long as its dash with its gap */
+@keyframes flow { to { stroke-dashoffset: -40.1; } }
+/* `platform/color-scheme.ts` gives these the values the person chose */
+:is(code, pre, kbd, samp, .font-mono) { font-variant-ligatures: var(--mono-ligatures); }
+:is(.lucide, .tabler-icon) { stroke-width: var(--icon-weight); }
+/* Glass: what is under a menu, a window, a card or the message box is seen through it, blurred */
+@media not (prefers-reduced-transparency: reduce) {
+  [data-glass] :is(.bg-popover, [data-slot='dialog-content'], [data-slot='card'], [data-slot='input-group']) { backdrop-filter: blur(24px) saturate(1.4); }
+  [data-glass] .bg-popover { background-color: color-mix(in oklab, var(--popover) 78%, transparent); }
+  [data-glass] .bg-card[data-slot='card'] { background-color: color-mix(in oklab, var(--card) 60%, transparent); }
+}
+/* The Mac's desktop app with a window that lets what is behind it through */
+[data-translucent] body:has([data-slot='sidebar-wrapper']) { background-color: transparent; }
+[data-translucent] [data-slot='sidebar-wrapper'] { background-color: color-mix(in oklab, var(--window) 60%, transparent); }
+/* what is told is seen over a dialog too, Settings the first */
+[data-slot='toast-viewport'] { z-index: 60; }
+/* the window's own tint is near the usual grey of a row that is pointed at: these stand out from it, and cover what is under them */
+[data-translucent] [data-slot='sidebar'] { --sidebar-accent: color-mix(in oklab, var(--foreground) var(--pointed, 7%), var(--sidebar)); }
+.dark[data-translucent] [data-slot='sidebar'] { --pointed: 14%; }
+/* what is over a row that is pointed at stands out from it too: a badge, and a button under the pointer */
+[data-slot='sidebar'] { --secondary: color-mix(in oklab, var(--foreground) 9%, transparent); --muted: color-mix(in oklab, var(--foreground) 11%, transparent); }
+.dark [data-slot='sidebar'] { --secondary: color-mix(in oklab, var(--foreground) 12%, transparent); --muted: color-mix(in oklab, var(--foreground) 28%, transparent); }
+/* the row on screen wears the accent, or the color of its host */
+[data-slot='sidebar'] :is([data-sidebar='menu-button'][data-active], [data-current]) { background-color: color-mix(in oklab, var(--tint, var(--primary)) 45%, transparent); }
+.dark [data-slot='sidebar'] :is([data-sidebar='menu-button'][data-active], [data-current]) { background-color: color-mix(in oklab, color-mix(in oklab, var(--tint-dark, var(--primary)), black) 85%, transparent); }
+/* only the edge of a ring is seen */
+.ring-only { mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0); }
+/* the light that goes round an edge (`components/GlowEdge.tsx`) */
+@property --glow-at { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes glow { to { --glow-at: 360deg; } }
+.glow { background: conic-gradient(from var(--glow-at), transparent 60%, var(--arc) 82%, transparent); animation: glow 3.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
+/* the light round a box that listens (`features/dictation/ListeningHalo.tsx`), which moves it by `--line`, `--turn`, `--voice` and `--swell` */
+.halo { --near: oklch(from var(--primary) l c calc(h + 40)); --far: oklch(from var(--primary) l c calc(h - 40)); position: absolute; inset: calc(-1 * var(--line)); pointer-events: none; opacity: calc(0.55 + 0.3 * var(--swell) + 0.45 * var(--voice)); }
+.halo span { position: absolute; inset: 0; border-radius: calc(var(--corner) + var(--line)); }
+.halo-ring, .halo-arc { padding: var(--line); }
+.halo-ring { background: conic-gradient(var(--primary), var(--near), var(--far), var(--primary)); opacity: calc(0.3 + 0.2 * var(--swell) + 0.3 * var(--voice)); }
+.halo-light { filter: drop-shadow(0 0 calc(2px + 3px * var(--swell) + 6px * var(--voice)) oklch(from var(--primary) l c h / calc(0.3 + 0.3 * var(--swell) + 0.4 * var(--voice)))); }
+.halo-arc { background: conic-gradient(from var(--turn), transparent 35%, oklch(from var(--far) l c h / 0.4) 60%, oklch(from var(--near) l c h / 0.85) 80%, var(--primary) 92%, oklch(from var(--primary) l c h / 0.5) 97%, transparent); }
+@media (prefers-reduced-transparency: reduce) {
+  .halo { opacity: 1; }
+  .halo-ring { opacity: calc(0.8 + 0.2 * var(--voice)); }
+  .halo-light { display: none; }
+}
+/* there is no older message (`features/message/HistoryRail.tsx`) */
+@keyframes nudge { 26% { translate: 0 calc(-50% - 3px); } 70% { translate: 0 calc(-50% + 1px); } }
+/* what the window is moved by, but for what is pressed in it and what opens over it; a whole capsule is not, for the light that goes round it would take its clicks */
+/* The app moves its floating window by what drags it, and the buttons are not that. */
+.floating { -webkit-app-region: drag; user-select: none; }
+.floating button { -webkit-app-region: no-drag; }
+[data-window='inset'] .window-bar { -webkit-app-region: drag; user-select: none; }
+[data-window='inset'] :is(.toggle-room, [data-sidebar='trigger']), [data-window='inset'] .window-bar :is(button, a, input, [role='button'], [data-slot='button-group']), [data-window='inset'] :is([data-base-ui-portal] > *, dialog) { -webkit-app-region: no-drag; }
+/* what Base UI puts in the page by itself where the policy lets it */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}

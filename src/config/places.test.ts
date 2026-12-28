@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { carrierHome, sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, enginePlacesOf, projectsFolderOf, projectsPathOf, providersPathOf } from './places.ts';
+import { audioPlacesOf, carrierHome, sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, enginePlacesOf, projectsFolderOf, projectsPathOf, providersPathOf } from './places.ts';
 
 test('the top of the folder holds only the files a person edits', () => {
   expect([engineConfigPathOf('/h'), sessionsConfigPathOf('/h'), providersPathOf('/h'), projectsPathOf('/h')]).toEqual(['/h/engine.json', '/h/sessions.json', '/h/providers.json', '/h/projects.json']);
@@ -35,6 +35,10 @@ test('every place of the sessions service is under <folder>/sessions/, the socke
     data: '/h/sessions/data',
     icons: '/h/sessions/project-icons',
   });
+});
+
+test('every place of the audio core is under <folder>/audio/, the socket in its state folder', () => {
+  expect(audioPlacesOf('/h')).toEqual({ dir: '/h/audio', state: '/h/audio/state', socket: '/h/audio/state/audio.sock', logs: '/h/audio/logs', models: '/h/audio/models' });
 });
 
 test('a test that sets no folder never gets the person\'s own', () => {

@@ -45,7 +45,8 @@ The same steps serve the engine's `control.sock` and the sessions service's `ses
    the reply type in `apple/Sources/CarrierCore/Chat/Replies.swift` (chat replies live in `SessionsHostModels.swift`, `SessionsHostReplies.swift`, `UsageModels.swift` and the like);
    the engine's `names` in `apple/Sources/CarrierCore/Fixtures/FixtureServer.swift` plus its handlers (`FixtureServer+Chat.swift`, `FixtureServer+ChatRequests.swift`), and `apple/Tests/CarrierCoreTests/Fixtures/FixtureServerTests.swift`;
    tests in `apple/Tests/CarrierCoreTests/` (`ControlRequestsTests`, `SessionsHostTests`, `RepliesTests`, `ControlClientTests`).
-8. Docs: the capability list above, the request's line in [configuration](../../docs/configuration.md#who-writes-each-file) and [cli](../../docs/cli.md#carrier-config) when it is a `config` request, the `--fixture` paragraph of `macos/README.md` when the fixture server answers it, the feature's spec, `CHANGELOG.md` and [the public site](../../website/AGENTS.md).
+8. Web: its reply in `EngineReplies` (`replies.ts`), which the page's `ask` takes its type from.
+9. Docs: the capability list above, the request's line in [configuration](../../docs/configuration.md#who-writes-each-file) and [cli](../../docs/cli.md#carrier-config) when it is a `config` request, the `--fixture` paragraph of `macos/README.md` when the fixture server answers it, the feature's spec, `CHANGELOG.md` and [the public site](../../website/AGENTS.md).
 
 Rules:
 

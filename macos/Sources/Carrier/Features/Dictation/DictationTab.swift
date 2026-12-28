@@ -69,7 +69,7 @@ struct DictationTabView: View {
         }
         SettingsGroup(id: "set-up", title: Copy.dictationGroupSetUp()) {
             ForEach([DictationScreen.recognition, .global, .cleanup, .sounds], id: \.self) { opens($0) }
-            if SettingsPage.allCases.contains(.audio) { NavigationRow(title: Copy.settingsPageAudio(), detail: Copy.settingsPageAudioDetail(), action: { go(SettingsPlace(.audio)) }) { EmptyView() } }
+            if SettingsPage.allCases.contains(.audio) { NavigationRow(title: Copy.settingsPageAudio(), detail: Copy.settingsPageAudioDetail(), leading: tile(.microphone), action: { go(SettingsPlace(.audio)) }) { EmptyView() } }
         }
         SettingsGroup(id: "your-dictations", title: Copy.dictationGroupYours()) {
             opens(.history)
@@ -87,9 +87,22 @@ struct DictationTabView: View {
     }
 
     private func opens(_ screen: DictationScreen) -> some View {
-        NavigationRow(id: screen.rawValue, title: screen.title(), detail: screen.detail(), action: { go(SettingsPlace(.dictation, path: [screen.rawValue])) }) {
+        NavigationRow(id: screen.rawValue, title: screen.title(), detail: screen.detail(), leading: tile(icon(screen)), action: { go(SettingsPlace(.dictation, path: [screen.rawValue])) }) {
             // two lines before a cut: at a narrow window and a large text the summary wraps and does not lose its last word
             Text(summary(screen)).scaledFont(12).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func tile(_ icon: AppIcon) -> some View { ShareTile(tone: nil) { Glyph(icon, size: 18).foregroundStyle(.secondary) } }
+
+    private func icon(_ screen: DictationScreen) -> AppIcon {
+        switch screen {
+        case .recognition: .waveform
+        case .global: .world
+        case .cleanup: .sparkles
+        case .sounds: .bell
+        case .history: .history
+        case .statistics: .chartBar
         }
     }
 

@@ -54,7 +54,7 @@ public func sessionPeek(_ row: SessionRow, now: Date, bundle: Bundle? = nil, loc
     if row.turns > 0 { facts.append(.init(label: Copy.chatPeekTurns(bundle: bundle, locale: locale), value: "\(row.turns)")) }
     // the words and the colour of the row: "Needs you" is orange, a turn that ended with the agent still waiting for what it started is cyan,
     // and a finished turn the person has not opened says Done, in green
-    let (subtitle, tone): (String, SessionPeek.Tone) = switch (row.state, row.status) {
+    let (subtitle, tone): (String, SessionPeek.Tone) = switch (row.turnState, row.status) {
     case (.waiting, _): (Copy.sessionWaitingForYou(bundle: bundle, locale: locale), .attention)
     case (.working, _): (Copy.sessionWorking(bundle: bundle, locale: locale), .working)
     case (_, .working): (Copy.chatPeekWaitingBackground(bundle: bundle, locale: locale), .background)

@@ -53,6 +53,7 @@ extension ConversationModel {
             log("session \(sessionId): the cache was not removed: \(error)")
         }
         (cache, events, cursor, rows, loaded, hasOlder, atStart) = (nil, [], 0, [], false, false, false)
+        endedWork = ([], nil)
         // its record was in what is dropped, and the ids start again
         outgoing = nil
         resetSealed()

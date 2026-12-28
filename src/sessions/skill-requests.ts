@@ -12,7 +12,7 @@ import { skillListOf } from './skill-list.ts';
  * The sessions service answers them on its socket and `carrier config` runs them when no host does; `skills` keeps each list for the minute it keeps it, so the host makes one for its life.
  * `written` is called once `engine.json` is written (`editSkills`): the sessions service tells the connections that subscribed to the engine config (ADR 0097) there, as `engineRequests` does.
  */
-export const skillRequests = (folder = carrierHome(), skills: Skills = createSkills(), home = homedir(), written: () => void = () => {}): Pick<ChatControls, 'editSkills' | 'listSkills' | 'createSkill'> => ({
+export const skillRequests = (folder = carrierHome(), skills: Skills = createSkills(), home = homedir(), written: () => void = () => {}) => ({
   editSkills: ({ role, skills: changes }) => {
     const saved = editSkills(role, changes, engineConfigPathOf(folder), folder);
     written();
@@ -20,4 +20,4 @@ export const skillRequests = (folder = carrierHome(), skills: Skills = createSki
   },
   listSkills: ({ role, fresh }) => skillListOf(role, fresh === true, engineConfigPathOf(folder), folder, skills),
   createSkill: async (skill) => createSkill(skill, home, engineConfigPathOf(folder), folder),
-});
+}) satisfies Pick<ChatControls, 'editSkills' | 'listSkills' | 'createSkill'>;

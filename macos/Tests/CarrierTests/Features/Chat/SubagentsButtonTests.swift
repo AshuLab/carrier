@@ -52,8 +52,8 @@ private let process = BackgroundTask(id: "p1", kind: "local_bash", description: 
     return (CGSize(width: size.width.rounded(), height: size.height.rounded()), bytes)
 }
 
-@MainActor @Test func theHeaderCapsuleMatchesToolbarButtonHeightAndDistinguishesEachStateWithoutColourAlone() throws {
-    let expectedHeight = ToolbarPillButton.toolbarHeight
+@MainActor @Test func theHeaderCapsuleMatchesTheHeadersButtonsAndDistinguishesEachStateWithoutColourAlone() throws {
+    let expectedHeight = HeaderMetrics.itemHeight
     for dark in [false, true] {
         let running = try render(shell(nil), dark: dark)
         let quietClean = try render(shell("completed"), dark: dark)
@@ -103,7 +103,7 @@ private func ended(_ id: String, _ state: String) -> EndedProcess {
     #expect(SessionHeaderCluster.shows(shell, subagent: SubagentHeader(title: "T", type: "Explore", state: .completed, startedAt: 0, durationMs: 1)))
 }
 
-// With the subagent view's state, its two segments and Stop, the capsule is one capsule of the toolbar's height.
+// With the subagent view's state, its two segments and Stop, the capsule is one capsule of the header's buttons' height.
 @MainActor @Test func theSubagentViewsCapsuleHasTheStateTheTwoSegmentsAndStopInOneHeight() throws {
     let shell = shell(nil, processes: true)
     let running = SubagentHeader(title: "T", type: "Explore", state: .running, startedAt: 0, durationMs: nil, taskId: "t1")
@@ -111,7 +111,7 @@ private func ended(_ id: String, _ state: String) -> EndedProcess {
     let withStop = SessionHeaderCluster(shell: shell, subagent: running, moves: false)
     for view in [AnyView(alone), AnyView(withStop)] {
         let host = NSHostingView(rootView: view)
-        #expect(host.fittingSize.height == ToolbarPillButton.toolbarHeight)
+        #expect(host.fittingSize.height == HeaderMetrics.itemHeight)
     }
     #expect(NSHostingView(rootView: withStop).fittingSize.width > NSHostingView(rootView: alone).fittingSize.width)
 }

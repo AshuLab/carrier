@@ -176,7 +176,7 @@ struct SessionRowView: View {
         HStack(alignment: .top, spacing: SidebarMetrics.inset) {
             if content.showsIcon {
                 ProjectIcon(
-                    base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false,
+                    base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.turnState != .working && row.stale == false,
                     finished: ringKept && !row.isWorking, scratch: row.scratch
                 )
             }
@@ -239,7 +239,7 @@ struct SessionRowView: View {
     /// What the row says aloud: the title, the state in words (the icon draws it), where it works, the providers and "5 minutes ago",
     /// the background processes and the parts the person switched off left out.
     private func label(_ content: SessionRowContent) -> String {
-        let state: String? = switch row.state {
+        let state: String? = switch row.turnState {
         case .working: Copy.sessionStatusWorking()
         case .waiting: Copy.sessionNeedsAttention()
         case .idle, .done: row.isWorking ? Copy.sessionWaitingBackground() : row.status == .unread ? Copy.sessionDone() : nil
@@ -280,7 +280,7 @@ struct SessionTimeLabel: View {
             let done = Text(Copy.sessionDone()).fontWeight(.medium).foregroundStyle(Color.sessionDone)
             return Text("\(done) \(Text(age).foregroundStyle(.tertiary))")
         } else if age != nil, let since = row.workingSince {
-            return Text(workingElapsed(Int(now.timeIntervalSince(since)))).foregroundStyle(row.state == .working ? Color.thought : Color.backgroundWork)
+            return Text(workingElapsed(Int(now.timeIntervalSince(since)))).foregroundStyle(row.turnState == .working ? Color.thought : Color.backgroundWork)
         } else {
             return Text(age ?? "").foregroundStyle(.tertiary)
         }

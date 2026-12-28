@@ -51,17 +51,14 @@ struct ProjectNameField: View {
 /// A tag capsule with a cross button to remove it.
 struct ProjectTagChip: View {
     let tag: String
-    /// Nil on a page that cannot change the project: the chip is its words alone.
-    let remove: (() -> Void)?
+    let remove: () -> Void
 
     var body: some View {
         Badge {
             HStack(spacing: Tokens.Space.s5) {
                 Text(tag).lineLimit(1).truncationMode(.tail)
-                if let remove {
-                    IconButton(icon: .close, name: Copy.projectsRemoveTag(tag: tag), size: .mini, action: remove).foregroundStyle(.secondary)
-                        .tagChipEnd()
-                }
+                IconButton(icon: .close, name: Copy.projectsRemoveTag(tag: tag), size: .mini, action: remove).foregroundStyle(.secondary)
+                    .tagChipEnd()
             }
         }
     }

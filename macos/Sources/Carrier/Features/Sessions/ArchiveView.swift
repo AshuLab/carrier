@@ -166,13 +166,15 @@ private struct ArchiveRow: View {
         .accessibilityAction(named: Copy.sessionOpen(), open)
     }
 
-    /// Where it worked, how many turns it took and the model of the last.
+    /// Where it worked, how many turns it took, the model of the last, and its pull request with the lines it changed.
     private var meta: some View {
         HStack(spacing: Tokens.Space.s6) {
             Label(row.place.folderWords() ?? row.branch ?? "", icon: row.place.folderWords() == nil ? .gitBranch : .folder)
                 .labelStyle(.titleAndIcon).lineLimit(1).truncationMode(.middle)
             if row.turns > 0 { Text("·"); Text(Copy.sessionTurns(count: row.turns)) }
             if let model = TurnSummary(model: row.model).shortModel { Text("·"); Text(model) }
+            if let pullRequest = row.pullRequest { SessionPullRequestChip(pr: pullRequest).padding(.leading, Tokens.Space.s4) }
+            if let diff = row.diff { DiffText(diff: diff) }
         }
         .font(.caption).foregroundStyle(.tertiary).lineLimit(1)
     }

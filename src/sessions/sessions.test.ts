@@ -675,6 +675,28 @@ test('a process that ends leaves a stored record with its owner and outcome, red
   expect(s.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'process').map((e) => (e as { taskId?: string }).taskId)).toEqual(['p', 'm']);
 });
 
+test('the ended work is that of the whole session without the progress of a subagent, and what is cleared is kept over a restart and said by the summary', async () => {
+  const s = setup();
+  const one = await openOne(s);
+  one.conversation.emit({ kind: 'task', callId: 'c', taskId: 't', state: 'started', text: 'Look' });
+  one.conversation.emit({ kind: 'task', callId: 'c', taskId: 't', state: 'progress', tools: 1 });
+  one.conversation.emit({ kind: 'assistant', text: 'meanwhile' });
+  one.conversation.emit({ kind: 'process', taskId: 'p', state: 'completed', taskType: 'local_bash', text: 'pnpm dev', ms: 1 });
+  one.conversation.emit({ kind: 'task', callId: 'c', taskId: 't', state: 'completed' });
+  const work = () => s.sessions.endedWork({ sessionId: one.id });
+  expect(work()).toMatchObject({ events: [{ kind: 'task', state: 'started', text: 'Look' }, { kind: 'process', taskId: 'p' }, { kind: 'task', state: 'completed' }], cleared: [] });
+  const summary = () => s.sessions.events({ sessionId: one.id, limit: 1 });
+  const before = summary();
+  expect(before.session).toMatchObject({ clearedWork: 0 });
+  s.sessions.clearWork({ sessionId: one.id, ids: ['p'] });
+  s.sessions.clearWork({ sessionId: one.id, ids: ['p', 'c'] });
+  expect(work().cleared).toEqual(['p', 'c']);
+  expect(summary()).toMatchObject({ session: { clearedWork: 2 } });
+  expect(summary().summaryRev).not.toBe(before.summaryRev);
+  expect(s.sessions.list({}).sessions[0]).not.toHaveProperty('clearedWork');
+  expect(() => s.sessions.endedWork({ sessionId: '00000000-0000-4000-8000-000000000000' })).toThrow(ChatRefused);
+});
+
 const agent = (...ids: string[]) => ({ kind: 'background' as const, tasks: ids.map((id) => ({ id, kind: 'local_agent', description: `review ${id}`, agentWork: true })) });
 /** Makes the fake's `stopTask` note whether the conversation was already closed when it was called, and reject when asked to. */
 const watchStops = (conversation: { closed: boolean; stopTask?: (taskId: string) => Promise<void> }, refuse: string[] = []) => {

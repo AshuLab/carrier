@@ -9,7 +9,7 @@ import { carrierHome, enginePlacesOf, expandHome, sessionsPlacesOf } from '../co
 import { updateProjectsFile, readProjectsFile, type ProjectEntry } from '../config/projects.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
 import { readProvidersFile, type Providers } from '../config/providers.ts';
-import { claimAttachments, releaseAttachments, removePendingAttachments, sessionFolder } from './attachments.ts';
+import { claimAttachments, releaseAttachments, removePendingAttachments, sentAttachment, sessionFolder } from './attachments.ts';
 import { callAge, type ChatAgent, type NewSessionDefaults, scratchAges, type SessionsSettings, type WorktreeCleanup } from './config.ts';
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
@@ -52,6 +52,7 @@ import type { PullRequests } from './pull-requests.ts';
 import { createProjectRefs } from './project-refs.ts';
 import { runningEpics } from './engine-epics.ts';
 import { createChangeHub } from './changes.ts';
+import { endedWorkEvents, withCleared } from './ended-work.ts';
 import { watchFolder } from './file-watch.ts';
 import { projectsRev } from './projects-rev.ts';
 import { engineConfigRev } from './engine-config-rev.ts';
@@ -148,7 +149,7 @@ const WORKTREES_PARALLEL = 4;
 /** A child session as its parent's summary lists it; `title` is its task's first line, `level` the permission level it runs at, `needsPerson` says that it waits for an approval or a question, and `lastOutcome` how its last turn ended (null before any). */
 export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; title: string | null; level: Level | null; needsPerson: boolean; lastOutcome: string | null };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'call' | 'callSeconds' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'ownOptions' | 'startState' | 'originServerId' | 'originSessionId' | 'originRequestId'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'clearedWork' | 'call' | 'callSeconds' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'ownOptions' | 'startState' | 'originServerId' | 'originSessionId' | 'originRequestId'> & {
   /** Set for a session a session of another host created: that host and that session. */
   origin?: { serverId: string; sessionId: string };
   workspace: SessionWorkspace;
@@ -570,7 +571,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       needsPerson: child.state === 'waiting_approval',
       lastOutcome: child.lastOutcome,
     }));
-  const summary = ({ call, callSeconds, titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, creatorWake: _creatorWake, ownOptions: _ownOptions, startState: _startState, originServerId, originSessionId, originRequestId: _originRequestId, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ call, callSeconds, titleSource: _titleSource, clearedWork: _clearedWork, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, creatorWake: _creatorWake, ownOptions: _ownOptions, startState: _startState, originServerId, originSessionId, originRequestId: _originRequestId, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
     ...(call && { call: true as const, callSeconds }),
     ...(originServerId !== null && { origin: { serverId: originServerId, sessionId: originSessionId! } }),
@@ -2570,7 +2571,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     sessionRoot: async ({ sessionId }: { sessionId: string }) => readRoot(git, exploredFolder(sessionId), row(sessionId).startState),
     sessionChanges: async ({ sessionId }: { sessionId: string }) => readChanges(git, exploredFolder(sessionId), sessionId, row(sessionId).startState),
     sessionFolder: async ({ sessionId, path, generated }: { sessionId: string; path: string; generated?: boolean }) => readFolder(git, exploredFolder(sessionId), path, generated),
-    sessionFile: async ({ sessionId, path, secret }: { sessionId: string; path: string; secret?: boolean }) => readFileContent(exploredFolder(sessionId), path, secret),
+    sessionFile: async ({ sessionId, path, secret, attachment }: { sessionId: string; path: string; secret?: boolean; attachment?: string }) =>
+      readFileContent(attachment === undefined ? exploredFolder(sessionId) : sentAttachment(row(sessionId).id, attachment), path, secret),
     sessionDiff: async ({ sessionId, path, secret }: { sessionId: string; path: string; secret?: boolean }) => readDiff(git, exploredFolder(sessionId), sessionId, row(sessionId).startState, path, secret),
     sessionLinks: async ({ sessionId, names }: { sessionId: string; names: string[] }) => readLinks(exploredFolder(sessionId), names),
     sessionSearch: async ({ sessionId, query }: { sessionId: string; query: string }) => readSearch(git, exploredFolder(sessionId), query),
@@ -2639,7 +2641,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     list: ({ archived = false }: { archived?: boolean }) => {
       const settings = ages();
       const found = db.select().from(sessions).where(and(eq(sessions.archived, archived), isNull(sessions.parentSessionId))).orderBy(desc(sessions.lastActiveAt)).all();
-      if (archived === false) data.kick(found);
+      if (archived) data.kickArchived(found);
+      else data.kick(found);
       // Who each session has run a turn on, in the order it first used them: a session that changed agent has more than one.
       // ponytail: one grouped read of every turn per list (a few hundred rows); a column kept on the session if the table grows.
       const used = new Map<string, { agent: string | null; harness: string }[]>();
@@ -3114,7 +3117,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const options = live?.conversation.options ?? [];
       const commands = live?.conversation.commands ?? [];
       const listsRev = createHash('sha1').update(JSON.stringify([options, commands])).digest('hex').slice(0, 16);
-      const facts = { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] };
+      const facts = { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [], clearedWork: current.clearedWork?.length ?? 0 };
       const summaryRev = createHash('sha1').update(JSON.stringify(facts)).digest('hex').slice(0, 16);
       const text = live?.streaming ?? '';
       const from = streamed !== undefined && streamed.id === live?.streamId && streamed.length <= text.length ? streamed.length : 0;
@@ -3134,6 +3137,18 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         // the keys are named in both replies so they have one type; JSON drops the undefined ones
         ...(lists === listsRev ? { listsUnchanged: true as const, options: undefined, commands: undefined } : { listsUnchanged: undefined, options, commands }),
       };
+    },
+
+    /** The finished subagents and processes of the whole session, which `events` gives only as far as a client has read. `clearedWork` of the summary changes when this has to be read again. */
+    endedWork({ sessionId }: { sessionId: string }) {
+      const { clearedWork } = row(sessionId);
+      renew(sessionId);
+      return { events: endedWorkEvents(db, sessionId), cleared: clearedWork ?? [] };
+    },
+
+    clearWork({ sessionId, ids }: { sessionId: string; ids: string[] }) {
+      updateRow(sessionId, { clearedWork: withCleared(row(sessionId).clearedWork, ids) });
+      return {};
     },
 
     close: async ({ sessionId }: { sessionId: string }) => {

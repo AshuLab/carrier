@@ -170,6 +170,30 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     #expect(remote.accepted == 1)
 }
 
+@Test func aRequestUnderWayWhenTheHostIsLetGoOpensNoOtherConnection() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.27.0"))
+    defer { remote.stop() }
+    let address = ServiceAddress.webSocket(url: try #require(URL(string: "\(remote.url)/sessions")), token: "")
+    let kept = KeptConnection()
+    try await kept.perform(address) { _ in }
+    let (asked, asking) = AsyncStream.makeStream(of: Void.self)
+    let (left, leaving) = AsyncStream.makeStream(of: Void.self)
+    let request = Task {
+        try await kept.perform(address) { _ in
+            asking.finish()
+            for await _ in left {}
+            throw ControlError.closed
+        }
+    }
+    for await _ in asked {}
+    await kept.letGo()
+    leaving.finish()
+    await #expect(throws: ControlError.closed) { try await request.value }
+    #expect(remote.accepted == 1)
+    try await kept.perform(address) { _ in }
+    #expect(remote.accepted == 2)
+}
+
 // Two hosts at once, each answering its own.
 
 @MainActor @Test func twoHostsAreConnectedAtOnceAndEachAnswersItsOwnSessions() async throws {

@@ -23,6 +23,7 @@ node_modules/
 # Build
 dist/
 dist-aot/
+desktop/release/
 
 # macOS app
 /.build/

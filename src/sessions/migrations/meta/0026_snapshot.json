@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "043d31fe-47e2-4ab7-87f3-d2332aab0927",
+  "id": "dfd1bc77-52d8-4657-a86f-5d29321c745b",
   "prevId": "d25bb19c-809e-4b3a-8d36-d9a622f24b8d",
   "tables": {
     "chat_events": {
@@ -213,76 +213,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "created_elsewhere": {
-      "name": "created_elsewhere",
-      "columns": {
-        "creatorSessionId": {
-          "name": "creatorSessionId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "serverId": {
-          "name": "serverId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "requestId": {
-          "name": "requestId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "sessionId": {
-          "name": "sessionId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "creatorTold": {
-          "name": "creatorTold",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "working": {
-          "name": "working",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "created_elsewhere_creatorSessionId_serverId_requestId_pk": {
-          "columns": [
-            "creatorSessionId",
-            "serverId",
-            "requestId"
-          ],
-          "name": "created_elsewhere_creatorSessionId_serverId_requestId_pk"
-        }
-      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
@@ -592,6 +522,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "clearedWork": {
+          "name": "clearedWork",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "draft": {
           "name": "draft",
           "type": "text",
@@ -732,27 +669,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "originServerId": {
-          "name": "originServerId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "originSessionId": {
-          "name": "originSessionId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "originRequestId": {
-          "name": "originRequestId",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         }
       },
       "indexes": {
@@ -761,15 +677,6 @@
           "columns": [
             "parentSessionId",
             "delegationRequestId"
-          ],
-          "isUnique": true
-        },
-        "sessions_origin_request": {
-          "name": "sessions_origin_request",
-          "columns": [
-            "originServerId",
-            "originSessionId",
-            "originRequestId"
           ],
           "isUnique": true
         }

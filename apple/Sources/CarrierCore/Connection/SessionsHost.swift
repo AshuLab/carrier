@@ -68,6 +68,8 @@ public protocol SessionsHost {
     /// The worktrees of each project folder asked (1 to 100), in one request: its main clone and each worktree git lists for it under Carrier's worktrees folder that is still on disk, with
     /// branch, session, age and state. A folder that is gone or not a repository is refused in words in its own entry (`ProjectWorktreesOf.outcome`) and does not fail the others.
     func listProjectWorktrees(_ folders: [String]) async throws -> [ProjectWorktreesOf]
+    /// Deletes the folder of a project Carrier made from the host's disk for good and takes the project out of the list, or touches nothing and answers what blocks it. Refused in words for any other project.
+    func deleteProjectFolder(path: String) async throws -> [ProjectDeleteBlocker]
     /// What each project folder takes on disk as the host last measured it (nil bytes: never), and which of them it has queued or is measuring; `refresh` says what it
     /// measures meanwhile. A folder that is gone or not allowed is left out of the answer.
     func listProjectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply
@@ -138,6 +140,10 @@ public protocol SessionsHost {
     /// Stops one running subagent, by the `taskId` of its `task` events, or one of the tasks the agent waits for in the background (`BackgroundTask.id`), and not the turn;
     /// the subagent ends when its `stopped` event arrives, not when this returns. The host refuses a task that is not running in that session.
     func stopTask(_ id: String, task: String) async throws
+    /// The processes and subagents that ended in the whole session, and what Clear hid of them.
+    func endedWork(_ id: String) async throws -> EndedWork
+    /// Hides finished subagents (by their call) and ended processes (by their task) from the lists of the session, on every device.
+    func clearWork(_ id: String, ids: [String]) async throws
     /// Passes the person's choice for a pending approval to the agent; the host refuses one that is not pending and a choice the provider did not list.
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws
 

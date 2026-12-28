@@ -58,7 +58,7 @@ struct MessageBox<Selects: View>: View {
     @Binding var attachNotice: String?
     var noticesInDock = false
     var floating: (CGRect) -> Void = { _ in }
-    /// What goes beside the microphone: the ring of the context and the limits in an open session; nothing in the draft, which has neither yet.
+    /// What goes beside the microphone: the ring of the context and the limits; in the draft, of the limits alone.
     var meter: AnyView?
     /// The owner sends the text and the files apart and clears them itself once they are taken (an epic's answer): a send leaves the box as it is.
     var sendsContentApart = false

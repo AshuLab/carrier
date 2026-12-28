@@ -43,11 +43,25 @@ The page is always read in standards mode (a doctype goes before it), as in quir
 A viewport of the device's width goes before it too, as without one a phone draws the page 980 px wide and shrinks it; the page's own wins.
 A page that grows only as much as its view did (`100vh` and a margin) is not followed, and each web view measures from the same 240 points (`PageSpace`), or the row would grow each time it came back.
 
+### On the web page and the desktop app
+
+`PageCard` and `HtmlPage` (`web/src/features/chat`) draw it in an `iframe` with `sandbox="allow-scripts"`, over `GET /frame` of `carrier web` (`src/connection/web/html-frame.ts`): an empty document with the policy above as its header, which the page is posted to.
+A document made in the page itself (`srcdoc`) would be under the policy of Carrier's page, which runs no script of a page.
+
+Two things differ from the web view of the system:
+
+- A document inside the page brings WebRTC back, and Chromium's policies do not refuse one. So none is made: every way to write HTML goes through a default policy of trusted types, which is required and spoils `srcdoc`. A browser with no trusted types draws nothing.
+- Chrome connects ahead to the address of a `preconnect` link, and of a navigation before it refuses it, so the name of a site can leave. Nothing in the page can stop that. The desktop app does not do it; in a browser the card says so and draws the page once the person asks for it.
+
+What the frame says (its height, the link that was clicked) can be said by the page too, so none of it is believed: a height is clamped, and a link is asked about only just after the person touched the page.
+`desktop/test/html-page.integration.test.ts` checks in the real app that each way out is refused.
+
 ## In the browser
 
 On the Mac, a page of a session of This Mac has "Open in the browser" beside Expand and in the large view (`PageBrowserButton`).
 It opens the host's copy (`ConversationModel.file(of:)`) in the default browser, and is there only while that file can be read: a session of another host and the iPhone do not have it.
 The browser opens the file as it is, without the policy and the rules above, so the page has a network there: an alert says so and asks before it opens.
+The web page and the desktop app have it too, for a session of the machine they run on: `carrier web` opens the file (`openFile` of `src/machine`) in the program that machine has for `.html`, which can be an editor.
 
 ## Not done
 

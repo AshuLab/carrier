@@ -28,6 +28,7 @@ While it shows, `WindowController` leaves the selection, the sidebar and the win
 ## Tests
 
 The gated recognizer tests (`{Apple,FluidAudio,WhisperKit}RecognizerTests`) run only with `CARRIER_IT_DICTATION` naming a folder laid out as the app keeps its models ([layout](../docs/macos/dictation.md#speech-models)).
+`CarrierRecognizerTests` runs only with `CARRIER_IT_AUDIO` (a WAV with speech) and `CARRIER_HOME` naming a folder whose audio core is running.
 The gated tests of calls run only with `CARRIER_IT_CALL` ([how](../docs/macos/calls.md#where-it-lives-in-the-code)).
 The live shell test (`CarrierTerminalStoreTests`) spawns a real shell in a `CarrierTerminal` session offscreen, only with `CARRIER_IT_TERMINAL=1`.
 A test finds the fixtures (`apple/Tests/Fixtures`, shared with the engine's tests), its package's `Sources` (and `apple/Sources`) and the repository root with `testPaths()` (`TestPaths.swift` of each test target), never by climbing from `#filePath`, so a file can move to any depth.

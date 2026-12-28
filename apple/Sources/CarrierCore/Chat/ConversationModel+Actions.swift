@@ -264,6 +264,7 @@ extension ConversationModel {
         openCall = call
         openSubagent = call.flatMap(work)
         rebuildSubagents()
+        if let call { Task { await loadStart(of: call) } }
     }
 
     /// The subagents of the open view: the main agent's in the conversation, those the open subagent launched in its view, less what Clear hid.
@@ -271,20 +272,20 @@ extension ConversationModel {
         assign(\.subagents, scopeKnown ? subagentsList(launched: launched, scope: scopeTask).hiding(cleared) : .empty)
     }
 
-    /// Clear in the Subagents list: hides the subagents that ended from this view; they come back when the conversation is opened again.
+    /// Clear in the Subagents list: hides the subagents that ended from this view.
     public func clearFinishedSubagents() {
-        cleared.formUnion(subagents.finished.map(\.id))
+        clear(subagents.finished.map(\.id))
         rebuildSubagents()
     }
 
     /// Clear in the Processes list: the same for the processes that ended.
     public func clearEndedProcesses() {
-        cleared.formUnion(processesCard?.ended.map(\.id) ?? [])
+        clear(processesCard?.ended.map(\.id) ?? [])
     }
 
     /// The subagent's view from the events.
     func work(_ call: String) -> SubagentWork? {
-        let work = subagentWork(in: events, call: call, working: working)
+        let work = subagentWork(in: earlierWork + events, call: call, working: working)
         return work
     }
 

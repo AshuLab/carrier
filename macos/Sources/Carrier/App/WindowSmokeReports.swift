@@ -230,18 +230,19 @@ extension WindowController {
         // on a card (Sidebar on Solid, with Cards) the row is the gap in from the window's edge
         let preferences = AppPreferences()
         let inset = preferences.value(Preference.appearanceSidebarSolid) && preferences.value(Preference.appearanceCards) ? gap : 0
-        let header = CGRect(x: wantedSidebar + gap, y: 0, width: width - wantedSidebar - 2 * gap, height: 0)
+        let margin = LayoutMetrics.stored().margin
+        let header = CGRect(x: wantedSidebar + margin, y: 0, width: width - wantedSidebar - 2 * margin, height: 0)
         return "columns (sidebar \(model.shell.sidebarShown ? "shown" : "hidden"), \(Int(shown)) wide in a window \(Int(width)) wide, stored \(Int(SidebarStore().width))): sidebar row \(box(rows.first?.row)) (wanted x \(Int(inset)) width \(Int(shown - inset))), header \(box(rows.last?.row)) (wanted \(box(header))), sidebar button wanted x \(Int(HeaderMetrics.sidebarToggleLeft(fullScreen: false))), logo and first item x \(Int(HeaderMetrics.afterSidebarToggle(fullScreen: false)))"
     }
 
     /// Where the window's three buttons sit, left edge and distance of their middle from the top of the window: they are meant to be in line with the header's first item
-    /// (`HeaderMetrics.trafficLights`), and a button that is not shows here.
+    /// (`HeaderMetrics.trafficLightsCenterY`), and a button that is not shows here.
     private func trafficLightsReport(_ window: NSWindow) -> String {
         guard let frameView = window.contentView?.superview else { return "no buttons" }
         let places = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }.map { button -> String in
             let frame = button.convert(button.bounds, to: nil)
             return "x \(Int(frame.minX)) middle \(Int(frameView.bounds.height - frame.midY))"
         }
-        return "window buttons (wanted x \(Int(HeaderMetrics.trafficLights.left)) middle \(Int(HeaderMetrics.trafficLights.centerY))): \(places.joined(separator: ", "))"
+        return "window buttons (wanted x \(Int(HeaderMetrics.trafficLightsLeft)) middle \(Int(HeaderMetrics.trafficLightsCenterY(cards: LayoutMetrics.stored().cards)))): \(places.joined(separator: ", "))"
     }
 }

@@ -30,7 +30,7 @@ public struct FixtureRecognizer: Recognizer {
                 id: "fixture.canned-phrase", recognizer: id, name: "Fixture phrase", bytes: nil, languages: ["es"], detectsLanguage: false,
                 partial: mode == .atTheEnd ? .atTheEnd : .native, licence: "None", card: URL(string: "https://github.com/AshuLab/carrier")!
             )
-        ] + SpeechModelCatalog.fixtureEntries
+        ] + SpeechModelCatalog.fixtureEntries + AudioCatalog.hearing
     }
 
     public func prepare(_ model: SpeechModel) async throws {

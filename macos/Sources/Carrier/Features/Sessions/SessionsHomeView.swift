@@ -12,7 +12,7 @@ struct SessionsHomeView: View {
     /// Shared with the sidebar's Filter (`PanelModel.filter`): the same state while the app runs.
     @Binding var filter: SessionFilter
     let newSession: () -> Void
-    /// The scratch session's button between Filter and New session, only while a host offers scratch.
+    /// The scratch session behind the arrow of New session, only while a host offers scratch.
     let scratch: ScratchStart
     let select: (SessionKey) -> Void
     /// The search field's text while it is open, nil while it is closed.
@@ -95,18 +95,13 @@ struct SessionsHomeView: View {
         filter = SessionFilter()
     }
 
-    /// What the header carries (the window's title and count are `PanelView`'s): Search and Filter, the scratch session's button where a host offers it, New session as the primary action.
+    /// What the header carries (the window's title and count are `PanelView`'s): Search and Filter, and New session as the primary action, with the scratch session behind its arrow.
     @ViewBuilder private var headerItems: some View {
         HStack(spacing: HeaderMetrics.itemGap) {
             searchItem
             filterItem
         }
-        if scratch.available {
-            IconButton(icon: ProjectIcon.scratchMark, name: Copy.sessionsNewScratch(), shortcut: ScratchStart.shortcut, size: .toolbar) { scratch.start(nil) }
-                .glassSurface(in: .capsule)
-        }
-        Button(action: newSession) { buttonWords(Copy.sessionsNew(), icon: .plus, size: 11) }.buttonStyle(.carrier(.glass, size: .regular))
-            .help(Copy.sessionsNew())
+        NewSessionButton(begin: newSession, scratch: scratch)
     }
 
     @ViewBuilder private var searchItem: some View {
@@ -162,7 +157,7 @@ struct SessionHomeRow: View {
         let active = hovered || highlighted || snoozing
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
             // a host that does not answer keeps the row's last state, with no motion
-            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working, scratch: row.scratch)
+            ProjectIcon(base: row.base, host: row.host, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.turnState != .working, scratch: row.scratch)
                 .environment(\.rowActive, active)
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 HStack(spacing: Tokens.Space.s6) {
@@ -174,7 +169,8 @@ struct SessionHomeRow: View {
                 status
                 meta
             }
-            Spacer(minLength: 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(FadedEnd(on: active))
             VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
                 SessionTimeLabel(row: row, age: timeText(row.updatedAt, now: Date(), format: timeChanges.format)).scaledFont(12).monospacedDigit().lineLimit(1)
                 HStack(spacing: Tokens.Space.s6) {
@@ -253,16 +249,16 @@ struct SessionHomeRow: View {
 
     private var actionButtons: some View {
         HStack(spacing: Tokens.Space.s4) {
-            IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), pressed: pinned, filled: true) {
+            IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), pressed: pinned, size: .control, filled: true) {
                 WindowController.shared.pin(row.key, pinned == false)
             }
             if row.archived {
-                IconButton(icon: .undo, name: Copy.sessionRestore(), filled: true) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
+                IconButton(icon: .undo, name: Copy.sessionRestore(), size: .control, filled: true) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
             } else {
                 if row.snoozedUntil != nil {
-                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), filled: true) { WindowController.shared.snooze(row.key, until: nil) }
+                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), size: .control, filled: true) { WindowController.shared.snooze(row.key, until: nil) }
                 } else {
-                    IconButton(icon: .clock, name: Copy.sessionSnooze(), enabled: snoozeBlock(row) == nil, why: snoozeBlock(row), filled: true) { snoozing = true }
+                    IconButton(icon: .clock, name: Copy.sessionSnooze(), enabled: snoozeBlock(row) == nil, why: snoozeBlock(row), size: .control, filled: true) { snoozing = true }
                         .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                             SnoozeMenu { date in
                                 snoozing = false
@@ -270,8 +266,27 @@ struct SessionHomeRow: View {
                             }
                         }
                 }
-                IconButton(icon: .archive, name: Copy.sessionArchive(), enabled: archiveBlock(row) == nil, why: archiveBlock(row), filled: true) { Task { if let refusal = await archiveAsking(row, actions) { tell(refusal) } } }
+                IconButton(icon: .archive, name: Copy.sessionArchive(), enabled: archiveBlock(row) == nil, why: archiveBlock(row), size: .control, filled: true) { Task { if let refusal = await archiveAsking(row, actions) { tell(refusal) } } }
             }
+        }
+    }
+}
+
+/// The words of a row go away before the buttons that are over their end, so the two never compete.
+private struct FadedEnd: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content.mask {
+                HStack(spacing: Tokens.Space.none) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 56)
+                    Color.clear.frame(width: 88)
+                }
+            }
+        } else {
+            content
         }
     }
 }

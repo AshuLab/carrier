@@ -55,10 +55,17 @@ private func reply(_ json: String? = nil) throws -> HostProviders {
     #expect(ProvidersOutcome.reply(try reply()).note(bundle: english.bundle, locale: english.locale) == nil)
 }
 
-@Test func anAgentKnownByItsCommandIsDrawnOnlyWhenItIsOnTheMacAndTheRestAreNamed() throws {
+@Test func anAgentKnownByItsCommandIsDrawnOnlyWhenItIsOnTheMacAndTheRestAreApart() throws {
     let page = providersPage(try reply(#"{"accounts":[],"unadded":[{"harness":"grok","path":"/bin/grok"}],"servers":[]}"#))
     #expect(page.tools.map(\.id) == ["claude", "codex", "agy", "opencode", "copilot", "kilo", "goose", "qwen", "grok"])
     #expect(page.tools.last?.status == .foundNotAdded && page.tools.last?.title == "Grok")
-    #expect(page.others.first == "Cursor" && page.others.contains("Grok") == false && page.others.contains("ACP") == false)
+    #expect(page.others.first?.title == "Cursor" && page.others.contains { ["grok", "acp"].contains($0.id) } == false)
     #expect(knowsUpdate("claude") && knowsUpdate("grok") == false && agentName("cursor-agent") == "Cursor")
+}
+
+@Test func everyAgentSaysHowItIsInstalledAndTheFilterFindsTheOnesThatAreNotHere() throws {
+    for harness in harnesses where harness.id != "acp" { #expect(agentInstall(harness.id)?.page.scheme == "https", Comment(rawValue: harness.id)) }
+    #expect(agentInstall("acp") == nil && agentInstall("amp-acp")?.command == nil)
+    let page = providersPage(try reply(#"{"accounts":[],"unadded":[],"servers":[]}"#))
+    #expect(providersDirectory(page, quotas: [], filter: "curs", now: 0).others.map(\.id) == ["cursor-agent"])
 }

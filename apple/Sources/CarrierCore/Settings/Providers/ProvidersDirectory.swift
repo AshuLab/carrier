@@ -77,8 +77,10 @@ public struct ProvidersDirectory: Equatable {
     public let attention: [DirectoryAccount]
     public let providers: [DirectoryProvider]
     public let servers: [ProviderServer]
+    /// The agents that are not on this Mac and match the filter.
+    public let others: [ProviderTool]
 
-    public var isEmpty: Bool { attention.isEmpty && providers.isEmpty && servers.isEmpty }
+    public var isEmpty: Bool { attention.isEmpty && providers.isEmpty && servers.isEmpty && others.isEmpty }
 }
 
 /// `1 account needs attention`, `All signed in`, or the provider's own state when it has no account.
@@ -112,7 +114,7 @@ public func providersDirectory(
             providers.append(DirectoryProvider(tool: tool, summary: summary, mark: mark))
         }
     }
-    return ProvidersDirectory(attention: attention, providers: providers, servers: page.servers.filter { matches([$0.title, $0.id]) })
+    return ProvidersDirectory(attention: attention, providers: providers, servers: page.servers.filter { matches([$0.title, $0.id]) }, others: page.others.filter { matches([$0.title, $0.id]) })
 }
 
 /// Every provider, account and server of this Mac as a place the Settings search can open (the static index cannot know them).

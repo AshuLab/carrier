@@ -26,6 +26,7 @@ struct ProvidersTabView: View {
 
     /// The path of the form that adds an account to a provider: `[provider, "+"]`.
     static let addAccountPath = "+"
+    private static let othersPath = "others"
     private static let attentionShown = 5
 
     var body: some View {
@@ -85,7 +86,10 @@ struct ProvidersTabView: View {
     // MARK: which screen
 
     @ViewBuilder private func screen(_ page: ProvidersPage) -> some View {
-        if let id = place.path.first, let tool = page.tools.first(where: { $0.id == id }) {
+        if place.path.first == Self.othersPath {
+            SettingsGroup(title: "", footer: Copy.providersOthersFooter()) { otherRows(page.others) }
+            checkGroup
+        } else if let id = place.path.first, let tool = (page.tools + page.others).first(where: { $0.id == id }) {
             if place.path.count > 1, place.path[1] == Self.addAccountPath {
                 AddAccountForm(harness: tool.id, store: store, close: leaveAfterWrite)
             } else if place.path.count > 1, let account = tool.accounts.first(where: { $0.name == place.path[1] }) {
@@ -103,7 +107,8 @@ struct ProvidersTabView: View {
     /// What the toolbar says of the screen: the provider's name and how many accounts it has, the account's name and whose it is.
     private func title(_ page: ProvidersPage) -> SettingsTitle? {
         guard let id = place.path.first else { return nil }
-        if let tool = page.tools.first(where: { $0.id == id }) {
+        if id == Self.othersPath { return SettingsTitle(text: Copy.providersOthers(), subtitle: Copy.providersNotOnThisMac()) }
+        if let tool = (page.tools + page.others).first(where: { $0.id == id }) {
             if place.path.count > 1, place.path[1] == Self.addAccountPath { return SettingsTitle(text: Copy.providersAddAccount(), subtitle: tool.title) }
             if place.path.count > 1, let account = tool.accounts.first(where: { $0.name == place.path[1] }) {
                 return SettingsTitle(text: account.title, subtitle: Copy.providersAccountSubtitle(tool: tool.title))
@@ -143,7 +148,7 @@ struct ProvidersTabView: View {
             }
         }
         if list.providers.isEmpty == false {
-            SettingsGroup(id: "ai-providers", title: Copy.providersGroupAI(), footer: filter.isEmpty && page.others.isEmpty == false ? Copy.providersAlsoLooksFor(agents: page.others.formatted(.list(type: .and))) : nil) {
+            SettingsGroup(id: "ai-providers", title: Copy.providersGroupAI()) {
                 ForEach(list.providers) { provider in
                     NavigationRow(
                         title: provider.tool.title, detail: Copy.providersAccountCount(count: provider.accounts),
@@ -151,6 +156,18 @@ struct ProvidersTabView: View {
                     ) {
                         StateWords(text: provider.summary, mark: provider.mark)
                     }
+                }
+            }
+        }
+        if list.others.isEmpty == false {
+            SettingsGroup(title: "") {
+                if filter.isEmpty {
+                    NavigationRow(
+                        title: Copy.providersOthers(), detail: list.others.prefix(4).map(\.title).formatted(.list(type: .and, width: .narrow)) + "…",
+                        leading: ProviderTile(icon: nil, symbol: .download), action: { go(here(Self.othersPath)) }
+                    ) { Text(list.others.count, format: .number).foregroundStyle(.secondary) }
+                } else {
+                    otherRows(list.others)
                 }
             }
         }
@@ -170,12 +187,26 @@ struct ProvidersTabView: View {
         checkGroup
     }
 
+    private func otherRows(_ tools: [ProviderTool]) -> some View {
+        ForEach(tools) { tool in
+            NavigationRow(title: tool.title, detail: "", leading: ProviderTile(icon: tool.icon, symbol: nil), action: { go(here(tool.id)) }) { StateWords(text: tool.status.text(), mark: .off) }
+        }
+    }
+
     // MARK: a provider
 
     @ViewBuilder private func providerScreen(_ tool: ProviderTool) -> some View {
         switch tool.status {
         case .missing:
             SettingsGroup(title: "") { EmptyStateView(icon: .download, title: Copy.providersNotInstalled(tool: tool.title), line: Copy.providersNotFoundHere()).frame(minHeight: 260) }
+            if let install = agentInstall(tool.id) {
+                SettingsGroup(title: Copy.providersInstallTitle(), footer: Copy.providersInstallFooter()) {
+                    if let command = install.command { OnboardingCommandLine(name: tool.title, command: command).padding(.vertical, Tokens.Space.s4) }
+                    SettingsTabRow(title: Copy.providersInstallPage(), detail: install.page.host() ?? "", first: install.command == nil) {
+                        Button { NSWorkspace.shared.open(install.page) } label: { Label(Copy.providersInstallOpenPage(), icon: .externalLink) }.buttonStyle(CarrierButtonStyle()).fixedSize()
+                    }
+                }
+            }
             checkGroup
         case .foundNotAdded:
             SettingsGroup(title: "", footer: store.editNote) {

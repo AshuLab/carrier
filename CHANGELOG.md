@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Fleet still runs on Claude, Codex and Antigravity only.
 - Chat with Cursor, Grok, Muse Code, Gemini, Kimi, Droid, Kiro, Cline and 21 more agents that speak ACP, when you have them installed.
   Any other one is an account with its command in `providers.json`.
+- Settings › Providers shows how to install an agent you do not have: its maker's command to copy and its page.
+  Carrier installs nothing.
 - Free, an access step for every agent: it does the work without asking, and still brings you its questions and its plans.
 
 ### Changed

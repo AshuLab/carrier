@@ -231,8 +231,8 @@ public struct ProviderServer: Equatable, Identifiable {
 
 public struct ProvidersPage: Equatable {
     public let tools: [ProviderTool]
-    /// The agents looked for and not found that the page does not draw, by name.
-    public let others: [String]
+    /// The agents known by their command that are not on this Mac: behind one row, so the list keeps to what is here.
+    public let others: [ProviderTool]
     public let servers: [ProviderServer]
     public let textGenerator: HostProviders.TextGenerator?
 
@@ -267,7 +267,7 @@ private let localServers: [(id: String, title: String)] = [("lmstudio", "LM Stud
 
 /// The rows of the page: every tool with its state, version and path and its accounts with who uses them, and the local servers with their models.
 public func providersPage(_ reply: HostProviders) -> ProvidersPage {
-    let tools = harnesses.map { harness -> ProviderTool in
+    let all = harnesses.map { harness -> ProviderTool in
         let own = reply.accounts.filter { $0.harness == harness.id }
         let seen = own.first { $0.found }
         let unadded = reply.unadded.first { $0.harness == harness.id }
@@ -291,13 +291,12 @@ public func providersPage(_ reply: HostProviders) -> ProvidersPage {
             }
         )
     }
-    .filter { tool in tool.status != .missing || tool.accounts.isEmpty == false || knowsUpdate(tool.id) }
+    let shown = { (tool: ProviderTool) in tool.status != .missing || tool.accounts.isEmpty == false || knowsUpdate(tool.id) }
     let servers = localServers.map { local -> ProviderServer in
         let seen = reply.servers.first { $0.kind == local.id }
         return ProviderServer(id: local.id, title: local.title, running: seen?.running ?? false, models: seen?.models ?? [], generatorModel: reply.textGenerator.flatMap { $0.kind == local.id ? $0.model : nil })
     }
-    let others = plainHarnesses.filter { plain in plain.id != "acp" && tools.contains { $0.id == plain.id } == false }.map(\.title)
-    return ProvidersPage(tools: tools, others: others, servers: servers, textGenerator: reply.textGenerator)
+    return ProvidersPage(tools: all.filter(shown), others: all.filter { shown($0) == false && $0.id != "acp" }, servers: servers, textGenerator: reply.textGenerator)
 }
 
 /// What the app got when it asked the host: the reply, or why there is none.

@@ -14779,8 +14779,32 @@ public enum Copy {
         String(localized: "providersGroupAI", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersAlsoLooksFor(agents: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersAlsoLooksFor \(agents)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func providersOthers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersOthers", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersOthersFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersOthersFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersNotOnThisMac(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersNotOnThisMac", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersInstallTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersInstallTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersInstallFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersInstallFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersInstallPage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersInstallPage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersInstallOpenPage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersInstallOpenPage", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersGroupServers(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -67,12 +67,12 @@ struct OnboardingToolRowView: View {
     }
 }
 
-/// The command in a field with the two ways to run it: the clipboard, and Terminal, which runs it where the person sees it and can type a password. Fleet's setup shows `gh auth login` the same way.
+/// The command in a field with the two ways to run it: the clipboard, and, where Carrier offers it, Terminal, which runs it where the person sees it and can type a password. Fleet's setup shows `gh auth login` the same way.
 struct OnboardingCommandLine: View {
     /// The tool the command is for, named by the buttons' accessibility labels.
     let name: String
     let command: String
-    let openInTerminal: () throws -> Void
+    var openInTerminal: (() throws -> Void)?
     @State private var copied = false
     @State private var failure: String?
 
@@ -92,8 +92,10 @@ struct OnboardingCommandLine: View {
                     }
                 }
                 .accessibilityLabel("\(Copy.onboardingCopy()), \(name)")
-                Button(action: runInTerminal) { Label(Copy.onboardingOpenInTerminal(), icon: .terminal) }
-                    .accessibilityLabel("\(Copy.onboardingOpenInTerminal()), \(name)")
+                if let openInTerminal {
+                    Button { run(openInTerminal) } label: { Label(Copy.onboardingOpenInTerminal(), icon: .terminal) }
+                        .accessibilityLabel("\(Copy.onboardingOpenInTerminal()), \(name)")
+                }
             }
             if let failure { ProblemLine(text: failure) }
         }
@@ -108,7 +110,7 @@ struct OnboardingCommandLine: View {
         }
     }
 
-    private func runInTerminal() {
+    private func run(_ openInTerminal: () throws -> Void) {
         do {
             try openInTerminal()
             failure = nil

@@ -66412,23 +66412,6 @@
         }
       }
     },
-    "providersAlsoLooksFor %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier looks for these too, and lists the ones you install: %1$@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier también busca estos, y muestra los que instales: %1$@."
-          }
-        }
-      }
-    },
     "providersAnotherLogin %@": {
       "extractionState": "manual",
       "localizations": {
@@ -67908,6 +67891,74 @@
         }
       }
     },
+    "providersInstallFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From its maker. Carrier installs nothing: run it yourself in Terminal, then check again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De su fabricante. Carrier no instala nada: ejecútalo tú en Terminal y vuelve a revisar."
+          }
+        }
+      }
+    },
+    "providersInstallOpenPage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir"
+          }
+        }
+      }
+    },
+    "providersInstallPage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su página"
+          }
+        }
+      }
+    },
+    "providersInstallTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to install it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo instalarlo"
+          }
+        }
+      }
+    },
     "providersLabel": {
       "extractionState": "manual",
       "localizations": {
@@ -68292,6 +68343,23 @@
         }
       }
     },
+    "providersNotOnThisMac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on this Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No están en este Mac"
+          }
+        }
+      }
+    },
     "providersNotRunning": {
       "extractionState": "manual",
       "localizations": {
@@ -68390,6 +68458,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir Uso"
+          }
+        }
+      }
+    },
+    "providersOthers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More agents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más agentes"
+          }
+        }
+      }
+    },
+    "providersOthersFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier can chat with these too. Install one yourself and it appears in the list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier también puede chatear con estos. Instala uno por tu cuenta y aparece en la lista."
           }
         }
       }

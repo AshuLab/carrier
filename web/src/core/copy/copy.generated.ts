@@ -8132,6 +8132,20 @@ export function chatDiagramFit(locale: string): string {
   }
 }
 
+export function chatPageBrowserTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open the page in the browser?";
+    case 'es': return "¿Abrir la página en el navegador?";
+  }
+}
+
+export function chatPageBrowserNote(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "In the browser the page has internet access, which it does not have in Carrier: it could send out what it contains.";
+    case 'es': return "En el navegador la página tiene acceso a internet, que en Carrier no tiene: podría enviar afuera lo que contiene.";
+  }
+}
+
 export function chatPageExpand(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Expand the page";

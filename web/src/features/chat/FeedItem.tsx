@@ -33,6 +33,8 @@ export type ItemActions = {
   send?(message: string): void;
   openSession(sessionId: string): void;
   openSubagent(callId: string): void;
+  /** In the browser; absent when the session is of another machine. */
+  openPage?(page: string): void;
   /** The title of another session, while it is known. */
   titleOf: TitleOf;
 };
@@ -40,7 +42,7 @@ type Props = { row: FeedRow; turn?: Turn; isLast: boolean; /** The agent is at i
 
 /** One row of a conversation. */
 export function FeedItem({ row, turn, isLast, live, chosen, actions }: Props): ReactNode {
-  const { host, sessionId, agent = '', files, isBusy, quote, fork, send, openSession, openSubagent, titleOf } = actions;
+  const { host, sessionId, agent = '', files, isBusy, quote, fork, send, openSession, openSubagent, openPage, titleOf } = actions;
   switch (row.row) {
     case 'user':
       return <PersonRow row={row} openHere={files.folder === undefined ? undefined : files.openHere} {...{ host, chosen, quote, openSession }} />;
@@ -65,7 +67,7 @@ export function FeedItem({ row, turn, isLast, live, chosen, actions }: Props): R
     case 'notice':
       return <Notice row={row} />;
     case 'page':
-      return <PageCard {...row} {...{ host, sessionId }} />;
+      return <PageCard {...row} {...{ host, sessionId }} inBrowser={openPage && (() => openPage(row.page))} />;
     case 'handedOver':
       return <HandedOver row={row} open={openSession} />;
     case 'handedBack':

@@ -1554,6 +1554,8 @@
   "chatDiagramZoomIn": "Acercar",
   "chatDiagramZoomOut": "Alejar",
   "chatDiagramFit": "Ajustar",
+  "chatPageBrowserTitle": "¿Abrir la página en el navegador?",
+  "chatPageBrowserNote": "En el navegador la página tiene acceso a internet, que en Carrier no tiene: podría enviar afuera lo que contiene.",
   "chatPageExpand": "Ampliar la página",
   "chatPageLinkCopy": "Copiar enlace",
   "chatPageLinkOpen": "Abrir en el navegador",

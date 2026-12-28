@@ -4773,6 +4773,14 @@ public enum Copy {
         String(localized: "chatDiagramFit", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatPageBrowserTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageBrowserTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatPageBrowserNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageBrowserNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatPageExpand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatPageExpand", bundle: bundle ?? carrierResources, locale: locale)
     }

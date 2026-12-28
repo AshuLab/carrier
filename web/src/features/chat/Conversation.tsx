@@ -11,6 +11,7 @@ import { feedRows } from '../../core/chat/feed/feed.ts';
 import { subagentWork } from '../../core/chat/feed/launched.ts';
 import { preparations } from '../../core/chat/feed/preparations.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import { pageFile } from '../../core/chat/pages.ts';
 import { agentMatches, cutQuote, quoteOf, referencesIn, tokenFor } from '../../core/message/composing.ts';
 import { activityOf } from '../../core/sessions/activity.ts';
 import { CallHeader } from '../call/CallHeader.tsx';
@@ -56,6 +57,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
 
   const canWrite = box.takesMessages() && state.gone === false;
   const folder = openHere && session?.folder;
+  const carrierFolder = useSyncExternalStore(host.catalog.subscribe, host.catalog.state).info?.carrierFolder;
   const run = useMemo(() => (action: Promise<unknown>) => void action.catch((error: Error) => toast.add({ type: 'error', title: copy.chatProblemFailed(locale), description: error.message })), []);
   const actions = useMemo<ItemActions>(() => ({
     sessionId,
@@ -65,6 +67,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     files: { links, files, folder, openHere: (action) => openHere && run(openHere(action)) },
     openSession: open,
     openSubagent: setSubagent,
+    openPage: openHere && carrierFolder !== undefined ? (page) => run(openHere({ do: 'open', path: pageFile(carrierFolder, sessionId, page) })) : undefined,
     titleOf: (id) => {
       const other = host.sessions.find(id);
       return other && titleOf(other);
@@ -77,7 +80,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
       send: (words: string) => run(conversation.send(words)),
     }),
     fork: (eventId) => run(conversation.fork(eventId).then(({ session: made }) => open(made.id))),
-  }), [host, sessionId, session?.agent, isBusy, links, files, folder, openHere, open, canWrite, box, conversation, run]);
+  }), [host, sessionId, session?.agent, isBusy, links, files, folder, carrierFolder, openHere, open, canWrite, box, conversation, run]);
 
   const reply = (words: string, agent?: string) => {
     box.setQuote(cutQuote(words));

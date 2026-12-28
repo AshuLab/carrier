@@ -44,6 +44,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Supertonic 3 speaks every language of the calls.
 - The Mac app can use those models too, as Built-in: one more recognizer in Dictation and one more choice to hear and to speak in Calls; FluidAudio, WhisperKit and Apple stay the defaults.
 - Settings in `carrier web` and in the desktop app is drawn page by page as the Mac app's: the icons and states of its rows, the previews, the tables of speech models, the pictures of roles and projects, and one button for an account, its model and its reasoning.
+- An HTML page an agent shows opens in your browser from the Mac app and `carrier web`, when the session runs on that machine.
+  In the browser the page has internet access, which it does not have inside Carrier, so it asks first.
 
 ### Changed
 

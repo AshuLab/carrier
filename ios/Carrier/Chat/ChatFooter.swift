@@ -121,8 +121,8 @@ private struct ChatComposer: View {
         let found = suggestions(for: word, tab: tab, commands: commands, catalog: .of(host), sessionId: model?.sessionId, folder: model?.baseFolder ?? draft?.folder)
         let byId = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return SuggestionList(
-            tabs: word.tabTitles, tab: tab, rows: found.map(\.row), marked: 0, query: word.query,
-            empty: word.emptyText,
+            tabs: word.tabTitles(), tab: tab, rows: found.map(\.row), marked: 0, query: word.query,
+            empty: word.emptyText(),
             selectTab: { tab = $0 }, take: { id in if let suggestion = byId[id] { take(suggestion, over: word) } }
         ) { id in
             if let suggestion = byId[id] { SuggestionMark(suggestion, host: host) }

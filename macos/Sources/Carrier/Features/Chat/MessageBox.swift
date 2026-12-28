@@ -273,7 +273,7 @@ struct MessageBox<Selects: View>: View {
 
     private func handle(_ key: CommandTextView.Key) -> Bool {
         let open = openWord
-        let rows = suggestions
+        let rows = selectable
         let marked = min(highlighted, rows.count - 1)
         switch key {
         case .send:
@@ -283,7 +283,7 @@ struct MessageBox<Selects: View>: View {
             take(rows[marked])
         case .nextTab:
             guard let open else { return false }
-            showTab((tab + 1) % open.tabs.count)
+            showTab((tab + 1) % open.tabs(hosts: offersHosts).count)
         case .up:
             guard marked >= 0 else { return false }
             highlighted = max(0, marked - 1)
@@ -297,9 +297,16 @@ struct MessageBox<Selects: View>: View {
         return true
     }
 
-    /// Enter and the button: sends, and makes the arrow bounce when there is something to send.
+    /// Enter and the button. A message that names a host may first ask the person (`HostPermissions`): closing that keeps it in the box as it is.
     private func fire() {
         guard sendAllowed || turn.running, waitingForFiles == false else { return }
+        let named = sentReferences(in: text, picked: picked?.wrappedValue ?? [])
+        guard ready, named.contains(where: { $0.kind == .host }) else { return goOut() }
+        Task { if await HostPermissions.shared.clear(named, on: host) { goOut() } }
+    }
+
+    /// Sends, and makes the arrow bounce when there is something to send.
+    private func goOut() {
         // the walk ends with the send: what the box held before it comes back once the message is on its way, so the draft's files and texts are not lost
         let heldDraft = held
         walk.reset()

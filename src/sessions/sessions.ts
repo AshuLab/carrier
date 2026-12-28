@@ -2122,7 +2122,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (ref.kind === 'session') {
         const target = row(ref.sessionId);
         if (target.parentSessionId !== null || target.id === sessionId) throw new ChatRefused('session.unknown', 'There is no such session');
-      } else if (!listed().some((candidate) => candidate.name === ref.agent)) throw new ChatRefused('agent.unknown', `There is no chat agent named "${ref.agent}"`, { agent: ref.agent });
+      } else if (ref.kind === 'agent' && !listed().some((candidate) => candidate.name === ref.agent)) throw new ChatRefused('agent.unknown', `There is no chat agent named "${ref.agent}"`, { agent: ref.agent });
     }
   };
 

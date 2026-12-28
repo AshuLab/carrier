@@ -145,6 +145,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var listeners: [NWConnection] = []
     /// The connections that asked to be told when a session's conversation changes, with the sessions each follows (`subscribe`'s `sessionIds`).
     private var followers: [(connection: NWConnection, ids: Set<String>)] = []
+    /// What `allowHost` kept, under `lock`.
+    private var allowedHosts: [[String: Any]] = []
     /// The revision of the list: `subscribe` says 1, each mark makes the next.
     private var revision = 1
     /// How many worktree names were suggested, so each ask is another name.
@@ -338,6 +340,9 @@ private final class FixtureHostServer: @unchecked Sendable {
                 case "deletePreview":
                     let ids = (request["sessionIds"] as? [String] ?? []).map { #"{"sessionId":"\#($0)","worktree":null}"# }.joined(separator: ",")
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"sessions":[\#(ids)]}}"#)
+                case "allowedHosts", "allowHost", "removeAllowedHost":
+                    guard let reply = lock.withLock({ FixtureServer.allowedHosts(request, in: &allowedHosts) }) else { break }
+                    say(connection, reply.refusal.map { FixtureNewSession.refused(id, $0.code, $0.text) } ?? FixtureNewSession.line(id, ["hosts": reply.hosts]))
                 case "offers":
                     let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)

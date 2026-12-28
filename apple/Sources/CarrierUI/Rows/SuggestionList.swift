@@ -8,9 +8,11 @@ public struct SuggestionRow: Identifiable, Equatable {
     let hint: String?
     let detail: String
     let mono: Bool
+    /// Listed to be seen and not taken: dimmed, and never the marked one.
+    let disabled: Bool
 
-    public init(id: String, prefix: String = "", name: String, hint: String? = nil, detail: String, mono: Bool = false) {
-        (self.id, self.prefix, self.name, self.hint, self.detail, self.mono) = (id, prefix, name, hint, detail, mono)
+    public init(id: String, prefix: String = "", name: String, hint: String? = nil, detail: String, mono: Bool = false, disabled: Bool = false) {
+        (self.id, self.prefix, self.name, self.hint, self.detail, self.mono, self.disabled) = (id, prefix, name, hint, detail, mono, disabled)
     }
 }
 
@@ -52,7 +54,7 @@ public struct SuggestionList<Mark: View>: View {
     #if os(iOS)
     private var markedRow: SuggestionRow? { nil }
     #else
-    private var markedRow: SuggestionRow? { rows.indices.contains(marked) ? rows[marked] : rows.last }
+    private var markedRow: SuggestionRow? { rows.indices.contains(marked) ? rows[marked] : marked < 0 ? nil : rows.last }
     #endif
 
     public var body: some View {
@@ -170,6 +172,8 @@ public struct SuggestionList<Mark: View>: View {
             .padding(.horizontal, Tokens.Space.s10).frame(height: rowHeight)
             #endif
         }
+        .disabled(row.disabled)
+        .opacity(row.disabled ? 0.45 : 1)
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 

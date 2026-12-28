@@ -4488,12 +4488,24 @@ public enum Copy {
         String(localized: "chatSuggestionsSessions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSuggestionsHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsHost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSuggestionsNoCommand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSuggestionsNoCommand", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSuggestionsNoReference(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSuggestionsNoReference", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSuggestionsNoReferenceOrHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSuggestionsNoReferenceOrHost", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSuggestionsKeyTake(keys: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -4574,6 +4586,34 @@ public enum Copy {
 
     public static func chatReachGone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatReachGone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHostAllowTitle(server: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHostAllowTitle \(server) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHostAllowMessage(server: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHostAllowMessage \(server) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHostAllow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHostAllow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHostSendWithout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHostSendWithout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHostCancel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHostCancel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHostFailedTitle(server: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHostFailedTitle \(server) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHostFailedOk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHostFailedOk", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatHandOverSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {

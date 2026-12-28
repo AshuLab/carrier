@@ -20,6 +20,12 @@ struct ComponentSuggestionListVariants: View {
                     SuggestionRow(id: "hint", prefix: "/", name: sample(.value), hint: "<file>", detail: sample(.longDetail), mono: true),
                 ])
             }
+            ComponentSample("a host that does not answer is dimmed and cannot be taken") {
+                Demo(tabs: tabs(.agent, .session, .host), rows: [
+                    SuggestionRow(id: "host", name: sample(.value), detail: Copy.chatSuggestionsHost()),
+                    SuggestionRow(id: "asleep", name: sample(.value), detail: Copy.serversReachUnreachable(), disabled: true),
+                ])
+            }
         }
         ComponentSection("3 · nothing matches — the keys stay in view") {
             ComponentSample("rows: []") { Demo(tabs: tabs(.skill, .command), rows: [], query: "zzz") }

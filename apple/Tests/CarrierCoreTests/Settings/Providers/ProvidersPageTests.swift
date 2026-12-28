@@ -54,3 +54,11 @@ private func reply(_ json: String? = nil) throws -> HostProviders {
     #expect(ProvidersOutcome.reply(problem).note(bundle: english.bundle, locale: english.locale)?.contains("providers.claude.harness: Invalid option") == true)
     #expect(ProvidersOutcome.reply(try reply()).note(bundle: english.bundle, locale: english.locale) == nil)
 }
+
+@Test func anAgentKnownByItsCommandIsDrawnOnlyWhenItIsOnTheMacAndTheRestAreNamed() throws {
+    let page = providersPage(try reply(#"{"accounts":[],"unadded":[{"harness":"grok","path":"/bin/grok"}],"servers":[]}"#))
+    #expect(page.tools.map(\.id) == ["claude", "codex", "agy", "opencode", "copilot", "kilo", "goose", "qwen", "grok"])
+    #expect(page.tools.last?.status == .foundNotAdded && page.tools.last?.title == "Grok")
+    #expect(page.others.first == "Cursor" && page.others.contains("Grok") == false && page.others.contains("ACP") == false)
+    #expect(knowsUpdate("claude") && knowsUpdate("grok") == false && agentName("cursor-agent") == "Cursor")
+}

@@ -7,6 +7,7 @@ import { FakeClock } from '../orchestration/fake.ts';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { createProviders } from './providers.ts';
+import { chatHarnessNames } from '../harnesses/names.ts';
 
 let home: string;
 beforeEach(() => {
@@ -66,7 +67,7 @@ test('a harness found with no account is unadded, and the servers say what answe
 
 test('a harness only a chat runs is offered when it is found, also with no providers.json', async () => {
   const reply = await providers({ resolveBinary: (name) => `/opt/bin/${name}` })();
-  expect(reply.unadded.map(({ harness }) => harness)).toEqual(['opencode', 'copilot', 'kilo', 'goose', 'qwen']);
+  expect(reply.unadded.map(({ harness }) => harness)).toEqual(chatHarnessNames.filter((harness) => harness !== 'acp')); // `acp` has no binary to find
 });
 
 test('without a providers.json the accounts are the default ones', async () => {

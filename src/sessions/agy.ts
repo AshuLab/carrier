@@ -566,7 +566,7 @@ class AgyConversation implements ChatConversation {
       if (option.kind === 'allow_always' && this.child) continue;
       const id = String(option.optionId);
       replies[id] = { outcome: { outcome: 'selected', optionId: option.optionId } };
-      choices.push({ id, label: String(option.name ?? id), allow });
+      choices.push({ id, label: String(option.name ?? id), allow, ...(option.kind === 'allow_always' && { lasts: true }) });
     }
     if (choices.length === 0) return this.respond(requestId, { outcome: { outcome: 'cancelled' } });
     const approvalId = String(requestId);

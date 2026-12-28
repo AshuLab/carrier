@@ -109,6 +109,11 @@ describe('providers.json', () => {
     expect(errorsOf({ a: { harness: 'agy', configDir: '/srv/agy' } })).toEqual([{ path: 'providers.a.configDir', message: expect.stringContaining('agy') }]);
   });
 
+  test('an `acp` account is any other agent, so it says which: its command', () => {
+    expect(loadProviders({ providers: { bob: { harness: 'acp', command: '/opt/bob', launchArgs: ['acp'] } } }).ok).toBe(true);
+    expect(pathsOf({ bob: { harness: 'acp' } })).toEqual(['providers.bob.command']);
+  });
+
   test('the runtime keys load as written, `command` expanded from ~', () => {
     const result = loadProviders({ providers: { a: { harness: 'claude', command: '~/bin/claude', autoCompact: 'auto', idleCompaction: false, launchArgs: ['--chrome'] }, b: { harness: 'codex', autoCompact: 1500000, launchArgs: ['-c', 'model_reasoning_effort=high'] } } });
     expect(result).toEqual({ ok: true, providers: { a: { harness: 'claude', command: join(homedir(), 'bin/claude'), autoCompact: 'auto', idleCompaction: false, launchArgs: ['--chrome'] }, b: { harness: 'codex', autoCompact: 1500000, launchArgs: ['-c', 'model_reasoning_effort=high'] } } });

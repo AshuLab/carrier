@@ -11910,6 +11910,23 @@
         }
       }
     },
+    "chatPermissionFree": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Does everything without asking, commands too. It still brings you its questions and its plans."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace todo sin preguntar, también comandos. Sus preguntas y sus planes te llegan igual."
+          }
+        }
+      }
+    },
     "chatPermissionPlan": {
       "extractionState": "manual",
       "localizations": {
@@ -13740,40 +13757,6 @@
         }
       }
     },
-    "chatSandboxReadOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It can read the folder; it changes nothing."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puede leer la carpeta; no cambia nada."
-          }
-        }
-      }
-    },
-    "chatSandboxWorkspaceWrite": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It can edit files in the folder."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puede editar archivos de la carpeta."
-          }
-        }
-      }
-    },
     "chatSectionEnded %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -14889,23 +14872,6 @@
         }
       }
     },
-    "chatShortAgentDecides": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agent decides"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Decide solo"
-          }
-        }
-      }
-    },
     "chatShortAsk": {
       "extractionState": "manual",
       "localizations": {
@@ -14919,6 +14885,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preguntar"
+          }
+        }
+      }
+    },
+    "chatShortAuto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide solo"
           }
         }
       }
@@ -14974,6 +14957,23 @@
         }
       }
     },
+    "chatShortFree": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libre"
+          }
+        }
+      }
+    },
     "chatShortMedium": {
       "extractionState": "manual",
       "localizations": {
@@ -14991,40 +14991,6 @@
         }
       }
     },
-    "chatShortNever": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Never"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nunca"
-          }
-        }
-      }
-    },
-    "chatShortOnFailure": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On failure"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si falla"
-          }
-        }
-      }
-    },
     "chatShortPlan": {
       "extractionState": "manual",
       "localizations": {
@@ -15038,40 +15004,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plan"
-          }
-        }
-      }
-    },
-    "chatShortReadOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Read only"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo lectura"
-          }
-        }
-      }
-    },
-    "chatShortWrite": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Write"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribir"
           }
         }
       }
@@ -66476,6 +66408,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todas con la sesión iniciada"
+          }
+        }
+      }
+    },
+    "providersAlsoLooksFor %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier looks for these too, and lists the ones you install: %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier también busca estos, y muestra los que instales: %1$@."
           }
         }
       }

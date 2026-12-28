@@ -33,6 +33,7 @@ export async function detect(machine: Machine, accounts: Record<string, Pick<Acc
   const harnesses = Object.fromEntries(
     await Promise.all(
       accountHarnessNames.map(async (harness): Promise<[AccountHarness, Found]> => {
+        if (harness === 'acp') return [harness, { found: false }]; // it has no binary of its own: the account says which
         try {
           const path = machine.resolveBinary(harness);
           const version = await machine.version(path);

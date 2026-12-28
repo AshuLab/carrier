@@ -93,7 +93,7 @@ public func agentName(_ harness: String) -> String {
     case "claude": "Claude"
     case "codex": "Codex"
     case "agy": "Antigravity"
-    default: capitalizingFirst(harness)
+    default: plainHarnesses.first { $0.id == harness }?.title ?? capitalizingFirst(harness)
     }
 }
 

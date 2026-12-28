@@ -53,12 +53,30 @@
   The sessions MCP speaks older versions, so it now says the method is unknown, and Goose, Claude Code 2.1.358 and Antigravity 1.6.4 go on with `initialize`; Codex 0.180.0 never asks.
 - Qwen's answers have no `messageId`, as Copilot's notices.
 
-## Looked at and left out
+## The rest of the registry
 
-- Kimi 2.11.1 (`kimi acp`) did a turn, an approval, an MCP tool and a resume, but takes no instructions: `--agent-file` is not an option of `acp`, the instructions of an MCP server are not shown to its model, and its other places are files of the person.
-- Cursor (`cursor-agent acp`), Grok (`grok agent stdio`) and Droid (`droid exec --output-format acp-daemon`) answer `initialize` and open no session without an account.
+> Same day, each in a scratch home with no account: `initialize`, then `session/new`.
+
+| Agent | Answers | With no account | MCP over HTTP |
+|---|---|---|---|
+| Gemini CLI 0.74.1 | yes | `-32000` | yes |
+| Kimi Code 2.11.1 | yes | `-32000` | yes |
+| Factory Droid 1.42.0 | yes | `-32000`, with a pairing code in the message | yes |
+| Cline 3.0.77 | yes | `-32000`; it takes a saved login by itself | does not say, so no |
+| Auggie 1.3.1 | yes | `-32000` | yes |
+| Grok | yes | `-32000`; it wants `authenticate` with `cached_token` for a saved login | yes |
+| Qoder 1.2.7 | yes | `-32000` | yes |
+| CodeBuddy | yes | `-32000` | yes |
+| DeepAgents 0.0.1 | yes | opens, and the turn fails without a model's package | no |
+| pi-acp 0.0.36 | yes | needs `pi` on the path | no |
+
+- Kimi did a turn, an approval, an MCP tool and a resume with a scripted model, but takes no instructions: `--agent-file` is not an option of `acp`, and the instructions of an MCP server are not shown to its model.
+  So the instructions of the host go before the first message.
+- Cursor answers `initialize` and opens no session without an account.
+- Muse, Kiro, Devin, Junie, Mistral Vibe, Amp and the smaller ones come from the registry's command and were not run.
 
 ## Not tried
 
+- A turn of any agent of the table above on a real account, and what each does without asking.
 - The errors each sends when its quota runs out.
-- The rest of the registry (`https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json`), Gemini (`gemini --acp`) among them.
+- The agents left out because another program has their name (`bob`, `nova`, `cortex`, `duo`, `pool`) or because they run through `uvx` (`fast-agent`, `minion-code`): an `acp` account takes them.

@@ -93,7 +93,7 @@ public func choiceLabel(option: String, value: String, label: String, bundle: Bu
     return first.uppercased() + label.dropFirst()
 }
 
-/// A line on a value every provider of that option shares (Claude's permission modes, the reasoning efforts); nil for the rest.
+/// A line on a value every provider of that option shares (the access, the reasoning efforts); nil for the rest.
 public func choiceDetail(option: String, value: String, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     switch (option, value) {
     case ("permissionMode", "default"): Copy.chatPermissionDefault(bundle: bundle, locale: locale)
@@ -101,8 +101,7 @@ public func choiceDetail(option: String, value: String, bundle: Bundle? = nil, l
     case ("permissionMode", "plan"): Copy.chatPermissionPlan(bundle: bundle, locale: locale)
     case ("permissionMode", "auto"): Copy.chatPermissionAuto(bundle: bundle, locale: locale)
     case ("permissionMode", "dontAsk"): Copy.chatPermissionDontAsk(bundle: bundle, locale: locale)
-    case ("sandbox", "read-only"): Copy.chatSandboxReadOnly(bundle: bundle, locale: locale)
-    case ("sandbox", "workspace-write"): Copy.chatSandboxWorkspaceWrite(bundle: bundle, locale: locale)
+    case ("permissionMode", "free"): Copy.chatPermissionFree(bundle: bundle, locale: locale)
     case ("effort", "low"): Copy.chatEffortDetailLow(bundle: bundle, locale: locale)
     case ("effort", "medium"): Copy.chatEffortDetailMedium(bundle: bundle, locale: locale)
     case ("effort", "high"): Copy.chatEffortDetailHigh(bundle: bundle, locale: locale)
@@ -119,6 +118,7 @@ public func choiceIcon(option: String, value: String) -> String? {
     case ("permissionMode", "acceptEdits"): "pencil.line"
     case ("permissionMode", "plan"): "list.clipboard"
     case ("permissionMode", "auto"): "bolt.fill"
+    case ("permissionMode", "free"): "lock.open"
     case ("permissionMode", "dontAsk"): "exclamationmark.shield"
     case ("effort", "low"): "gauge.with.dots.needle.0percent"
     case ("effort", "medium"): "gauge.with.dots.needle.33percent"

@@ -1,6 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { createScopedLogger } from '@ashulab/universal-logger';
+import { staysInside } from './access.ts';
 import { endGroup, resolveAgentBinary } from './group.ts';
 import { ChatRefused, type ChatLaunch, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatRunner, type ChatQuestion, type ChatUsage, type BackgroundTask } from './runner.ts';
 
@@ -16,20 +17,19 @@ export const CODEX_APP_SERVER_VERSION = '0.175.0';
 
 const log = createScopedLogger('sessions');
 
-const APPROVAL_POLICIES = [
-  { id: 'untrusted', label: 'Ask unless the command is known to be safe' },
-  { id: 'on-request', label: 'The agent decides when to ask' },
-  { id: 'never', label: 'Never ask' },
-];
-// `danger-full-access` is left out, as Claude's `bypassPermissions` is: Carrier does not turn it on.
-const SANDBOXES = [
-  { id: 'read-only', label: 'Read only' },
-  { id: 'workspace-write', label: 'Write in the folder' },
-];
+/** The steps of the access scale (`access.ts`) as Codex's two settings. `untrusted` asks for every command not known to be safe and every edit; in `acceptEdits` Carrier answers the edits inside the folder. */
+const ACCESS_STEPS: Record<string, { label: string; approvalPolicy: string; sandbox: string }> = {
+  plan: { label: 'Read only', approvalPolicy: 'untrusted', sandbox: 'read-only' },
+  default: { label: 'Ask before each change', approvalPolicy: 'untrusted', sandbox: 'workspace-write' },
+  acceptEdits: { label: 'Accept edits', approvalPolicy: 'untrusted', sandbox: 'workspace-write' },
+  auto: { label: 'The agent decides when to ask', approvalPolicy: 'on-request', sandbox: 'workspace-write' },
+  free: { label: 'Free', approvalPolicy: 'never', sandbox: 'danger-full-access' },
+};
 /** A turn takes the sandbox as an object, a thread as a name. */
 const SANDBOX_POLICIES: Record<string, unknown> = {
   'read-only': { type: 'readOnly', networkAccess: false },
   'workspace-write': { type: 'workspaceWrite', writableRoots: [], networkAccess: false, excludeTmpdirEnvVar: false, excludeSlashTmp: false },
+  'danger-full-access': { type: 'dangerFullAccess' },
 };
 
 /** The lines of one `codex app-server` process. Absent from tests, where the recording plays the server. */
@@ -175,8 +175,8 @@ class CodexConversation implements ChatConversation {
   private models: { model: string; displayName: string; defaultReasoningEffort?: string; supportedReasoningEfforts: { reasoningEffort: string }[] }[] = [];
   private model: string;
   private effort: string;
-  private approvalPolicy: string;
-  private sandbox: string;
+  private access: string;
+  private folder = '';
   /** What changed since the last turn: Codex applies it from the next `turn/start`, and keeps it after. */
   private overrides: Record<string, unknown> = {};
   private turning = false;
@@ -213,7 +213,7 @@ class CodexConversation implements ChatConversation {
   /** The file changes whose `tool_start` went out, by item id: a `fileChange` item has the changes at its start only when Codex knows them by then. */
   private fileCalls = new Set<string>();
   /** The files each `fileChange` item changes, for the approval that names only the item. */
-  private filePaths = new Map<string, string>();
+  private filePaths = new Map<string, unknown[]>();
   /** When each compaction item started, by item id. */
   private compactions = new Map<string, number>();
   /** The last `background` event's tasks, as JSON: the same set is not said twice. */
@@ -225,12 +225,14 @@ class CodexConversation implements ChatConversation {
     this.binary = binary;
     this.model = chosen.model ?? '';
     this.effort = chosen.effort ?? '';
-    this.approvalPolicy = chosen.approvalPolicy ?? 'untrusted'; // every command that is not known to be safe asks, as Claude's default mode does
-    this.sandbox = chosen.sandbox ?? 'workspace-write';
+    this.access = chosen.permissionMode ?? 'default';
+    if (!(this.access in ACCESS_STEPS)) throw new ChatRefused('agent.option.valueUnknown', `"${this.access}" is not a value of permissionMode`, { value: this.access, option: 'permissionMode' });
   }
 
   async start(deps: CodexChatDeps, { folder, env, resume, fork, launch, mcp, instructions }: { folder: string; env: NodeJS.ProcessEnv; resume: string | undefined; fork: { nativeId: string; turnId: string } | undefined; launch: ChatLaunch; mcp: { serverName: string; url: string; token: string; tools?: string[] } | undefined; instructions: string | undefined }) {
+    this.folder = folder;
     this.mcpServerName = mcp?.serverName;
+    const { approvalPolicy, sandbox } = ACCESS_STEPS[this.access]!;
     const tools = mcp?.tools ?? [];
     this.limitWaitMs = deps.limitWaitMs ?? 2000;
     const settled = new Promise<void>((resolve) => (this.mcpSettled = resolve));
@@ -243,7 +245,7 @@ class CodexConversation implements ChatConversation {
     this.appServerVersion = version;
     if (version !== CODEX_APP_SERVER_VERSION) log.warn('codex app-server is not the version this adapter was written against', { found: version, expected: CODEX_APP_SERVER_VERSION });
     this.notify('initialized');
-    const params = { cwd: folder, approvalPolicy: this.approvalPolicy, sandbox: this.sandbox, ...(this.chosen.model && { model: this.chosen.model }),
+    const params = { cwd: folder, approvalPolicy, sandbox, ...(this.chosen.model && { model: this.chosen.model }),
       ...(instructions !== undefined && { developerInstructions: await this.afterOwnInstructions(folder, instructions) }), // thread/start, thread/resume and thread/fork all take it
       // over the pipe, so that the token is in neither `argv` nor a config file
       // every tool of the sessions MCP is named under `tools` and approved, whatever the approval policy: none asks
@@ -297,8 +299,7 @@ class CodexConversation implements ChatConversation {
   get options(): ChatOption[] {
     const efforts = this.effortsOf(this.model);
     return [
-      { id: 'approvalPolicy', label: 'Approvals', values: APPROVAL_POLICIES, current: this.approvalPolicy },
-      { id: 'sandbox', label: 'Sandbox', values: SANDBOXES, current: this.sandbox },
+      { id: 'permissionMode', label: 'Permission mode', values: Object.entries(ACCESS_STEPS).map(([id, { label }]) => ({ id, label })), current: this.access },
       { id: 'model', label: 'Model', values: this.models.map((m) => ({ id: m.model, label: m.displayName, version: m.model, efforts: this.effortsOf(m.model), ...(m.defaultReasoningEffort && { defaultEffort: m.defaultReasoningEffort }) })), current: this.model },
       ...(efforts.length > 0 ? [{ id: 'effort', label: 'Reasoning effort', values: efforts.map((id) => ({ id, label: id })), current: this.effort }] : []),
     ];
@@ -422,12 +423,11 @@ class CodexConversation implements ChatConversation {
     } else if (id === 'effort') {
       this.effort = value;
       this.overrides.effort = value;
-    } else if (id === 'approvalPolicy') {
-      this.approvalPolicy = value;
-      this.overrides.approvalPolicy = value;
     } else {
-      this.sandbox = value;
-      this.overrides.sandboxPolicy = SANDBOX_POLICIES[value];
+      const { approvalPolicy, sandbox } = ACCESS_STEPS[value]!;
+      this.access = value;
+      this.overrides.approvalPolicy = approvalPolicy;
+      this.overrides.sandboxPolicy = SANDBOX_POLICIES[sandbox];
     }
     this.emit(...events);
   }
@@ -526,7 +526,7 @@ class CodexConversation implements ChatConversation {
       ];
       if (amendment !== undefined && !this.child) {
         replies.amend = { decision: amendment };
-        choices.push({ id: 'amend', label: `Always allow ${Array.isArray(params.proposedExecpolicyAmendment) ? params.proposedExecpolicyAmendment.join(' ') : 'this command'}`, allow: true });
+        choices.push({ id: 'amend', label: `Always allow ${Array.isArray(params.proposedExecpolicyAmendment) ? params.proposedExecpolicyAmendment.join(' ') : 'this command'}`, allow: true, lasts: true });
       }
       if (listed.includes('cancel')) {
         replies.cancel = { decision: 'cancel' };
@@ -536,6 +536,9 @@ class CodexConversation implements ChatConversation {
       const network = text(params?.networkApprovalContext?.host) === undefined ? '' : ` (network: ${[text(params.networkApprovalContext.protocol), params.networkApprovalContext.host].filter((part) => part !== undefined).join(' ')})`;
       ask({ replies, cancel: { decision: 'cancel' } }, { tool: 'command', arg: typeof params?.command === 'string' ? `${params.command}${network}` : undefined, choices });
     } else if (method === 'item/fileChange/requestApproval') {
+      const paths = this.filePaths.get(String(params?.itemId)) ?? [];
+      // `grantRoot` asks for a whole folder more, not for this change
+      if (this.access === 'acceptEdits' && params?.grantRoot == null && staysInside(this.folder, paths)) return this.respond(requestId, { decision: 'accept' });
       // the decisions are the same for every request (no list comes with it); a child is not offered the session-wide one, which raises what it may do
       const replies: Record<string, unknown> = { accept: { decision: 'accept' }, decline: { decision: 'decline' }, cancel: { decision: 'cancel' } };
       const choices: ChatChoice[] = [
@@ -544,10 +547,10 @@ class CodexConversation implements ChatConversation {
       ];
       if (!this.child) {
         replies.session = { decision: 'acceptForSession' };
-        choices.push({ id: 'session', label: 'Allow changes to these files for the session', allow: true });
+        choices.push({ id: 'session', label: 'Allow changes to these files for the session', allow: true, lasts: true });
       }
       choices.push({ id: 'cancel', label: 'Deny and stop the turn', allow: false });
-      ask({ replies, cancel: { decision: 'cancel' } }, { tool: 'apply_patch', arg: text(params?.reason) ?? this.filePaths.get(String(params?.itemId)), choices });
+      ask({ replies, cancel: { decision: 'cancel' } }, { tool: 'apply_patch', arg: text(params?.reason) ?? text(paths.join(', ')), choices });
     } else if (method === 'item/permissions/requestApproval') {
       // Codex asks for more than its sandbox gives (a folder to write to, the network): what it names is what is granted, for the turn, or for the session
       const granted = { fileSystem: params?.permissions?.fileSystem ?? null, network: params?.permissions?.network ?? null };
@@ -558,7 +561,7 @@ class CodexConversation implements ChatConversation {
       ];
       if (!this.child) {
         replies.session = { permissions: granted, scope: 'session' };
-        choices.push({ id: 'session', label: 'Allow for the session', allow: true });
+        choices.push({ id: 'session', label: 'Allow for the session', allow: true, lasts: true });
       }
       ask({ replies, cancel: replies.deny }, { tool: 'permissions', arg: permissionsText(params), choices });
     } else if (method === 'item/tool/requestUserInput' && Array.isArray(params?.questions) && params.questions.length > 0) {
@@ -583,7 +586,7 @@ class CodexConversation implements ChatConversation {
       const persist: unknown = params?._meta?.persist;
       if (!this.child && (persist === 'session' || (Array.isArray(persist) && persist.includes('session')))) {
         replies.session = { action: 'accept', content: accept, _meta: { persist: 'session' } };
-        choices.push({ id: 'session', label: 'Allow for the session', allow: true });
+        choices.push({ id: 'session', label: 'Allow for the session', allow: true, lasts: true });
       }
       ask({ replies, cancel: { action: 'cancel' } }, { tool: `mcp__${String(params?.serverName)}`, arg: text(params?.message), choices });
     } else {
@@ -727,8 +730,8 @@ class CodexConversation implements ChatConversation {
     const open = (index: number) => events.push({ kind: 'tool_start', callId: callId(index), tool: 'apply_patch', ...(nameOf(changes[index]) !== undefined && { arg: nameOf(changes[index]) }), ...own });
     if (started) {
       if (changes.length > 0) this.fileCalls.add(item.id);
-      const paths = changes.flatMap((change) => (text(change.path) !== undefined ? [change.path as string] : []));
-      if (paths.length > 0) this.filePaths.set(item.id, paths.join(', '));
+      const paths = changes.flatMap((change) => [change.path, ...(change.kind?.move_path == null ? [] : [change.kind.move_path])]);
+      if (paths.length > 0) this.filePaths.set(item.id, paths);
       changes.forEach((_, index) => open(index));
       return events;
     }

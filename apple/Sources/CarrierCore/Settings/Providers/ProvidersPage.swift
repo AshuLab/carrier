@@ -231,6 +231,8 @@ public struct ProviderServer: Equatable, Identifiable {
 
 public struct ProvidersPage: Equatable {
     public let tools: [ProviderTool]
+    /// The agents looked for and not found that the page does not draw, by name.
+    public let others: [String]
     public let servers: [ProviderServer]
     public let textGenerator: HostProviders.TextGenerator?
 
@@ -242,7 +244,21 @@ public struct ProvidersPage: Equatable {
     }
 }
 
-let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity"), ("opencode", "OpenCode", "opencode"), ("copilot", "GitHub Copilot", "copilot"), ("kilo", "Kilo Code", "kilo"), ("goose", "Goose", "goose"), ("qwen", "Qwen Code", "qwen")]
+private let ownHarnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity"), ("opencode", "OpenCode", "opencode"), ("copilot", "GitHub Copilot", "copilot"), ("kilo", "Kilo Code", "kilo"), ("goose", "Goose", "goose"), ("qwen", "Qwen Code", "qwen")]
+/// The agents known only by the command that starts them (`plainAcpAgents` in `src/harnesses/names.ts`), with what signs in; one of them is shown when it is on the Mac.
+let plainHarnesses: [(id: String, title: String, signIn: [String])] = [
+    ("cursor-agent", "Cursor", ["cursor-agent", "login"]), ("grok", "Grok", ["grok", "login"]), ("muse", "Muse Code", ["muse", "login"]), ("gemini", "Gemini", ["gemini"]),
+    ("kimi", "Kimi", ["kimi", "login"]), ("droid", "Droid", ["droid"]), ("kiro-cli", "Kiro", ["kiro-cli", "login"]), ("cline", "Cline", ["cline", "auth"]),
+    ("auggie", "Auggie", ["auggie", "auth", "login"]), ("devin", "Devin", ["devin"]), ("junie", "Junie", ["junie"]), ("vibe-acp", "Mistral Vibe", ["vibe", "--setup"]),
+    ("amp-acp", "Amp", ["amp", "login"]), ("pi-acp", "Pi", ["pi"]), ("qodercli", "Qoder", ["qodercli"]), ("codebuddy", "CodeBuddy", ["codebuddy"]),
+    ("code-acp", "MiniMax Code", ["code-acp"]), ("deepagents-acp", "DeepAgents", ["deepagents-acp"]), ("glm-acp-agent", "GLM Agent", ["glm-acp-agent"]),
+    ("autohand", "Autohand Code", ["autohand"]), ("corust-agent-acp", "Corust Agent", ["corust-agent-acp"]), ("crow-cli", "Crow", ["crow-cli"]), ("dimcode", "DimCode", ["dimcode"]),
+    ("dirac", "Dirac", ["dirac"]), ("harn", "Harn", ["harn"]), ("kimchi", "Kimchi", ["kimchi"]), ("sigit", "siGit Code", ["sigit"]), ("stakpak", "Stakpak", ["stakpak"]),
+    ("vtcode", "VT Code", ["vtcode"]), ("acp", "ACP", []),
+]
+let harnesses = ownHarnesses + plainHarnesses.map { (id: $0.id, title: $0.title, icon: $0.id) }
+/// Whether Carrier knows the command that updates this harness.
+public func knowsUpdate(_ harness: String) -> Bool { ownHarnesses.contains { $0.id == harness } }
 /// Whether Fleet can give an account of this harness to a role; the others only chat (`chatHarnessNames` in `src/harnesses/names.ts`).
 func fleetRuns(_ harness: String) -> Bool { ["claude", "codex", "agy"].contains(harness) }
 /// Whether an account of this harness has a config folder, and so can be one of several logins.
@@ -275,11 +291,13 @@ public func providersPage(_ reply: HostProviders) -> ProvidersPage {
             }
         )
     }
+    .filter { tool in tool.status != .missing || tool.accounts.isEmpty == false || knowsUpdate(tool.id) }
     let servers = localServers.map { local -> ProviderServer in
         let seen = reply.servers.first { $0.kind == local.id }
         return ProviderServer(id: local.id, title: local.title, running: seen?.running ?? false, models: seen?.models ?? [], generatorModel: reply.textGenerator.flatMap { $0.kind == local.id ? $0.model : nil })
     }
-    return ProvidersPage(tools: tools, servers: servers, textGenerator: reply.textGenerator)
+    let others = plainHarnesses.filter { plain in plain.id != "acp" && tools.contains { $0.id == plain.id } == false }.map(\.title)
+    return ProvidersPage(tools: tools, others: others, servers: servers, textGenerator: reply.textGenerator)
 }
 
 /// What the app got when it asked the host: the reply, or why there is none.

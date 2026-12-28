@@ -38,7 +38,7 @@ test('setAccounts makes a file that is not there, with its folder, and adds each
 test('adding a chat harness with no accounts written keeps the default ones, and it takes one account', () => {
   setAccounts([{ name: 'opencode', harness: 'opencode' }], folder);
   expect(JSON.parse(readFileSync(providersPathOf(folder), 'utf8')).providers).toEqual({ claude: { harness: 'claude' }, codex: { harness: 'codex' }, agy: { harness: 'agy' }, opencode: { harness: 'opencode' } });
-  expect(() => addAccount({ name: 'other', harness: 'copilot' }, folder)).toThrow('Only Claude Code and Codex take more accounts');
+  expect(() => addAccount({ name: 'other', harness: 'copilot' }, folder)).toThrow('Only Claude and Codex take more accounts');
 });
 
 test('setAccounts keeps every other key and account, and refuses a taken name without writing', () => {

@@ -160,7 +160,7 @@ test('a permission request is an approval answered by the option the person pick
   const events = collect(conversation);
   conversation.send('go');
   await until(() => events.some((e) => e.kind === 'approval'));
-  expect(events.find((e) => e.kind === 'approval')).toEqual({ kind: 'approval', approvalId: 'req-7', tool: 'run_command', arg: 'rm x', choices: [{ id: 'allow', label: 'Allow', allow: true }, { id: 'always', label: 'Always', allow: true }, { id: 'deny', label: 'Deny', allow: false }] });
+  expect(events.find((e) => e.kind === 'approval')).toEqual({ kind: 'approval', approvalId: 'req-7', tool: 'run_command', arg: 'rm x', choices: [{ id: 'allow', label: 'Allow', allow: true }, { id: 'always', label: 'Always', allow: true, lasts: true }, { id: 'deny', label: 'Deny', allow: false }] });
   expect(() => conversation.answer('req-7', 'nope')).toThrow(ChatRefused);
   conversation.answer('req-7', 'deny');
   expect(script.written.at(-1)).toEqual({ jsonrpc: '2.0', id: 'req-7', result: { outcome: { outcome: 'selected', optionId: 'deny' } } });

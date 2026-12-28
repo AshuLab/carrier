@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { harnessLabel, type ChatHarnessName } from '../harnesses/names.ts';
+import { harnessLabel, plainAcpAgents, plainAcpNames, type ChatHarnessName, type PlainAcpAgent } from '../harnesses/names.ts';
+import { ACCESS, staysInside } from './access.ts';
 import { endGroup, resolveAgentBinary, spawnLines, type LineTransport } from './group.ts';
 import { lineDiff } from './line-diff.ts';
 import { ChatRefused, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatLaunch, type ChatOption, type ChatRunner, type ChatUsage } from './runner.ts';
@@ -45,6 +46,10 @@ export type AcpAgent = {
   tool?: (wire: Wire) => string | undefined;
   /** The error of a session that has no provider to run on, for an agent that does not answer with the protocol's code. */
   notSetUp?: RegExp;
+  /** Known only by the command that starts it: the host's instructions go before its first message, and what it takes is what it says it takes. */
+  plain?: true;
+  /** The sign-in methods that take the login the person already has; a session is asked for again after one. The others would start a login. */
+  savedLogin?: string[];
 };
 
 const COPILOT_MODE = 'https://agentclientprotocol.com/protocol/session-modes#';
@@ -53,7 +58,16 @@ const COPILOT_MODE = 'https://agentclientprotocol.com/protocol/session-modes#';
 const openCodeConfig = (instructions: Handed | undefined) => JSON.stringify({ permission: { edit: 'ask', bash: 'ask' }, ...(instructions && { instructions: [instructions.file] }) });
 const GOOSE_TOOLS: Record<string, string> = { shell: 'Bash', write: 'Edit', edit: 'Edit' };
 
+function plainAgent(harness: PlainAcpAgent): AcpAgent {
+  const { args, login }: { args: readonly string[]; login?: string } = plainAcpAgents[harness];
+  return { harness, args: () => [...args], login: login ?? harness, modes: [], env: () => ({}), lateInput: true, turnUsage: false, titles: false, notices: false, plain: true };
+}
+
 export const acpAgents: Record<ChatHarnessName, AcpAgent> = {
+  ...(Object.fromEntries(plainAcpNames.map((name) => [name, plainAgent(name)])) as Record<PlainAcpAgent, AcpAgent>),
+  // the variable keeps it from opening the browser when there is no login to take
+  'cursor-agent': { ...plainAgent('cursor-agent'), savedLogin: ['cursor_login'], env: () => ({ NO_OPEN_BROWSER: '1' }) },
+  grok: { ...plainAgent('grok'), savedLogin: ['cached_token', 'xai.api_key'] },
   opencode: {
     harness: 'opencode',
     args: () => ['acp'],
@@ -189,6 +203,13 @@ function argOf(call: Wire) {
   return ARG_KEYS.map((key) => text(input[key])).find((v) => v !== undefined) ?? text(call.locations?.[0]?.path) ?? Object.values(input).map(text).find((v) => v !== undefined);
 }
 
+/** The files an edit says it changes. */
+function pathsOf(call: Wire): unknown[] {
+  const diffs = (Array.isArray(call.content) ? call.content : []).filter((c: Wire) => c?.type === 'diff');
+  const input: Wire = typeof call.rawInput === 'object' && call.rawInput !== null ? call.rawInput : {};
+  return [...(call.locations ?? []).map((l: Wire) => l?.path), ...diffs.map((c: Wire) => c.path), ...['filePath', 'file_path', 'path'].filter((key) => key in input).map((key) => input[key])];
+}
+
 type Call = { wire: Wire; tool: string; started: boolean };
 
 class AcpConversation implements ChatConversation {
@@ -205,7 +226,11 @@ class AcpConversation implements ChatConversation {
   private listeners: ((event: ChatEvent) => void)[] = [];
   private endListeners: (() => void)[] = [];
   private transport: LineTransport | undefined;
+  /** The folder of the host's instructions. */
   private folder: string | undefined;
+  private cwd = '';
+  /** Whether Carrier answers the changes of files inside the folder: the step between asking and the agent's own judgement, which no agent of the table has. */
+  private edits = false;
   private nextId = 1;
   private waiting = new Map<number, { resolve: (result: any) => void; reject: (error: Error) => void }>();
   private pending = new Map<string, { requestId: unknown; choices: ChatChoice[]; callId: string }>();
@@ -218,6 +243,11 @@ class AcpConversation implements ChatConversation {
   private context: ChatUsage = {};
   private turning = false;
   private invoked = false;
+  /** The host's instructions that go before the first message, for an agent with no place for them. */
+  private preface: string | undefined;
+  /** Whether the models came in the older field of the protocol, which has a request of its own to change them. */
+  private olderModels = false;
+  mcpProblem: string | undefined;
   /** Whether the agent said or did anything in this turn. */
   private said = false;
   private spoke = false;
@@ -236,7 +266,9 @@ class AcpConversation implements ChatConversation {
   }
 
   async start({ folder, resume, options: chosen = {}, launch = {}, env, mcp, instructions }: { folder: string; resume?: string; options?: Record<string, string>; launch?: ChatLaunch; env: NodeJS.ProcessEnv; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
-    const handed = instructions === undefined ? undefined : this.write(instructions);
+    this.cwd = folder;
+    const handed = instructions === undefined || this.agent.plain ? undefined : this.write(instructions);
+    if (this.agent.plain && resume === undefined) this.preface = instructions;
     const agentEnv = { ...env, ...this.agent.env(handed, env) };
     for (const tool of mcp?.tools ?? []) {
       const name = `mcp__${mcp!.serverName}__${tool}`;
@@ -249,18 +281,32 @@ class AcpConversation implements ChatConversation {
     const hello = await this.within(limit, this.request('initialize', { protocolVersion: 1, clientCapabilities: {} }));
     this.deletes = hello?.agentCapabilities?.sessionCapabilities?.delete !== undefined;
     // over the pipe, so that the token is in neither `argv` nor a file
-    const mcpServers = mcp === undefined ? [] : [{ type: 'http', name: mcp.serverName, url: mcp.url, headers: [{ name: 'Authorization', value: `Bearer ${mcp.token}` }] }];
+    const takesMcp = !this.agent.plain || hello?.agentCapabilities?.mcpCapabilities?.http === true;
+    if (mcp !== undefined && !takesMcp) this.mcpProblem = `${this.label} takes no MCP server over HTTP`;
+    const mcpServers = mcp === undefined || !takesMcp ? [] : [{ type: 'http', name: mcp.serverName, url: mcp.url, headers: [{ name: 'Authorization', value: `Bearer ${mcp.token}` }] }];
     const params = { cwd: folder, mcpServers };
     const resumes = hello?.agentCapabilities?.sessionCapabilities?.resume !== undefined ? 'session/resume' : 'session/load';
+    const opened = () => this.within(limit, resume === undefined ? this.request('session/new', params) : this.request(resumes, { sessionId: resume, ...params }));
     let session: Wire;
     try {
-      session = await this.within(limit, resume === undefined ? this.request('session/new', params) : this.request(resumes, { sessionId: resume, ...params }));
+      session = await opened().catch(async (error) => {
+        const saved = this.agent.savedLogin?.find((id) => (hello?.authMethods ?? []).some((method: Wire) => method.id === id));
+        if (error.code !== -32000 || saved === undefined) throw error;
+        await this.within(limit, this.request('authenticate', { methodId: saved })).catch(() => {
+          throw error;
+        });
+        return opened();
+      });
     } catch (error) {
       if ((error as { code?: unknown }).code === -32000 || this.agent.notSetUp?.test((error as Error).message)) throw new ChatRefused('agent.notLoggedIn', `${this.label} is not logged in; run "${this.agent.login}" once to log in`, { agent: this.label });
       throw error;
     }
     this.nativeId = resume ?? text(session?.sessionId);
     this.configs = session?.configOptions ?? this.configs;
+    if (session?.models?.availableModels !== undefined && this.config('model') === undefined) {
+      this.olderModels = true;
+      this.configs = [...this.configs, { id: 'model', category: 'model', currentValue: session.models.currentModelId, options: session.models.availableModels.map((m: Wire) => ({ value: m.modelId, name: m.name })) }];
+    }
     for (const id of ['model', 'effort', 'permissionMode']) {
       const value = chosen[id];
       if (value === undefined || value === '') continue;
@@ -296,10 +342,11 @@ class AcpConversation implements ChatConversation {
     const levels = valuesOf(effort).toSorted(byLevel).map((o) => ({ id: String(o.value), label: String(o.name ?? o.value) }));
     const current = (id: string) => String(this.configs.find((o) => o.id === id)?.currentValue);
     const modes = this.agent.modes.filter((mode) => Object.entries(mode.set).every(([id, value]) => valuesOf(this.configs.find((o) => o.id === id)).some((o) => o.value === value)));
+    const steps = modes.flatMap(({ id, label }) => (id === 'default' ? [{ id, label }, { id: 'acceptEdits', label: 'Accept edits' }] : [{ id, label }]));
     const mode = modes.find((m) => Object.entries(m.set).every(([id, value]) => current(id) === value));
     return [
       // settings of the agent's own that are none of ours (its `/allow-all`) are said as such, never as one that asks
-      ...(modes.length > 0 ? [{ id: 'permissionMode', label: 'Permission mode', values: [...modes.map(({ id, label }) => ({ id, label })), ...(mode === undefined ? [{ id: 'custom', label: 'Custom' }] : [])], current: mode?.id ?? 'custom' }] : []),
+      ...(modes.length > 0 ? [{ id: 'permissionMode', label: 'Permission mode', values: [...steps, ...(mode === undefined ? [{ id: 'custom', label: 'Custom' }] : [])], current: mode?.id === 'default' && this.edits ? 'acceptEdits' : (mode?.id ?? 'custom') }] : []),
       ...(model === undefined ? [] : [{ id: 'model', label: 'Model', values: valuesOf(model).map((o) => ({ id: String(o.value), label: String(o.name ?? o.value), ...(o.value === model.currentValue && { efforts: levels.map((l) => l.id) }) })), current: String(model.currentValue) }]),
       ...(levels.length > 0 ? [{ id: 'effort', label: 'Reasoning effort', values: levels, current: String(effort!.currentValue) }] : []),
     ];
@@ -309,7 +356,8 @@ class AcpConversation implements ChatConversation {
   private read(configs: Wire[] | undefined) {
     if (configs === undefined) return;
     const before = new Map(this.options.map((o) => [o.id, o.current]));
-    this.configs = configs;
+    const older = this.olderModels && !configs.some((o) => o.category === 'model') ? [this.config('model')!] : [];
+    this.configs = [...configs, ...older];
     this.emit(...this.options.flatMap((o): ChatEvent[] => (before.get(o.id) === o.current ? [] : [{ kind: 'option', id: o.id, value: o.current }])));
   }
 
@@ -318,12 +366,16 @@ class AcpConversation implements ChatConversation {
     if (option === undefined) throw new ChatRefused('agent.option.unknown', `There is no option "${id}"`, { option: id });
     if (!option.values.some((v) => v.id === value)) throw new ChatRefused('agent.option.valueUnknown', `"${value}" is not a value of ${id}`, { value, option: id });
     if (value === 'custom' && id === 'permissionMode') return;
-    const set = id === 'permissionMode' ? this.agent.modes.find((m) => m.id === value)!.set : { [String(this.config(id === 'model' ? 'model' : 'thought_level')!.id)]: value };
+    if (id === ACCESS) this.edits = false; // off while it changes: a request that comes meanwhile is asked
+    const set = id === ACCESS ? this.agent.modes.find((m) => m.id === (value === 'acceptEdits' ? 'default' : value))!.set : { [String(this.config(id === 'model' ? 'model' : 'thought_level')!.id)]: value };
     for (const [configId, to] of Object.entries(set)) {
       if (this.configs.find((o) => o.id === configId)?.currentValue === to) continue;
-      const result = await this.request('session/set_config_option', { sessionId: this.nativeId, configId, value: to });
+      const result = this.olderModels && id === 'model' ? await this.request('session/set_model', { sessionId: this.nativeId, modelId: to }) : await this.request('session/set_config_option', { sessionId: this.nativeId, configId, value: to });
       this.read(result?.configOptions ?? this.configs.map((o) => (o.id === configId ? { ...o, currentValue: to } : o)));
     }
+    if (id !== ACCESS || (value !== 'acceptEdits' && option.current !== 'acceptEdits')) return;
+    this.edits = value === 'acceptEdits';
+    this.emit({ kind: 'option', id, value });
   }
 
   send(message: string, command?: ChatCommand) {
@@ -335,7 +387,9 @@ class AcpConversation implements ChatConversation {
     this.thought = '';
     this.watchSilence();
     const prompt = command === undefined ? message : `/${command.name}${message === '' ? '' : ` ${message}`}`;
-    this.request('session/prompt', { sessionId: this.nativeId, prompt: [{ type: 'text', text: prompt }] }).then(
+    const preface = command === undefined ? this.preface : undefined;
+    if (preface !== undefined) this.preface = undefined;
+    this.request('session/prompt', { sessionId: this.nativeId, prompt: [...(preface === undefined ? [] : [{ type: 'text', text: preface }]), { type: 'text', text: prompt }] }).then(
       (result) => this.finish(result),
       (error: Error & { code?: number }) => {
         if (this.closing || !this.turning) return;
@@ -519,6 +573,7 @@ class AcpConversation implements ChatConversation {
     const asked: Wire = params?.toolCall ?? {};
     const callId = String(asked.toolCallId);
     const call = this.calls.get(callId);
+    const changed = (asked.kind ?? call?.wire.kind) === 'edit' ? [...pathsOf(call?.wire ?? {}), ...pathsOf(asked)] : [];
     if (call !== undefined) {
       call.wire = { ...call.wire, ...asked, title: call.wire.title, rawInput: asked.rawInput ?? call.wire.rawInput };
       this.emit(...this.begin(callId, call));
@@ -527,10 +582,11 @@ class AcpConversation implements ChatConversation {
     const once = offered.find((o) => o.kind === 'allow_once');
     // the name is the one the call was announced with: the request leaves out the server
     if (call !== undefined && once !== undefined && [...this.ownTools.values()].includes(call.tool)) return this.respond(requestId, { outcome: { outcome: 'selected', optionId: once.optionId } });
+    if (once !== undefined && this.edits && this.options.find((o) => o.id === ACCESS)?.current === 'acceptEdits' && staysInside(this.cwd, changed)) return this.respond(requestId, { outcome: { outcome: 'selected', optionId: once.optionId } });
     const choices = offered
       // a child is not offered what lasts: it would raise what it may do
       .filter((o) => !(o.kind === 'allow_always' && this.child))
-      .map((o): ChatChoice => ({ id: String(o.optionId), label: CHOICES[o.name] ?? String(o.name ?? o.optionId), allow: o.kind === 'allow_once' || o.kind === 'allow_always' }));
+      .map((o): ChatChoice => ({ id: String(o.optionId), label: CHOICES[o.name] ?? String(o.name ?? o.optionId), allow: o.kind === 'allow_once' || o.kind === 'allow_always', ...(o.kind === 'allow_always' && { lasts: true as const }) }));
     if (choices.length === 0) return this.respond(requestId, { outcome: { outcome: 'cancelled' } });
     const approvalId = String(requestId);
     this.pending.set(approvalId, { requestId, choices, callId });

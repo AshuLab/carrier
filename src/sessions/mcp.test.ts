@@ -544,23 +544,24 @@ test('account_list says an Antigravity account cannot be handed a run, and gives
   ]);
 });
 
-test('account_list shows a run level in every mode of the caller, up to 3 for Claude auto, and 2 for Codex under it', async () => {
+test('account_list shows a run level in every mode of the caller, up to 4 for a free one', async () => {
   const levels = async (caller: { harness: string; options: Record<string, string> }) => {
     const { accounts: listed } = JSON.parse((await askAgents(caller)).text);
     for (const account of listed) expect(account).not.toHaveProperty('notOffered');
     return listed.map((account: any) => account.runLevel);
   };
-  // claude-edit is configured at 2, claude-read at 0, claude-auto at 3; codex and gone set no permission and take the caller's level (Codex has nothing above 2)
-  expect(await levels({ harness: 'claude', options: { permissionMode: 'auto' } })).toEqual([2, 0, 2, 3, 3]); // a Claude child of an auto parent that sets no permission opens in auto
+  // claude-edit is configured at 2, claude-read at 0, claude-auto at 3; codex and gone set no permission and take the caller's level 
+  expect(await levels({ harness: 'claude', options: { permissionMode: 'auto' } })).toEqual([2, 0, 3, 3, 3]);
+  expect(await levels({ harness: 'claude', options: { permissionMode: 'free' } })).toEqual([2, 0, 4, 4, 3]); // an agent that sets no permission takes the caller's
   expect(await levels({ harness: 'claude', options: { permissionMode: 'plan' } })).toEqual([0, 0, 0, 0, 0]);
   expect(await levels({ harness: 'claude', options: { permissionMode: 'dontAsk' } })).toEqual([0, 0, 0, 0, 0]);
-  expect(await levels({ harness: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'never' } })).toEqual([2, 0, 2, 2, 2]); // Codex has nothing at 3
+  expect(await levels({ harness: 'codex', options: { permissionMode: 'acceptEdits' } })).toEqual([2, 0, 2, 2, 2]);
 });
 
 test('account_list answers notOffered with the words of the refusal and no runLevel when the caller may not delegate', async () => {
   const off: { harness: string; options: Record<string, string> }[] = [
     { harness: 'claude', options: { permissionMode: 'bypassPermissions' } },
-    { harness: 'codex', options: { sandbox: 'danger-full-access', approvalPolicy: 'on-request' } },
+    { harness: 'codex', options: { permissionMode: 'other' } },
   ];
   for (const caller of off) {
     const { accounts: listed } = JSON.parse((await askAgents(caller)).text);

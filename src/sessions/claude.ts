@@ -20,8 +20,7 @@ const PERMISSION_MODES = [
   { id: 'acceptEdits', label: 'Accept edits' },
   { id: 'plan', label: 'Plan only' },
   { id: 'auto', label: 'Auto' },
-  { id: 'dontAsk', label: "Don't ask" },
-]; // `bypassPermissions` is left out: it needs a flag of its own and Carrier does not turn it on
+]; // `bypassPermissions` is left out: it needs a flag of its own, which refuses to run as root; `access.ts` answers in its place
 
 /** The variable of the claude process that holds the sessions MCP's token; the header of the injected server names it. */
 const MCP_TOKEN_ENV = 'CARRIER_MCP_TOKEN';
@@ -259,7 +258,7 @@ class ClaudeConversation implements ChatConversation {
   get options(): ChatOption[] {
     const efforts = this.effortsOf(this.model);
     return [
-      { id: 'permissionMode', label: 'Permission mode', values: PERMISSION_MODES, current: this.mode },
+      { id: 'permissionMode', label: 'Permission mode', values: this.mode === 'dontAsk' ? [{ id: 'dontAsk', label: "Don't ask" }, ...PERMISSION_MODES] : PERMISSION_MODES, current: this.mode },
       { id: 'model', label: 'Model', values: this.models.map((m) => ({ id: m.value, label: m.displayName, ...(m.description && { detail: m.description }), ...(m.resolvedModel && { version: m.resolvedModel }), efforts: this.effortsOf(m.value) })), current: this.model },
       ...(efforts.length > 0 ? [{ id: 'effort', label: 'Reasoning effort', values: efforts.map((id) => ({ id, label: id })), current: this.effort }] : []),
     ];
@@ -402,7 +401,7 @@ class ClaudeConversation implements ChatConversation {
       : [
           { id: 'allow', label: 'Allow', allow: true },
           { id: 'deny', label: 'Deny', allow: false },
-          ...suggestions.map((s, i) => ({ id: `suggestion:${i}`, label: labelOf(s), allow: true })),
+          ...suggestions.map((s, i) => ({ id: `suggestion:${i}`, label: labelOf(s), allow: true, lasts: true as const })),
         ];
     return new Promise((resolve) => {
       this.pending.set(approvalId, { input, suggestions, asking: questions !== undefined, resolve });

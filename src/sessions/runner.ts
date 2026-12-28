@@ -28,7 +28,8 @@ export type ChatCommand = {
   /** A skill is the person's or a plugin's; a command is the provider's own (`/compact`). */
   kind: 'skill' | 'command';
 };
-export type ChatChoice = { id: string; label: string; allow: boolean };
+/** `lasts`: it allows more than the call it answers. */
+export type ChatChoice = { id: string; label: string; allow: boolean; lasts?: true };
 /** A question the agent asks the person with options to pick from; the person may also write an answer of their own. */
 export type ChatQuestion = { question: string; header: string; options: { label: string; description: string; preview?: string }[]; multiSelect: boolean };
 /** As the provider reports it. */

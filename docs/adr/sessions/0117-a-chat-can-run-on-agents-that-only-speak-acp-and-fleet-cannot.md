@@ -1,6 +1,6 @@
 # 0117 - A chat can run on agents that only speak ACP, and Fleet cannot
 
-- Status: proposed; extends [0013](0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) and [0020](../agents/0020-accounts-live-in-a-file-both-processes-read.md)
+- Status: proposed; extends [0013](0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) and [0020](../agents/0020-accounts-live-in-a-file-both-processes-read.md); amended by [0119](0119-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)
 - Date: 2026-12-28
 
 ## Context
@@ -12,22 +12,28 @@ Fleet needs more of an agent than a chat does: a headless run, its skills, its u
 ## Decision
 
 One adapter (`src/sessions/acp.ts`) drives any agent that speaks the protocol as it is written, and what differs between two of them is an entry of a table.
-OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code are the first five.
+OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code have entries of their own.
+The rest of the public registry is known only by its command (`plainAcpAgents` in `src/harnesses/names.ts`), and an account on `acp` names any other command.
 
 An account of `providers.json` can name them, and only a chat runs it: the config of Fleet is loaded without those accounts, so a role that names one is refused.
 
-An agent enters the table after a real turn, an approval, a resume and the sessions MCP were tried with it, never from its documentation alone.
+An agent gets an entry of its own after a real turn, an approval, a resume and the sessions MCP were tried with it, never from its documentation alone.
 The agent is always the real one; for Kilo, Goose and Qwen the model behind it was a script on this machine that answered what each try needed.
-It also needs a place for the instructions of the host, which carry the handoff of a session that changes agent: Kimi has none over the protocol, so it is not in the table.
 
-The composer's access says what the agent does.
-OpenCode, Kilo and Goose ask for nothing unless they are told to, so Carrier starts each agent asking before it edits or runs a command.
+One known only by its command is taken at its word: it gets the sessions MCP when it says it takes one over HTTP, the models it lists, and the steps `default` and `free`.
+The instructions of the host, with the handoff of a session that changes agent, go before its first message.
+
+Carrier installs no agent and signs nobody in.
+When an agent asks to be told of a login, Carrier names only the method that takes the one the person already has (Grok's `cached_token`); without it the session says which command signs in.
 
 ## Alternatives considered
 
-A free `command` that speaks ACP, written by the person.
-It covers every agent at once, but the tries found that each one needs something of its own: where the instructions go, which mode asks, when a call says its command.
-A wrong guess about the mode that asks is an agent that edits unasked.
+Only the agents that were tried.
+It was the first decision: each one tried needed something of its own, and a wrong guess about the mode that asks is an agent that edits unasked.
+With `free` as the start that guess no longer decides what a session does, and the person asked for every agent the protocol reaches.
+
+Reading the registry over the network.
+The list changes little, its entries are packages to install, which Carrier does not do, and some binaries have names that other programs use (`bob`, `nova`, `cortex`).
 
 Moving Antigravity to the same adapter.
 Its protocol carries extensions (subagents, background commands, turns of its own) that would be half of the shared code.

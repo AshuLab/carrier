@@ -23,7 +23,7 @@ public struct ComposerMenu: Equatable {
     public let models: [OptionRow.Choice]
     /// Nil for a model with no reasoning levels, or while the provider lists none.
     public let reasoning: OptionScale?
-    /// One scale per option about what the agent may do: Claude's permission mode, or Codex's approvals and sandbox.
+    /// What the agent may do without asking: one scale, the same for every agent (ADR 0119); empty while the provider lists none.
     public let access: [OptionScale]
     /// The rest the provider lists (a switch such as Fast Mode, or a menu of its own), in its order: the phone draws them as rows, the Mac does not draw them.
     public let others: [OptionRow]
@@ -41,23 +41,19 @@ public struct ComposerMenu: Equatable {
     }
 }
 
-/// The options about what the agent may do, with their values from the most careful to the freest, as far as the app knows them; a
-/// value it does not know goes last, in the provider's order. The first value of each is also where the provider starts.
-private let carefulFirst: [String: [String]] = [
-    "permissionMode": ["plan", "default", "acceptEdits", "auto", "dontAsk"],
-    "approvalPolicy": ["untrusted", "on-failure", "on-request", "never"],
-    "sandbox": ["read-only", "workspace-write", "danger-full-access"],
-]
-/// The value of each access option that lets the agent do anything without asking.
-private let freest = ["permissionMode": "dontAsk", "approvalPolicy": "never", "sandbox": "danger-full-access"]
-private let safeAccess = ["permissionMode": "default", "approvalPolicy": "untrusted", "sandbox": "workspace-write"]
+/// The option about what the agent may do, with its values from the most careful to the freest; a value the app does not know goes last, in the provider's order.
+/// `dontAsk` is only of a child that reads: it refuses what was not allowed beforehand.
+private let carefulFirst: [String: [String]] = ["permissionMode": ["dontAsk", "plan", "default", "acceptEdits", "auto", "free"]]
+/// The value that lets the agent do anything without asking.
+private let freest = ["permissionMode": "free"]
+private let safeAccess = ["permissionMode": "default"]
 
 public func composerMenu(_ options: [ChatOption], bundle: Bundle? = nil, locale: Locale = .current) -> ComposerMenu {
     let rows = optionRows(options, bundle: bundle, locale: locale)
     let access = rows.compactMap { row -> OptionScale? in
         guard let order = carefulFirst[row.id] else { return nil }
         let rank = { (choice: OptionRow.Choice) in order.firstIndex(of: choice.id) ?? order.count }
-        return OptionScale(id: row.id, title: row.id == "permissionMode" ? Copy.chatComposerAccess(bundle: bundle, locale: locale) : row.label, steps: row.choices.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element))
+        return OptionScale(id: row.id, title: Copy.chatComposerAccess(bundle: bundle, locale: locale), steps: row.choices.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element))
     }
     let effort = rows.first { $0.id == "effort" }.flatMap { $0.choices.isEmpty ? nil : OptionScale(id: $0.id, title: Copy.chatComposerReasoning(bundle: bundle, locale: locale), steps: $0.choices) }
     let known = Set(["model", "effort"]).union(carefulFirst.keys)
@@ -89,14 +85,11 @@ public func shortChoiceLabel(option: String, value: String, label: String, bundl
     case ("effort", "medium"): Copy.chatShortMedium(bundle: bundle, locale: locale)
     case ("effort", "xhigh"): Copy.chatShortExtraHigh(bundle: bundle, locale: locale)
     case ("permissionMode", "plan"): Copy.chatShortPlan(bundle: bundle, locale: locale)
-    case ("permissionMode", "default"), ("approvalPolicy", "untrusted"): Copy.chatShortAsk(bundle: bundle, locale: locale)
+    case ("permissionMode", "default"): Copy.chatShortAsk(bundle: bundle, locale: locale)
     case ("permissionMode", "acceptEdits"): Copy.chatShortEdits(bundle: bundle, locale: locale)
     case ("permissionMode", "dontAsk"): Copy.chatShortDontAsk(bundle: bundle, locale: locale)
-    case ("approvalPolicy", "on-failure"): Copy.chatShortOnFailure(bundle: bundle, locale: locale)
-    case ("approvalPolicy", "on-request"): Copy.chatShortAgentDecides(bundle: bundle, locale: locale)
-    case ("approvalPolicy", "never"): Copy.chatShortNever(bundle: bundle, locale: locale)
-    case ("sandbox", "read-only"): Copy.chatShortReadOnly(bundle: bundle, locale: locale)
-    case ("sandbox", "workspace-write"): Copy.chatShortWrite(bundle: bundle, locale: locale)
+    case ("permissionMode", "auto"): Copy.chatShortAuto(bundle: bundle, locale: locale)
+    case ("permissionMode", "free"): Copy.chatShortFree(bundle: bundle, locale: locale)
     default: label
     }
 }

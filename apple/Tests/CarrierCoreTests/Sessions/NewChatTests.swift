@@ -113,7 +113,7 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     let conversation = ConversationModel(hosts: { rig.hosts.client(for: $0) }, key: key, log: { _ in })
     chat.seed(conversation)
     #expect(conversation.loaded == false && conversation.firstMessage == "Fix the invoice rounding")
-    #expect(conversation.agent == "claude" && conversation.agentChip(bundle: english.bundle, locale: english.locale) == ["Opus 5.5", "High"])
+    #expect(conversation.agent == "claude" && conversation.agentChip(bundle: english.bundle, locale: english.locale) == ["Opus 5.5", "High", "Free"])
     // once sent it is that session's screen: nothing moves it, and a second send makes nothing
     chat.choose(.project(billing))
     await chat.send()

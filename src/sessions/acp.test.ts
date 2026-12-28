@@ -10,7 +10,7 @@ type Wire = Record<string, any>;
 type Harness = keyof typeof acpAgents;
 const COPILOT_MODE = 'https://agentclientprotocol.com/protocol/session-modes#';
 const select = (id: string, category: string, currentValue: string, values: string[]) => ({ id, category, type: 'select', currentValue, options: values.map((value) => ({ value, name: value })) });
-const configs: Record<Harness, Wire[]> = {
+const configs: Partial<Record<Harness, Wire[]>> = {
   opencode: [select('model', 'model', 'opencode/a', ['opencode/a', 'lmstudio/b']), select('effort', 'thought_level', 'default', ['max', 'low', 'default']), select('mode', 'mode', 'build', ['build', 'plan'])],
   copilot: [select('mode', 'mode', `${COPILOT_MODE}agent`, ['agent', 'plan', 'autopilot'].map((m) => COPILOT_MODE + m)), select('allow_all', 'permissions', 'off', ['off', 'auto', 'on'])],
   kilo: [select('model', 'model', 'kilo/a', ['kilo/a']), select('mode', 'mode', 'code', ['code', 'ask', 'plan'])],
@@ -22,7 +22,7 @@ const configs: Record<Harness, Wire[]> = {
 function play(harness: Harness, turn: (say: (update: Wire) => void, ask: (params: Wire) => void) => Wire | Error | undefined = () => ({ stopReason: 'end_turn' }), answers: Record<string, (params: Wire) => unknown> = {}) {
   const written: Wire[] = [];
   const spawned: { args: string[]; env: NodeJS.ProcessEnv }[] = [];
-  const state = structuredClone(configs[harness]);
+  const state = structuredClone(configs[harness] ?? []);
   let line: (line: string) => void = () => {};
   let exit: () => void = () => {};
   const tell = (message: Wire) => line(JSON.stringify({ jsonrpc: '2.0', ...message }));
@@ -165,7 +165,7 @@ test('the access is a step of the scale made of the agent’s own settings, and 
   const script = play('copilot');
   const { conversation, events } = await script.open({ options: { permissionMode: 'plan' } });
   const access = () => conversation.options.find((o) => o.id === 'permissionMode');
-  expect(access()).toMatchObject({ current: 'plan', values: [{ id: 'plan' }, { id: 'default' }, { id: 'auto' }] });
+  expect(access()).toMatchObject({ current: 'plan', values: [{ id: 'plan' }, { id: 'default' }, { id: 'acceptEdits' }, { id: 'auto' }] });
   await conversation.setOption('permissionMode', 'auto');
   expect(access()?.current).toBe('auto');
   script.say({ sessionUpdate: 'config_option_update', configOptions: [select('mode', 'mode', `${COPILOT_MODE}agent`, [`${COPILOT_MODE}agent`, `${COPILOT_MODE}plan`]), select('allow_all', 'permissions', 'on', ['off', 'auto', 'on'])] });
@@ -300,4 +300,61 @@ test('only Copilot’s notices are left out: an answer of Qwen has no message id
   conversation.send('go');
   await ended();
   expect(events).toContainEqual({ kind: 'assistant', text: 'Warning: mind the gap' });
+});
+
+// The agents known only by their command: what Grok, Gemini CLI 0.74.1 and Cline 3.0.77 answered to `initialize`, and the older `models` of a session.
+
+test('an agent known only by its command gets the instructions before its first message, once, and its folder is not written to', async () => {
+  const script = play('kimi');
+  const { conversation, ended } = await script.open({ instructions: 'Be brief' });
+  expect(script.spawned[0]!.args).toEqual(['acp']);
+  conversation.send('one');
+  await ended();
+  conversation.send('two');
+  const prompts = () => script.written.filter((m) => m.method === 'session/prompt').map((m) => m.params.prompt.map((p: Wire) => p.text));
+  await expect.poll(prompts).toEqual([['Be brief', 'one'], ['two']]);
+  const again = play('kimi');
+  const resumed = await again.open({ instructions: 'Be brief', resume: 'old' });
+  resumed.conversation.send('three');
+  await resumed.ended();
+  expect(again.written.find((m) => m.method === 'session/prompt')!.params.prompt).toEqual([{ type: 'text', text: 'three' }]); // it was told when it started
+});
+
+test('it gets the sessions MCP only when it says it takes one over HTTP, and says so when it does not', async () => {
+  const hello = (http: boolean) => ({ initialize: () => ({ agentCapabilities: { mcpCapabilities: { http } } }) });
+  const takes = play('gemini', undefined, hello(true));
+  expect((await takes.open({ mcp })).conversation.mcpProblem).toBeUndefined();
+  expect(takes.written.find((m) => m.method === 'session/new')!.params.mcpServers).toMatchObject([{ name: 'carrier-sessions' }]);
+  const not = play('cline', undefined, hello(false));
+  expect((await not.open({ mcp })).conversation.mcpProblem).toMatch(/Cline takes no MCP server/);
+  expect(not.written.find((m) => m.method === 'session/new')!.params.mcpServers).toEqual([]);
+});
+
+test('a login the person already has is used when the agent wants to be told so, and no other sign-in is ever started', async () => {
+  const locked = (methods: string[]) => {
+    let open = false;
+    return {
+      initialize: () => ({ authMethods: methods.map((id) => ({ id })) }),
+      authenticate: () => ((open = true), {}),
+      'session/new': () => (open ? { sessionId: 's' } : failure(-32000, 'Authentication required')),
+    };
+  };
+  const saved = play('grok', undefined, locked(['grok.com', 'cached_token']));
+  await saved.open();
+  expect(saved.written.find((m) => m.method === 'authenticate')!.params).toEqual({ methodId: 'cached_token' });
+  for (const [harness, methods] of [['grok', ['grok.com']], ['gemini', ['oauth-personal']]] as const) {
+    const none = play(harness, undefined, locked([...methods]));
+    await expect(none.open()).rejects.toMatchObject({ code: 'agent.notLoggedIn' });
+    expect(none.written.some((m) => m.method === 'authenticate')).toBe(false);
+  }
+});
+
+test('the models of the older field of the protocol are listed and changed with their own request', async () => {
+  const script = play('gemini', undefined, { 'session/new': () => ({ sessionId: 's', models: { currentModelId: 'a', availableModels: [{ modelId: 'a', name: 'A' }, { modelId: 'b', name: 'B' }] } }), 'session/set_model': () => ({}) });
+  const { conversation, events } = await script.open();
+  await conversation.setOption('model', 'b');
+  expect(script.written.at(-1)).toMatchObject({ method: 'session/set_model', params: { modelId: 'b' } });
+  expect(events).toEqual([{ kind: 'option', id: 'model', value: 'b' }]);
+  script.say({ sessionUpdate: 'config_option_update', configOptions: [] });
+  expect(conversation.options.map((o) => [o.id, o.current])).toEqual([['model', 'b']]);
 });

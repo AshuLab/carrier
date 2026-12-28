@@ -143,7 +143,7 @@ struct ProvidersTabView: View {
             }
         }
         if list.providers.isEmpty == false {
-            SettingsGroup(id: "ai-providers", title: Copy.providersGroupAI()) {
+            SettingsGroup(id: "ai-providers", title: Copy.providersGroupAI(), footer: filter.isEmpty && page.others.isEmpty == false ? Copy.providersAlsoLooksFor(agents: page.others.formatted(.list(type: .and))) : nil) {
                 ForEach(list.providers) { provider in
                     NavigationRow(
                         title: provider.tool.title, detail: Copy.providersAccountCount(count: provider.accounts),
@@ -214,7 +214,7 @@ struct ProvidersTabView: View {
     @ViewBuilder private func details(_ tool: ProviderTool) -> some View {
         SettingsGroup(title: Copy.providersGroupDetails()) {
             SettingsTabRow(title: Copy.providersVersion(), detail: tool.version ?? Copy.providersNotKnown(), first: true, note: tool.path) {
-                if tool.version != nil || tool.path != nil {
+                if knowsUpdate(tool.id), tool.version != nil || tool.path != nil {
                     Button(Copy.providersUpdate()) { open(.update, harness: tool.id, command: tool.command, configDir: nil) }
                         .buttonStyle(CarrierButtonStyle()).help(Copy.providersUpdateHelp(tool: tool.id))
                 }

@@ -164,7 +164,7 @@ test('an approval is asked with the provider choices, survives the client leavin
   const { clock } = await host(new FakeClock(), claude);
   const path = join(root, 'sessions', 'state', 'sessions.sock');
   const first = await connectControl(path);
-  const { session } = (await first.request('open', { agent: 'claude', folder: work })) as { session: { id: string } };
+  const { session } = (await first.request('open', { agent: 'claude', folder: work, options: { permissionMode: 'default' } })) as { session: { id: string } };
   await first.request('send', { sessionId: session.id, text: 'touch x' });
   first.close(); // the person leaves while it waits
   await clock.advance(10 * 60_000);

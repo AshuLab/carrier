@@ -11,9 +11,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Chat with OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code, with the CLI and login you already have.
   Settings › Providers offers to add them when it finds them.
   Fleet still runs on Claude, Codex and Antigravity only.
+- Chat with Cursor, Grok, Muse Code, Gemini, Kimi, Droid, Kiro, Cline and 21 more agents that speak ACP, when you have them installed.
+  Any other one is an account with its command in `providers.json`.
+- Free, an access step for every agent: it does the work without asking, and still brings you its questions and its plans.
 
 ### Changed
 
+- A new session starts in Free.
+  Pick another access in the message box, or your default in Settings › Sessions; the sessions you already have keep theirs.
+- Codex has the same access steps as the other agents, in place of its approvals and its sandbox.
 - The Usage page asks Claude itself for its limits, and Carrier no longer reads Claude's login: macOS does not ask for the Keychain any more.
 - Claude Code is called Claude in the app and the command line.
 

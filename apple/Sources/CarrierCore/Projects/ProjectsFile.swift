@@ -55,7 +55,7 @@ public struct ProjectDefaults: Equatable, Sendable {
     public var agent: String?
     public var model: String?
     public var effort: String?
-    /// The provider's access options by their option id (Claude's permission mode, Codex's approvals and sandbox).
+    /// The access, by its option id (`permissionMode`).
     public var access: [String: String]
     public var workIn: WorkIn?
     public var baseBranch: String?

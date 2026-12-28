@@ -42,7 +42,11 @@ public func providerCommand(_ action: ProviderAction, harness: String, command: 
         case "codex", "copilot": return "\(environment)\(binary) 'login'"
         case "opencode", "kilo": return "\(binary) 'auth' 'login'"
         case "goose": return "\(binary) 'configure'"
-        default: return binary
+        case "agy", "qwen": return binary
+        default:
+            let line = plainHarnesses.first { $0.id == harness }?.signIn ?? []
+            // an adapter (`pi-acp`) signs in through the program it runs, so the account's own `command` is not that one
+            return ([line.first == harness || line.isEmpty ? binary : shellQuote(line[0])] + line.dropFirst().map(shellQuote)).joined(separator: " ")
         }
     }
 }

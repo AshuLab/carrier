@@ -63,6 +63,9 @@ export const accounts = z.record(z.string(), account).superRefine((all, ctx) => 
     if (p.command !== undefined && !isAbsolute(p.command)) {
       ctx.addIssue({ code: 'custom', path: [name, 'command'], message: `${where}: command must be an absolute path, or start with ~/ (got "${p.command}")` });
     }
+    if (p.harness === 'acp' && p.command === undefined) {
+      ctx.addIssue({ code: 'custom', path: [name, 'command'], message: `${where}: an acp account needs the command of its agent` });
+    }
     if (hasNoFolder) {
       for (const key of ['autoCompact', 'idleCompaction'] as const) {
         if (p[key] !== undefined) ctx.addIssue({ code: 'custom', path: [name, key], message: `${where}: ${p.harness} has no ${key} setting` });

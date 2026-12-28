@@ -27,11 +27,18 @@ private func scratch() throws -> String {
         #expect(throws: ProviderCommandError.badCommand) { try providerCommand(.signIn, harness: "claude", command: binary) }
         #expect(throws: ProviderCommandError.badCommand) { try providerCommand(.update, harness: "claude", command: binary) }
     }
-    for harness in ["", "Claude", "claude ", "claude'; touch PWNED; '", "$(touch PWNED)", "gemini", "lmstudio", "../claude", "-n"] {
+    for harness in ["", "Claude", "claude ", "claude'; touch PWNED; '", "$(touch PWNED)", "nova", "lmstudio", "../claude", "-n"] {
         #expect(throws: ProviderCommandError.unknownHarness) { try providerCommand(.signIn, harness: harness) }
         #expect(throws: ProviderCommandError.unknownHarness) { try providerCommand(.update, harness: harness) }
     }
     for action in ["", "signin", "check", "remove", "update; touch PWNED", "Update"] { #expect(ProviderAction(rawValue: action) == nil) }
+}
+
+@Test func anAgentKnownByItsCommandSignsInWithItsOwnAndAnAdapterWithTheProgramItRuns() throws {
+    #expect(try providerCommand(.signIn, harness: "cursor-agent", command: "/opt/my cursor") == "'/opt/my cursor' 'login'")
+    #expect(try providerCommand(.signIn, harness: "gemini") == "'gemini'")
+    #expect(try providerCommand(.signIn, harness: "vibe-acp", command: "/opt/vibe-acp") == "'vibe' '--setup'")
+    #expect(try providerCommand(.signIn, harness: "acp", command: "/opt/bob") == "'/opt/bob'")
 }
 
 @Test func aRefusalWritesAndOpensNothing() throws {
@@ -39,7 +46,7 @@ private func scratch() throws -> String {
     defer { try? FileManager.default.removeItem(atPath: directory) }
     let opener = RecordingOpener()
     #expect(throws: ProviderCommandError.badFolder) { try providerInTerminal(.signIn, harness: "claude", configDir: "relative", opener: opener, directory: directory) }
-    #expect(throws: ProviderCommandError.unknownHarness) { try providerInTerminal(.update, harness: "gemini", opener: opener, directory: directory) }
+    #expect(throws: ProviderCommandError.unknownHarness) { try providerInTerminal(.update, harness: "nova", opener: opener, directory: directory) }
     #expect(opener.opened.isEmpty)
     #expect(try FileManager.default.contentsOfDirectory(atPath: directory).isEmpty)
 }

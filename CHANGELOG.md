@@ -47,7 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The top of the Mac app's window is one thinner line, with the project and the title together, and with Cards off it goes up to the window's top.
+- The top of the Mac app's window is one thinner line, with the project and the title together, and with Cards off the page reaches the window's edges.
 - In the Sessions page a scratch session begins from the arrow of New session, in place of a pencil alone.
 - The ring beside the microphone says how much of the context is free, and when each limit of the account resets.
 - In the Sessions page the buttons of a row are larger, and its words fade out under them.

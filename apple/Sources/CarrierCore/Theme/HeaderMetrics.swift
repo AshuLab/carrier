@@ -31,9 +31,9 @@ public enum HeaderMetrics {
     public static func afterSidebarToggle(fullScreen: Bool) -> CGFloat { sidebarToggleLeft(fullScreen: fullScreen) + sidebarToggleWidth + itemGap }
 
     /// How far the header's first item is from its left edge. With the sidebar shown the header starts after it and the item an `edge` in; hidden, the header starts at the window's
-    /// edge (the detail's gap) and the item clears the window's buttons and the sidebar's button.
-    public static func leadingInset(sidebarShown: Bool, fullScreen: Bool) -> CGFloat {
-        sidebarShown ? edge : afterSidebarToggle(fullScreen: fullScreen) - CGFloat(LayoutMetrics.gap)
+    /// edge (the card's margin) and the item clears the window's buttons and the sidebar's button.
+    public static func leadingInset(sidebarShown: Bool, fullScreen: Bool, cards: Bool) -> CGFloat {
+        sidebarShown ? edge : afterSidebarToggle(fullScreen: fullScreen) - top(cards: cards)
     }
 
     /// How far the header row's top is from the window's, and the sidebar's top row too: the gap over a card, and nothing with no cards.

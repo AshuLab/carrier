@@ -20,7 +20,7 @@ extension PanelView {
     }
 
     func header(pageItems: AnyView?) -> some View {
-        WindowHeader(leadingInset: HeaderMetrics.leadingInset(sidebarShown: model.shell.sidebarShown, fullScreen: chrome.isFullScreen)) {
+        WindowHeader(leadingInset: HeaderMetrics.leadingInset(sidebarShown: model.shell.sidebarShown, fullScreen: chrome.isFullScreen, cards: cards)) {
             navigationButtons
             titleBlock.padding(.leading, HeaderMetrics.titleGap)
         } trailing: {

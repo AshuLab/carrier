@@ -75,12 +75,12 @@ private struct CallWindowView: View {
 
     private var key: SessionKey? { if case .session(let key) = shell.selection { key } else { nil } }
     private var layout: LayoutMetrics { LayoutMetrics(cards: cards, border: cardBorder) }
-    private var leadingInset: CGFloat { HeaderMetrics.sidebarToggleLeft(fullScreen: chrome.isFullScreen) - layout.gap }
+    private var leadingInset: CGFloat { HeaderMetrics.sidebarToggleLeft(fullScreen: chrome.isFullScreen) - layout.margin }
 
     var body: some View {
         Group { if let key { page(key, row: AllSessions.shared.row(for: key)) } }
             .windowCorners(layout)
-            .padding(.top, HeaderMetrics.top(cards: cards)).padding([.horizontal, .bottom], layout.gap)
+            .padding(layout.margin)
             .ignoresSafeArea(.container, edges: .top)
             .frame(minWidth: 520, minHeight: 420)
             .background { PanelBackground() }

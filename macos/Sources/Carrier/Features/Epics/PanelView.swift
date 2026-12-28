@@ -234,6 +234,8 @@ struct PanelView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // a terminal is a card always, with room round it
+                    .padding([.horizontal, .bottom], isTerminalPage ? layout.gap - layout.margin : Tokens.Space.none)
                     // the header is a bar over the page's top: a page that scrolls fades out under it
                     .windowHeader { header(pageItems: $0) }
                     // the Terminal page is not a card: the terminal is, inside it, and the header and the tab bar rest on the window
@@ -270,6 +272,7 @@ struct PanelView: View {
                             )
                         }
                         .id(target.owner)
+                        .padding([.horizontal, .bottom], layout.gap - layout.margin)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
@@ -281,7 +284,7 @@ struct PanelView: View {
                     let files = model.files.model(for: session.key)
                     FileExplorerSlot(
                         model: files, detailWidth: detailWidth, layout: layout,
-                        windowButtonsInset: model.shell.sidebarShown ? nil : HeaderMetrics.leadingInset(sidebarShown: false, fullScreen: chrome.isFullScreen)
+                        windowButtonsInset: model.shell.sidebarShown ? nil : HeaderMetrics.leadingInset(sidebarShown: false, fullScreen: chrome.isFullScreen, cards: cards)
                     ) { showFiles(files, false) }
                         // one panel per session: what one has under way is not the next one's
                         .id(session.key)
@@ -304,7 +307,7 @@ struct PanelView: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
             .windowCorners(layout)
-            .padding(.top, HeaderMetrics.top(cards: cards)).padding([.horizontal, .bottom], layout.gap)
+            .padding(layout.margin)
             // the header is where the title bar is: the page starts at the window's top, not under the title bar's 32 pt
             .ignoresSafeArea(.container, edges: .top)
             .onChange(of: model.shell.selection) { _, _ in

@@ -7,9 +7,9 @@ export const openSection = (preferences: PreferencesStore): SidebarSectionName =
   const kept = preferences.state()['sidebar.open'];
   return kept === 'carrier' || kept === 'archive' || kept === 'snoozed' ? kept : 'sessions';
 };
-/** The section of a place: Usage and Settings have none, and a session leaves open the list it was chosen from. */
+/** The section of a place: Usage has none, and a session leaves open the list it was chosen from. */
 export function sectionOf({ view, session }: Pick<Place, 'view' | 'session'>, now: SidebarSectionName): SidebarSectionName {
-  if (view === 'usage' || view === 'settings') return now;
+  if (view === 'usage') return now;
   if (view === 'fleet') return 'carrier';
   if (view === 'archive') return 'archive';
   return session !== undefined && now !== 'carrier' ? now : 'sessions';

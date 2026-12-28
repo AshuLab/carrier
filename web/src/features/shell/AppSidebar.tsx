@@ -30,7 +30,10 @@ export function AppSidebar({ all, fleet, epics, calls, updates: found, variant, 
   const { view } = useSyncExternalStore(where.subscribe, where.state);
   useEffect(() => followSections(where, preferences), [where, preferences]);
   const { setOpenMobile } = useSidebar();
-  useEffect(() => where.subscribe(() => setOpenMobile(false)), [where, setOpenMobile]); // in a narrow window it covers the page
+  useEffect(() => {
+    const leaves = [where, where.settings].map((one) => one.subscribe(() => setOpenMobile(false))); // in a narrow window it covers the page
+    return () => leaves.forEach((leave) => leave());
+  }, [where, setOpenMobile]);
   const open = openSection(preferences);
   const setOpen = (section: typeof open) => preferences.set('sidebar.open', section);
   const go = (to: 'sessions' | 'fleet') => () => {
@@ -46,7 +49,7 @@ export function AppSidebar({ all, fleet, epics, calls, updates: found, variant, 
       {open !== 'carrier' && <AwaySections {...app} all={all} open={open} setOpen={setOpen} />}
       <FleetSection {...{ fleet, epics, where, preferences }} host={app.hosts.find(LOCAL)!} isOpen={open === 'carrier'} press={go('fleet')} />
       <div className="mt-2 flex shrink-0 items-end gap-2 border-t p-2">
-        <Button variant={view === 'settings' ? 'secondary' : 'ghost'} size="icon" aria-label={copy.sidebarSettings(locale)} title={copy.sidebarSettings(locale)} onClick={() => where.show('settings')}><SettingsIcon /></Button>
+        <Button variant="ghost" size="icon" aria-label={copy.sidebarSettings(locale)} title={copy.sidebarSettings(locale)} onClick={() => where.settings.show()}><SettingsIcon /></Button>
         <CallBar calls={calls} open={(sessionId) => where.open(LOCAL, { sessionId })} />
         <Button variant={isUsage ? 'secondary' : 'ghost'} size="icon" aria-label={copy.sidebarUsage(locale)} title={copy.sidebarUsage(locale)} aria-pressed={isUsage} onClick={() => (isUsage ? (where.hasBack() ? where.back() : where.write()) : where.show('usage'))}><ChartNoAxesColumnIcon /></Button>
       </div>

@@ -40,8 +40,8 @@ test('a tab that is loaded again goes on where it was; a new one begins with a n
   begin(tab).started('far', { sessionId: 'a', message: 'hello' });
   expect(begin(tab).state()).toEqual({ hostId: 'far', session: { sessionId: 'a' } });
   expect(begin(memory()).state()).toEqual({ hostId: 'far' });
-  begin(tab).show('settings', 'roles/author');
-  expect(begin(tab).state()).toEqual({ hostId: 'far', view: 'settings', page: 'roles/author' });
+  begin(tab).settings.show('roles/author');
+  expect([begin(tab).state(), begin(tab).settings.state()]).toEqual([{ hostId: 'far', session: { sessionId: 'a' } }, { isOpen: true, path: 'roles/author' }]);
   tab.setItem('carrier.place', '{"hostId":"far","view":"other"}');
   expect(begin(tab).state()).toEqual({ hostId: 'far' });
   tab.setItem('carrier.place', '{"hostId":1}');
@@ -56,13 +56,26 @@ test('one that was archived is not gone back to, and on screen a new one takes i
   expect(where.state().session?.sessionId).toBe('a');
   where.back();
   expect(where.state().session).toBeUndefined();
-  where.show('settings', 'roles');
-  where.show('usage');
-  where.show('settings');
-  expect(where.state().page).toBe('roles');
   where.open('local', { sessionId: 'd' });
   where.forget('local', 'd');
   expect(where.state()).toEqual({ hostId: 'local' });
+});
+
+test('Settings opens over the place, goes back through its own pages, and closes when the person goes somewhere else', () => {
+  const where = navigation({ state: () => ({ hosts: [] }) }, memory(), memory());
+  where.open('local', { sessionId: 'a' });
+  where.settings.show('roles');
+  where.settings.show('about');
+  where.back();
+  expect([where.state().session?.sessionId, where.settings.state()]).toEqual(['a', { isOpen: true, path: 'roles' }]);
+  where.forward();
+  expect(where.settings.state().path).toBe('about');
+  where.show('usage');
+  expect(where.settings.state().isOpen).toBe(false);
+  where.back();
+  expect(where.state().session?.sessionId).toBe('a');
+  where.settings.show();
+  expect([where.settings.state(), where.settings.hasBack()]).toEqual([{ isOpen: true, path: 'about' }, false]);
 });
 
 test('Fleet is stopped after asking while it works on epics, and started only when it does not run', async () => {

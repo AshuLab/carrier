@@ -41,6 +41,7 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
 - What an item of the tray does is told by a name and not by its place: a menu can be open while it changes.
 - What was dictated goes to a script over its input and never on a command line, which every program can read.
 - The window has no bar of its own: the page draws it (`window-bar` in `web/src/index.css`, the top of the sidebar and `PageHeader`), and leaves room for the system's buttons.
+- On a Mac the window is born see-through and only its vibrancy changes: one made see-through later leaves on screen what the page moved.
 - Closing the window hides it where something can bring it back (the Dock, or a tray), and quits where nothing can.
 - When the page goes, what it held goes with it: the machine is let go.
 - The port is chosen once and kept: the browser keeps the preferences by address, so another port would lose them.

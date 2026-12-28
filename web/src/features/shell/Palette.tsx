@@ -73,8 +73,8 @@ export function Palette({ hosts, all, fleet, where, preferences, platform, comma
     if (entry.does === 'session') where.open(entry.row.hostId, { sessionId: entry.row.session.id });
     else if (entry.does === 'command') commands[entry.command]?.();
     else if (entry.does === 'switchTheme') preferences.set('appearance.colorScheme', isDark(preferences) ? 'light' : 'dark');
-    else if (entry.does === 'settings') where.show('settings', settingsPath(entry.page));
-    else if (entry.does === 'project') where.show('settings', settingsPath('projects', entry.of.project.path, ...(entry.of.hostId === LOCAL ? [] : [entry.of.hostId])));
+    else if (entry.does === 'settings') where.settings.show(settingsPath(entry.page));
+    else if (entry.does === 'project') where.settings.show(settingsPath('projects', entry.of.project.path, ...(entry.of.hostId === LOCAL ? [] : [entry.of.hostId])));
     else if (entry.does === 'view') goTo(entry.view);
   };
   const openDraft = ({ hostId, project }: PaletteProject) => {

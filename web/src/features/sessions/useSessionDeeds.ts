@@ -66,7 +66,7 @@ export function useSessionDeeds({ hosts, where, preferences }: App) {
       restore: () => told(actions.restore(id)),
       delete: () => told(remove()),
       newSession: () => beginFrom({ hosts, where }, row),
-      projectSettings: () => where.show('settings', row.listed && `projects/${[row.listed.path, ...(row.hostId === LOCAL ? [] : [row.hostId])].map(encodeURIComponent).join('/')}`),
+      projectSettings: () => where.settings.show(row.listed && `projects/${[row.listed.path, ...(row.hostId === LOCAL ? [] : [row.hostId])].map(encodeURIComponent).join('/')}`),
       filterBy,
     };
   };

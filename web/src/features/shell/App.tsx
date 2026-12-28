@@ -24,7 +24,7 @@ import { sidebarWidth } from './SidebarResizer.tsx';
 import { OnboardingPage } from '../onboarding/OnboardingPage.tsx';
 import { CodeReading } from '@/components/CodeText';
 import type { SettingsParts } from '../settings/settings-props.ts';
-import { SettingsView } from '../settings/SettingsView.tsx';
+import { SettingsDialog } from '../settings/SettingsDialog.tsx';
 
 type Props = SettingsParts & { all: AllSessions; aside: AsideMessages; answers: EpicAnswers; bus: CommandBus };
 
@@ -53,7 +53,8 @@ function Window(props: Props) {
     const element = document.getElementById(place);
     if (['search', 'message', 'put-aside', 'panel-switch'].includes(place)) return element instanceof HTMLButtonElement ? element.click() : element?.focus(); // a closed search is its button
     if (place === 'sessions' || place === 'archive' || place === 'usage') return where.show(place);
-    where.show(place === 'carrier' ? 'fleet' : 'settings');
+    if (place === 'carrier') return where.show('fleet');
+    where.settings.show();
   }, [where]);
   const reading = useMemo(() => ({ wrap, lineNumbers }), [wrap, lineNumbers]);
   const host = every.find(({ id }) => id === hostId) ?? every[0]!;
@@ -66,6 +67,7 @@ function Window(props: Props) {
         <HostNotice host={host} startServer={server.start} />
         <CodeReading value={reading}><Page key={host.id} {...props} host={host} /></CodeReading>
       </SidebarInset>
+      <SettingsDialog {...props} />
     </SidebarProvider>
   );
 }
@@ -78,7 +80,6 @@ function Page({ host, ...props }: Props & { host: Host }) {
   if (view === 'sessions' || view === 'archive') return <SessionsPage key={view} list={view} {...{ all, hosts, preferences, where }} />;
   if (view === 'fleet') return <FleetPage {...{ fleet, epics, answers, where, preferences }} host={local} />;
   if (view === 'usage') return <UsagePage usage={host.usage} where={where} />;
-  if (view === 'settings') return <SettingsView {...props} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);
   const row = rows.find((one) => one.hostId === host.id && one.session.id === session?.sessionId);
   const setOpen = (next: OpenSession) => where.open(host.id, next);

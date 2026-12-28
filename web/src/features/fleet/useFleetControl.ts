@@ -46,7 +46,7 @@ export function useFleetControl({ fleet, epics, host, where, preferences }: Part
       case 'stop': case 'stopNow': return void stopFleet(fleet, preferences, (what) => askToStop(ask, what));
       case 'keepRunning': return void fleet.keepRunning().catch(() => toast.add({ type: 'error', title: copy.stopKeepFailedTitle(locale), description: copy.stopKeepNoAnswer(locale) }));
       case 'start': case 'retry': return void fleet.startFleet();
-      case 'settings': return where.show('settings', lacks === 'identity' ? 'identities' : 'watching');
+      case 'settings': return where.settings.show(lacks === 'identity' ? 'identities' : 'watching');
     }
   };
   return { settings, config, standing, shown, work, control, failure: problem?.message, isDisabled: (button: FleetButton) => isOff[button] === true, press };

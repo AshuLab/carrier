@@ -41,7 +41,11 @@ export function SettingsNav({ isDesktop, counts, settings, pages, page, open }: 
     <nav aria-label={copy.sidebarSettings(locale)} className="hidden w-56 shrink-0 flex-col gap-3 overflow-y-auto border-r p-3 @3xl:flex">
       <InputGroup>
         <InputGroupAddon><SearchIcon /></InputGroupAddon>
-        <InputGroupInput type="search" aria-label={copy.settingsSearchPrompt(locale)} placeholder={copy.settingsSearchPrompt(locale)} value={typed} onChange={({ target }) => setTyped(target.value)} onKeyDown={({ key }) => key === 'Escape' && setTyped('')} />
+        <InputGroupInput type="search" aria-label={copy.settingsSearchPrompt(locale)} placeholder={copy.settingsSearchPrompt(locale)} value={typed} onChange={({ target }) => setTyped(target.value)} onKeyDown={(event) => {
+          if (event.key !== 'Escape' || typed === '') return;
+          event.stopPropagation(); // the first Esc empties it, the next closes Settings
+          setTyped('');
+        }} />
       </InputGroup>
       {words === '' && groups.map((group, at) => (
         <SidebarGroup key={at} className="p-0">

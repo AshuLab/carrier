@@ -21,6 +21,7 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   It has no internet access, and a link in it shows its address and asks before it opens in your browser.
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
   Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
+  Settings opens over what you look at, and closes with Esc.
   Settings › Appearance has the Mac app's themes, layouts, backgrounds, icons and code fonts, and Settings › Sidebar what each session shows: its project's icon, its pull request, the lines it changed and the accounts it used.
   Settings › Server stops the server, keeps it running after you log in, and has the map of who connects to whom.
   Settings › Calls lets you hear each voice, and the desktop app's dictation widget has the Mac app's sizes and themes.

@@ -38,7 +38,7 @@ What `core` has, a folder for each part of the app:
   `link.ts` is a connection to a service that connects again by itself, and `fake.ts` the service the tests play.
 - `app/`: what puts the rest together. `hosts.ts` has every host the client uses, this machine first, each with a connection, a sessions list and stores of its own; which one a new session starts on; and which is the same server twice.
   `from-session.ts` begins a new session from another: on its branch, or to ask about something it said.
-  `all-sessions.ts` is the sessions of every host as one list, `host-choices.ts` the hosts that are muted, folded or hidden and the color of each, `person-sidebar.ts` the sidebar as the person left it, `server-switch.ts` whether a connection starts the sessions service (as last asked in the page, or as chosen in Settings) and what stops it, and `navigation.ts` where the person is and was.
+  `all-sessions.ts` is the sessions of every host as one list, `host-choices.ts` the hosts that are muted, folded or hidden and the color of each, `person-sidebar.ts` the sidebar as the person left it, `server-switch.ts` whether a connection starts the sessions service (as last asked in the page, or as chosen in Settings) and what stops it, `navigation.ts` where the person is and was, and `settings-place.ts` which page of Settings is open over it.
   `commands.ts` is what a shortcut and the palette run, for the actions that need no screen.
   `command-bus.ts` hands them to what is outside of the page: the menus of the desktop app.
 - `host/`: `host.ts` is the connection to a host's sessions service.

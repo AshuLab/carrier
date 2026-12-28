@@ -68,7 +68,7 @@ export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, ep
     checkNow: () => void epics.checkNow(),
     startOrStop: () => inWindow(() => bus.run('startOrStop')), // where it asks, and says why it could not
     keepRunning: () => void fleet.keepRunning().catch(() => showNotice({ title: copy.stopKeepFailedTitle(locale), body: copy.stopKeepNoAnswer(locale) }, { sound: false })),
-    openSettings: (page) => inWindow(() => where.show('settings', page)),
+    openSettings: (page) => inWindow(() => where.settings.show(page)),
     toggleCall,
     toggleMute,
     answerCall: (allow) => void calls.answer(allow).catch(() => {}), // what it asks for stays in the menu
@@ -137,7 +137,7 @@ export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, ep
     welcome,
     help: () => void window.open(REPOSITORY),
     checkForUpdates: () => {
-      where.show('settings', settingsPath('about')); // where it says what it found
+      where.settings.show(settingsPath('about')); // where it says what it found
       void updates.then((one) => one?.checkNow());
     },
   };

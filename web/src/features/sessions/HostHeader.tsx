@@ -53,7 +53,7 @@ export function HostHeader({ section: { host: { id, name }, folded, attention },
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
-          <DropdownMenuItem onClick={() => where.show('settings', isHere ? 'server' : `hosts/${encodeURIComponent(id)}`)}>{copy.hostSettings(locale)}</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => where.settings.show(isHere ? 'server' : `hosts/${encodeURIComponent(id)}`)}>{copy.hostSettings(locale)}</DropdownMenuItem>
           {isHere || (
             <>
               <DropdownMenuSeparator />

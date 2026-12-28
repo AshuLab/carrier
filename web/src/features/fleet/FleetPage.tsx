@@ -37,7 +37,7 @@ export function FleetPage({ fleet, epics, answers, host, where, preferences }: P
     return <FleetHost value={host}><EpicPage key={`${looked.repo}#${looked.issue}`} {...{ fleet, where, chosen, shown, answers, config, agent }} host={host.connection} row={looked} actions={epics} /></FleetHost>;
   }
   const isRunning = shown?.isOff === false;
-  const openSettings = (page: string) => where.show('settings', page);
+  const openSettings = (page: string) => where.settings.show(page);
   const page = (content: ReactNode, subtitle?: string) => (
     <>
       <PageHeader where={where} title={copy.fleetName(locale)} subtitle={subtitle} />

@@ -149,6 +149,11 @@
 /* The Mac's desktop app with a window that lets what is behind it through */
 [data-translucent] body:has([data-slot='sidebar-wrapper']) { background-color: transparent; }
 [data-translucent] [data-slot='sidebar-wrapper'] { background-color: color-mix(in oklab, var(--window) 60%, transparent); }
+/* what is told is seen over a dialog too, Settings the first */
+[data-slot='toast-viewport'] { z-index: 60; }
+/* the window's own tint is near the usual grey of a row that is pointed at: these stand out from it, and cover what is under them */
+[data-translucent] [data-slot='sidebar'] { --sidebar-accent: color-mix(in oklab, var(--foreground) var(--pointed, 7%), var(--sidebar)); --secondary: var(--sidebar-accent); --muted: var(--sidebar-accent); }
+.dark[data-translucent] [data-slot='sidebar'] { --pointed: 14%; }
 /* what the window is moved by, but for what is pressed in it and what opens over it */
 /* The app moves its floating window by what drags it, and the buttons are not that. */
 .floating { -webkit-app-region: drag; user-select: none; }

@@ -16,6 +16,9 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   An epic out of quota can wait for it or go on with another account.
   The answer goes into the session of the agent that asked and is never posted on GitHub.
 - Fleet stops when its agents finish, if you choose to: each one ends the step it is in and nothing new starts.
+- An agent can show an HTML page in the conversation (a chart, a mockup, a report), on the Mac and the iPhone: ask for one, or it shows one when it helps.
+  The page works where it stands and opens large with Expand.
+  It has no internet access, and a link in it shows its address and asks before it opens in your browser.
 
 ### Changed
 

@@ -179,7 +179,7 @@ extension FixtureServer {
         case "listDirectory":
             guard let path = request?["path"] as? String, path.isEmpty == false, path.count <= 4096 else { break }
             return listDirectory(id, path)
-        case "sessionRoot", "sessionFolder", "sessionFile", "sessionChanges", "sessionDiff", "sessionLinks", "sessionSearch":
+        case "sessionRoot", "sessionFolder", "sessionFile", "sessionChanges", "sessionDiff", "sessionLinks", "sessionSearch", "sessionPage":
             return explorerReply(id, request ?? [:])
         case "listProjectWorktrees", "listProjectDisk", "listProjectRefs", "checkProjectRefs", "findFinishedRefs", "removeProjectRefs", "setProjectIconImage", "getProjectIconImage", "listWatchedRepos", "watchProject", "unwatchProject":
             if let answer = projectsHostReply(id, request ?? [:]) { return answer }

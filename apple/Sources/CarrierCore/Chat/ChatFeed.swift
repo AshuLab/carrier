@@ -176,6 +176,9 @@ public func chatFeed(
                 handedBack.insert(back.session)
                 rows.append(.handedBack(id: id, back))
             }
+        case "page":
+            release()
+            if let page = ChatPage(event) { rows.append(.page(id: id, page)) }
         case "wake":
             // the end of a session this one created, which opened the turn that follows: its answer row says it
             release()

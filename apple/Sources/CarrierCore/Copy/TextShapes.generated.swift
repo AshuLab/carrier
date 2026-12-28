@@ -123,6 +123,10 @@ github.unreachable||=
 models.failed||=harness:s
 models.noAccount||=harness:s
 models.timedOut||=harness:s
+page.missing||=
+page.outside||=address:s
+page.tooBig||=megabytes:n
+page.unreadable||=
 project.ambiguous||=project:s folders:s
 project.cancelled|step|clone=|fetch=|other=
 project.clone.fileInvalid||=repo:s folder:s path:s problem:s

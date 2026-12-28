@@ -23,8 +23,9 @@ extension WindowController {
     }
 
     /// For `--fixture-open-session`: selects the first session the sessions service lists (the fixture has no gallery pages in its list: the pieces are in the Components window).
-    func selectFirstConversation() {
-        if let first = model.sessions.rows.first(where: { $0.archived == false }) {
+    func selectFirstConversation(titled title: String? = nil) {
+        let rows = model.sessions.rows.filter { $0.archived == false }
+        if let first = rows.first(where: { $0.title == title }) ?? rows.first {
             model.shell.selection = .session(first.key)
         }
     }

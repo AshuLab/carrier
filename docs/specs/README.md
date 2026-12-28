@@ -44,6 +44,7 @@ Specs of one area that build on each other are listed oldest first.
 - [sessions-across-hosts](sessions-across-hosts.md): an agent lists the connected hosts and creates a session on one, the server owning the registry. Brief.
 - [session-titles-from-a-text-generator](session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
 - [sessions-that-open-fast](sessions-that-open-fast.md): a session opens from what the app kept and the service answers any stretch of a transcript. Spec, epic #1902.
+- [html-pages](html-pages.md): an agent shows an HTML page in the conversation with `html_show`, and the apps draw it with no network. Implemented, unreleased.
 
 ## Usage
 

@@ -242,7 +242,11 @@ public struct ProvidersPage: Equatable {
     }
 }
 
-let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude Code", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity")]
+let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude Code", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity"), ("opencode", "OpenCode", "opencode"), ("copilot", "GitHub Copilot", "copilot")]
+/// Whether Fleet can give an account of this harness to a role; the others only chat (`chatHarnessNames` in `src/harnesses/names.ts`).
+func fleetRuns(_ harness: String) -> Bool { ["opencode", "copilot"].contains(harness) == false }
+/// Whether an account of this harness has a config folder, and so can be one of several logins.
+public func takesConfigFolder(_ harness: String) -> Bool { ["claude", "codex"].contains(harness) }
 private let localServers: [(id: String, title: String)] = [("lmstudio", "LM Studio"), ("ollama", "Ollama")]
 
 /// The rows of the page: every tool with its state, version and path and its accounts with who uses them, and the local servers with their models.

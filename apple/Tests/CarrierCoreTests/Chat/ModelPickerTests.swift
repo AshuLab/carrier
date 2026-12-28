@@ -12,7 +12,8 @@ private func reply(_ accounts: [(String, String, String)]) throws -> HostProvide
 private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy": "antigravity"]
 
 @Test func onlyTheAccountsThatAreReadyAreOfferedAndTheOneARoleNamesStays() throws {
-    let host = try reply([("pro", "claude", "ready"), ("teams", "claude", "signedOut"), ("codex", "codex", "ready")])
+    let host = try reply([("pro", "claude", "ready"), ("teams", "claude", "signedOut"), ("codex", "codex", "ready"), ("opencode", "opencode", "ready")])
+    // OpenCode only chats: Fleet has no runner for it
     #expect(pickerAccounts(host, declared: ["pro", "teams", "codex"], icons: icons, current: []).map(\.name) == ["pro", "codex"])
     let kept = pickerAccounts(host, declared: [], icons: icons, current: ["teams", "gone"])
     #expect(kept.map(\.name) == ["pro", "codex", "teams", "gone"])

@@ -198,7 +198,7 @@ struct ProvidersTabView: View {
                 }
             }
             .below {
-                if tool.id != "agy" {
+                if takesConfigFolder(tool.id) {
                     Button { store.dismissProblem(); go(here(tool.id, Self.addAccountPath)) } label: { Text(Copy.providersAddAccount()) }
                         .buttonStyle(CarrierButtonStyle()).help(Copy.providersAnotherLogin(tool: tool.title))
                 }

@@ -666,7 +666,7 @@ test('stopping the host while a pass waits in git lets the pass finish without d
 test('the providers request answers over the socket the accounts with their state, what is found with no account and the servers; a wrong providers.json answers the problem and the host keeps running', async () => {
   const machine: Machine = {
     resolveBinary: (name) => {
-      if (name === 'agy') throw new Error('not on the PATH');
+      if (name !== 'claude' && name !== 'codex') throw new Error('not on the PATH');
       return `/opt/bin/${name}`;
     },
     version: async () => '1.0',

@@ -245,28 +245,30 @@ The file has three keys, `providers` and the two of [Text generators](#text-gene
 | Field of a provider | Required | Meaning |
 |----------------------|----------|---------|
 | (the key) | | The provider's name: a lowercase word, with letters, digits and hyphens, starting with a letter, up to 40 characters. |
-| `harness` | yes | The agent CLI that runs it: `claude` (Claude Code), `codex` or `agy` (Antigravity). |
+| `harness` | yes | The agent CLI that runs it: `claude` (Claude Code), `codex` or `agy` (Antigravity), or one that only chats: `opencode` (OpenCode) or `copilot` (GitHub Copilot). A role of Fleet cannot name an account of those two. |
 | `displayName` | no | What an app shows instead of the key: one line, trimmed, 1 to 60 characters. |
 | `label` | no | A short tag an app shows beside the account: one line, trimmed, 1 to 12 characters. |
 | `icon` | no | The icon an app draws for the account: `bolt`, `star`, `briefcase`, `person`, `people`, `code`, `flask`, `leaf`, `moon`, `heart`, `cube`, `letter`, `flame`, `sparkles`, `paperplane`, `globe`, `shield`, `key`, `house`, `book`, `hammer`, `cloud` or `bell`. Without it, the tool's own mark. |
 | `color` | no | The color an app gives the account: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `mint`, `cyan`, `indigo`, `brown` or `gray`. Without it, none. |
 | `model` | no | Default model of the account: used when a failover step names it without a model or when inherited by a role, and by a chat agent on it that names no model of its own. |
 | `effort` | no | Default reasoning effort of the account's chat agents, by the harness's own id (`low`, `high`), where the agent names none in its `options`. A value the model does not list stops the session from opening. The engine does not read it. |
-| `provider` | no | Who serves the model: `lmstudio` or `ollama` for a local server; without it, the harness's own cloud. See [Local models](#local-models). Not for `agy`. |
-| `configDir` | no | The harness's config folder, which holds its login: `CLAUDE_CONFIG_DIR` for Claude, `CODEX_HOME` for Codex. It must be an absolute path once a leading `~` is expanded. Without it the agent inherits the environment of the process that started Carrier. Not for `agy`. |
+| `provider` | no | Who serves the model: `lmstudio` or `ollama` for a local server; without it, the harness's own cloud. See [Local models](#local-models). Not for `agy`, `opencode` or `copilot`. |
+| `configDir` | no | The harness's config folder, which holds its login: `CLAUDE_CONFIG_DIR` for Claude, `CODEX_HOME` for Codex. It must be an absolute path once a leading `~` is expanded. Without it the agent inherits the environment of the process that started Carrier. Not for `agy`, `opencode` or `copilot`. |
 | `command` | no | The binary to run, instead of looking the harness's name up on the `PATH`. An absolute path, or one that starts with `~/`. `carrier doctor` fails the account when it does not exist or does not run (`--version`). |
-| `autoCompact` | no | When the CLI compacts the conversation. Claude: `"auto"` or a token count from 100000 to 1000000, passed as `--autocompact`. Codex: a positive token count, passed as `-c model_auto_compact_token_limit=N`. Not for `agy`. |
+| `autoCompact` | no | When the CLI compacts the conversation. Claude: `"auto"` or a token count from 100000 to 1000000, passed as `--autocompact`. Codex: a positive token count, passed as `-c model_auto_compact_token_limit=N`. Not for `agy`, `opencode` or `copilot`. |
 | `idleCompaction` | no | Claude only: a boolean passed on every run as `--settings '{"idleCompaction":…}'`, so the `settings.json` of the person changes in nothing. Absent passes nothing. Not for Codex or `agy`. |
 | `launchArgs` | no | A list of strings appended to the arguments Carrier passes, for example `["--chrome"]`. An empty entry is refused, and so are the flags Carrier sets itself, below. Not for `agy`. |
 
 A flag in `launchArgs` is judged by its name, so `--model=x` and `--model x` are the same. These are refused when the file is read, naming the key, because repeating them would change the permission mode or break the parsing of events:
 
 - Claude: `-p`, `--model`, `--permission-mode`, `--output-format`, `--resume`, `--name`, `--add-dir`, `--settings`, `--autocompact`.
+- Copilot: `--acp`, `-p`, `--prompt`, `--resume`, `--continue`, `--allow-all`, `--yolo`, `--allow-all-tools`, `--allow-all-paths`, `--allow-all-urls`, `--assisted-approval`.
 - Codex: `--model`, `--json`, `--dangerously-bypass-approvals-and-sandbox`, `--sandbox`, and the key of a `-c` or `--config` pair, in each form the CLI takes (`-c k=v`, `-ck=v`, `--config k=v`, `--config=k=v`), when it is `model_provider`, `carrier_marker` or `model_auto_compact_token_limit`.
 
 The file holds no secret; a log names an account and a flag, never the value of an argument.
 
 Without `providers.json` there is one account per harness, named after it: `claude`, `codex` and `agy`, each with this Mac's own login (no `configDir`). A role may name them. A file that has a `providers` key replaces them: only the accounts it lists exist.
+OpenCode and Copilot are never there by default: Settings › Providers offers to add them when it finds them.
 
 ### Text generators
 
@@ -673,12 +675,18 @@ A chat applies every key of its account that starts the CLI: `configDir` and `co
 
 An Antigravity chat runs `agy acp`, which asks for what the account's own `toolPermission` setting says (`request-review` unless you changed it in `~/.gemini/antigravity-cli/settings.json`): with `always-proceed` it never asks (`update_steps`, agy's own list of steps, is the one call it still asks for, and Carrier answers it for you), and the permission mode of the message box (Default, Accept edits, Auto, Plan) works on top of that. A chat cannot fork an Antigravity conversation.
 
+An OpenCode chat runs `opencode acp` and a Copilot chat `copilot --acp`, each with the login and the settings of its own CLI.
+OpenCode starts asking before it edits or runs a command, whatever `permission` says for `edit` and `bash` in its own config; its other permissions stay.
+Its models are the ones `opencode models` lists, local servers in its config included.
+Copilot does not list its models, so a chat runs on the one its CLI is set to, and an account of it cannot name one.
+These chats cannot be forked or steered, do not start provider runs and are not counted in Usage.
+
 `providers.json` is read each time the host opens a session or answers the list of agents, so an edit reaches the next chat with no restart, and a file that does not match stops the request with the key named. A session on an account that is not in `providers.json` is refused naming the account. The list of agents says, for each one, the account it runs on (`account`) and whether that account's binary is found.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
 | the key | yes | The agent's name: lowercase letters, digits and hyphens, starting with a letter. |
-| `account` | yes | The name of an account in `providers.json`, which sets the harness, the login and the binary. A `claude`, `codex` or `agy` account. `harness` and `command` are no longer keys of an agent: they are refused, naming the key. |
+| `account` | yes | The name of an account in `providers.json`, which sets the harness, the login and the binary. An account of any harness. `harness` and `command` are no longer keys of an agent: they are refused, naming the key. |
 | `model` | no | The model the provider starts with. Not empty. For Antigravity it is a family (`gemini-4-neon`), and the level of reasoning is the option `effort`. |
 | `options` | no | Default options of the provider, by the provider's own option id. An option the provider does not list is refused when the session opens. |
 

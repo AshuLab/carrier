@@ -273,6 +273,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [epic-worktree-from-the-projects-clone](research/epic-worktree-from-the-projects-clone.md): what `ship` does in an epic's worktree cut from the project's clone (2026-12-01).
 - [antigravity](research/antigravity.md): Antigravity (`agy`) as a third harness (2026-10-17).
 - [antigravity-stream](research/antigravity-stream.md): Antigravity's `stream-json` event shapes (2026-10-21).
+- [acp-agents](research/acp-agents.md): OpenCode and Copilot over the Agent Client Protocol, and what differs between them (2026-12-28).
 - [antigravity-chat](research/antigravity-chat.md): what `agy acp` answers for a chat, and how T3 Code uses it (2026-12-09).
 - [codex-exec-stream](research/codex-exec-stream.md): Codex's `exec --json` event shapes (2026-10-21).
 - [interactive-resume](research/interactive-resume.md): resuming interactively a session the engine started headless (2026-10-21).

@@ -68468,13 +68468,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antigravity has no auto-compact setting."
+            "value": "This provider has no auto-compact setting."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antigravity no tiene ajuste de autocompactado."
+            "value": "Este proveedor no tiene ajuste de autocompactado."
           }
         }
       }
@@ -68604,13 +68604,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antigravity has no config folder setting."
+            "value": "This provider has no config folder setting."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antigravity no tiene ajuste de carpeta de configuración."
+            "value": "Este proveedor no tiene ajuste de carpeta de configuración."
           }
         }
       }
@@ -83882,13 +83882,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code, Codex and Antigravity, with their accounts"
+            "value": "Claude Code, Codex, Antigravity, OpenCode and Copilot, with their accounts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code, Codex y Antigravity, con sus cuentas"
+            "value": "Claude Code, Codex, Antigravity, OpenCode y Copilot, con sus cuentas"
           }
         }
       }
@@ -101049,6 +101049,40 @@
         }
       }
     },
+    "text.agent.notInstalled.Copilot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copilot is not installed: there is no \"copilot\" on the path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copilot no está instalado: no hay ningún \"copilot\" en el path"
+          }
+        }
+      }
+    },
+    "text.agent.notInstalled.OpenCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenCode is not installed: there is no \"opencode\" on the path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenCode no está instalado: no hay ningún \"opencode\" en el path"
+          }
+        }
+      }
+    },
     "text.agent.notInstalled.other": {
       "extractionState": "manual",
       "localizations": {
@@ -101096,6 +101130,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Codex no ha iniciado sesión; ejecuta \"codex login\" una vez para iniciarla"
+          }
+        }
+      }
+    },
+    "text.agent.notLoggedIn.Copilot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copilot is not logged in; run \"copilot login\" once to log in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copilot no ha iniciado sesión; ejecuta \"copilot login\" una vez para iniciarla"
+          }
+        }
+      }
+    },
+    "text.agent.notLoggedIn.OpenCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenCode is not logged in; run \"opencode auth login\" once to log in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenCode no ha iniciado sesión; ejecuta \"opencode auth login\" una vez para iniciarla"
           }
         }
       }

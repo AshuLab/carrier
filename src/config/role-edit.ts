@@ -1,7 +1,7 @@
 import { readForgeAgents } from '../terminal/wizard/forge-registry.ts';
 import { checkedConfig, isObject, readObject, refuse, write } from './engine-edit.ts';
 import { extraReviewerKey, maxNameLength, reservedKeys, slugPattern } from './extra-reviewer-key.ts';
-import { providersProblem, readProvidersFile } from './providers.ts';
+import { fleetProviders, providersProblem, readProvidersFile } from './providers.ts';
 import { efforts, type Config } from './schema.ts';
 import { resolveReviewSkills, resolveSkills, typedSkill } from './skills.ts';
 
@@ -37,7 +37,7 @@ const personaOf = (persona: { name?: string; prompt?: string } | undefined) => {
 function accountsOf(folder: string): string[] {
   const read = readProvidersFile(folder);
   if (read.ok === false) throw refuse('(providers.json)', 'invalid', providersProblem(folder, read.errors));
-  return Object.keys(read.providers);
+  return Object.keys(fleetProviders(read.providers));
 }
 
 // ponytail: a registry that does not read is no bot at all, and the refusal says the bot is not in the list; the wizard's reader throws, the app's showed a note.

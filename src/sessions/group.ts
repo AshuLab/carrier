@@ -1,4 +1,6 @@
+import { spawn } from 'node:child_process';
 import { accessSync, constants } from 'node:fs';
+import { createInterface } from 'node:readline';
 import { resolveBinary } from '../harnesses/common.ts';
 
 /** The binary to run for a chat agent: `command` when it is a path, else `command` or `fallback` looked up on the path. Throws when there is none. */
@@ -23,4 +25,32 @@ export async function endGroup(pid: number) {
     if (!send(0 as never)) return;
   }
   send('SIGKILL');
+}
+
+/** The lines of an agent's process that speaks JSON-RPC over stdio. */
+export type LineTransport = {
+  pid?: number;
+  write(line: string): void;
+  onLine(listener: (line: string) => void): void;
+  /** Called once, when the process has ended or could not be started. */
+  onExit(listener: () => void): void;
+};
+
+/** Starts an agent as the leader of its own process group. */
+export function spawnLines(binary: string, { cwd, env, args }: { cwd: string; env: NodeJS.ProcessEnv; args: string[] }): LineTransport {
+  const child = spawn(binary, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: true });
+  child.stderr.resume(); // drained and never read: while a login is missing it can hold the URL of the sign-in
+  child.stdin.on('error', () => {}); // a write after the process ended; `onExit` reports the end
+  const lines = createInterface({ input: child.stdout });
+  return {
+    pid: child.pid,
+    write: (line) => void child.stdin.write(`${line}\n`),
+    onLine: (listener) => void lines.on('line', listener),
+    onExit(listener) {
+      let called = false;
+      const once = () => called || ((called = true), listener());
+      child.once('error', once);
+      child.once('close', once);
+    },
+  };
 }

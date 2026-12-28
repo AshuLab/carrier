@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Chat with OpenCode and GitHub Copilot, with the CLI and login you already have.
+  Settings › Providers offers to add them when it finds them.
+  Fleet still runs on Claude Code, Codex and Antigravity only.
+
 ## [0.45.0] - 2026-12-28
 
 Fleet shows each epic as one timeline, and an epic that stops to ask you something is answered from the Mac app.

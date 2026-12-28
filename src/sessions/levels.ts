@@ -1,3 +1,5 @@
+import { harnessLabel as harnessLabels, type AccountHarness } from '../harnesses/names.ts';
+
 /** Carrier's permission scale ([ADR 0033](../../docs/adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md), widened by [ADR 0036](../../docs/adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)): what a session may do without asking the person, on which the options of each harness sit. */
 export type Level = 0 | 1 | 2 | 3;
 export type ScaleHarness = 'claude' | 'codex';
@@ -15,7 +17,7 @@ const scale: Record<ScaleHarness, Record<string, string>[]> = {
 const defaults: Record<ScaleHarness, Record<string, string>> = { claude: { permissionMode: 'default' }, codex: { sandbox: 'workspace-write', approvalPolicy: 'untrusted' } };
 
 /** A harness as a person names it: `agy` is Antigravity. */
-export const harnessLabel = (harness: string) => (harness === 'agy' ? 'Antigravity' : harness);
+export const harnessLabel = (harness: string) => (harness === 'claude' || harness === 'codex' ? harness : (harnessLabels[harness as AccountHarness] ?? harness));
 
 export const isScaleHarness = (harness: string): harness is ScaleHarness => harness === 'claude' || harness === 'codex';
 

@@ -24,22 +24,23 @@ private func isAbsolutePath(_ path: String) -> Bool {
 }
 
 /// The line the script runs. Sign in: `CLAUDE_CONFIG_DIR='<folder>' 'claude' '/login'`, `CODEX_HOME='<folder>' 'codex' 'login'` or `'agy'` (the variable
-/// only when the account has a folder; Antigravity has none). Update: `'claude' 'update'`, `'codex' 'update'` or `'agy' 'update'`. `command`, when the
+/// only when the account has a folder; Antigravity has none). Update: `'claude' 'update'`, `'codex' 'update'` or `'agy' 'update'`; OpenCode's is `upgrade`. `command`, when the
 /// account sets one, is the binary that runs in place of the harness's name.
 public func providerCommand(_ action: ProviderAction, harness: String, command: String? = nil, configDir: String? = nil) throws -> String {
-    guard ["claude", "codex", "agy"].contains(harness) else { throw ProviderCommandError.unknownHarness }
+    guard harnesses.contains(where: { $0.id == harness }) else { throw ProviderCommandError.unknownHarness }
     if let command, isAbsolutePath(command) == false { throw ProviderCommandError.badCommand }
     if let configDir, isAbsolutePath(configDir) == false { throw ProviderCommandError.badFolder }
     let binary = shellQuote(command ?? harness)
     switch action {
     case .update:
-        return "\(binary) 'update'"
+        return "\(binary) '\(harness == "opencode" ? "upgrade" : "update")'"
     case .signIn:
         let variable = ["claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME"][harness]
         let environment = variable.flatMap { name in configDir.map { "\(name)=\(shellQuote($0)) " } } ?? ""
         switch harness {
         case "claude": return "\(environment)\(binary) '/login'"
-        case "codex": return "\(environment)\(binary) 'login'"
+        case "codex", "copilot": return "\(environment)\(binary) 'login'"
+        case "opencode": return "\(binary) 'auth' 'login'"
         default: return binary
         }
     }

@@ -40,7 +40,7 @@ private func session(_ id: String, _ title: String, folder: String = "/p/app", a
 }
 
 @Test func theAgentsOfferedAreThoseThatCanTakeADelegation() {
-    let agents = [ChatAgent(name: "diego", harness: "claude", found: true), ChatAgent(name: "cx", harness: "codex", found: false), ChatAgent(name: "anti", harness: "agy", found: true)]
+    let agents = [ChatAgent(name: "diego", harness: "claude", found: true), ChatAgent(name: "cx", harness: "codex", found: false), ChatAgent(name: "anti", harness: "agy", found: true), ChatAgent(name: "oc", harness: "opencode", found: true)]
     #expect(agentChoices(agents, query: "").map(\.name) == ["diego"])
 }
 

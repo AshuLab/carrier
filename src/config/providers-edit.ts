@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { ChatRefused } from '../sessions/runner.ts';
-import type { HarnessName } from '../harnesses/names.ts';
+import { isChatHarness, type AccountHarness } from '../harnesses/names.ts';
 import { localKinds } from '../harnesses/local.ts';
 import { sessionsConfigPathOf, engineConfigPathOf, carrierHome, providersPathOf } from './places.ts';
-import { providersFileSchema } from './providers.ts';
+import { defaultAccounts, providersFileSchema } from './providers.ts';
 
 // The writing of `providers.json` (ADR 0053): the sessions service answers these requests, and `carrier config` runs the same code when no host does.
 // Each one reads the raw file again now (a file that is not there is `{}`), changes it, validates the whole result with the file's strict schema and writes it
@@ -77,8 +77,10 @@ export function saveAccounts(accounts: Record<string, unknown>, folder = carrier
 }
 
 /** Adds each account, `{ harness }` (found by detection); a taken name is refused and the file is left as it was. */
-export function setAccounts(accounts: { name: string; harness: HarnessName }[], folder = carrierHome()) {
+export function setAccounts(accounts: { name: string; harness: AccountHarness }[], folder = carrierHome()) {
   const file = edit(folder, (file) => {
+    // with no accounts written the three of Fleet are there by default, and writing one more must not drop them
+    if (accounts.every(({ harness }) => isChatHarness(harness))) file.providers ??= structuredClone(defaultAccounts);
     const map = accountsOf(file);
     for (const { name, harness } of accounts) {
       if (Object.hasOwn(map, name)) throw taken(name);
@@ -96,8 +98,8 @@ export function normalizedConfigDir(text: string): string {
 }
 
 /** A new account of Claude Code or Codex (Antigravity has one), with its config folder when given. */
-export function addAccount(account: { name: string; harness: HarnessName; configDir?: string | undefined }, folder = carrierHome()) {
-  if (account.harness === 'agy') throw new ChatRefused('account.harnessTakesOne', 'Only Claude Code and Codex take more accounts.', { harness: account.harness });
+export function addAccount(account: { name: string; harness: AccountHarness; configDir?: string | undefined }, folder = carrierHome()) {
+  if (account.harness === 'agy' || isChatHarness(account.harness)) throw new ChatRefused('account.harnessTakesOne', 'Only Claude Code and Codex take more accounts.', { harness: account.harness });
   const configDir = normalizedConfigDir(account.configDir ?? '');
   if (/[\u0000-\u001f\u007f]/.test(configDir)) throw new ChatRefused('config.problem', `providers.${account.name}.configDir: Config folder has a character that a path cannot have.`, { path: `providers.${account.name}.configDir`, problem: 'invalid_format' });
   const file = edit(folder, (file) => {

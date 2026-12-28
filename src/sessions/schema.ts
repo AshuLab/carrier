@@ -1,4 +1,5 @@
 import { type AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { accountHarnessNames } from '../harnesses/names.ts';
 import type { ForkPlan, Plan } from './plan.ts';
 import type { ChatEvent } from './runner.ts';
 import type { StartState } from './snapshot.ts';
@@ -50,7 +51,7 @@ export const sessions = sqliteTable(
   {
     id: text().primaryKey(),
     agent: text().notNull(), // the configured agent's name
-    harness: text({ enum: ['claude', 'codex', 'agy'] }).notNull(),
+    harness: text({ enum: accountHarnessNames }).notNull(),
     folder: text().notNull(), // where the agent runs: the base folder, or the worktree when there is one
     workspaceKind: text({ enum: ['folder', 'worktree'] }).notNull().default('folder'),
     scratch: integer({ mode: 'boolean' }).notNull().default(false), // a scratch session (ADR 0105): its folder is its own, made at the first message, and never a project; its workspace is still a plain folder
@@ -127,7 +128,7 @@ export const chatTurns = sqliteTable(
     id: integer().primaryKey({ autoIncrement: true }),
     sessionId: text().notNull().references(() => sessions.id),
     startedAt: integer().notNull(),
-    harness: text({ enum: ['claude', 'codex', 'agy'] }), // who ran it, as the session had them when it ended, so a later switch of agent leaves them
+    harness: text({ enum: accountHarnessNames }), // who ran it, as the session had them when it ended, so a later switch of agent leaves them
     agent: text(),
     nativeId: text(), // the provider's conversation that ran it
     model: text(),

@@ -31,7 +31,7 @@
 
 ## What it does
 
-- **Sessions.** Chat with Claude Code, Codex or Antigravity, with several accounts and local models (LM Studio, Ollama).
+- **Sessions.** Chat with Claude Code, Codex, Antigravity, OpenCode or GitHub Copilot, with several accounts and local models (LM Studio, Ollama).
   Each session works in your folder or in a worktree of its own, and asks before it acts according to its permissions.
   Steer it while it works, fork it, switch it to another agent or hand a task to one ([chat](docs/macos/chat.md), [new session](docs/macos/new-session.md)).
 - **Agents that work together.** Ask an agent to start other sessions, write to the ones you name with `@`, or give a task to another account or model, and their answers come back to it.

@@ -1,3 +1,4 @@
+import { isChatHarness } from '../harnesses/names.ts';
 import { basename, sep } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { eq, gte, inArray, isNotNull } from 'drizzle-orm';
@@ -443,10 +444,11 @@ export function createHistory(ports: HistoryPorts, deps: { db: SessionsDb; engin
       .all();
     // ponytail: a Claude result's total_cost_usd may run across the whole session, so a chat turn is priced from the table and not from it.
     // A session stores its agent's name; the agent names its account, and the account says whether it runs on a local server.
-    const turns = rows.map((r): Turn => {
+    const turns = rows.flatMap((r): Turn[] => {
       const account = r.agent === null ? undefined : accountOf.get(r.agent);
       const harness = r.harness!; // the migration fills it for the turns that predate it
-      return { key: r.nativeId === null ? undefined : `${harness}:${r.nativeId}`, at: r.at, source: 'chat', harness, model: r.model ?? 'unknown', workspace: r.folder, ...(account !== undefined && { account }), isLocal: account !== undefined && accounts[account]?.provider !== undefined, tokens: chatTokens(harness, r.usage ?? {}), reportedCostUsd: null };
+      if (isChatHarness(harness)) return []; // Copilot says no count of a turn, and neither has a table of prices here
+      return [{ key: r.nativeId === null ? undefined : `${harness}:${r.nativeId}`, at: r.at, source: 'chat', harness, model: r.model ?? 'unknown', workspace: r.folder, ...(account !== undefined && { account }), isLocal: account !== undefined && accounts[account]?.provider !== undefined, tokens: chatTokens(harness, r.usage ?? {}), reportedCostUsd: null }];
     });
     return { turns: turns.filter((t) => spent(t.tokens) > 0), keys };
   }

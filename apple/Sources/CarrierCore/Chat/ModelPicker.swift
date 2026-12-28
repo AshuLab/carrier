@@ -38,7 +38,7 @@ public func pickerAccounts(_ reply: HostProviders?, declared: [String], icons: [
         return PickerAccount(name: name, harness: harness, icon: icons[name] ?? providerIconName(harness: harness), ready: ready)
     }
     guard let reply, reply.problem == nil else { return declared.map { account($0, ready: true) } }
-    var names = reply.accounts.filter { $0.state == .ready }.map(\.name)
+    var names = reply.accounts.filter { $0.state == .ready && fleetRuns($0.harness) }.map(\.name)
     for name in current where name.isEmpty == false && names.contains(name) == false { names.append(name) }
     return names.map { name in account(name, ready: reply.accounts.first { $0.name == name }?.state == .ready) }
 }

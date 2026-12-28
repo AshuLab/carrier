@@ -20,10 +20,10 @@ afterEach(() => {
 const writeFile = (contents: string) => writeFileSync(join(home, 'providers.json'), contents);
 const writeProviders = (providers: object) => writeFile(JSON.stringify({ providers }));
 
-/** A Mac with claude and codex on the PATH, no agy, and Ollama serving one model. */
+/** A Mac with only claude and codex on the PATH, and Ollama serving one model. */
 const machine = (over: Partial<Machine> = {}): Machine => ({
   resolveBinary: (name) => {
-    if (name === 'agy') throw new Error('not on the PATH');
+    if (name !== 'claude' && name !== 'codex') throw new Error('not on the PATH');
     return `/opt/bin/${name}`;
   },
   version: async (command) => `${command} 1.0`,
@@ -62,6 +62,11 @@ test('a harness found with no account is unadded, and the servers say what answe
   expect(reply.unadded).toEqual([{ harness: 'codex', path: '/opt/bin/codex', version: '/opt/bin/codex 1.0' }]); // agy is not found, claude has an account
   expect(reply.servers).toEqual([{ kind: 'lmstudio', running: false, models: [] }, { kind: 'ollama', running: true, models: ['qwen3:8b'] }]);
   expect(reply.problem).toBeUndefined();
+});
+
+test('a harness only a chat runs is offered when it is found, also with no providers.json', async () => {
+  const reply = await providers({ resolveBinary: (name) => `/opt/bin/${name}` })();
+  expect(reply.unadded.map(({ harness }) => harness)).toEqual(['opencode', 'copilot']);
 });
 
 test('without a providers.json the accounts are the default ones', async () => {

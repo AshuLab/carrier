@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { localKinds } from '../harnesses/local.ts';
-import { harnessNames, localProvidersOf } from '../harnesses/names.ts';
+import { accountHarnessNames, harnessNames, isChatHarness, localProvidersOf, type HarnessName } from '../harnesses/names.ts';
 import { carrierHome, expandHome, providersPathOf } from './places.ts';
 import { refusedLaunchArg } from './launch-args.ts';
 
@@ -19,7 +19,7 @@ export const accountColors = ['red', 'orange', 'yellow', 'green', 'teal', 'blue'
 
 /** An account: one login of an agent CLI, or a local server through one. */
 export const account = z.strictObject({
-  harness: z.enum(harnessNames),
+  harness: z.enum(accountHarnessNames),
   /** What the app shows instead of the key: a single line of at most 60 characters. */
   displayName: z.string().trim().min(1).max(60).regex(/^[^\r\n]*$/, 'must be a single line').optional(),
   /** A short tag an app shows beside the account: a single line of 1 to 12 characters. */
@@ -54,17 +54,18 @@ export const accounts = z.record(z.string(), account).superRefine((all, ctx) => 
     if (p.provider !== undefined && !(localProvidersOf[p.harness] as readonly string[]).includes(p.provider)) {
       ctx.addIssue({ code: 'custom', path: [name, 'provider'], message: `${where}: ${p.harness} cannot use the provider "${p.provider}"` });
     }
-    if (p.configDir !== undefined && p.harness === 'agy') {
-      ctx.addIssue({ code: 'custom', path: [name, 'configDir'], message: `${where}: agy has no config folder setting, so it cannot have a configDir` });
+    const hasNoFolder = p.harness === 'agy' || isChatHarness(p.harness);
+    if (p.configDir !== undefined && hasNoFolder) {
+      ctx.addIssue({ code: 'custom', path: [name, 'configDir'], message: `${where}: ${p.harness} has no config folder setting, so it cannot have a configDir` });
     } else if (p.configDir !== undefined && p.configDir !== '' && !isAbsolute(p.configDir)) {
       ctx.addIssue({ code: 'custom', path: [name, 'configDir'], message: `${where}: configDir must be an absolute path, or start with ~/ (got "${p.configDir}")` });
     }
     if (p.command !== undefined && !isAbsolute(p.command)) {
       ctx.addIssue({ code: 'custom', path: [name, 'command'], message: `${where}: command must be an absolute path, or start with ~/ (got "${p.command}")` });
     }
-    if (p.harness === 'agy') {
+    if (hasNoFolder) {
       for (const key of ['autoCompact', 'idleCompaction'] as const) {
-        if (p[key] !== undefined) ctx.addIssue({ code: 'custom', path: [name, key], message: `${where}: agy has no ${key} setting` });
+        if (p[key] !== undefined) ctx.addIssue({ code: 'custom', path: [name, key], message: `${where}: ${p.harness} has no ${key} setting` });
       }
     } else if (p.autoCompact !== undefined && p.autoCompact !== 'auto' && p.harness === 'claude' && (p.autoCompact < 100_000 || p.autoCompact > 1_000_000)) {
       ctx.addIssue({ code: 'custom', path: [name, 'autoCompact'], message: `${where}: autoCompact for claude is "auto" or a token count from 100000 to 1000000 (got ${p.autoCompact})` });
@@ -82,6 +83,10 @@ export const accounts = z.record(z.string(), account).superRefine((all, ctx) => 
 });
 export type Providers = z.infer<typeof accounts>;
 export type Account = z.infer<typeof account>;
+
+/** The accounts Fleet can give a role: the ones whose harness only a chat runs are not there. */
+export type FleetProviders = Record<string, Account & { harness: HarnessName }>;
+export const fleetProviders = (providers: Providers) => Object.fromEntries(Object.entries(providers).filter(([, { harness }]) => !isChatHarness(harness))) as FleetProviders;
 
 /** How an account's CLI runs: what reaches the process the engine starts. */
 export type AccountRuntime = Pick<Account, 'command' | 'autoCompact' | 'idleCompaction' | 'launchArgs'>;

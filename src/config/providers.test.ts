@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { accountColors, accountIcons, loadProviders } from './providers.ts';
+import { accountColors, accountIcons, fleetProviders, loadProviders } from './providers.ts';
 
 const errorsOf = (providers: unknown) => {
   const result = loadProviders({ providers });
@@ -143,4 +143,13 @@ describe('providers.json', () => {
     expect(errorsOf({ a: { harness: 'claude', launchArgs: ['--model=secret-value'] } })[0]!.message).not.toContain('secret-value');
     expect(errorsOf({ a: { harness: 'codex', launchArgs: ['-c', 'model_provider=secret-value'] } })[0]!.message).not.toContain('secret-value');
   });
+});
+
+test('an account of a harness only a chat runs is read, with no folder nor compaction, and Fleet does not see it', () => {
+  const read = loadProviders({ providers: { claude: { harness: 'claude' }, oc: { harness: 'opencode', model: 'opencode/a' } } });
+  expect(read.ok && Object.keys(read.providers)).toEqual(['claude', 'oc']);
+  expect(read.ok && Object.keys(fleetProviders(read.providers))).toEqual(['claude']);
+  for (const wrong of [{ configDir: '/a' }, { autoCompact: 100000 }, { provider: 'ollama' }, { launchArgs: ['--allow-all-tools'] }]) {
+    expect(loadProviders({ providers: { cp: { harness: 'copilot', ...wrong } } })).toMatchObject({ ok: false, errors: [{ path: expect.stringContaining(`providers.cp.${Object.keys(wrong)[0]}`) }] });
+  }
 });

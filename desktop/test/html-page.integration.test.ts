@@ -3,7 +3,7 @@ import { createSocket } from 'node:dgram';
 import { mkdtempSync } from 'node:fs';
 import { createServer, type AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { desktopApp } from './app.fixture.ts';
+import { desktopApp, testMs } from './app.fixture.ts';
 
 const call = (port: number) =>
   `const c = new RTCPeerConnection({ iceServers: [{ urls: 'turn:127.0.0.1:${port}?transport=tcp', username: 'a', credential: 'b' }, { urls: 'stun:127.0.0.1:${port}' }] }); c.createDataChannel('x'); c.createOffer().then((o) => c.setLocalDescription(o))`;
@@ -39,7 +39,7 @@ const ways: Record<string, (to: string, port: number) => string> = {
   callParsed: (_, port) => `<script>document.body.append(new DOMParser().parseFromString(${quoted(port)}, 'text/html').querySelector('iframe')); document.body.append(document.createRange().createContextualFragment(${quoted(port)}))</script>`,
 };
 
-describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('an HTML page of an agent', { timeout: 60_000 }, () => {
+describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('an HTML page of an agent', { timeout: testMs }, () => {
   let desktop: ReturnType<typeof desktopApp>;
   let page: Awaited<ReturnType<typeof desktop.open>>['page'];
   const closers: (() => void)[] = [];
@@ -59,7 +59,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('an HTML page of an agen
       });
       document.body.append(frame);
     }))`);
-  }, 60_000);
+  }, testMs);
   afterAll(async () => {
     for (const close of closers) close();
     await desktop.close();

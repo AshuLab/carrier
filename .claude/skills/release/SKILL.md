@@ -54,7 +54,7 @@ Check all of this first and tell the person everything that is missing at once:
    for DIR in $ARM $INTEL; do git worktree add --detach $DIR v$VERSION && (cd $DIR && pnpm install --frozen-lockfile); done
    ```
 5. Take the files of the jobs that finished: `gh run download <id> -D /tmp/carrier-files`.
-   Move the content of each `server-*` and `app-*` folder to `$ARM/out/` and `formula` to `$ARM/formula`.
+   Move the content of each `server-*`, `app-*` and `desktop-*` folder to `$ARM/out/` and `formula` to `$ARM/formula`.
    **Skip below what is already there.**
 
 ## 3. Checks
@@ -88,6 +88,16 @@ $STEP app "Sign the app" && $STEP app "Disk image"
 macos/notarize.sh out/Carrier-$VERSION.dmg                 # Carrier-$VERSION-intel.dmg in $INTEL
 $STEP app "Checksum" && $STEP app "Check the disk image"   # after notarizing, which changes the file
 ```
+
+**The desktop app** ([ADR 0120](../../../docs/adr/release/0120-the-desktop-app-for-the-mac-ships-as-a-disk-image-beside-the-native-one-and-says-when-there-is-a-new-version.md)), in the same two checkouts, with `ARCH` and the two `CARRIER_*` of above:
+
+```bash
+$STEP desktop "Compile the engine" && $STEP desktop "Desktop app" && $STEP desktop "Try the desktop app"
+macos/notarize.sh out/Carrier-Desktop-$VERSION.dmg         # Carrier-Desktop-$VERSION-intel.dmg in $INTEL
+$STEP desktop "Checksum" && $STEP desktop "Check the desktop app's disk image"
+```
+
+Nothing else needs it: if it fails, go on and attach it later.
 
 **The update signature**, once for each architecture, with the person's yes to use the key.
 It goes from the keychain to the step and is never printed, exported or written; macOS may ask for permission:
@@ -125,6 +135,7 @@ Each one is PUBLIC and safe to repeat:
 4. **The appcasts**: `$STEP release "Attach the appcasts"`.
 5. **The Release**: `$STEP release "Publish the release"`.
    From here the installed apps update.
+6. **The desktop app**: `$STEP desktop-release "Attach the desktop app"`.
 
 ## 7. After
 
@@ -136,7 +147,7 @@ Each one is PUBLIC and safe to repeat:
 ## When something fails
 
 Repeat from the step that failed, not from the start.
-Three steps want their folder gone first, in that checkout: `/tmp/ci-<checkout>/engine` for "Compile the engine", `run` for "Check the tarball", `check` and `mount` for "Check the disk image".
+Three steps want their folder gone first, in that checkout: `/tmp/ci-<checkout>/engine` for "Compile the engine" (`desktop-engine` for the desktop app's), `run` for "Check the tarball", `check` and `mount` for "Check the disk image".
 A failure in the code needs a new version: the tag stays where it is.
 
 Homebrew 7 asks to trust a tap's formula: `brew trust --formula ashulab/tap/carrier`.

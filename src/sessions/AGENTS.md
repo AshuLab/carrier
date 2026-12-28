@@ -11,7 +11,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 
 - `config.ts`: that file's schema, its defaults and the paths of the folder.
 - `host.ts`: its lifecycle (lock, `sessions.db`, socket).
-- `attachments.ts`: the files of a message (`claimAttachments`, `releaseAttachments`, `sweepPending`); `attachment-uploads.ts`: how a client that cannot write to `pending` puts a file there, one handle per connection ([spec](../../docs/specs/sessions-service.md#attachments)).
+- `attachments.ts`: the files of a message; `attachment-uploads.ts`: how a client that cannot write to `pending` puts a file there, one handle per connection.
   A chunk must stay under the 1 MiB frame of `src/connection/join.ts`.
   A new refusal needs its code in `design/copy` (`text.attachment.*`, en and es) and `UPDATE_FIXTURES=1 pnpm vitest run src/sessions/text-codes.test.ts`.
 - `server.ts`: the socket (`sessions.sock`, a strict request union and a hello like the engine's).
@@ -21,7 +21,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
   A new writer of `projects.json` in the service calls `changes.projectsChanged()` after it writes, or no client hears it.
 - `harness-models.ts`: the full model ids of a harness as a role names them (`harnessModels`; Antigravity's come from `agy models` on the host; [spec](../../docs/specs/sessions-service.md#models-of-a-harness-for-a-role), [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), ADR 0084).
 - `changes.ts`: the change hub, the one place that says the sessions changed ([ADR 0076](../../docs/adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md), [spec](../../docs/specs/sessions-service.md#change-notices)).
-  A write that `list` or `events` shows calls `rowChanged(id)` (a row written through `updateRow`, or the live, background and preparation marks) or `store` (an event), or `changes.sessionsChanged()` and `changes.sessionChanged(id)` for what has no row to write; `session-data.ts` says `changed` when a row's lines or pull request differ.
+  A write that `list` or `events` shows calls `rowChanged(id)` or `store` (an event), or `changes.sessionsChanged()` and `changes.sessionChanged(id)` for what has no row to write.
   A new write to a session that a list or `events` shows goes through them, or no client hears it.
   `filesChanged(id)` is the explorer's `files` notice (`subscribe { fileSessionIds }`): `file-watch.ts` and a turn that ends call it; it keeps nothing awake.
 - `pages.ts`: the HTML pages an agent shows with `html_show`, a copy of each in its session's folder ([spec](../../docs/specs/html-pages.md)).
@@ -48,7 +48,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `browse.ts`: `hostInfo`, `listProjects` and `listDirectory`, what a front-end asks of the host's disk (same section).
 - `ChatRefused`, `project-edits.ts`, `providers-requests.ts`, `engine-reload.ts`: [refusals and config requests](../../docs/specs/sessions-service.md#refusals-and-config-requests-in-the-code).
 - `providers.ts`: the `providers` request (accounts with their state, the editor's fields; from `doctor/detect.ts`).
-- `engine-requests.ts` also answers `getEngineConfig`, `listForgeAgents` and `getEngineSetup` (the `gh` login and the bots), the reads that go with its writes, and `createEngineConfig`, which makes `engine.json` once and never over a file ([ADR 0088](../../docs/adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)); the reads name no capability.
+- `engine-requests.ts` also answers `getEngineConfig`, `listForgeAgents` and `getEngineSetup` and `createEngineConfig`, which makes `engine.json` once and never over a file ([ADR 0088](../../docs/adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 - `mcp.ts`: the sessions MCP (ADR 0024), a loopback HTTP server the host starts before `sessions.sock`; toolkits under `mcp/` ([spec](../../docs/specs/sessions-mcp-engine.md)).
   `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`provider_run_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools, the person's own; how to speak in a voice call), on every non-probe open; a new MCP tool must be named here or its test fails.
@@ -59,7 +59,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (a fork is another).
 - `names.ts` and `words.ts`: the worktree name, where a worktree lives and `checkWorktreeClash` (shared table: `apple/Tests/Fixtures/worktree-clash.json`).
 - `worktree.ts`: the creation, the delete preview and the removal of a session's worktree under `<folder>/sessions/worktrees` ([ADR 0014](../../docs/adr/projects/0014-a-session-worktree-lives-in-carriers-home-and-dies-with-its-session.md)).
-- `project-refs.ts`: what a project's repository holds, whether each is safe to remove and its removal; a client names things only by the ids of a fresh listing, and each removal is checked again just before git is asked. `engine-epics.ts` asks the engine which epics run, whose things are never removed.
+- `project-refs.ts`: what a project's repository holds, whether each is safe to remove and its removal; a client names things only by the ids of a fresh listing, and each removal is checked again just before git is asked. `engine-epics.ts`: the epics that run, whose things stay.
 - `transcript.ts`: the redact-then-cut limits.
 - `schema.ts`, `db.ts`, `migrations/`: its own database (`pnpm db:generate` generates both).
 

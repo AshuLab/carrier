@@ -110160,6 +110160,23 @@
         }
       }
     },
+    "updatesActionDownload": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar"
+          }
+        }
+      }
+    },
     "updatesActionRestart": {
       "extractionState": "manual",
       "localizations": {
@@ -110224,6 +110241,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carrier %1$@ está disponible"
+          }
+        }
+      }
+    },
+    "updatesAvailableByHand %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier %1$@ is available. Download it, quit Carrier and drag the new one to Applications"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier %1$@ está disponible. Descárgala, cierra Carrier y arrastra la nueva a Aplicaciones"
           }
         }
       }
@@ -110348,6 +110382,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo actualizar Carrier %1$@"
+          }
+        }
+      }
+    },
+    "updatesHeld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier %1$@ is out and waits for your delay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier %1$@ ya salió y espera el plazo que elegiste"
           }
         }
       }

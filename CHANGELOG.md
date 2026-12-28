@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On the iPhone and iPad, paste a picture, a video, a PDF or a zip in the message box, or drag it there from another app, to attach it.
 - The Supertonic 3 voices have names and say what each is like.
 - On the iPhone and iPad, a host with no projects says how to add one.
+- The desktop app can be downloaded for a Mac: `Carrier-Desktop-X.Y.Z.dmg`, for Apple Silicon and for Intel, signed and notarized, from macOS 13.
+  It goes beside the Mac app as Carrier Desktop, and tells you when there is a new version to download.
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
   Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
   Settings opens over what you look at, and closes with Esc.

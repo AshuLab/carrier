@@ -1797,6 +1797,14 @@ public enum Copy {
         String(localized: "updatesAvailable \(version)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func updatesAvailableByHand(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "updatesAvailableByHand \(version)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func updatesHeld(version: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "updatesHeld \(version)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func updatesDownloading(version: String, percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "updatesDownloading \(version) \(percent)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -1815,6 +1823,10 @@ public enum Copy {
 
     public static func updatesActionUpdate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "updatesActionUpdate", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func updatesActionDownload(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "updatesActionDownload", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func updatesActionRestart(bundle: Bundle? = nil, locale: Locale = .current) -> String {

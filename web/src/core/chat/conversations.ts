@@ -2,6 +2,7 @@ import { clearedWork, type ClearedWork } from './background.ts';
 import { conversationStore, type ConversationStore } from './conversation.ts';
 import type { HostConnection } from '../host/host.ts';
 import { limitWatch } from '../usage/limits.ts';
+import type { HostCopies } from '../base/copies.ts';
 import type { Memory } from '../base/memory.ts';
 import { fileExplorer, type FileExplorer } from '../files/explorer.ts';
 import { fileLinks, type FileLinks } from '../files/links.ts';
@@ -10,7 +11,7 @@ import { messageBox, type MessageBox } from './message-box.ts';
 export type OpenConversation = { conversation: ConversationStore; box: MessageBox; cleared: ClearedWork; /** Its folder, which its panel starts and stops. */ files: FileExplorer; /** The files its agent names. */ links: FileLinks };
 
 /** The conversations in use; `limitReached` is told when the turn of one ends for the account's quota. One that leaves the screen is followed until what waits in its box is sent and what is written is saved. */
-export function conversations(host: HostConnection, memory: Memory, limitReached: () => void) {
+export function conversations(host: HostConnection, memory: Memory, limitReached: () => void, copies?: HostCopies) {
   const open = new Map<string, OpenConversation & { shown: boolean; leaving: boolean }>();
 
   /** Lets go of one that is not on screen once all of it is on the host; what cannot be saved is tried again when something changes. */
@@ -34,7 +35,7 @@ export function conversations(host: HostConnection, memory: Memory, limitReached
     show: (sessionId: string): OpenConversation => {
       let one = open.get(sessionId);
       if (one === undefined) {
-        const conversation = conversationStore(host, sessionId);
+        const conversation = conversationStore(host, sessionId, copies);
         const files = fileExplorer(host, sessionId, memory);
         const links = fileLinks(files.files);
         one = { conversation, box: messageBox(host, conversation, sessionId, memory), cleared: clearedWork(), files, links, shown: true, leaving: false };

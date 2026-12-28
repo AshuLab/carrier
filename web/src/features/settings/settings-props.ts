@@ -2,6 +2,7 @@ import type { AskMachine } from '../../connection/machine.ts';
 import type { Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import type { ServerSwitch } from '../../core/app/server-switch.ts';
+import type { OfflineCopies } from '../../core/base/copies.ts';
 import type { DeviceList } from '../../core/audio/device-list.ts';
 import type { DeviceTest } from '../../core/audio/device-test.ts';
 import type { AudioModels } from '../../core/audio/models.ts';
@@ -26,6 +27,7 @@ export type SettingsParts = {
   where: Navigation;
   preferences: PreferencesStore;
   background: Background;
+  copies: OfflineCopies;
   platform: Platform;
   permission: { mayNotify(): boolean; askToNotify(): Promise<boolean>; /** Shows one, to see how it looks. */ test(): void };
   /** Only in the desktop app. */

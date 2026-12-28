@@ -37,6 +37,8 @@ import * as copy from './core/copy/copy.generated.ts';
 import { noticeWords } from './features/notice-words.ts';
 import { audioHardware } from './platform/audio-hardware.ts';
 import { followColorScheme } from './platform/color-scheme.ts';
+import { offlineCopies } from './core/base/copies.ts';
+import { browserCopies } from './platform/kept-copies.ts';
 import { browserFiles } from './platform/kept-files.ts';
 import { browserPictures } from './platform/pictures.ts';
 import { deliver, desktopPermissions } from './platform/desktop.ts';
@@ -52,7 +54,8 @@ const kept = browserFiles();
 const background = backgroundStore({ preferences, scheme, pictures: browserPictures(kept) });
 const server = serverSwitch(preferences, () => hosts.find(LOCAL)!.connection);
 const openWebSocket = openLocal(server.starts);
-const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
+const copies = offlineCopies(browserCopies(), () => preferences.state()['storage.cacheLimit']);
+const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage, copies });
 const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}), localStorage);
 const bridge = window.carrierDesktop;
 if (bridge) {
@@ -148,6 +151,7 @@ createRoot(document.getElementById('root')!).render(
       ask={askMachine}
       preferences={preferences}
       background={background}
+      copies={copies}
       platform={platform}
       dictation={dictated}
       recording={recording}

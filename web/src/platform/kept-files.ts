@@ -1,12 +1,8 @@
 import type { KeptFiles } from '../core/message/aside.ts';
 import { localFile } from './local-file.ts';
+import { settled } from './settled.ts';
 
 const NAME = 'files';
-const settled = <Value>(request: IDBRequest<Value>) =>
-  new Promise<Value>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 
 /** The browser's database, where a file outlives the page. */
 export function browserFiles(): KeptFiles {

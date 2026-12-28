@@ -2,6 +2,7 @@ import type { AskMachine } from '../../connection/machine.ts';
 import type { HostRecord } from '../../connection/protocol.ts';
 import type { OpenTransport } from '../../connection/transport.ts';
 import { saver } from '../base/saver.ts';
+import type { HostCopies, OfflineCopies } from '../base/copies.ts';
 import { store } from '../base/store.ts';
 import { conversations } from '../chat/conversations.ts';
 import type { Memory } from '../base/memory.ts';
@@ -28,10 +29,10 @@ export type Host = ReturnType<typeof hostParts> & {
 };
 export type HostsState = { hosts: Host[]; /** Why the list could not be read. */ problem?: Error };
 
-function hostParts(open: OpenTransport, memory: Memory) {
+function hostParts(open: OpenTransport, memory: Memory, copies?: HostCopies) {
   const connection = hostConnection(open);
   const catalog = catalogStore(connection);
-  const sessions = sessionsStore(connection);
+  const sessions = sessionsStore(connection, copies);
   const owed = owedMarks(connection, sessions);
   const usage = usageStore(connection);
   const parts = {
@@ -43,7 +44,7 @@ function hostParts(open: OpenTransport, memory: Memory) {
     images: projectImages(connection),
     sessionActions: sessionActions(connection, sessions, owed),
     newSession: newSessionStore(connection, catalog, memory),
-    conversations: conversations(connection, memory, () => void usage.checkAgain()),
+    conversations: conversations(connection, memory, () => void usage.checkAgain(), copies),
   };
   return {
     ...parts,
@@ -83,8 +84,8 @@ function repeated(hosts: Host[]): Host[] {
 }
 
 /** Every host this client uses, each connected all the time: this machine and the ones the person added. */
-export function hostsStore({ ask, openLocal, openHost, memory }: { ask: AskMachine; openLocal: OpenTransport; openHost: (hostId: string) => OpenTransport; memory: Memory }) {
-  const local: Host = { id: LOCAL, ...hostParts(openLocal, memory) };
+export function hostsStore({ ask, openLocal, openHost, memory, copies }: { ask: AskMachine; openLocal: OpenTransport; openHost: (hostId: string) => OpenTransport; memory: Memory; /** What is kept of each to read with no connection. */ copies?: OfflineCopies }) {
+  const local: Host = { id: LOCAL, ...hostParts(openLocal, memory, copies?.of(LOCAL)) };
   const { state, set, subscribe } = store<HostsState>({ hosts: [local] });
   const unwatch = new Map<string, () => void>();
 
@@ -109,10 +110,13 @@ export function hostsStore({ ask, openLocal, openHost, memory }: { ask: AskMachi
       const next = records.map((record): Host => {
         const host = before.get(record.id);
         before.delete(record.id);
-        return host === undefined ? begin({ id: record.id, record, ...hostParts(openHost(record.id), memory) }) : { ...host, record };
+        return host === undefined ? begin({ id: record.id, record, ...hostParts(openHost(record.id), memory, copies?.of(record.id)) }) : { ...host, record };
       });
       before.delete(LOCAL);
-      for (const gone of before.values()) end(gone);
+      for (const gone of before.values()) {
+        end(gone);
+        copies?.of(gone.id).drop();
+      }
       set({ hosts: repeated([local, ...next]), problem: undefined });
     } catch (error) {
       set({ problem: error as Error });

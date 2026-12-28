@@ -1,6 +1,7 @@
 import type { SessionsReplies } from '../../connection/protocol.ts';
 import { Refused } from '../../connection/service.ts';
 import type { HostConnection } from '../host/host.ts';
+import type { HostCopies } from '../base/copies.ts';
 import { oneAtATime, store } from '../base/store.ts';
 
 /** A session as the list has it. */
@@ -12,8 +13,11 @@ export type NewSessionDraft = SessionsReplies['list']['newDrafts'][number];
 /** What the person changes of a session, shown before the host says it. */
 export type SessionMark = Partial<Pick<ListedSession, 'archived' | 'pinned' | 'snoozedUntil' | 'seenAt' | 'title' | 'draft'>>;
 
-/** The sessions lists as the host last said them, read again each time it says that they changed, with what the person did meanwhile on top. */
-export function sessionsStore(host: HostConnection) {
+/** The name of the copy of the lists, which no session has. */
+const LISTS = 'lists';
+
+/** The sessions lists as the host last said them, or as they were kept from the last time, read again each time it says that they changed, with what the person did meanwhile on top. */
+export function sessionsStore(host: HostConnection, copies?: HostCopies) {
   const { state, set, subscribe } = store<SessionsState>({ loaded: false, sessions: [], archived: [], calls: [], drafts: [] });
   let said: Pick<SessionsState, 'sessions' | 'archived'> = { sessions: [], archived: [] };
   let marks: { sessionId: string; mark: SessionMark; kept: boolean }[] = [];
@@ -31,6 +35,8 @@ export function sessionsStore(host: HostConnection) {
       said = { sessions, archived };
       marks = marks.filter((mark) => before.includes(mark) === false);
       set({ loaded: true, ...shown(), drafts: newDrafts, refused: undefined });
+      copies?.write(LISTS, said);
+      copies?.keepOnly(new Set([LISTS, ...[...sessions, ...archived].map(({ id }) => id)]));
     } catch (error) {
       if (error instanceof Refused) set({ refused: error }); // without a connection the host says it, and reads again when it is back
     }
@@ -40,7 +46,15 @@ export function sessionsStore(host: HostConnection) {
     state,
     subscribe,
     read,
-    start: () => void (unfollow ??= host.follow('sessions', read)),
+    start: () => {
+      if (unfollow !== undefined) return;
+      unfollow = host.follow('sessions', read);
+      void copies?.read<typeof said>(LISTS).then((kept) => {
+        if (kept === undefined || state().loaded) return;
+        said = kept;
+        set(shown()); // not `loaded`: nobody is told of what these say
+      });
+    },
     stop: () => {
       unfollow?.();
       unfollow = undefined;

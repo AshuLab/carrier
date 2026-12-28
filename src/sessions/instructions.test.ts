@@ -92,3 +92,12 @@ test('a session is told it can show HTML pages only when it has the tool: not a 
   expect(chatInstructions({ mcp: true })).toContain('show it with `html_show`');
   for (const without of [{ mcp: false }, { mcp: true, child: true }, { mcp: true, call: true }]) expect(chatInstructions(without)).not.toContain('html_show');
 });
+
+test('the instructions say how to create on another host, to say when work is not pushed, to ask before pushing and never push by itself, and to name the branch or pull request', () => {
+  const text = chatInstructions({ mcp: true });
+  for (const words of ['`session_create` with `host`', '`project_list` with that `host`', 'when the task is about work that is not pushed, say so before you start and ask whether to push it, never push by yourself', 'name the branch or pull request in the task', 'No answer comes back from another host']) expect(text).toContain(words);
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('pushed');
+  const create = mcpTools.find((tool) => tool.name === 'session_create')!;
+  expect(create.description).toContain('No answer comes back from another host');
+  expect(mcpTools.find((tool) => tool.name === 'host_list')!.description).toContain('session_create takes one of them as host');
+});

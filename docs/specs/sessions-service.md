@@ -180,12 +180,12 @@ What a host offers is its own, and the client asks it, never a file of the machi
 ```ts
 { cmd: 'offers' }
 // reply data
-{ rev: string; scratch?: true /* the host has scratch sessions (ADR 0105); a host before them leaves it out */; keepBackground?: true /* its `interrupt` takes `keepBackground`; an older host refuses the field and leaves this out */; steer?: true /* its `send` takes `steer`; an older host refuses the field and leaves this out */; allowedHosts?: true /* it takes the allowed hosts' requests; a host that leaves it out is asked none of them */; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
+{ rev: string; scratch?: true /* the host has scratch sessions (ADR 0105); a host before them leaves it out */; keepBackground?: true /* its `interrupt` takes `keepBackground`; an older host refuses the field and leaves this out */; steer?: true /* its `send` takes `steer`; an older host refuses the field and leaves this out */; allowedHosts?: true /* it takes the allowed hosts' requests; a host that leaves it out is asked none of them */;  createSession?: true /* it takes `createSession` from another host; one that leaves it out takes no session */; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
 { cmd: 'subscribe'; offers?: boolean; ... }                       // off when left out, like the other fields; alone it is enough
 { event: 'changed'; topic: 'offers'; rev: string }                // no data: a client that holds `rev` reads nothing
 ```
 
-`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found, that the host has scratch sessions, mid-turn steering and allowed hosts and, when the file is wrong, its errors.
+`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found, that the host has scratch sessions, mid-turn steering, allowed hosts and takes sessions from another host and, when the file is wrong, its errors.
 A host that gains scratch sessions with an update says another revision, so a client that kept its offers asks again; a client reads a host whose offers have no `scratch` as having none.
 It is a digest of content, so it survives a restart of the host when nothing changed.
 The notice is sent after `setAccounts`, `addAccount`, `editAccount`, `removeAccount` and `setTextGenerator` write the file, coalesced like the other notices; a hand edit is found by the client's safety read.
@@ -222,7 +222,31 @@ With models, each account's probe has its own connection and 30 s, all at once, 
 While the list cannot be read, this host still answers, `host_list` says so in `problem`, and naming another is refused with `host.listUnavailable`, without the file's path.
 Every reply is checked against the shape the tool reads, and no answer holds an address or a token.
 `host` is a name or a server id: this host's own answers as when it is left out, a name two hosts share is refused with their ids (`host.ambiguous`, `host.ambiguousWithOwn`), and one that is not allowed with `host.notAllowed`.
-`session_list` and `session_create` take this host only.
+`session_list` takes this host only; `session_create` takes an allowed one.
+
+#### A session created from another host
+
+A host takes this request when its `offers` say `createSession` ([ADR 0120](../adr/server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+
+```ts
+{ cmd: 'createSession'; task: string; account: string; model?: string; effort?: string; project?: string /* a name or a folder of `listProjects` */; origin: { serverId: string; sessionId: string }; requestId: string }
+// reply data
+{ sessionId: string; title: string }
+```
+
+The host applies its own rules.
+`project` is one of its registered projects and is required.
+In a git repository the session works in a new worktree cut from the default branch.
+It starts with what the person set there for new sessions of the account: the project's own defaults when they name that account, else `newSession` of `sessions.json`, else the account's own.
+The same `origin` and `requestId` answer the same session.
+A refusal creates nothing and says what the host has instead (`session.fromHost.*`, `agent.*`, `project.*`).
+The session keeps where it came from, `list` says it as `origin`, and its first turn is not the person's, so its agent creates and drives nothing from it.
+
+The creator's server keeps a row for each session it created elsewhere (`created_elsewhere`), which counts towards the four at once.
+Nothing watches the other host yet, so a creator at its limit asks the hosts which of those sessions still work.
+`session_read`, `session_send`, `session_stop` and `session_wait` refuse one with `session.elsewhere`.
+A request cut before its reply is sent once more with the same `requestId`.
+`two-hosts.test.ts` runs the second service in a process of its own (`other-host.fixture.ts`), since a service takes its folder from `CARRIER_HOME`.
 
 ### Projects notices
 

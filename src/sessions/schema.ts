@@ -1,4 +1,4 @@
-import { type AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { type AnySQLiteColumn, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { ForkPlan, Plan } from './plan.ts';
 import type { ChatEvent } from './runner.ts';
 import type { StartState } from './snapshot.ts';
@@ -95,8 +95,26 @@ export const sessions = sqliteTable(
     creatorWake: text({ mode: 'json' }).$type<{ at: number; text: string; event: Extract<ChatEvent, { kind: 'wake' }> }>(), // the wake this session's end owes its creator or parent, until a turn of theirs took it or a wait answered it (ADR 0099, 0101); `at` orders the ones that wait
     ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
     startState: text({ mode: 'json' }).$type<StartState>(), // what the folder held before the first message (ADR 0092); null with no git, or when it could not be taken
+    originServerId: text(), // the three below are set for a session a session of another host created (ADR 0120): where it came from, and the `requestId` a retry repeats
+    originSessionId: text(),
+    originRequestId: text(),
   },
-  (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId)],
+  (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId), uniqueIndex('sessions_origin_request').on(table.originServerId, table.originSessionId, table.originRequestId)],
+);
+
+/** The sessions this server's sessions created on other hosts (ADR 0120). */
+export const createdElsewhere = sqliteTable(
+  'created_elsewhere',
+  {
+    creatorSessionId: text().notNull(),
+    serverId: text().notNull(), // the host it lives on
+    requestId: text().notNull(),
+    sessionId: text().notNull(), // its id there
+    title: text().notNull(), // as known when it was created
+    creatorTold: integer({ mode: 'boolean' }).notNull().default(false), // the creator was told how its first task ended, or asked not to be
+    working: integer({ mode: 'boolean' }).notNull().default(true), // counts towards the creator's limit of sessions working at once
+  },
+  (table) => [primaryKey({ columns: [table.creatorSessionId, table.serverId, table.requestId] })],
 );
 
 /**

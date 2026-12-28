@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { defineTool } from '../mcp.ts';
-import type { AllowedHost } from '../allowed-hosts.ts';
+import { type AllowedHost, unreachableRefusals } from '../allowed-hosts.ts';
 import type { AskHost, OtherHosts } from '../other-hosts.ts';
 import { ChatRefused } from '../runner.ts';
 
@@ -9,20 +9,21 @@ export const hostInput = z.string().min(1).max(200).optional();
 
 /** For the tools that do not reach another host yet. */
 export function ownHostOnly(host: string | undefined, hosts: OtherHosts): void {
-  if (hosts.isOwn(host) === false) throw new ChatRefused('session.host.notReachable', `Sessions on another host cannot be listed or created yet: leave host out, or name this one, "${hosts.name}", not "${host}"`, { host: host!, own: hosts.name });
+  if (hosts.isOwn(host) === false) throw new ChatRefused('session.host.notReachable', `Only the sessions of this host are listed: leave host out, or name this one, "${hosts.name}", not "${host}"`, { host: host!, own: hosts.name });
 }
 
-const offers = z.object({ agents: z.array(z.object({ name: z.string().max(200), harness: z.string().max(100), found: z.boolean() })).max(1000) });
+/** What of another host's `offers` is read here; one that leaves `createSession` out takes no session from another host. */
+export const offersShape = z.object({ createSession: z.boolean().optional(), agents: z.array(z.object({ name: z.string().max(200), harness: z.string().max(100), found: z.boolean() })).max(1000) });
 
 /** The accounts another host offers, as this one lists its own. */
-export const remoteAccounts = async (ask: AskHost) => (await ask('offers', offers)).agents;
+export const remoteAccounts = async (ask: AskHost) => (await ask('offers', offersShape)).agents;
 
 export const hostList = defineTool({
   name: 'host_list',
   description:
     'Lists this host (thisHost) and the other hosts the person allowed it to use, each with its name, id, answers, versionFits and accounts (name, harness, found: whether its program is there); one that cannot be used says why in problem, and a problem beside hosts says that the list of the others cannot be read. ' +
     'Use it when a request names a host, or needs what this one may lack (another system, account or project): check the whole request before you start any of it, with account_list and project_list and their host for that host\'s models and projects. ' +
-    'session_create does not take another host yet. A host that is not listed is allowed by the person naming it with @.',
+    'session_create takes one of them as host, when its versionFits is true. A host that is not listed is allowed by the person naming it with @.',
   access: 'readsAsSession',
   delegation: true,
   input: z.strictObject({}),
@@ -39,7 +40,10 @@ export const hostList = defineTool({
     const others = allowed.map(async (other) => {
       const host = { name: other.name, id: other.serverId };
       try {
-        return { ...host, answers: true, versionFits: true, accounts: await sessions.hosts.ask(other, remoteAccounts) };
+        const offers = await sessions.hosts.ask(other, (ask) => ask('offers', offersShape));
+        // a host of the same protocol from before this request is one whose version does not fit
+        if (offers.createSession !== true) throw unreachableRefusals.incompatible();
+        return { ...host, answers: true, versionFits: true, accounts: offers.agents };
       } catch (error) {
         if (error instanceof ChatRefused === false) throw error;
         const answers = error.code !== 'host.unreachable' && error.code !== 'host.down';

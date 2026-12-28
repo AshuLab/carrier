@@ -103341,6 +103341,40 @@
         }
       }
     },
+    "text.host.createUnknown %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" did not answer after it was asked, so the session may exist there; repeat the call with requestId \"%2$@\" to get it without creating a second one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" no respondió después de recibir el pedido, así que la sesión puede existir allí; repite la llamada con requestId \"%2$@\" para obtenerla sin crear una segunda"
+          }
+        }
+      }
+    },
+    "text.host.createdNothing %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was created on \"%1$@\": %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se creó nada en \"%1$@\": %2$@"
+          }
+        }
+      }
+    },
     "text.host.down": {
       "extractionState": "manual",
       "localizations": {
@@ -105842,6 +105876,23 @@
         }
       }
     },
+    "text.session.create.callElsewhere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A voice call cannot create a session on another host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una llamada de voz no puede crear una sesión en otro host"
+          }
+        }
+      }
+    },
     "text.session.createdLimit %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -106012,6 +106063,23 @@
         }
       }
     },
+    "text.session.elsewhere %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That session is on another host, \"%1$@\": it cannot be read, written to, waited for or stopped from here; the person opens it in the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa sesión está en otro host, \"%1$@\": desde aquí no se puede leer, escribirle, esperarla ni detenerla; la persona la abre en la app"
+          }
+        }
+      }
+    },
     "text.session.fetch.failed": {
       "extractionState": "manual",
       "localizations": {
@@ -106131,6 +106199,108 @@
         }
       }
     },
+    "text.session.fromHost.accountNotFound %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The program of the account \"%1$@\" is not found on that host; the accounts whose program is there: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ese host no se encuentra el programa de la cuenta \"%1$@\"; las cuentas que sí lo tienen: %2$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.accountUnknown %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no account named \"%1$@\" on that host; it has: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ese host no hay una cuenta llamada \"%1$@\"; tiene: %2$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.defaultsUnread %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The permissions that host has for new sessions of \"%1$@\" cannot be checked, because its options could not be listed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pueden comprobar los permisos que ese host tiene para las sesiones nuevas de \"%1$@\", porque no se pudieron listar sus opciones"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.noBranch %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project \"%1$@\" has no branch to cut a worktree from"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El proyecto \"%1$@\" no tiene una rama desde la cual crear un worktree"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.projectMissing %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With no project nothing is created: name one of the projects of that host: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin proyecto no se crea nada: indica uno de los proyectos de ese host: %1$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.projectUnknown %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host has no registered project named or located at \"%1$@\"; it has: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host no tiene un proyecto registrado con el nombre o la carpeta \"%1$@\"; tiene: %2$@"
+          }
+        }
+      }
+    },
     "text.session.gone": {
       "extractionState": "manual",
       "localizations": {
@@ -106154,13 +106324,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessions on another host cannot be listed or created yet: leave host out, or name this one, \"%1$@\", not \"%2$@\""
+            "value": "Only the sessions of this host are listed: leave host out, or name this one, \"%1$@\", not \"%2$@\""
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todavía no se pueden listar ni crear sesiones en otro host: omite host, o nombra este, \"%1$@\", no \"%2$@\""
+            "value": "Solo se listan las sesiones de este host: omite host, o nombra este, \"%1$@\", no \"%2$@\""
           }
         }
       }

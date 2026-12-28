@@ -41,7 +41,9 @@
 - **Terminal and files.** Carrier's own [terminal](docs/macos/terminal.md), where each command is a block, with tabs and splits, and a read-only [file explorer](docs/macos/files.md) with each session's changes.
 - **Calls.** Press Call and talk to an operator that looks after your sessions, in English, Spanish or French, and with one of its two voices also in German, Italian, Portuguese or Russian.
   Ask how they are going, have it start one or pass your answer to another, and hear when one ends, fails or needs you ([calls](docs/macos/calls.md)).
-  Your voice stays on your Mac: only the text goes to the Claude or Codex account that answers.
+  Your voice stays on your machines: only the text goes to the Claude or Codex account that answers.
+  From the iPhone and iPad you talk on the phone and the host does the rest ([calls from the iPhone](docs/ios/calls.md)).
+- **In the browser.** `carrier web` opens Carrier in the browser of its machine, a Mac or Linux, and the desktop app is the same page in a window of its own ([web](docs/web.md)).
 - **Dictation.** Speak instead of typing, in Carrier or in any app with a shortcut.
   It runs on your Mac with Apple's recognizer, Whisper or Parakeet, can clean up the text with a local model, and keeps a history and statistics ([dictation](docs/macos/dictation.md)).
 - **Every machine in one list.** Add another Mac or a Linux box, over Tailscale or with a token, and see all their sessions together ([the server](docs/server.md)).

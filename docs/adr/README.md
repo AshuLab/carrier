@@ -99,6 +99,7 @@ A status that names a later record means that record changed part or all of this
 ## audio
 
 - [0118](audio/0118-speech-runs-in-an-audio-core-of-carrier-that-every-front-end-can-use.md) - Speech runs in an audio core of Carrier that every front-end can use (accepted; extends [0023](dictation/0023-dictation-runs-on-recognizers-with-a-fixed-list-of-downloadable-speech-models.md) and [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md))
+- [0121](audio/0121-a-call-from-a-phone-runs-on-the-host-and-the-phone-is-its-microphone-and-speaker.md) - A call from a phone runs on the host, and the phone is its microphone and speaker (accepted; amends [0114](sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md) and [0118](audio/0118-speech-runs-in-an-audio-core-of-carrier-that-every-front-end-can-use.md))
 
 ## usage
 

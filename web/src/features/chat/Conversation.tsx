@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { backgroundWork } from '../../core/chat/background.ts';
 import type { OpenConversation } from '../../core/chat/conversations.ts';
+import { withEnded } from '../../core/chat/ended-work.ts';
 import { contextUse } from '../../core/chat/feed/around.ts';
 import { feedRows } from '../../core/chat/feed/feed.ts';
 import { subagentWork } from '../../core/chat/feed/launched.ts';
@@ -37,28 +38,33 @@ const locale = navigator.language;
 
 /** What a session said and did, where the next message is written, and its files at the right. */
 export function Conversation(props: ConversationProps & OpenConversation) {
-  const { host, where, preferences, row, openSession: { sessionId, message }, openHere, open, askApart, conversation, box, cleared, files, links } = props;
+  const { host, where, preferences, row, openSession: { sessionId, message }, openHere, open, askApart, conversation, box, ended, files, links } = props;
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const explorer = useSyncExternalStore(files.subscribe, files.state);
   const { sessions, calls } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
-  const { cleared: gone } = useSyncExternalStore(cleared.subscribe, cleared.state);
+  const { cleared, events: before } = useSyncExternalStore(ended.subscribe, ended.state);
   const { offers } = useSyncExternalStore(host.catalog.subscribe, host.catalog.state);
   const [isFull, setFull] = useState(false);
   const [opened, setOpened] = useState<string[]>([]); // a subagent, and the ones opened from it
   const subagent = opened.at(-1);
-  const openSubagent = useMemo(() => (callId: string) => setOpened((before) => [...before, callId]), []);
+  const openSubagent = useMemo(() => (callId: string) => {
+    setOpened((all) => [...all, callId]);
+    const start = ended.state().events.find((event) => event.kind === 'task' && event.callId === callId);
+    if (start) void conversation.loadBefore(start.id);
+  }, [ended, conversation]);
   const { session, events, streaming, approvals, hasOlder } = state;
   const activity = activityOf(session);
   const isBusy = activity !== 'idle';
 
   const rows = useMemo(() => feedRows(events, { streaming, waiting: approvals.map(({ approvalId }) => approvalId), working: isBusy }), [events, streaming, approvals, isBusy]);
   const steps = useMemo(() => preparations(events, { preparation: session?.preparation ?? null, complete: hasOlder === false }), [events, session?.preparation, hasOlder]);
-  const looked = useMemo(() => (subagent === undefined ? undefined : subagentWork(events, subagent, isBusy)), [events, subagent, isBusy]);
+  const all = useMemo(() => withEnded(before, events), [before, events]);
+  const looked = useMemo(() => (subagent === undefined ? undefined : subagentWork(all, subagent, isBusy)), [all, subagent, isBusy]);
   const scope = looked?.subagent.taskId;
   const background = session?.background;
-  const work = useMemo(() => backgroundWork({ sessionId, events, working: isBusy, background: background ?? [], sessions, cleared: gone, scope }), [sessionId, events, isBusy, background, sessions, gone, scope]);
+  const work = useMemo(() => backgroundWork({ sessionId, events: all, working: isBusy, background: background ?? [], sessions, cleared, scope }), [sessionId, all, isBusy, background, sessions, cleared, scope]);
 
   const canWrite = box.takesMessages() && state.gone === false;
   const folder = openHere && session?.folder;
@@ -114,7 +120,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     icon: <ProjectIcon host={host} project={row.listed} path={row.base} name={row.project} scratch={row.session.scratch} className="size-5 rounded-[5px] after:rounded-[5px] **:data-[slot=avatar-fallback]:rounded-[5px] **:data-[slot=avatar-fallback]:text-[0.5625rem] **:data-[slot=avatar-image]:rounded-[5px] [&_svg]:size-3!" />,
     name: row.session.scratch ? copy.sessionScratch(locale) : row.project,
   };
-  const menus = <BackgroundMenus work={work} cleared={cleared} open={open} openSubagent={openSubagent} looked={looked?.subagent} stop={stopTasks} />;
+  const menus = <BackgroundMenus work={work} clear={(ids) => run(ended.clear(ids))} open={open} openSubagent={openSubagent} looked={looked?.subagent} stop={stopTasks} />;
   const title = titleOf(session ?? { title: null });
   const filesWords = explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale);
   const filesButton = session?.call ? null : <Capsule><Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={filesWords} title={filesWords} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderIcon /></Button></Capsule>;

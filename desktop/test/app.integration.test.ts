@@ -43,7 +43,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     const [start, end] = [`document.querySelector('button[aria-label="Call Carrier"]')`, `document.querySelector('button[aria-label="Hang up"], button[aria-label="Close"]')`];
     await app.page.evaluate(`${start}.click()`);
     await app.page.until(`${end} !== null`);
-    await app.page.until(`window.carrierDesktop.ask('floatingSpot').then((is) => /^[01][.]\\d+,bottom,24$/.test(is))`);
+    await app.page.until(`window.carrierDesktop.ask('floatingSpot').then((is) => /^[01][.]\\d+,bottom,0$/.test(is))`);
     await app.page.evaluate(`document.querySelector('[role=alertdialog] button[type=button]')?.click()`);
     await app.page.evaluate(`${end}?.click()`);
     await app.page.until(`${start} !== null && window.carrierDesktop.ask('floatingSpot').then((is) => is === '')`);
@@ -57,7 +57,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     expect(await app.page.evaluate(spot)).toBe('');
     expect(await app.page.evaluate(`(window.over = window.open('about:blank', 'carrier.floating')).document.body.append('here'), over.document.body.innerText`)).toBe('here');
     await app.page.evaluate(`window.carrierDesktop.send({ do: 'float', at: 'bottom', width: 300, height: 80 })`);
-    await app.page.until(`${spot}.then((is) => is === '0.5000,bottom,24')`);
+    await app.page.until(`${spot}.then((is) => is === '0.5000,bottom,0')`);
     expect(await app.page.evaluate(`[over.innerWidth, over.innerHeight].join()`)).toBe('300,80');
     expect(await app.page.evaluate(`over.open('about:blank') === null`)).toBe(true);
     await app.page.evaluate(`over.close()`);

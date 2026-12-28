@@ -9,9 +9,6 @@ extension ProjectDetailView {
     /// The worktrees and branches of this project, kept by its host's model so a removal goes on after the page closes.
     var refs: ProjectRefsModel { model.refs(of: row.path) }
 
-    /// Another host's project is shown and never changed.
-    var refsReadOnly: String? { writes.reason() }
-
     /// The total and its bar, the main clone, one row for each category that opens its screen, and Finished work.
     @ViewBuilder var worktreesGroup: some View {
         let refs = refs
@@ -30,7 +27,7 @@ extension ProjectDetailView {
                 SkeletonBar(height: 8).padding(.vertical, Tokens.Space.s10).overlay(alignment: .top) { SettingsDivider() }
             }
             if let reply = refs.reply(nil), let main = refs.main {
-                ProjectRefRow(ref: main, model: refs, readOnly: refsReadOnly, local: model.hostIsHere, dot: diskColor("main")) { asked in
+                ProjectRefRow(ref: main, model: refs, local: model.hostIsHere, dot: diskColor("main")) { asked in
                     pendingRef = PendingRefQuestion(question: refQuestion(asked, defaultBranch: refs.defaultBranch), refs: [asked])
                 }
                 ForEach(RefCategory.allCases, id: \.self) { category in
@@ -46,7 +43,7 @@ extension ProjectDetailView {
             }
         }
         .problem(refs.problem)
-        ProjectFinishedGroup(model: refs, scope: nil, readOnly: refsReadOnly) { pendingRef = $0 }
+        ProjectFinishedGroup(model: refs, scope: nil) { pendingRef = $0 }
     }
 
     private func categoryRow(_ category: RefCategory, reply: ProjectRefsReply, refs: ProjectRefsModel) -> some View {
@@ -90,11 +87,21 @@ extension ProjectDetailView {
         var canConfirm = false
     }
 
+    /// Deletes the folder on a host that is not This Mac, which refuses while anything in it is not saved and touches nothing then.
+    func deleteOnHost() async {
+        await deleting {
+            let blockers = try await model.deleteFolderOnHost(path: row.path)
+            if blockers.isEmpty {
+                close()
+            } else {
+                deletionAsk = DeletionAsk(title: Copy.projectsCannotDeleteYet(name: row.name), message: Copy.projectsDeleteBlocked(blockers: blockers.joined(separator: "\n")))
+            }
+        }
+    }
+
     /// Asks the host again just now (`deletionCheck`) and goes on only when nothing refuses and the unsaved work, if any, was confirmed; a failed move leaves everything where it was.
     func deleteFromDisk(confirmed: Bool) async {
-        deleting = true
-        defer { deleting = false }
-        do {
+        await deleting {
             let (check, folders) = try await model.deletionCheck(of: row.path)
             if check.canGoOn == false {
                 deletionAsk = DeletionAsk(title: Copy.projectsCannotDeleteYet(name: row.name), message: Copy.projectsCannotDeleteMessage(refusals: check.refusals.joined(separator: "\n")))
@@ -104,6 +111,15 @@ extension ProjectDetailView {
                 try await model.deleteFromDisk(path: row.path, worktrees: folders)
                 close()
             }
+        }
+    }
+
+    /// Runs a delete and says why one that failed left everything where it was.
+    private func deleting(_ delete: () async throws -> Void) async {
+        deleting = true
+        defer { deleting = false }
+        do {
+            try await delete()
         } catch ControlError.remote(let refusal) {
             deletionAsk = DeletionAsk(title: Copy.projectsNotDeleted(name: row.name), message: refusal.shown())
         } catch let error as ProjectTrashError {

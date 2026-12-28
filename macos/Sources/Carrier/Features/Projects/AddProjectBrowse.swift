@@ -27,17 +27,9 @@ extension AddProjectSheet {
             github.choose(parent: path, for: repo)
         case .newProjectParent:
             form.chosenParent = path
-        case .locateProject:
-            // Locate… is the project page's own: it never opens in this sheet
+        case .locateProject, .projectsFolder:
+            // these open in a sheet of their own (`HostFolderSheet`)
             break
         }
-    }
-
-    /// The foot of the browser: the chosen folder, or why it cannot be taken.
-    func folderStatus(_ browsing: FolderBrowsing) -> some View {
-        let refusal = browsing.refusal(carrierFolder: model.carrierFolder)
-        let chosen = browsing.model.chosen
-        return PickerStatus(text: refusal ?? chosen.map { abbreviatedSheetPath($0, home: model.home) } ?? "", problem: refusal != nil, mono: true)
-            .accessibilityLabel(refusal ?? chosen.map { Copy.projectsBrowseChosen() + ": " + $0 } ?? "")
     }
 }

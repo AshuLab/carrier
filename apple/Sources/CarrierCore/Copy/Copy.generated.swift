@@ -19162,8 +19162,8 @@ public enum Copy {
         String(localized: "projectsDetailHostDown \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsReadOnlyOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsReadOnlyOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func projectsChangesOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsChangesOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsDetailViewHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -21634,8 +21634,12 @@ public enum Copy {
         String(localized: "projectsFolderClash \(project)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsDeleteOnDisk(path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsDeleteOnDisk \(path)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func projectsDeleteOnDisk(path: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsDeleteOnDisk \(path) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsDeleteBlocked(blockers: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsDeleteBlocked \(blockers)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum ProjectsRefsScope: Sendable { case all; case sessions; case epics; case other }

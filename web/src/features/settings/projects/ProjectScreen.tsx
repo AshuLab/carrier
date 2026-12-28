@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { OTHER, useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
+import { ServerIcon } from '@/components/icons';
 import { Notice, Problem } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
 import { LinkRow } from '@/components/LinkRow';
@@ -27,12 +28,13 @@ import { ProjectActions } from './ProjectActions.tsx';
 import { ProjectDisk } from './ProjectDisk.tsx';
 import { ProjectRefs } from './ProjectRefs.tsx';
 import { categories } from './useProjectRefs.tsx';
-import { problemOf, projectName } from './project-words.ts';
+import { blockerWords, problemOf, projectName } from './project-words.ts';
 
 const locale = navigator.language;
 type Props = SettingsProps & { host: Host; store: Projects; project: ListedProject };
 
 const ACTIONS = 'actions';
+const nameOf = ({ id, record }: Host) => (id === LOCAL ? copy.serversThisMac(locale) : (record?.name ?? id));
 
 /** A project, or what is open in it: its commands, or its worktrees and branches of one kind. */
 export function ProjectScreen(props: Props) {
@@ -43,14 +45,15 @@ export function ProjectScreen(props: Props) {
   const show = host.id === LOCAL ? (folder: string) => void ask('showFile', { path: expand(folder, info?.home ?? '') }).catch(() => {}) : undefined;
   const open = (inner: string) => props.open(`projects/${[project.path, host.id, inner].map(encodeURIComponent).join('/')}`);
   const category = categories.find((one) => one === part);
-  if (part === ACTIONS) return <ProjectActions project={project} store={store} problem={problems.actions && problemOf(problems.actions)} />;
-  if (category) return <ProjectRefs {...{ host, store, project, refs, show, category }} preferences={props.preferences} />;
-  return <ProjectPage {...props} openPart={open} show={show} disk={project.isGit && project.status === 'ok' && <ProjectDisk {...{ host, store, project, refs, show, open }} preferences={props.preferences} />} />;
+  const remote = host.id !== LOCAL && <Notice icon={<ServerIcon />}>{copy.projectsChangesOnHost(locale, { host: nameOf(host) })}</Notice>;
+  if (part === ACTIONS) return <>{remote}<ProjectActions project={project} store={store} problem={problems.actions && problemOf(problems.actions)} /></>;
+  if (category) return <>{remote}<ProjectRefs {...{ host, store, project, refs, show, category }} preferences={props.preferences} /></>;
+  return <ProjectPage remote={remote} {...props} openPart={open} show={show} disk={project.isGit && project.status === 'ok' && <ProjectDisk {...{ host, store, project, refs, show, open }} preferences={props.preferences} />} />;
 }
 
-type PageProps = Props & { openPart(part: string): void; show?(folder: string): void; disk: ReactNode };
+type PageProps = Props & { /** Whose project it is, on another machine. */ remote: ReactNode; openPart(part: string): void; show?(folder: string): void; disk: ReactNode };
 /** How a project looks, where it is, what its sessions start with, what it takes and whether Fleet watches it. */
-function ProjectPage({ openPart, show, disk, ...props }: PageProps) {
+function ProjectPage({ remote, openPart, show, disk, ...props }: PageProps) {
   const { host, store, project, open, where } = props;
   const { path } = project;
   const { problems } = useSyncExternalStore(store.changes.subscribe, store.changes.state);
@@ -59,29 +62,32 @@ function ProjectPage({ openPart, show, disk, ...props }: PageProps) {
   const question = useAsk();
   const [isDeleting, setDeleting] = useState(false);
   const name = projectName(project);
-  useScreenTitle(name, host.id === LOCAL ? copy.serversThisMac(locale) : (host.record?.name ?? host.id));
+  const hostName = nameOf(host);
+  useScreenTitle(name, hostName);
   const problem = (key: string) => problems[key] && problemOf(problems[key]);
   const leave = (done: unknown) => void (done !== undefined && open('projects'));
   const { status } = useSyncExternalStore(host.connection.subscribe, host.connection.state);
   const isDown = status !== 'connected' && status !== 'connecting';
   const isGone = project.status === 'notFound';
-  const hostName = host.id === LOCAL ? copy.serversThisMac(locale) : (host.record?.name ?? host.id);
   const move = (folder: string) => store.move(path, folder).then(leave);
   const startHere = () => {
     void host.newSession.chooseFolder(path);
     where.chooseHost(host.id);
   };
   const deleteFolder = async () => {
+    const refuse = (blockers: string[]) => question({ title: copy.projectsCannotDeleteYet(locale, { name }), detail: copy.projectsDeleteBlocked(locale, { blockers: blockers.join('\n') }) });
     const busy = openSessionsOf(sessions, path, info?.home ?? '');
-    if (busy.length > 0 && (await question({ title: copy.projectsRemoveDialog(locale, { name }), action: copy.projectsAlsoDelete(locale), destructive: true, detail: busy.map((one) => copy.projectsDeleteSessionOpen(locale, { name: titleOf(one) })).join('\n') })) === undefined) return;
+    if (busy.length > 0) return void refuse(busy.map((one) => copy.projectsDeleteSessionOpen(locale, { name: titleOf(one) })));
     setDeleting(true);
-    leave(await store.deleteFolder(path));
+    const answer = await store.deleteFolder(path);
     setDeleting(false);
+    if (answer?.deleted === false) void refuse(answer.blockers.map(blockerWords));
+    else leave(answer);
   };
   const remove = async () => {
     const offersDisk = canDeleteFolder(project) && project.status === 'ok';
     const said = await question(offersDisk
-      ? { title: copy.projectsRemoveDialog(locale, { name }), detail: copy.projectsRemoveDialogMessage(locale, { words: copy.projectsRemovalWords(locale), delete: copy.projectsDeleteOnDisk(locale, { path }) }), action: copy.projectsRemoveFromCarrier(locale), other: copy.projectsAlsoDelete(locale), destructive: true }
+      ? { title: copy.projectsRemoveDialog(locale, { name }), detail: copy.projectsRemoveDialogMessage(locale, { words: copy.projectsRemovalWords(locale), delete: copy.projectsDeleteOnDisk(locale, { path, host: hostName }) }), action: copy.projectsRemoveFromCarrier(locale), other: copy.projectsAlsoDelete(locale), destructive: true }
       : { title: copy.projectsRemoveQuestion(locale, { name }), detail: copy.projectsRemovalWords(locale), action: copy.projectsRemoveFromCarrier(locale), destructive: true });
     if (said === OTHER) return deleteFolder();
     if (said !== undefined) leave(await store.change('remove', 'removeProject', { path }));
@@ -89,6 +95,7 @@ function ProjectPage({ openPart, show, disk, ...props }: PageProps) {
   return (
     <>
       {isDown && <Problem action={host.id !== LOCAL && <Button size="xs" variant="secondary" onClick={() => open(`hosts/${encodeURIComponent(host.id)}`)}>{copy.projectsDetailViewHost(locale)}</Button>}>{copy.projectsDetailHostDown(locale, { host: hostName })}</Problem>}
+      {isDown || remote}
       {isGone && isDown === false && <Notice action={<Locate {...{ host, name, move }} />}>{copy.projectsDetailFolderGone(locale, { host: hostName })}</Notice>}
       <ProjectHero {...props} {...{ hostName, problem }} status={status === 'connected' ? 'good' : isDown ? 'bad' : 'quiet'} start={isGone || isDown ? undefined : startHere} />
       <ProjectFolder project={project} problem={problem(path)} show={show && isGone === false ? () => show(path) : undefined} />

@@ -5,7 +5,7 @@ import { Capsule } from '@/components/Capsule';
 import { Dot } from '@/components/Dot';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import type { BackgroundWork, ClearedWork } from '../../core/chat/background.ts';
+import type { BackgroundWork } from '../../core/chat/background.ts';
 import type { HandedOut } from '../../core/chat/feed/handed.ts';
 import type { Subagent } from '../../core/chat/feed/rows.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -15,7 +15,7 @@ import { durationWords } from './figures.ts';
 import { StopSubagent, SubagentState } from './SubagentView.tsx';
 
 const locale = navigator.language;
-type Props = { work: BackgroundWork; cleared: ClearedWork; stop(taskIds: string[]): void; openSubagent(callId: string): void; /** The one that is on screen, whose own work this is. */ looked?: Subagent; open(sessionId: string): void };
+type Props = { work: BackgroundWork; clear(ids: string[]): void; stop(taskIds: string[]): void; openSubagent(callId: string): void; /** The one that is on screen, whose own work this is. */ looked?: Subagent; open(sessionId: string): void };
 
 const ended = { completed: copy.chatProcessCompleted(locale), failed: copy.chatFailed(locale), stopped: copy.chatSubagentStopped(locale) };
 const states: Record<HandedOut['state'], string> = { needsYou: copy.chatDelegationNeedsYou(locale), working: copy.chatReachWorking(locale), failed: copy.chatFailed(locale), interrupted: copy.chatDelegationInterrupted(locale), done: copy.chatDelegationDone(locale) };
@@ -23,7 +23,7 @@ const marks: Record<HandedOut['state'], BackgroundLine['state']> = { needsYou: '
 const isOver = ({ state }: HandedOut) => state !== 'working' && state !== 'needsYou';
 
 /** In the header, what a conversation left going beside its turn: its subagents, the runs and sessions it started and its processes. */
-export function BackgroundMenus({ work, cleared, stop, openSubagent, looked, open }: Props) {
+export function BackgroundMenus({ work, clear, stop, openSubagent, looked, open }: Props) {
   const { subagents, processes, runs, created } = work;
   const ago = (at: number) => spokenAge(at, Date.now(), locale);
   const handed = (all: HandedOut[]) => {
@@ -41,7 +41,7 @@ export function BackgroundMenus({ work, cleared, stop, openSubagent, looked, ope
         running={subagents.running.map(({ id, taskId, title, type, startedAt }) => ({ id, title: title || type || copy.chatSubagentTypeDefault(locale), state: 'running', since: startedAt, stop: () => stop([taskId]), open: () => openSubagent(id) }))}
         finished={subagents.finished.map(({ id, title, type, status, startedAt, endedAt }) => ({ id, title: title || type || copy.chatSubagentTypeDefault(locale), state: status, detail: `${ended[status as keyof typeof ended]} · ${durationWords((endedAt ?? startedAt) - startedAt)}`, end: ago(endedAt ?? startedAt), open: () => openSubagent(id) }))}
         stopAll={() => stop(subagents.running.map(({ taskId }) => taskId))}
-        clear={() => cleared.clearSubagents(work)}
+        clear={() => clear(subagents.finished.map(({ id }) => id))}
       />}
       {has(runs) && <Menu Icon={CpuIcon} title={copy.chatProviderRunsListSpoken(locale)} endedTitle={copy.chatSectionFinished} {...handed(runs)} />}
       {has(created) && <Menu Icon={MessagesSquareIcon} title={copy.sidebarSessions(locale)} endedTitle={copy.chatSectionFinished} {...handed(created)} />}
@@ -52,7 +52,7 @@ export function BackgroundMenus({ work, cleared, stop, openSubagent, looked, ope
         running={processes.running.map(({ id, description, startedAt }) => ({ id, title: description, state: 'running', isCode: true, since: startedAt, stop: () => stop([id]) }))}
         finished={processes.ended.map(({ taskId, text, state, ms, at }) => ({ id: taskId, title: text, state, isCode: true, detail: `${ended[state]} · ${durationWords(ms)}`, end: ago(at) }))}
         stopAll={() => stop(processes.running.map(({ id }) => id))}
-        clear={() => cleared.clearProcesses(work)}
+        clear={() => clear(processes.ended.map(({ taskId }) => taskId))}
       />}
       {looked?.status === 'running' && <StopSubagent stop={() => stop([looked.taskId])} />}
     </Capsule>

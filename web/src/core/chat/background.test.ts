@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { TranscriptEvent } from '../../connection/protocol.ts';
 import type { ListedSession } from '../sessions/sessions.ts';
-import { backgroundWork, clearedWork } from './background.ts';
+import { backgroundWork } from './background.ts';
 import { answerMessage, readingsOf } from './feed/handed.ts';
 import { subagentWork } from './feed/launched.ts';
 
@@ -27,10 +27,7 @@ test('the subagents and processes of the main agent, and of the subagent that is
   expect(ids(read())).toEqual([['a'], ['c'], ['p3'], ['p1']]);
   expect(ids(read({ scope: 't-a' }))).toEqual([['b'], [], ['p4'], ['p2']]);
   expect(ids(read({ working: false }))[1]).toEqual(['a', 'c']);
-  const cleared = clearedWork();
-  cleared.clearSubagents(read());
-  cleared.clearProcesses(read());
-  expect(ids(read({ cleared: cleared.state().cleared }))).toEqual([['a'], [], ['p3'], []]);
+  expect(ids(read({ cleared: ['c', 'p1'] }))).toEqual([['a'], [], ['p3'], []]);
 });
 
 test('the work of one subagent, with what it was asked as far as it is kept', () => {

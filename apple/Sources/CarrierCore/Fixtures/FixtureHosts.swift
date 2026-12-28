@@ -388,7 +388,7 @@ private final class FixtureHostServer: @unchecked Sendable {
                 case "setDraft":
                     setDraft(request["draft"] as? [String: Any], of: request["sessionId"] as? String)
                     say(connection, FixtureNewSession.line(id, [String: Any]()))
-                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "sessionPage":
+                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "endedWork", "clearWork", "sessionPage":
                     // as the real host: what is sent takes the draft with it
                     if command == "send" { setDraft(nil, of: request["sessionId"] as? String) }
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)

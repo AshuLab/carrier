@@ -60,6 +60,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A project of another host can be changed from the Mac app, as from the web page: its name, icon, tags, what its sessions start with, its actions, its worktrees and whether Fleet watches it, with a notice that says whose it is.
+  Its folder can be located again among the folders of that host, or deleted from its disk after a question that names the host, and a project can be added there.
 - What a conversation notes in one line, such as a question that no longer waits, is in the text font and no longer in the code one.
 - The top of the Mac app's window is one thinner line, with the project and the title together, and with Cards off the page reaches the window's edges.
 - In the Sessions page a scratch session begins from the arrow of New session, in place of a pencil alone.
@@ -73,6 +75,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- In the web page, a project whose folder could not be deleted, as it holds work that is not saved or an open session, says why and stays, where before the page closed as if it was gone.
+- The subagents and processes of a session that ended are counted over all of it, with the same number in every app, and Clear is kept by the server: before, each app counted only the part of the conversation it had read, and what was cleared came back.
 - A session whose turn ended while its agents go on shows its clock and its ring in blue, and in violet only while a turn runs.
 - A host that is removed while it was being asked something is no longer connected to again.
 - The Usage page of the Mac app fits in a narrow window: its search shrinks, where before the page was cut at the right.

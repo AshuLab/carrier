@@ -161,6 +161,28 @@ export function conversationStore(host: HostConnection, sessionId: string, copie
     return host.ask('interrupt', { sessionId, ...fields });
   };
 
+  let older: Promise<void> | undefined;
+  const readOlder = async () => {
+    const { hasOlder, events } = state();
+    const first = events[0];
+    if (hasOlder === false || first === undefined) return;
+    const began = epoch;
+    set({ readingOlder: true });
+    try {
+      const reply = await host.ask('events', { sessionId, before: first.id, limit: PAGE, reasoning: true, lists: held.lists, summary: held.summary });
+      if (began !== epoch) return;
+      // another database: these do not go before what is held, and the next read finds out
+      if (reply.dbId === held.dbId) set({ events: [...reply.events, ...state().events], hasOlder: reply.more });
+      else read();
+    } catch (error) {
+      if (began === epoch) failed(error);
+    } finally {
+      if (began === epoch) set({ readingOlder: false });
+    }
+  };
+  /** Reads the events before the oldest one held; one read at a time. */
+  const loadOlder = () => (older ??= readOlder().finally(() => void (older = undefined)));
+
   return {
     state,
     subscribe,
@@ -176,23 +198,12 @@ export function conversationStore(host: HostConnection, sessionId: string, copie
     /** Reads what changed; it ends when a read that began after this call does. */
     refresh: read,
 
-    /** Reads the events before the oldest one held. */
-    loadOlder: async () => {
-      const { hasOlder, readingOlder, events } = state();
-      const first = events[0];
-      if (hasOlder === false || readingOlder || first === undefined) return;
-      const began = epoch;
-      set({ readingOlder: true });
-      try {
-        const reply = await host.ask('events', { sessionId, before: first.id, limit: PAGE, reasoning: true, lists: held.lists, summary: held.summary });
-        if (began !== epoch) return;
-        // another database: these do not go before what is held, and the next read finds out
-        if (reply.dbId === held.dbId) set({ events: [...reply.events, ...state().events], hasOlder: reply.more });
-        else read();
-      } catch (error) {
-        if (began === epoch) failed(error);
-      } finally {
-        if (began === epoch) set({ readingOlder: false });
+    loadOlder,
+    /** Reads back until an event before `id` is held. */
+    loadBefore: async (id: number) => {
+      for (let first = state().events[0]?.id; first !== undefined && first >= id && state().hasOlder; first = state().events[0]?.id) {
+        await loadOlder();
+        if (state().events[0]?.id === first) return;
       }
     },
 

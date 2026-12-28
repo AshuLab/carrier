@@ -6,14 +6,14 @@ import SwiftUI
 // What a project's page opens with: the notice when its host or its folder is the problem, and the header (the icon, the name, where it is and its tags).
 
 extension ProjectDetailView {
-    /// What is wrong before anything else: the host does not answer (its last answer shows, dimmed), or the folder is not on it any more; and, for a project of another host, that the page only shows it.
+    /// What is wrong before anything else: the host does not answer (its last answer shows, dimmed), or the folder is not on it any more; and, for a project of another host, that what is changed is of that host.
     @ViewBuilder var banner: some View {
         if host.isDown {
             AlertView(.error, icon: .cloudOff, title: Copy.projectsDetailHostDown(host: host.server.title), action: (Copy.projectsDetailViewHost(), host.view))
         } else if row.status != .ready {
-            AlertView(.warning, title: Copy.projectsDetailFolderGone(host: host.server.title), action: writes.canChange ? (Copy.projectsLocate(), locate) : nil)
+            AlertView(.warning, title: Copy.projectsDetailFolderGone(host: host.server.title), action: (Copy.projectsLocate(), locate))
         }
-        if let reason = writes.reason(), host.isDown == false { AlertView(icon: .lock, title: reason) }
+        if host.isDown == false { ProjectHostNotice(model: model) }
     }
 
     /// The header is not a card: the project's icon (a click changes it), its name as a field, the host it is on with its repository, and its tags.
@@ -23,7 +23,6 @@ extension ProjectDetailView {
                 iconButton
                 VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                     ProjectNameField(stored: row.customName ?? "", prompt: row.folderName) { await model.setName($0, path: row.path) }
-                        .disabled(writes.canChange == false).help(writes.reason() ?? "")
                     meta
                     tags
                 }
@@ -40,12 +39,11 @@ extension ProjectDetailView {
                 .overlay {
                     let shape = RoundedRectangle(cornerRadius: ProjectIcon.radius * (ProjectIcon.heroSize / ProjectIcon.size), style: .continuous)
                     shape.fill(Color.black.opacity(0.55)).overlay { Text(Copy.projectsChange()).scaledFont(12, weight: .semibold).foregroundStyle(.white) }
-                        .opacity(pointerOnIcon && writes.canChange ? 1 : 0)
+                        .opacity(pointerOnIcon ? 1 : 0)
                 }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(writes.canChange == false).help(writes.reason() ?? "")
         .onPointerOver { pointerOnIcon = $0 }
         .animation(.easeOut(duration: 0.12), value: pointerOnIcon)
         .accessibilityLabel(Copy.projectsChangeIcon())
@@ -84,11 +82,18 @@ extension ProjectDetailView {
     private var tags: some View {
         FlowLayout(spacing: Tokens.Space.s6) {
             ForEach(row.tags, id: \.self) { tag in
-                ProjectTagChip(tag: tag, remove: writes.canChange ? { Task { await model.removeTag(tag, path: row.path) } } : nil)
+                ProjectTagChip(tag: tag, remove: { Task { await model.removeTag(tag, path: row.path) } })
             }
-            if writes.canChange {
-                ProjectAddTagChip(text: $newTag, submit: addTag)
-            }
+            ProjectAddTagChip(text: $newTag, submit: addTag)
         }
+    }
+}
+
+/// Over a page of a project of another host: whose project is being changed.
+struct ProjectHostNotice: View {
+    let model: ProjectsModel
+
+    var body: some View {
+        if let notice = model.changesNotice { AlertView(icon: .server, title: notice) }
     }
 }

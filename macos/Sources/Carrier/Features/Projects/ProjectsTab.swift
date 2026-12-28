@@ -20,7 +20,9 @@ struct ProjectsTabView: View {
     /// This Mac's projects: what Add project adds to, and what the page's own section reads. Another host's are read through `others`.
     private let model = ProjectsModel.thisMac
     @State private var query = ""
-    @State private var adding = false
+    /// The host Add project was asked for, and the one whose folder for clones is being chosen.
+    @State private var adding: String?
+    @State private var movingClones: String?
     private let others = ProjectsHostsModel.shared
 
     var body: some View {
@@ -30,19 +32,16 @@ struct ProjectsTabView: View {
                 if let chosen {
                     if place.showsProjectActions {
                         if let failure = chosen.model.failure { ProblemLine(text: failure) }
-                        // the actions of another host's project are shown and never written (docs/adr/server/0080)
-                        let writes = ProjectPageWrites(hostIsHere: chosen.model.hostIsHere, hostName: chosen.host.server.title)
-                        if let reason = writes.reason() { AlertView(icon: .lock, title: reason) }
+                        ProjectHostNotice(model: chosen.model)
                         ProjectActionsView(
                             savedActions: chosen.row.actions,
                             save: { await chosen.model.saveActions(path: chosen.row.path, actions: $0) }
                         )
                         .id(chosen.row.path)
-                        .disabled(writes.canChange == false)
                     } else if let category = place.projectRefs {
-                        if let reason = readOnly(chosen) { AlertView(icon: .lock, title: reason) }
+                        ProjectHostNotice(model: chosen.model)
                         ProjectRefsView(
-                            model: chosen.model.refs(of: chosen.row.path), category: category, readOnly: readOnly(chosen), local: chosen.model.hostIsHere,
+                            model: chosen.model.refs(of: chosen.row.path), category: category, local: chosen.model.hostIsHere,
                             open: { go(.project(chosen.row.path, host: place.projectHost, refs: $0)) }
                         )
                         .id(chosen.row.path + category.rawValue)
@@ -59,9 +58,14 @@ struct ProjectsTabView: View {
         }
         .preference(key: SettingsFootKey.self, value: chosen.flatMap(foot))
         .preference(key: SettingsTitleKey.self, value: chosen.map { title(of: $0.row) })
-        .sheet(isPresented: $adding, onDismiss: { model.clearFailure() }) {
-            AddProjectSheet(mode: .settings, openProject: open)
-            .themed()
+        .sheet(item: $adding.asHost, onDismiss: { model.clearFailure() }) { host in
+            AddProjectSheet(mode: .settings, settingsHost: host.id, openProject: { go(.project($0, host: host.id == ServerChoice.thisMacID ? nil : host.id)) })
+                .themed()
+        }
+        .sheet(item: $movingClones.asHost) { host in
+            if let model = others.existing(forHost: host.id) {
+                HostFolderSheet(model: model, purpose: .projectsFolder, start: model.projectsPath) { folder in Task { await model.changeProjectsFolder(to: folder) } }.themed()
+            }
         }
         // the file is another process's too: the list follows it while the page is open
         .task { await model.follow() }
@@ -105,7 +109,7 @@ struct ProjectsTabView: View {
                 SettingsGroup(title: "") {
                     EmptyStateView(
                         icon: .folder, title: Copy.projectsNoneYet(), line: Copy.projectsNoneYetLine(),
-                        action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, actionStyle: .glass
+                        action: (title: Copy.projectsAddProject(), run: { adding = ServerChoice.thisMacID }), actionIcon: .folderPlus, actionStyle: .glass
                     )
                     .frame(minHeight: 260)
                 }
@@ -125,7 +129,13 @@ struct ProjectsTabView: View {
     /// first time, its count or its state after; with one it has no title, as the page was before there were hosts. A host read for the first time is skeleton rows, and the rows come in
     /// when it answers, each host as it does; a host read again keeps its rows and says Updating.
     private func hostGroup(_ section: ProjectHostSection, several: Bool, now: Date) -> some View {
-        SettingsGroup(id: section.id, title: several ? section.title : "", accessory: { if several { hostStatus(section) } }) {
+        SettingsGroup(id: section.id, title: several ? section.title : "", accessory: {
+            if several {
+                hostStatus(section)
+                // the toolbar's adds to This Mac, and an empty host has its own button
+                if section.isLocal == false, section.state == .rows { IconButton(icon: .folderPlus, name: Copy.projectsAddProject()) { adding = section.id } }
+            }
+        }) {
             sectionBody(section, now: now)
             cloneFooter(section)
         }
@@ -155,7 +165,7 @@ struct ProjectsTabView: View {
         case .empty:
             EmptyStateView(
                 icon: .folder, title: Copy.projectsHostEmpty(), line: Copy.projectsHostEmptyLine(),
-                action: (title: Copy.projectsAddProject(), run: { adding = true }), actionIcon: .folderPlus, size: .compact)
+                action: (title: Copy.projectsAddProject(), run: { adding = section.id }), actionIcon: .folderPlus, size: .compact)
         case .noMatch:
             EmptyStateView(
                 icon: .search, title: Copy.projectsNothingMatches(), line: Copy.projectsNothingMatchesLine(),
@@ -193,7 +203,7 @@ struct ProjectsTabView: View {
         if empty {
             headerAction?.clear(owner)
         } else {
-            headerAction?.set(owner, title: Copy.projectsAddProject(), icon: .folderPlus, active: false, help: Copy.projectsAddProject()) { adding = true }
+            headerAction?.set(owner, title: Copy.projectsAddProject(), icon: .folderPlus, active: false, help: Copy.projectsAddProject()) { adding = ServerChoice.thisMacID }
         }
     }
 
@@ -262,16 +272,14 @@ struct ProjectsTabView: View {
         .opacity(row.hidden ? 0.55 : 1)
     }
 
-    /// Where the clones and the new projects of a host go: the last row of its card. Change… is a folder panel of this Mac, so only This Mac's has it; a server's path is the one it says.
+    /// Where the clones and the new projects of a host go: the last row of its card. Change… is a folder panel on This Mac and the folders of the host on another one.
     private func cloneDestinationRow(_ section: ProjectHostSection, _ host: ProjectsModel) -> some View {
         SettingsTabRow(
             title: Copy.projectsClonesGoTo(), detail: Copy.projectsChangeHelp(), note: abbreviatedSheetPath(host.projectsPath, home: host.home),
             problem: host.projectsFolderProblem
         ) {
-            if section.isLocal {
-                Button(Copy.projectsChange()) { changeProjectsFolder(of: host) }
-                    .buttonStyle(CarrierButtonStyle())
-            }
+            Button(Copy.projectsChange()) { if section.isLocal { changeProjectsFolder(of: host) } else { movingClones = section.id } }
+                .buttonStyle(CarrierButtonStyle())
         }
     }
 
@@ -328,11 +336,6 @@ struct ProjectsTabView: View {
         ).id(chosen.row.path)
     }
 
-    /// Why nothing of another host's project can be changed; nil for this Mac's.
-    private func readOnly(_ chosen: (row: ProjectRow, model: ProjectsModel, host: ProjectDetailHost, answered: Bool)) -> String? {
-        ProjectPageWrites(hostIsHere: chosen.model.hostIsHere, hostName: chosen.host.server.title).reason()
-    }
-
     private func title(of row: ProjectRow) -> SettingsTitle {
         if place.showsProjectActions { return SettingsTitle(text: Copy.projectsActionsTitle(), subtitle: row.name) }
         if let category = place.projectRefs { return SettingsTitle(text: category.title(), subtitle: row.name) }
@@ -349,4 +352,11 @@ struct ProjectsTabView: View {
             .padding(.vertical, Tokens.Space.s10).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+}
+
+/// A host by its id, for a sheet that is of one.
+private struct SheetHost: Identifiable { let id: String }
+
+private extension Binding where Value == String? {
+    var asHost: Binding<SheetHost?> { Binding<SheetHost?>(get: { wrappedValue.map(SheetHost.init) }, set: { wrappedValue = $0?.id }) }
 }

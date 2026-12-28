@@ -11,8 +11,6 @@ struct ProjectRefRow: View {
     var first = false
     /// A screen of a category, where rows can be picked; the summary's main clone cannot.
     var pickable = false
-    /// Why nothing here can be changed (another host's project); nil when it can.
-    let readOnly: String?
     /// Whether the folder is on this Mac, so Finder can show it.
     let local: Bool
     /// The dot before the size, the colour of its part of the bar.
@@ -43,12 +41,12 @@ struct ProjectRefRow: View {
 
     private var box: some View {
         let refusal = shown.pickRefusal()
-        let enabled = refusal == nil && shown.check != nil && readOnly == nil
+        let enabled = refusal == nil && shown.check != nil
         let on = model.picked.contains(ref.id)
         return Button { model.togglePick(ref.id) } label: { CheckMarkBox(on: on).opacity(enabled ? 1 : 0.35).contentShape(Rectangle()) }
             .buttonStyle(.plain)
             .disabled(enabled == false)
-            .help(readOnly ?? refusal ?? "")
+            .help(refusal ?? "")
             .accessibilityLabel(Copy.projectsRefsSelect(name: shown.title()))
             .accessibilityAddTraits(on ? .isSelected : [])
             .opacity(busy ? 0 : 1)
@@ -180,14 +178,13 @@ struct ProjectRefRow: View {
         case .done?, .leaving?:
             StatusMark(symbol: .check, color: .green, label: Copy.projectsRefsRemoved())
         case nil, .failed?:
-            IconButton(icon: .trash, name: trashName, enabled: readOnly == nil && shown.check != nil && shown.canRemove, why: trashRefusal) { ask(shown) }
+            IconButton(icon: .trash, name: trashName, enabled: shown.check != nil && shown.canRemove, why: trashRefusal) { ask(shown) }
         }
     }
 
     private var trashName: String { shown.place == .worktree ? Copy.projectsRefsRemoveWorktreeHelp() : Copy.projectsRefsDeleteBranchHelp() }
 
     private var trashRefusal: String {
-        if let readOnly { return readOnly }
         if shown.locked { return Copy.projectsRefsEpicRunning() }
         if shown.check == nil { return Copy.projectsRefsCheckingOne() }
         if shown.open { return Copy.projectsRefsOpenAlone() }

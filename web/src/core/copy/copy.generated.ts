@@ -32093,10 +32093,10 @@ export function projectsDetailHostDown(locale: string, args: { host: string }): 
   }
 }
 
-export function projectsReadOnlyOnHost(locale: string, args: { host: string }): string {
+export function projectsChangesOnHost(locale: string, args: { host: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "This project is on " + args.host + ". Change it on that host.";
-    case 'es': return "Este proyecto está en " + args.host + ". Cámbialo en ese host.";
+    case 'en': return "You are changing a project of " + args.host + ".";
+    case 'es': return "Estás cambiando un proyecto de " + args.host + ".";
   }
 }
 
@@ -36377,10 +36377,17 @@ export function projectsFolderClash(locale: string, args: { project: string }): 
   }
 }
 
-export function projectsDeleteOnDisk(locale: string, args: { path: string }): string {
+export function projectsDeleteOnDisk(locale: string, args: { path: string; host: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Deletes " + args.path + " and its worktrees from the disk. This can’t be undone.";
-    case 'es': return "Borra " + args.path + " y sus worktrees del disco. No se puede deshacer.";
+    case 'en': return "Deletes " + args.path + " and its worktrees from the disk of " + args.host + ", permanently. This can’t be undone.";
+    case 'es': return "Borra " + args.path + " y sus worktrees del disco de " + args.host + ", para siempre. No se puede deshacer.";
+  }
+}
+
+export function projectsDeleteBlocked(locale: string, args: { blockers: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.blockers + "\n\nSave or push it and close the sessions, then try again. Nothing was deleted.";
+    case 'es': return args.blockers + "\n\nGuárdalo o súbelo y cierra las sesiones, y vuelve a intentarlo. No se borró nada.";
   }
 }
 

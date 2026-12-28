@@ -86,6 +86,8 @@ const controls = (): ChatControls => ({
   archive: async ({ archived }) => ({ archived }),
   delete: async () => ({}),
   rename: ({ title }) => ({ title }),
+  endedWork: () => ({ events: [], cleared: [] }),
+  clearWork: () => ({}),
   pin: () => ({}),
   snooze: () => ({}),
   tellCall: async () => ({ told: true }),

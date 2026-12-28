@@ -59609,6 +59609,23 @@
         }
       }
     },
+    "projectsChangesOnHost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are changing a project of %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estás cambiando un proyecto de %1$@."
+          }
+        }
+      }
+    },
     "projectsChoose": {
       "extractionState": "manual",
       "localizations": {
@@ -59966,6 +59983,23 @@
         }
       }
     },
+    "projectsDeleteBlocked %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n\nSave or push it and close the sessions, then try again. Nothing was deleted."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n\nGuárdalo o súbelo y cierra las sesiones, y vuelve a intentarlo. No se borró nada."
+          }
+        }
+      }
+    },
     "projectsDeleteFromDisk %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -60129,19 +60163,19 @@
         }
       }
     },
-    "projectsDeleteOnDisk %@": {
+    "projectsDeleteOnDisk %@ %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deletes %1$@ and its worktrees from the disk. This can’t be undone."
+            "value": "Deletes %1$@ and its worktrees from the disk of %2$@, permanently. This can’t be undone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Borra %1$@ y sus worktrees del disco. No se puede deshacer."
+            "value": "Borra %1$@ y sus worktrees del disco de %2$@, para siempre. No se puede deshacer."
           }
         }
       }
@@ -62379,23 +62413,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "último push ayer"
-          }
-        }
-      }
-    },
-    "projectsReadOnlyOnHost %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This project is on %1$@. Change it on that host."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este proyecto está en %1$@. Cámbialo en ese host."
           }
         }
       }

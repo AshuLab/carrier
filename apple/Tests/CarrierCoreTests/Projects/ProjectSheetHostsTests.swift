@@ -6,10 +6,10 @@ import Testing
 
 private let mac = ServerChoice.thisMacID
 
-@Test func addProjectIsThisMacsAndNeverOffersListsOrActsOnAnotherHostWhateverHostsTheAppHolds() {
+@Test func addProjectActsOnTheHostItWasOpenedForAndNeverOffersOrListsAnother() {
     for draft in [nil, "b", mac] {
         let hosts = projectSheetHosts(mode: .settings, draftHost: draft, hosts: [mac, "b", "c"], showAll: true)
-        #expect(hosts.acts == mac && hosts.offered.isEmpty && hosts.listed.isEmpty && hosts.showsHostSelect == false)
+        #expect(hosts.acts == draft ?? mac && hosts.offered.isEmpty && hosts.listed.isEmpty && hosts.showsHostSelect == false)
     }
 }
 

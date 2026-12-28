@@ -99,7 +99,8 @@ A status that names a later record means that record changed part or all of this
 ## usage
 
 - [0025](usage/0025-usage-runs-inside-the-chat-host.md) - Usage collection and serving run inside the chat host (accepted; its file-only Claude login is extended to the Keychain by [0026](usage/0026-claude-usage-reads-the-login-from-the-keychain-and-never-refreshes-it.md))
-- [0026](usage/0026-claude-usage-reads-the-login-from-the-keychain-and-never-refreshes-it.md) - Claude's usage reads the login from the macOS Keychain, and never refreshes it (accepted)
+- [0026](usage/0026-claude-usage-reads-the-login-from-the-keychain-and-never-refreshes-it.md) - Claude's usage reads the login from the macOS Keychain, and never refreshes it (superseded by [0118](usage/0118-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md))
+- [0118](usage/0118-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md) - Claude's usage is asked to Claude itself, and Carrier never reads its login (accepted)
 
 ## release
 

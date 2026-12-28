@@ -3,20 +3,48 @@ import { existsSync } from 'node:fs';
 import { open, readdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { query as sdkQuery } from '@anthropic-ai/claude-agent-sdk';
 import Database from 'better-sqlite3';
 import { realClock } from '../orchestration/clock.ts';
 import { listLocalModels } from '../harnesses/local.ts';
+import { configDirVariable } from '../harnesses/names.ts';
+import { resolveAgentBinary } from '../sessions/group.ts';
 import type { HistoryPorts } from './history.ts';
 import type { UsagePorts } from './types.ts';
 import { sqliteBinding } from '../storage/native.ts';
 
+const withCode = (code: string) => Object.assign(new Error('claude did not answer'), { code });
+
+/** Asks the user's own `claude` through the Agent SDK. The prompt never yields, so no turn runs; hooks are off and no MCP server starts. */
+export function claudeUsageOver(query: typeof sdkQuery, resolve: (command: string | undefined, env: NodeJS.ProcessEnv) => string): UsagePorts['claudeUsage'] {
+  return async ({ configDir, command, timeoutMs }) => {
+    const env = configDir === undefined ? process.env : { ...process.env, [configDirVariable.claude]: configDir };
+    let binary: string;
+    try {
+      binary = resolve(command, env);
+    } catch {
+      throw withCode('ENOENT');
+    }
+    async function* neverYields(): AsyncGenerator<never> {
+      await new Promise<never>(() => {});
+    }
+    const started = query({ prompt: neverYields(), options: { cwd: homedir(), env, pathToClaudeCodeExecutable: binary, persistSession: false, settings: { disableAllHooks: true }, strictMcpConfig: true } });
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(withCode('ETIMEDOUT')), timeoutMs)));
+    try {
+      const [{ account }, usage] = await Promise.race([Promise.all([started.initializationResult(), started.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true })]), late]);
+      return { account, usage };
+    } finally {
+      clearTimeout(timer);
+      started.close();
+    }
+  };
+}
+
 /** The ports on the real machine. The unit tests never use them; the gated integration test does. */
 export const realUsagePorts: UsagePorts = {
   clock: realClock,
-  async http({ url, method = 'GET', headers, body, timeoutMs }) {
-    const response = await fetch(url, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
-    return { status: response.status, json: await response.json().catch(() => undefined) };
-  },
+  claudeUsage: claudeUsageOver(sdkQuery, (command, env) => resolveAgentBinary('claude', command, env)),
   run: (command, args, { env, timeoutMs }) =>
     new Promise((resolve, reject) => {
       const child = execFile(command, args, { env, timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 }, (error, stdout) => {
@@ -53,19 +81,6 @@ export const realUsagePorts: UsagePorts = {
       },
     };
   },
-  files: { read: (path) => readFile(path, 'utf8') },
-  keychain: (service, account) =>
-    process.platform === 'darwin'
-      ? new Promise((resolve, reject) => {
-          // no shell, the system's own tool, a short wait: the first read of an item asks the person to allow it
-          execFile('/usr/bin/security', ['find-generic-password', '-a', account, '-s', service, '-w'], { timeout: 5000, env: { HOME: homedir() }, maxBuffer: 1024 * 1024 }, (error, stdout) => {
-            if (error === null) return resolve(stdout.trim());
-            // 44 is "the item could not be found"; anything else is a Keychain that did not answer
-            if ((error as { code?: unknown }).code === 44) return resolve(undefined);
-            reject(new Error('the Keychain did not answer'));
-          });
-        })
-      : Promise.resolve(undefined),
   localModels: (kind) => listLocalModels(kind),
 };
 

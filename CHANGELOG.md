@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The Usage page asks Claude itself for its limits, and Carrier no longer reads Claude's login: macOS does not ask for the Keychain any more.
+- Claude Code is called Claude in the app and the command line.
+
 ## [0.45.0] - 2026-12-28
 
 Fleet shows each epic as one timeline, and an epic that stops to ask you something is answered from the Mac app.

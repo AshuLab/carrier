@@ -1,15 +1,10 @@
-import { createHash } from 'node:crypto';
-import { homedir, userInfo } from 'node:os';
-import { join, relative, resolve } from 'node:path';
 import { z } from 'zod';
 import { localKinds } from '../harnesses/local.ts';
 import { ProbeError, type ExtraUsage, type QuotaSnapshot, type QuotaTarget, type QuotaWindow, type UsagePorts } from './types.ts';
 
-// What each probe asks the provider. The probes only read: a Claude token (from its file or, on a Mac, its Keychain item) is never refreshed
-// here, because a refresh rotates the refresh token and could log the person out of Claude Code, and never leaves the probe. Nothing a provider says is copied into an error: a message is ours, never theirs.
+// What each probe asks the provider, always through the person's own CLI: no probe reads a login or calls a provider itself (ADR 0118). Nothing a CLI says is copied into an error: a message is ours, never theirs.
 
 const PROBE_LIMIT_MS = 15_000;
-const CLAUDE_USAGE_URL = 'https://api.anthropic.com/api/oauth/usage';
 
 /** What a probe found; `status` is `ok` unless it says otherwise. */
 type Probe = (ports: UsagePorts, target: QuotaTarget) => Promise<Omit<QuotaSnapshot, 'provider' | 'status' | 'checkedAt'> & { status?: QuotaSnapshot['status'] }>;
@@ -20,28 +15,8 @@ const timeMs = (iso: string | null | undefined) => {
   return Number.isNaN(at) ? undefined : at;
 };
 
-/** The status an HTTP answer other than 200 means. */
-function httpFailure(status: number): ProbeError {
-  if (status === 401 || status === 403) return new ProbeError('signed_out', 'usage.probe.loginRefused', 'the login was refused');
-  if (status === 429) return new ProbeError('rate_limited', 'usage.probe.providerRateLimited', 'the provider is rate limiting this check');
-  if (status >= 500) return new ProbeError('unavailable', 'usage.probe.providerUnavailable', `the provider answered HTTP ${status}`, { status });
-  return new ProbeError('error', 'usage.probe.providerError', `the provider answered HTTP ${status}`, { status });
-}
-
-async function call(ports: UsagePorts, request: Parameters<UsagePorts['http']>[0]) {
-  try {
-    return await ports.http(request);
-  } catch (error) {
-    const timedOut = (error as NodeJS.ErrnoException).code === 'ETIMEDOUT' || (error as Error).name === 'TimeoutError';
-    throw timedOut ? new ProbeError('error', 'usage.probe.timedOut', 'the check timed out') : new ProbeError('unavailable', 'usage.probe.unreachable', 'the provider could not be reached');
-  }
-}
-
 // ---- Claude
 
-const claudeCredentials = z.looseObject({
-  claudeAiOauth: z.looseObject({ accessToken: z.string().min(1), refreshToken: z.string().nullish(), expiresAt: z.number().optional(), subscriptionType: z.string().nullish() }),
-});
 const claudeWindow = z.object({ utilization: z.number(), resets_at: z.string().nullish() });
 const claudeExtra = z.object({
   is_enabled: z.boolean(),
@@ -59,75 +34,29 @@ const claudeWindowOf = (id: string, label: string, raw: unknown): QuotaWindow[] 
   return [{ id, label, usedPercent: clamp(parsed.data.utilization), ...(resetsAt !== undefined && { resetsAt }) }];
 };
 
-const KEYCHAIN_SERVICE = 'Claude Code-credentials';
+const claudeAccount = z.looseObject({ email: z.string().optional(), subscriptionType: z.string().nullish(), apiKeySource: z.string().optional(), apiProvider: z.string().optional() });
+const claudeAnswer = z.looseObject({ account: claudeAccount.default({}), usage: z.looseObject({ rate_limits_available: z.boolean(), rate_limits: z.looseObject({}).nullish(), subscription_type: z.string().nullish() }) });
 
-/**
- * The Keychain items a Claude login can be in: the default login's is the bare name, and an account with its own config folder has the name
- * and the first eight hex digits of the SHA-256 of the folder as Claude Code was given it. That is a string, so the spellings a person may have
- * used (as written, absolute, with `~`, with a trailing slash) are each tried. A folder that is not the default one never falls back to the bare
- * name: that is another account's login.
- */
-function claudeKeychainServices(configDir: string): string[] {
-  const home = homedir();
-  const absolute = resolve(configDir);
-  const spellings = new Set([configDir, absolute]);
-  if (absolute.startsWith(`${home}/`)) spellings.add(`~/${relative(home, absolute)}`);
-  for (const spelling of [...spellings]) spellings.add(spelling.endsWith('/') ? spelling.slice(0, -1) : `${spelling}/`);
-  const hashed = [...spellings].map((spelling) => `${KEYCHAIN_SERVICE}-${createHash('sha256').update(spelling.normalize('NFC')).digest('hex').slice(0, 8)}`);
-  return absolute === join(home, '.claude') ? [KEYCHAIN_SERVICE, ...hashed] : hashed;
+/** Why Claude did not answer; its own words are not kept. */
+function claudeFailure(error: unknown): ProbeError {
+  const { code, message } = error as { code?: string; message?: string };
+  if (code === 'ENOENT') return new ProbeError('missing', 'usage.probe.claudeNotFound', 'the claude binary was not found');
+  if (code === 'ETIMEDOUT') return new ProbeError('error', 'usage.probe.timedOut', 'the check timed out');
+  if (/\b429\b|rate.?limit|too many requests/i.test(String(message))) return new ProbeError('rate_limited', 'usage.probe.claudeRateLimited', 'Claude is rate limiting this check');
+  return new ProbeError('error', 'usage.probe.claudeNotRun', 'Claude could not be asked');
 }
 
-/** What Claude Code's `security` item is filed under: the login name, or its own placeholder when that is not a plain name. */
-function claudeKeychainAccount(): string {
-  const name = process.env.USER ?? userInfo().username;
-  return /^[a-zA-Z0-9._-]+$/.test(name) ? name : 'claude-code-user';
-}
-
-/** The text of the account's login: its credentials file, or on a Mac the Keychain item Claude Code keeps it in. Never written, never logged. */
-async function claudeCredentialsText(ports: UsagePorts, configDir: string): Promise<string> {
-  try {
-    return await ports.files.read(join(configDir, '.credentials.json'));
-  } catch {
-    // no file: on a Mac the login is in the Keychain
+const claude: Probe = async (ports, { configDir, command }) => {
+  const parsed = claudeAnswer.safeParse(await ports.claudeUsage({ configDir, command, timeoutMs: PROBE_LIMIT_MS }).catch((error) => Promise.reject(claudeFailure(error))));
+  if (parsed.success === false) throw new ProbeError('error', 'usage.probe.claudeAnswerNotUnderstood', 'the Claude usage answer was not understood');
+  const { account, usage } = parsed.data;
+  if (usage.rate_limits_available === false) {
+    const signedIn = account.email !== undefined || account.apiKeySource !== undefined || (account.apiProvider ?? 'firstParty') !== 'firstParty';
+    throw signedIn ? new ProbeError('unavailable', 'usage.probe.claudeNoPlan', 'this Claude account has no plan limits') : new ProbeError('signed_out', 'usage.probe.claudeSignedOut', 'Claude is not signed in');
   }
-  const account = claudeKeychainAccount();
-  for (const service of claudeKeychainServices(configDir)) {
-    let text: string | undefined;
-    try {
-      text = await ports.keychain(service, account);
-    } catch {
-      throw new ProbeError('unavailable', 'usage.probe.claudeKeychainDenied', 'the macOS Keychain did not give the Claude login (it may have been denied; check again to be asked)');
-    }
-    if (text !== undefined) return text;
-  }
-  throw new ProbeError('missing', 'usage.probe.claudeLoginMissing', 'no Claude login found for this account, neither a credentials file nor a macOS Keychain item');
-}
-
-/** The access token of the login. An expired one is not refreshed: Claude Code renews it the next time it runs. */
-async function claudeToken(ports: UsagePorts, configDir: string) {
-  let json: unknown;
-  try {
-    json = JSON.parse(await claudeCredentialsText(ports, configDir));
-  } catch (error) {
-    if (error instanceof ProbeError) throw error;
-    throw new ProbeError('signed_out', 'usage.probe.claudeCredentialsUnreadable', 'the Claude credentials cannot be read');
-  }
-  const parsed = claudeCredentials.safeParse(json);
-  if (parsed.success === false) throw new ProbeError('signed_out', 'usage.probe.claudeCredentialsEmpty', 'the Claude credentials hold no login');
-  const { claudeAiOauth: oauth } = parsed.data;
-  if (oauth.expiresAt !== undefined && oauth.expiresAt <= ports.clock.now()) {
-    throw (oauth.refreshToken ? new ProbeError('signed_out', 'usage.probe.claudeLoginExpiredRenews', 'the Claude login expired; Claude Code renews it the next time it runs') : new ProbeError('signed_out', 'usage.probe.claudeLoginExpired', 'the Claude login expired; sign in again'));
-  }
-  return { accessToken: oauth.accessToken, plan: oauth.subscriptionType ?? undefined };
-}
-
-const claude: Probe = async (ports, { configDir = join(homedir(), '.claude') }) => {
-  const { accessToken, plan } = await claudeToken(ports, configDir);
-  const answer = await call(ports, { url: CLAUDE_USAGE_URL, headers: { authorization: `Bearer ${accessToken}`, 'anthropic-beta': 'oauth-2025-04-20', accept: 'application/json' }, timeoutMs: PROBE_LIMIT_MS });
-  if (answer.status !== 200) throw httpFailure(answer.status);
-  const body = z.looseObject({}).safeParse(answer.json);
-  if (body.success === false) throw new ProbeError('error', 'usage.probe.claudeAnswerNotUnderstood', 'the Claude usage answer was not understood');
-  const data = body.data as Record<string, unknown>;
+  if (usage.rate_limits == null) throw new ProbeError('unavailable', 'usage.probe.claudeNoLimits', 'Claude could not get the limits');
+  const data: Record<string, unknown> = usage.rate_limits;
+  const plan = usage.subscription_type ?? undefined;
 
   const windows = [...claudeWindowOf('5h', '5h', data.five_hour), ...claudeWindowOf('7d', '7d', data.seven_day)];
   // Windows scoped to a model: `seven_day_opus` style keys, or a `model_scoped` list.

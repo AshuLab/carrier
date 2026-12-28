@@ -40479,13 +40479,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to Claude Code, Codex or Antigravity, then check again."
+            "value": "Sign in to Claude, Codex or Antigravity, then check again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia sesión en Claude Code, Codex o Antigravity y vuelve a comprobar."
+            "value": "Inicia sesión en Claude, Codex o Antigravity y vuelve a comprobar."
           }
         }
       }
@@ -41492,13 +41492,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A provider is an AI tool you are signed in to, such as Claude Code or Codex. Models start at its default, at High effort; change them in Settings › Roles."
+            "value": "A provider is an AI tool you are signed in to, such as Claude or Codex. Models start at its default, at High effort; change them in Settings › Roles."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un proveedor es una herramienta de IA con la que tienes sesión iniciada, como Claude Code o Codex. Los modelos empiezan en el suyo por defecto, con esfuerzo Alto; cámbialos en Ajustes › Roles."
+            "value": "Un proveedor es una herramienta de IA con la que tienes sesión iniciada, como Claude o Codex. Los modelos empiezan en el suyo por defecto, con esfuerzo Alto; cámbialos en Ajustes › Roles."
           }
         }
       }
@@ -49631,13 +49631,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code"
+            "value": "Claude"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code"
+            "value": "Claude"
           }
         }
       }
@@ -66996,13 +66996,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code can summarize a conversation you are not using"
+            "value": "Claude can summarize a conversation you are not using"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code puede resumir una conversación que no estás usando"
+            "value": "Claude puede resumir una conversación que no estás usando"
           }
         }
       }
@@ -68553,13 +68553,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only Claude Code has this setting."
+            "value": "Only Claude has this setting."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo Claude Code tiene este ajuste."
+            "value": "Solo Claude tiene este ajuste."
           }
         }
       }
@@ -71571,13 +71571,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A skill is global: every account that reads it or has a link to it can run it. A Claude Code account you add later has no link until you make one."
+            "value": "A skill is global: every account that reads it or has a link to it can run it. A Claude account you add later has no link until you make one."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una skill es global: la puede correr cada cuenta que la lee o que tiene un enlace a ella. Una cuenta de Claude Code que agregues después no tiene enlace hasta que lo hagas."
+            "value": "Una skill es global: la puede correr cada cuenta que la lee o que tiene un enlace a ella. Una cuenta de Claude que agregues después no tiene enlace hasta que lo hagas."
           }
         }
       }
@@ -71605,13 +71605,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Linked into every Claude Code account (~/.claude and the config folder of each account in Providers), and into ~/.gemini/skills when a role uses Antigravity. Codex reads ~/.agents/skills on its own, so it needs no link."
+            "value": "Linked into every Claude account (~/.claude and the config folder of each account in Providers), and into ~/.gemini/skills when a role uses Antigravity. Codex reads ~/.agents/skills on its own, so it needs no link."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enlazada en cada cuenta de Claude Code (~/.claude y la carpeta de configuración de cada cuenta de Proveedores), y en ~/.gemini/skills cuando un rol usa Antigravity. Codex lee ~/.agents/skills por sí mismo, así que no necesita enlace."
+            "value": "Enlazada en cada cuenta de Claude (~/.claude y la carpeta de configuración de cada cuenta de Proveedores), y en ~/.gemini/skills cuando un rol usa Antigravity. Codex lee ~/.agents/skills por sí mismo, así que no necesita enlace."
           }
         }
       }
@@ -83882,13 +83882,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code, Codex and Antigravity, with their accounts"
+            "value": "Claude, Codex and Antigravity, with their accounts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code, Codex y Antigravity, con sus cuentas"
+            "value": "Claude, Codex y Antigravity, con sus cuentas"
           }
         }
       }
@@ -100715,13 +100715,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only Claude Code and Codex take more accounts."
+            "value": "Only Claude and Codex take more accounts."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo Claude Code y Codex admiten más cuentas."
+            "value": "Solo Claude y Codex admiten más cuentas."
           }
         }
       }
@@ -107702,104 +107702,104 @@
         }
       }
     },
-    "text.usage.probe.claudeCredentialsEmpty": {
+    "text.usage.probe.claudeNoLimits": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the Claude credentials hold no login"
+            "value": "Claude could not get the limits"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "las credenciales de Claude no contienen ningún inicio de sesión"
+            "value": "Claude no pudo obtener los límites"
           }
         }
       }
     },
-    "text.usage.probe.claudeCredentialsUnreadable": {
+    "text.usage.probe.claudeNoPlan": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the Claude credentials cannot be read"
+            "value": "this Claude account has no plan limits"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pueden leer las credenciales de Claude"
+            "value": "esta cuenta de Claude no tiene límites de plan"
           }
         }
       }
     },
-    "text.usage.probe.claudeKeychainDenied": {
+    "text.usage.probe.claudeNotFound": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the macOS Keychain did not give the Claude login (it may have been denied; check again to be asked)"
+            "value": "the claude binary was not found"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "el Llavero de macOS no entregó el inicio de sesión de Claude (puede que se haya denegado; vuelve a comprobar para que te lo pregunte)"
+            "value": "no se encontró el programa claude"
           }
         }
       }
     },
-    "text.usage.probe.claudeLoginExpired": {
+    "text.usage.probe.claudeNotRun": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the Claude login expired; sign in again"
+            "value": "Claude could not be asked"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "el inicio de sesión de Claude caducó; inicia sesión de nuevo"
+            "value": "no se pudo consultar a Claude"
           }
         }
       }
     },
-    "text.usage.probe.claudeLoginExpiredRenews": {
+    "text.usage.probe.claudeRateLimited": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "the Claude login expired; Claude Code renews it the next time it runs"
+            "value": "Claude is rate limiting this check"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "el inicio de sesión de Claude caducó; Claude Code lo renueva la próxima vez que se ejecute"
+            "value": "Claude está limitando esta comprobación"
           }
         }
       }
     },
-    "text.usage.probe.claudeLoginMissing": {
+    "text.usage.probe.claudeSignedOut": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no Claude login found for this account, neither a credentials file nor a macOS Keychain item"
+            "value": "Claude is not signed in"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se encontró ningún inicio de sesión de Claude para esta cuenta, ni un archivo de credenciales ni un elemento del Llavero de macOS"
+            "value": "no hay sesión iniciada en Claude"
           }
         }
       }
@@ -107923,23 +107923,6 @@
         }
       }
     },
-    "text.usage.probe.loginRefused": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the login was refused"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "se rechazó el inicio de sesión"
-          }
-        }
-      }
-    },
     "text.usage.probe.noLocalServer": {
       "extractionState": "manual",
       "localizations": {
@@ -107957,57 +107940,6 @@
         }
       }
     },
-    "text.usage.probe.providerError %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the provider answered HTTP %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el proveedor respondió HTTP %1$@"
-          }
-        }
-      }
-    },
-    "text.usage.probe.providerRateLimited": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the provider is rate limiting this check"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el proveedor está limitando esta comprobación"
-          }
-        }
-      }
-    },
-    "text.usage.probe.providerUnavailable %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the provider answered HTTP %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el proveedor respondió HTTP %1$@"
-          }
-        }
-      }
-    },
     "text.usage.probe.timedOut": {
       "extractionState": "manual",
       "localizations": {
@@ -108021,23 +107953,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "la comprobación agotó el tiempo"
-          }
-        }
-      }
-    },
-    "text.usage.probe.unreachable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the provider could not be reached"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no se pudo contactar con el proveedor"
           }
         }
       }

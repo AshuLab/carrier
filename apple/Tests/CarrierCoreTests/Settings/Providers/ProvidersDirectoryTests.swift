@@ -53,8 +53,8 @@ private func quota(_ account: String, five: Double, provider: String = "claude")
 @Test func theSearchCanOpenEveryProviderAccountAndServerOfThisMac() throws {
     let entries = providersSearchEntries(try page(), bundle: english.bundle, locale: english.locale)
     let account = try #require(entries.first { $0.title == "Work" })
-    #expect(account.page == .providers && account.path == ["claude", "claude-work"] && account.detail == "Account of Claude Code · claude-work")
-    #expect(entries.first { $0.title == "Ollama" }?.path == ["ollama"] && entries.first { $0.title == "Claude Code" }?.path == ["claude"])
+    #expect(account.page == .providers && account.path == ["claude", "claude-work"] && account.detail == "Account of Claude · claude-work")
+    #expect(entries.first { $0.title == "Ollama" }?.path == ["ollama"] && entries.first { $0.title == "Claude" }?.path == ["claude"])
     #expect(settingsResults("work", in: entries).first?.path == ["claude", "claude-work"])
 }
 
@@ -67,6 +67,6 @@ private func quota(_ account: String, five: Double, provider: String = "claude")
     #expect(claude.accounts == 2 && claude.summary == "Not installed" && claude.mark == .off)
     // its accounts are not asked for either (there is nothing to sign in to), and the search says what the list says
     #expect(directory.attention.isEmpty)
-    #expect(providersSearchEntries(missing, bundle: english.bundle, locale: english.locale).first { $0.title == "Claude Code" }?.detail == "Not installed")
+    #expect(providersSearchEntries(missing, bundle: english.bundle, locale: english.locale).first { $0.title == "Claude" }?.detail == "Not installed")
 }
 

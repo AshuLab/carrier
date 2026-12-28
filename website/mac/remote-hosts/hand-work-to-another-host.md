@@ -1,7 +1,5 @@
 # Hand work to another host
 
-> Draft. To add (unreleased): the answer of the new session coming back to the one that asked.
-
 An agent can start a session on another of your hosts: to free this Mac, to use an account only that machine has, or to go on with the laptop closed.
 It can use only a host you allowed. You allow one by naming it with `@` in your message.
 
@@ -32,7 +30,25 @@ When the task is about work that is not pushed, the agent says so and asks befor
 
 ## What comes back
 
-Nothing yet: the session that asked is not told when the new one finishes, and cannot read or stop it.
-Follow it on its host.
+When the new session finishes its first task, well or not, the session that asked gets its answer and goes on from there, once, as for a session on the same host.
+You do not ask for it, and the agent does not keep checking.
+When the new session waits for your approval, the one that asked shows that it needs you; you answer on the host where it runs.
+The session that asked cannot read, write to or stop the new one: open it on its host to go on with it.
+
+This also works with the app closed: the machine of the session that asked is the one that waits.
+
+## When a host is down
+
+An answer is not lost if either machine is asleep or out of reach for a while, or if Carrier restarts on the one that asked.
+The one that asked keeps trying, and gets the answer when it can reach the other again.
+
+It is different when the new session is cut before it finishes its first task: its machine is shut down, Carrier stops or restarts there, or you close the session.
+The task does not go on by itself.
+The one that asked is told it was not finished, once that machine can be reached again.
+The session is still there: open it on its host to go on with it.
+If the other host's token was renewed, name it with `@` again.
+
+The wait ends with a note instead of an answer when the new session is deleted on its host, or when you remove the permission to use that host.
+Delete the session that asked, and nothing is waited for.
 
 Only a turn you started can do this, not a voice call. At most four sessions an agent created can be working at once, on all hosts together.

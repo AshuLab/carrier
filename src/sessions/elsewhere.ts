@@ -1,25 +1,47 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
+import type { Clock } from '../orchestration/clock.ts';
 import type { AllowedHost } from './allowed-hosts.ts';
 import { unreachableRefusals } from './allowed-hosts.ts';
 import type { SessionsDb } from './db.ts';
 import { offersShape } from './mcp/host.ts';
-import type { OtherHosts } from './other-hosts.ts';
+import type { AskHost, OtherHosts } from './other-hosts.ts';
 import { RequestRefused } from './remote-host.ts';
 import { ChatRefused } from './runner.ts';
-import { createdElsewhere } from './schema.ts';
+import { createdElsewhere, type OwedWake } from './schema.ts';
+import { titleOf } from './transcript.ts';
+import { watchHosts } from './watch-elsewhere.ts';
 
 /** How long one try to create on another host has: it may start the agent to check a model. Two tries stay under every MCP tool timeout. */
 const CREATE_BOUND_MS = 20_000;
 
-const created = z.object({ sessionId: z.string().min(1).max(100), title: z.string().max(1000) });
-const listed = z.object({ sessions: z.array(z.object({ id: z.string().max(100), state: z.string().max(100), preparation: z.string().max(100).nullable() })) });
+// the id is written into the text that wakes the creator: it takes no words of the other host's
+const created = z.object({ sessionId: z.string().regex(/^[\w-]{1,100}$/), title: z.string().max(1000) });
+/** The most sessions one `firstTasks` request names. */
+export const MAX_FIRST_TASKS = 1000;
+const firstTasks = z.object({
+  sessions: z
+    .array(
+      z.object({
+        sessionId: z.string().max(100),
+        title: z.string().max(1000),
+        working: z.boolean(),
+        ended: z.object({ outcome: z.enum(['ok', 'failed']), answer: z.string().max(20_000) }).optional(),
+        asks: z.object({ id: z.number().int(), text: z.string().max(20_000) }).optional(),
+      }),
+    )
+    .max(MAX_FIRST_TASKS),
+});
+/** The reply of `firstTasks`: of each session asked for that is there, whether it works, how its first task ended once it did and what it waits for the person to approve. */
+export type FirstTasks = z.infer<typeof firstTasks>;
 
 export type CreateElsewhere = { task: string; account: string; model?: string; effort?: string; project?: string; repository?: string; requestId?: string; wake?: boolean };
 
-/** The sessions this server's sessions created on other hosts: the creation, the row kept for each, and their share of the creator's limit (ADR 0120). */
-export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }: {
+type Row = typeof createdElsewhere.$inferSelect;
+
+/** The sessions this server's sessions created on other hosts: the creation, the row kept for each, their share of the creator's limit, and the watch for how each first task ends (ADR 0120). */
+export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, clock, ended, needsYou, changed }: {
   db: SessionsDb;
   hosts: OtherHosts;
   /** This server's id, made when it has none yet: the other host names the origin by it. */
@@ -29,16 +51,75 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
   workingHere: (creatorId: string) => number;
   /** Refuses a creator that may not create on another host. */
   guard: (creatorId: string) => void;
+  clock: Clock;
+  /** Tells the creator how a first task ended; `mark` runs in the transaction that stores what it is owed. */
+  ended: (creatorId: string, end: { sessionId: string; title: string; run: false; finished: boolean; answer: string; on?: string }, mark: (wake: OwedWake | null) => void) => void;
+  needsYou: (creatorId: string, asked: { sessionId: string; title: string; run: false; asks: string }) => void;
+  /** How many answers are still to come changed. */
+  changed: () => void;
 }) {
   /** The creations waiting for their reply, by creator: each holds a place. */
   const inFlight = new Map<string, number>();
   /** Those same creations by creator, host and `requestId`: a call repeated while one runs gets its answer and takes no second place. */
   const creating = new Map<string, Promise<{ sessionId: string; host: string }>>();
+  /** The creations that got no reply, by the same key: the retry that was advised is not refused at the limit, since its session may exist. */
+  // shortcut: kept in memory, so after a restart such a retry needs a free place; store it if that is ever hit
+  const unconfirmed = new Set<string>();
   const openRows = (creatorId: string) => db.select().from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.working, true))).all();
   const places = (creatorId: string) => workingHere(creatorId) + openRows(creatorId).length + (inFlight.get(creatorId) ?? 0);
 
+  const rowIs = ({ creatorSessionId, serverId, requestId }: Row) => and(eq(createdElsewhere.creatorSessionId, creatorSessionId), eq(createdElsewhere.serverId, serverId), eq(createdElsewhere.requestId, requestId));
+  /** The rows whose creator is still to be told. */
+  const untold = () => db.select().from(createdElsewhere).where(eq(createdElsewhere.creatorTold, false)).all();
+
+  const end = (found: Row, how: { finished: boolean; answer: string; title?: string; on?: string }) =>
+    ended(found.creatorSessionId, { ...how, sessionId: found.sessionId, title: titleOf(how.title || found.title), run: false }, (wake) => db.update(createdElsewhere).set({ creatorTold: true, working: false, creatorWake: wake }).where(rowIs(found)).run());
+
+  /** Asks a host how those sessions stand, and tells their creators what is new: an end, a wait for the person, or that it has the session no more. */
+  const read = async (host: AllowedHost, ask: AskHost, asked: Row[]) => {
+    for (let from = 0; from < asked.length; from += MAX_FIRST_TASKS) await readChunk(host, ask, asked.slice(from, from + MAX_FIRST_TASKS));
+  };
+  const readChunk = async (host: AllowedHost, ask: AskHost, chunk: Row[]) => {
+    const { sessions } = await ask('firstTasks', firstTasks, { sessionIds: chunk.map((found) => found.sessionId) });
+    for (const found of chunk) {
+      // read again, with no await from here: the watch and a creator at its limit can both have asked
+      const now = db.select().from(createdElsewhere).where(rowIs(found)).get();
+      if (now === undefined) continue;
+      const there = sessions.find((other) => other.sessionId === now.sessionId);
+      if (there?.working !== true) db.update(createdElsewhere).set({ working: false }).where(rowIs(now)).run();
+      if (now.creatorTold) continue;
+      if (there === undefined) end(now, { finished: false, answer: `No answer will come: the session was deleted on the host "${host.name}"`, on: host.name });
+      else if (there.ended !== undefined) end(now, { finished: there.ended.outcome === 'ok', answer: there.ended.answer, title: there.title, on: host.name });
+      else if (there.asks !== undefined && there.asks.id !== now.asked) {
+        db.transaction(() => {
+          db.update(createdElsewhere).set({ asked: there.asks!.id }).where(rowIs(now)).run();
+          needsYou(now.creatorSessionId, { sessionId: now.sessionId, title: titleOf(there.title || now.title), run: false, asks: there.asks!.text });
+        });
+      }
+    }
+  };
+
+  const watch = watchHosts({
+    clock,
+    hosts,
+    waiting: () => [...new Set(untold().map((found) => found.serverId))],
+    read: async (host, ask) => {
+      await read(host, ask, untold().filter((found) => found.serverId === host.serverId));
+      update();
+    },
+    gone: (serverId) => {
+      for (const found of untold().filter((other) => other.serverId === serverId)) end(found, { finished: false, answer: 'No answer will come here: this server may no longer use the host that session runs on' });
+      changed();
+    },
+  });
+  /** After the rows changed: a host with nothing pending is left, one with something new is read. */
+  const update = (readNow?: string) => {
+    watch.sync(readNow);
+    changed();
+  };
+
   /**
-   * Nothing watches the other hosts, so a creator at its limit asks them which of its sessions still work, and closes the rows of the ones that do not.
+   * A creator at its limit asks the hosts which of its sessions still work: the watch knows only of the ones still to be told, and not of those created with `wake: false`.
    * A host that does not answer keeps its rows; one that is no longer allowed cannot be asked, so its rows stop counting.
    */
   const settle = async (creatorId: string) => {
@@ -53,20 +134,15 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
     await Promise.all(
       [...new Set(open.map((found) => found.serverId))].map(async (serverId) => {
         const host = allowed.find((other) => other.serverId === serverId);
-        let busy = new Set<string>();
-        if (host !== undefined) {
-          try {
-            const { sessions } = await hosts.ask(host, (ask) => ask('list', listed));
-            busy = new Set(sessions.filter((found) => found.state !== 'idle' || found.preparation !== null).map((found) => found.id));
-          } catch (error) {
-            if (error instanceof ChatRefused) return;
-            throw error;
-          }
+        if (host === undefined) return void db.update(createdElsewhere).set({ working: false }).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.serverId, serverId))).run();
+        try {
+          await hosts.ask(host, (ask) => read(host, ask, open.filter((found) => found.serverId === serverId)));
+        } catch (error) {
+          if (error instanceof ChatRefused === false) throw error;
         }
-        const done = open.filter((found) => found.serverId === serverId && busy.has(found.sessionId) === false).map((found) => found.sessionId);
-        if (done.length > 0) db.update(createdElsewhere).set({ working: false }).where(and(eq(createdElsewhere.serverId, serverId), inArray(createdElsewhere.sessionId, done))).run();
       }),
     );
+    update();
   };
 
   return {
@@ -92,9 +168,26 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
       throw new ChatRefused('session.elsewhere', `That session is on another host, "${host}": it cannot be read, written to, waited for or stopped from here; the person opens it in the app`, { host });
     },
 
-    /** The rows of a creator that is deleted. */
+    /** The rows of a creator that is deleted, which ends its waits. */
     forget(creatorId: string) {
       db.delete(createdElsewhere).where(eq(createdElsewhere.creatorSessionId, creatorId)).run();
+      update();
+    },
+
+    /** Starts watching what the rows still wait for; answers the creators with a wake still to deliver. */
+    start() {
+      update();
+      return db.selectDistinct({ id: createdElsewhere.creatorSessionId }).from(createdElsewhere).where(isNotNull(createdElsewhere.creatorWake)).all().map(({ id }) => id);
+    },
+    stop: () => watch.stop(),
+    sync: () => update(),
+    /** How many answers are still to come. */
+    waiting: () => untold().length,
+    /** The wakes a creator is owed for sessions on other hosts. */
+    owed: (creatorId: string) => db.select({ id: createdElsewhere.sessionId, wake: createdElsewhere.creatorWake }).from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), isNotNull(createdElsewhere.creatorWake))).all(),
+    /** A turn of the creator took that wake, or a notice did. */
+    taken(creatorId: string, sessionId: string) {
+      db.update(createdElsewhere).set({ creatorWake: null }).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.sessionId, sessionId))).run();
     },
 
     create(creatorId: string, host: AllowedHost, { requestId = randomUUID(), ...args }: CreateElsewhere): Promise<{ sessionId: string; host: string }> {
@@ -111,8 +204,11 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
       const seen = db.select({ sessionId: createdElsewhere.sessionId }).from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.serverId, host.serverId), eq(createdElsewhere.requestId, requestId))).get();
       if (seen !== undefined) return { sessionId: seen.sessionId, host: host.name };
       guard(creatorId);
-      await this.settleWhenFull(creatorId);
-      this.checkPlace(creatorId);
+      const key = JSON.stringify([creatorId, host.serverId, requestId]);
+      if (unconfirmed.has(key) === false) {
+        await this.settleWhenFull(creatorId);
+        this.checkPlace(creatorId);
+      }
       inFlight.set(creatorId, (inFlight.get(creatorId) ?? 0) + 1);
       try {
         let asked = false;
@@ -148,9 +244,15 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
             throw error;
           })
           .catch((error: unknown) => {
-            throw asked && codeOf(error) !== 'host.refused' ? unknown() : nothing(error);
+            if (asked && codeOf(error) !== 'host.refused') {
+              unconfirmed.add(key);
+              throw unknown();
+            }
+            throw nothing(error);
           });
+        unconfirmed.delete(key);
         db.insert(createdElsewhere).values({ creatorSessionId: creatorId, serverId: host.serverId, requestId, sessionId: reply.sessionId, title: reply.title, creatorTold: wake === false }).onConflictDoNothing().run();
+        update(host.serverId);
         return { sessionId: reply.sessionId, host: host.name };
       } finally {
         inFlight.set(creatorId, inFlight.get(creatorId)! - 1);

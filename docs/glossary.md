@@ -17,6 +17,8 @@ Read this index, then open only the topic that holds the term.
 
 **dictation** ([glossary/dictation.md](glossary/dictation.md)): Dictation, Recognizer, Speech model, Partial text, Global dictation, Dictation widget, Cleanup, Dictation history
 
+**audio** ([glossary/audio.md](glossary/audio.md)): Audio core, Speech engine, Stream, Utterance
+
 **usage** ([glossary/usage.md](glossary/usage.md)): Live quota, Extra credits, Estimated API cost
 
 **release** ([glossary/release.md](glossary/release.md)): Homebrew tap, Release, Appcast, Update key, Free to replace

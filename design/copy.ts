@@ -436,16 +436,16 @@ export type Language = ${LANGUAGES.map((language) => `'${language}'`).join(' | '
 const languages: readonly string[] = ${JSON.stringify(LANGUAGES).replaceAll('"', "'").replaceAll(',', ', ')};
 
 /** The language of a locale such as "es-AR"; a language with no words here reads as ${SOURCE_LANGUAGE}. */
-function languageOf(locale: string): Language {
+export function languageOf(locale: string): Language {
   const language = locale.split(/[-_]/)[0] ?? '';
   return (languages.includes(language) ? language : '${SOURCE_LANGUAGE}') as Language;
 }
 
-function formatNumber(locale: string, value: number): string {
+export function formatNumber(locale: string, value: number): string {
   return new Intl.NumberFormat(locale).format(value);
 }
 
-function pluralOf(locale: string, value: number, cases: { other: string; [selector: string]: string }): string {
+export function pluralOf(locale: string, value: number, cases: { other: string; [selector: string]: string }): string {
   const exact = value === 0 ? cases['=0'] : undefined;
   return exact ?? cases[new Intl.PluralRules(locale).select(value)] ?? cases.other;
 }
@@ -480,4 +480,33 @@ export function emitTypeScript(copy: CompiledCopy): string {
     blocks.push(`export function ${key}(${params}): string {\n  switch (languageOf(locale)) {\n${cases.join('\n')}\n  }\n}\n`);
   }
   return blocks.join('\n');
+}
+
+/** texts.generated.ts for the web: the words of each text code, found by the code a reply carries; `takes` is what its params have to hold. */
+export function emitTextsTypeScript(copy: CompiledCopy): string {
+  const lines = [
+    GENERATED_HEADER,
+    '',
+    "import { formatNumber, type Language, pluralOf } from './copy.generated.ts';",
+    '',
+    '/** `args` was checked against `takes`. */',
+    'type Say = (locale: string, args: any) => string;',
+    "type Variant = { takes: Record<string, 'string' | 'number'> } & Record<Language, Say>;",
+    '',
+    '/** The words of each code; `select` names the param that picks one of its variants, which is the empty one without it. */',
+    'export const texts: Record<string, { select?: string; variants: Record<string, Variant> }> = {',
+  ];
+  for (const compiled of copy.keys.filter((compiled) => isTextKey(compiled.key))) {
+    const { key, analysis } = compiled;
+    const select = analysis.select === null ? '' : `select: '${analysis.select}', `;
+    lines.push(`  '${key.slice('text.'.length)}': { ${select}variants: {`);
+    for (const variant of variants(compiled)) {
+      const takes = variant.args.map((name) => `${name}: '${analysis.args.get(name) === 'number' ? 'number' : 'string'}'`).join(', ');
+      const says = LANGUAGES.map((language) => `${language}: (locale, args) => ${tsExpression(nodesOf(compiled, language, variant), null)}`).join(', ');
+      lines.push(`    '${variant.branch ?? ''}': { takes: {${takes === '' ? '' : ` ${takes} `}}, ${says} },`);
+    }
+    lines.push('  } },');
+  }
+  lines.push('};', '');
+  return lines.join('\n');
 }

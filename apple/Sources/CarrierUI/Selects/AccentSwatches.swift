@@ -24,7 +24,7 @@ public struct AccentSwatches<Custom: View>: View {
 
     public var body: some View {
         HStack(spacing: spacing) {
-            swatch(Copy.appearanceAccentName(theme: theme.title()), color: themeSurfaces(theme, scheme: scheme, translucent: false).accent.map(Color.init) ?? .accentColor, chosen: accent == nil) { accent = nil }
+            themes
             gap
             divider
             ForEach(AccentColor.allCases, id: \.self) { option in
@@ -34,6 +34,27 @@ public struct AccentSwatches<Custom: View>: View {
             gap
             custom
         }
+    }
+
+    /// The theme's own color. On the Mac it says so in a word, or it reads as an eighth color; a phone's row has no room for it.
+    @ViewBuilder private var themes: some View {
+        let name = Copy.appearanceAccentName(theme: theme.title())
+        let color = themeSurfaces(theme, scheme: scheme, translucent: false).accent.map(Color.init) ?? .accentColor
+        #if os(iOS)
+        swatch(name, color: color, chosen: accent == nil) { accent = nil }
+        #else
+        Button { accent = nil } label: {
+            HStack(spacing: Tokens.Space.s6) {
+                Circle().fill(color).frame(width: 14, height: 14)
+                Text(Copy.appearanceTheme()).scaledFont(12).fixedSize()
+            }
+            .padding(.horizontal, Tokens.Space.s10).frame(height: 24)
+            .background(Capsule().fill(Color.primary.opacity(accent == nil ? 0.12 : 0.07)))
+            .overlay(Capsule().strokeBorder(accent == nil ? Color.primary.opacity(0.7) : .clear, lineWidth: 2))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain).tooltip(name).accessibilityLabel(name).accessibilityAddTraits(accent == nil ? .isSelected : [])
+        #endif
     }
 
     /// The line between the theme's own color and the others; the phone's is stronger than the Mac's, which a dark card all but hides.
@@ -88,16 +109,16 @@ public struct ColorDisc<Face: View>: View {
     }
 }
 
-/// The face of a `ColorDisc` that opens the color panel: every hue, and the picked color in the middle once there is one.
-public struct MulticolorFace: View {
+/// The face of a `ColorDisc` that opens the color panel: a plus while no color was picked, and then that color.
+public struct AnyColorFace: View {
     let picked: Color?
 
     public init(picked: Color?) { self.picked = picked }
 
     public var body: some View {
         ZStack {
-            Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
-            if let picked { Circle().fill(picked).padding(Tokens.Space.s4) }
+            Circle().fill(picked ?? Color.primary.opacity(0.1))
+            if picked == nil { Glyph(.plus, size: 10, bold: true).foregroundStyle(.secondary) }
         }
     }
 }

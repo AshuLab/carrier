@@ -77,12 +77,12 @@ private struct CallWindowView: View {
 
     private var key: SessionKey? { if case .session(let key) = shell.selection { key } else { nil } }
     private var layout: LayoutMetrics { LayoutMetrics(cards: cards, border: cardBorder) }
-    private var leadingInset: CGFloat { HeaderMetrics.sidebarToggleLeft(fullScreen: chrome.isFullScreen) - HeaderMetrics.top }
+    private var leadingInset: CGFloat { HeaderMetrics.sidebarToggleLeft(fullScreen: chrome.isFullScreen) - layout.margin }
 
     var body: some View {
         Group { if let key { page(key, row: AllSessions.shared.row(for: key)) } }
             .windowCorners(layout)
-            .padding(layout.gap)
+            .padding(layout.margin)
             .ignoresSafeArea(.container, edges: .top)
             .frame(minWidth: 520, minHeight: 420)
             .background { PanelBackground() }
@@ -124,12 +124,12 @@ private struct CallWindowView: View {
         let title = entry?.title() ?? Copy.callsOperator()
         return WindowHeader(leadingInset: leadingInset) {
             if let open = shell.subagentHeader {
-                CarrierButtonGroup { IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBackToConversation(), size: .large) { shell.leaveSubagent() } }
+                CarrierButtonGroup(size: .regular) { IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBackToConversation(), size: .header) { shell.leaveSubagent() } }
                 HeaderTitle(title: open.title, subtitle: open.subtitle(of: title))
             } else {
-                CarrierButtonGroup {
-                    IconButton(icon: .chevronLeft, name: Copy.callsOlder(), enabled: beside.older != nil, size: .large) { go(to: beside.older) }
-                    IconButton(icon: .chevronRight, name: Copy.callsNewer(), enabled: beside.newer != nil, size: .large) { go(to: beside.newer) }
+                CarrierButtonGroup(size: .regular) {
+                    IconButton(icon: .chevronLeft, name: Copy.callsOlder(), enabled: beside.older != nil, size: .header) { go(to: beside.older) }
+                    IconButton(icon: .chevronRight, name: Copy.callsNewer(), enabled: beside.newer != nil, size: .header) { go(to: beside.newer) }
                 }
                 HeaderTitle(title: title, subtitle: call.isOn(key) ? Copy.callsNow() : entry?.said ?? Copy.callsNothingSaid())
             }

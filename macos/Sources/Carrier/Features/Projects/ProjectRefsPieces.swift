@@ -67,7 +67,6 @@ struct ProjectRefPlaceholder: View {
 struct ProjectFinishedGroup: View {
     let model: ProjectRefsModel
     let scope: RefCategory?
-    let readOnly: String?
     let ask: (PendingRefQuestion) -> Void
 
     var body: some View {
@@ -79,7 +78,7 @@ struct ProjectFinishedGroup: View {
                     SettingsTabRow(title: Copy.projectsRefsFinishedTitle(branch: model.defaultBranch ?? "main"), detail: finishedWords(finished, size: model.size(of: finished)), first: true) {
                         Button { ask(PendingRefQuestion(question: cleanUpQuestion(finished, defaultBranch: model.defaultBranch))) } label: { Text(Copy.projectsCleanUp()) }
                             .buttonStyle(CarrierButtonStyle())
-                            .disabled(readOnly != nil || model.bulk?.running == true).help(readOnly ?? "")
+                            .disabled(model.bulk?.running == true)
                     }
                 }
                 if let report {

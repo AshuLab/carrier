@@ -188,7 +188,9 @@ function tsType(preference: Preference): string {
   }
 }
 
-/** preferences.ts for the web: the value of each key, the defaults and the page of each. */
+const shapes = { bool: 'boolean', int: 'number', double: 'number', string: 'string', map: 'object' } as const;
+
+/** preferences.generated.ts of the web client: the value of each key, the defaults, what tells a good saved value and the page of each. */
 export function emitPreferencesTypeScript(preferences: Preference[]): string {
   const quoted = (key: string): string => JSON.stringify(key);
   const lines = [GENERATED_HEADER, '', '/** What each preference holds; an optional one is absent until it is set. */', 'export interface Preferences {'];
@@ -197,6 +199,8 @@ export function emitPreferencesTypeScript(preferences: Preference[]): string {
   for (const preference of preferences.filter((entry) => entry.optional === false)) {
     lines.push(`  ${quoted(preference.key)}: ${preference.kind === 'map' ? '{}' : JSON.stringify(preference.default)},`);
   }
+  lines.push('} as const;', '', '/** What a saved value has to be: its `typeof`, or one of these words. */', 'export const preferenceShapes = {');
+  for (const preference of preferences) lines.push(`  ${quoted(preference.key)}: ${preference.kind === 'values' ? JSON.stringify(preference.values) : JSON.stringify(shapes[preference.kind])},`);
   lines.push('} as const;', '', "/** The Settings page whose Reset clears each preference; 'none' when no page does. */", 'export const preferencePages = {');
   for (const preference of preferences) lines.push(`  ${quoted(preference.key)}: ${JSON.stringify(preference.page).replaceAll('"', "'")},`);
   lines.push('} as const;', '');

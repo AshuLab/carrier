@@ -11,10 +11,11 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 
 - `config.ts`: that file's schema, defaults and folder paths.
 - `host.ts`: its lifecycle (lock, `sessions.db`, socket).
-- `attachments.ts`: the files of a message (`claimAttachments`, `releaseAttachments`, `sweepPending`); `attachment-uploads.ts`: how a client that cannot write to `pending` puts a file there, one handle per connection ([spec](../../docs/specs/sessions-service.md#attachments)).
-  A chunk must stay under the 1 MiB frame of `src/connection/remote/gateway.ts`.
+- `attachments.ts`: the files of a message; `attachment-uploads.ts`: how a client that cannot write to `pending` puts a file there, one handle per connection.
+  A chunk must stay under the 1 MiB frame of `src/connection/join.ts`.
   A new refusal needs its code in `design/copy` (`text.attachment.*`, en and es) and `UPDATE_FIXTURES=1 pnpm vitest run src/sessions/text-codes.test.ts`.
 - `server.ts`: the socket (`sessions.sock`, a strict request union and a hello like the engine's).
+- `replies.ts`: the types of the replies for a client in TypeScript (`web/`), taken from the code that answers.
 - `offers.ts`: what the host offers and its revision ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), [spec](../../docs/specs/sessions-service.md#offers)); `changes.ts` says it changed (`subscribe { offers }`).
 - `projects-rev.ts`: the revision of the projects list ([ADR 0081](../../docs/adr/server/0081-a-host-says-when-its-projects-change.md), [spec](../../docs/specs/sessions-service.md#projects-notices)); `changes.ts` says it changed (`subscribe { projects }`).
   A new writer of `projects.json` in the service calls `changes.projectsChanged()` after it writes, or no client hears it.
@@ -24,6 +25,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
   `filesChanged(id)` is the explorer's `files` notice (`subscribe { fileSessionIds }`): `file-watch.ts` and a turn that ends call it; it keeps nothing awake.
 - `pages.ts`: the HTML pages an agent shows with `html_show`, a copy of each in its session's folder ([spec](../../docs/specs/html-pages.md)).
 - `idle.ts`: the rule that ends the host.
+- `ended-work.ts`: the subagents and processes that ended in a whole session, and what Clear hid of them.
 - `sessions.ts`: what the requests do (open, send, events, close, the idle close, `openPlan`, `fork`, children, `switchAgent`; [spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests)).
   An archive of a live idle session does not wait for its agent to end; a delete does: its worktree cannot go under a running agent.
   `openPlan` turns a plan into a `preparing` session whose steps run in the background and are stored as `step` events (ADR 0018, [spec](../../docs/specs/session-prepared-on-first-message.md)); a project's actions (ADR 0039, `runActions`) are read from `projects.json` at each preparation ([projects spec](../../docs/specs/projects.md)).
@@ -38,7 +40,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `references.ts`: the `@` tags.
 - `shell.ts`: the port a project's actions run through (`realShell`, its own process group); `FakeShell` in `fake.ts`, and no test runs a real command.
 - `remote-host.ts`: the port to another host (`ConnectHost`, `FakeRemoteHost`); `allowed-hosts.ts`: the hosts it may use ([spec](../../docs/specs/sessions-service.md#allowed-hosts)).
-- `other-hosts.ts`: how a tool asks an allowed host.
+- `other-hosts.ts`: how a tool asks an allowed host; `elsewhere.ts`: the sessions created there.
 - `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters.
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `apple/Tests/Fixtures/project-folder.json`), and `sameRepository` (`apple/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the service brings onto the Mac with the person's `gh` login (ADR 0015, 0063): `cloneRepo`, `githubRepos`, `repoBranches`, the projects requests ([spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests), [worktrees](../../docs/specs/worktree-state-in-projects.md)).
@@ -47,7 +49,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `browse.ts`: `hostInfo`, `listProjects` and `listDirectory`, what a front-end asks of the host's disk (same section).
 - `ChatRefused`, `project-edits.ts`, `providers-requests.ts`, `engine-reload.ts`: [refusals and config requests](../../docs/specs/sessions-service.md#refusals-and-config-requests-in-the-code).
 - `providers.ts`: the `providers` request (accounts with their state, the editor's fields; from `doctor/detect.ts`).
-- `engine-requests.ts` also answers `getEngineConfig`, `listForgeAgents` and `getEngineSetup` (the `gh` login and the bots), the reads that go with its writes, and `createEngineConfig`, which makes `engine.json` once and never over a file ([ADR 0088](../../docs/adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)); the reads name no capability.
+- `engine-requests.ts` also answers `getEngineConfig`, `listForgeAgents` and `getEngineSetup` and `createEngineConfig`, which makes `engine.json` once and never over a file ([ADR 0088](../../docs/adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 - `mcp.ts`: the sessions MCP (ADR 0024), a loopback HTTP server the host starts before `sessions.sock`; toolkits under `mcp/` ([spec](../../docs/specs/sessions-mcp-engine.md)).
   `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`provider_run_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools, the person's own; how to speak in a voice call), on every non-probe open; a new MCP tool must be named here or its test fails.

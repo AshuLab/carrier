@@ -12,7 +12,7 @@ struct PanelView: View {
     @AppStorage(Preference.sidebarArchiveSort) private var archiveSort
     @AppStorage(Preference.terminalDrawerHeight) private var terminalDrawerHeight
     // the layout of the window, as Settings > Appearance sets it: the detail's panels are cards, a fixed gap apart and from the sidebar
-    @AppStorage(Preference.appearanceCards) private var cards
+    @AppStorage(Preference.appearanceCards) var cards
     @AppStorage(Preference.appearanceCardBorder) private var cardBorder
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let terminalStore = CarrierTerminalStore.shared
@@ -109,7 +109,7 @@ struct PanelView: View {
         switch model.shell.selection {
         case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? fleetOffSubtitle(FleetFacts(setup: nil, providers: nil, projects: [], config: EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id)).config)
         case .sessions: sessionsPage(model.sessions.rows, by: effectiveSort, filter: model.filter, hosts: model.sessions.hosts).subtitle
-        case .session: openSession.map(conversationSubtitle) ?? model.shell.run.map { runHeader($0, parent: parentRow(of: $0)).subtitle } ?? ""
+        case .session: openSession.map { conversationWorktree($0) ?? "" } ?? model.shell.run.map { runHeader($0, parent: parentRow(of: $0)).subtitle } ?? ""
         case .terminals: terminalsSubtitle(count: terminalStore.standaloneTerminals().count)
         case .terminal(let id): terminalStore.standaloneTerminal(id: id)?.subtitle() ?? ""
         case .archive: archivePage(model.sessions.rows, by: archiveSort, query: "").subtitle
@@ -234,8 +234,9 @@ struct PanelView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    // the header is a bar over the page's top: a page that scrolls runs under it, and the system blurs what is under it only while content is there
-                    // (the soft edge); a page that does not scroll starts below it
+                    // a terminal is a card always, with room round it
+                    .padding([.horizontal, .bottom], isTerminalPage ? layout.gap - layout.margin : Tokens.Space.none)
+                    // the header is a bar over the page's top: a page that scrolls fades out under it
                     .windowHeader { header(pageItems: $0) }
                     // the Terminal page is not a card: the terminal is, inside it, and the header and the tab bar rest on the window
                     .panelCard(isTerminalPage ? LayoutMetrics(cards: false, border: false) : layout, clipsWithoutCards: isTerminalPage == false)
@@ -271,6 +272,7 @@ struct PanelView: View {
                             )
                         }
                         .id(target.owner)
+                        .padding([.horizontal, .bottom], layout.gap - layout.margin)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
@@ -282,7 +284,7 @@ struct PanelView: View {
                     let files = model.files.model(for: session.key)
                     FileExplorerSlot(
                         model: files, detailWidth: detailWidth, layout: layout,
-                        windowButtonsInset: model.shell.sidebarShown ? nil : HeaderMetrics.leadingInset(sidebarShown: false, fullScreen: chrome.isFullScreen)
+                        windowButtonsInset: model.shell.sidebarShown ? nil : HeaderMetrics.leadingInset(sidebarShown: false, fullScreen: chrome.isFullScreen, cards: cards)
                     ) { showFiles(files, false) }
                         // one panel per session: what one has under way is not the next one's
                         .id(session.key)
@@ -305,7 +307,7 @@ struct PanelView: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
             .windowCorners(layout)
-            .padding(layout.gap)
+            .padding(layout.margin)
             // the header is where the title bar is: the page starts at the window's top, not under the title bar's 32 pt
             .ignoresSafeArea(.container, edges: .top)
             .onChange(of: model.shell.selection) { _, _ in

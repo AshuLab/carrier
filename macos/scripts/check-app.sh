@@ -55,15 +55,16 @@ done
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$L/libghostty-vt/LICENSE" || fail "Ghostty copyright notice missing from $L/libghostty-vt/LICENSE"
 grep -q "Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors" "$L/THIRD-PARTY-NOTICES.md" || fail "Ghostty copyright notice missing from $L/THIRD-PARTY-NOTICES.md"
 grep -q "OUT OF OR IN CONNECTION WITH THE SOFTWARE" "$L/THIRD-PARTY-NOTICES.md" || fail "Ghostty MIT text missing from $L/THIRD-PARTY-NOTICES.md"
-# the engine is inside every release (the app finds it first, `carrierPath`): one executable of the app's architecture and its SQLite addon beside it (ADR 0108),
+# the engine is inside every release (the app finds it first, `carrierPath`): one executable of the app's architecture and its native addons beside it (ADR 0108),
 # with no Node.js, no script and no platform package of the claude-agent-sdk (the engine drives the person's own agents)
 E=Carrier.app/Contents/Resources/engine
-for f in carrier sqlite.node LICENSE VERSION; do
+NATIVE=(sqlite.node sherpa-onnx.node libsherpa-onnx-c-api.dylib libonnxruntime.dylib)
+for f in carrier "${NATIVE[@]}" LICENSE VERSION; do
   [ -s "$E/$f" ] || fail "a release lacks the engine's $f ($E)"
 done
 [ -x "$E/carrier" ] || fail "the engine's carrier is not executable"
 [[ "$(cat "$E/VERSION")" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "the engine's VERSION is '$(cat "$E/VERSION")', not X.Y.Z"
-for f in carrier sqlite.node; do expect "architecture of the engine's $f" "$(lipo -archs "$E/$f")" "${CARRIER_ARCH:-arm64}"; done
+for f in carrier "${NATIVE[@]}"; do expect "architecture of the engine's $f" "$(lipo -archs "$E/$f")" "${CARRIER_ARCH:-arm64}"; done
 expect "the engine's carrier --version" "$("$E/carrier" --version)" "$(cat "$E/VERSION")"
 [ ! -e "$E/dist" ] && [ ! -e "$E/node_modules" ] || fail "the Node engine is inside the app beside the executable"
 [ -z "$(find "$E" -name 'claude-agent-sdk-*' -print -quit)" ] || fail "a claude-agent-sdk platform package is inside the engine (393 MB of a claude binary the engine never runs)"

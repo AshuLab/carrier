@@ -9,10 +9,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type ChatAgent, loadSessionsConfig } from './config.ts';
 import { FakeClock } from '../orchestration/fake.ts';
 import { openSessionsDatabase } from './db.ts';
-import { FakeChatRunner, FakeGit, FakeShell, FakeTextGenerator, fakeProjects, type FakeConversation, type FakeRepo } from './fake.ts';
+import { FakeChatRunner, FakeGit, FakeRemoteHost, FakeShell, FakeTextGenerator, fakeProjects, type FakeConversation, type FakeRepo } from './fake.ts';
+import { createOtherHosts } from './other-hosts.ts';
+import { RequestRefused } from './remote-host.ts';
 import { ChatRefused, textCode } from './runner.ts';
 import { chatCaps } from './transcript.ts';
-import { chatEvents, chatTurns, sessions as schemaSessions } from './schema.ts';
+import { chatEvents, chatTurns, createdElsewhere as schemaCreatedElsewhere, sessions as schemaSessions } from './schema.ts';
 import { capabilities } from './mcp/capabilities.ts';
 import { McpSessionRegistry, startMcpServer } from './mcp.ts';
 import { mcpTools } from './mcp/tools.ts';
@@ -671,6 +673,28 @@ test('a process that ends leaves a stored record with its owner and outcome, red
   expect(stateOf(s, one.id)).toBe('idle');
   expect(rows('sessions').find((r) => r.id === one.id)!.last_active_at).toBe(touched);
   expect(s.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'process').map((e) => (e as { taskId?: string }).taskId)).toEqual(['p', 'm']);
+});
+
+test('the ended work is that of the whole session without the progress of a subagent, and what is cleared is kept over a restart and said by the summary', async () => {
+  const s = setup();
+  const one = await openOne(s);
+  one.conversation.emit({ kind: 'task', callId: 'c', taskId: 't', state: 'started', text: 'Look' });
+  one.conversation.emit({ kind: 'task', callId: 'c', taskId: 't', state: 'progress', tools: 1 });
+  one.conversation.emit({ kind: 'assistant', text: 'meanwhile' });
+  one.conversation.emit({ kind: 'process', taskId: 'p', state: 'completed', taskType: 'local_bash', text: 'pnpm dev', ms: 1 });
+  one.conversation.emit({ kind: 'task', callId: 'c', taskId: 't', state: 'completed' });
+  const work = () => s.sessions.endedWork({ sessionId: one.id });
+  expect(work()).toMatchObject({ events: [{ kind: 'task', state: 'started', text: 'Look' }, { kind: 'process', taskId: 'p' }, { kind: 'task', state: 'completed' }], cleared: [] });
+  const summary = () => s.sessions.events({ sessionId: one.id, limit: 1 });
+  const before = summary();
+  expect(before.session).toMatchObject({ clearedWork: 0 });
+  s.sessions.clearWork({ sessionId: one.id, ids: ['p'] });
+  s.sessions.clearWork({ sessionId: one.id, ids: ['p', 'c'] });
+  expect(work().cleared).toEqual(['p', 'c']);
+  expect(summary()).toMatchObject({ session: { clearedWork: 2 } });
+  expect(summary().summaryRev).not.toBe(before.summaryRev);
+  expect(s.sessions.list({}).sessions[0]).not.toHaveProperty('clearedWork');
+  expect(() => s.sessions.endedWork({ sessionId: '00000000-0000-4000-8000-000000000000' })).toThrow(ChatRefused);
 });
 
 const agent = (...ids: string[]) => ({ kind: 'background' as const, tasks: ids.map((id) => ({ id, kind: 'local_agent', description: `review ${id}`, agentWork: true })) });
@@ -6276,5 +6300,299 @@ describe('steering an active turn', () => {
 
     one.conversation.emit({ kind: 'assistant', text: 'still going' }, { kind: 'turn_end', outcome: 'ok' });
     expect(rows('chat_turns')).toMatchObject([{ outcome: 'ok' }]);
+  });
+});
+
+// Sessions across hosts (ADR 0120): what this host does for a session of another one (`createSession`), and what a creator here keeps of one it made there.
+describe('a session on another host', () => {
+  const origin = { serverId: '11111111-1111-4111-8111-111111111111', sessionId: '33333333-3333-4333-8333-333333333333' };
+  const miniId = '22222222-2222-4222-8222-222222222222';
+  const eventsOf = (s: ReturnType<typeof delegation>, id: string) => s.sessions.events({ sessionId: id, limit: 100 }).events as any[];
+  const newSession = (value: object) => () => ({ archiveAfterDays: 15, deleteAfterDays: 30, newSession: { agent: '', model: '', effort: '', access: {}, workIn: 'baseFolder' as const, ...value } });
+
+  /** A host with one registered project, `App`, a repository. */
+  function far(extra: Partial<Parameters<typeof createSessions>[0]> = {}, { defaults }: { defaults?: object } = {}) {
+    const git = new FakeGit();
+    const project = join(dir, 'project');
+    mkdirSync(join(project, '.git'), { recursive: true });
+    const real = realpathSync(project);
+    git.repos.set(real, { head: 'main', branches: ['main'], remoteBranches: ['main'], origin: 'git@github.com:acme/project.git' });
+    mkdirSync(join(dir, 'home'), { recursive: true });
+    writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: real, name: 'App', origin: 'added', ...(defaults !== undefined && { defaults }) }] }));
+    const s = delegation({ git, projects: fakeProjects(git, new FakeClock()), ...extra });
+    const create = (more: object = {}) => s.sessions.createSession({ task: 'Write the docs', account: 'plain', project: 'App', origin, requestId: 'r1', ...more });
+    const row = (id: string) => s.db.select().from(schemaSessions).where(eq(schemaSessions.id, id)).get()!;
+    const count = () => s.db.select().from(schemaSessions).all().length;
+    /** The options the created session's agent was opened with: the probes are not sessions. */
+    const openedWith = async () => {
+      await vi.waitFor(() => expect(s.claude.conversations.some((conversation) => conversation.sent.length > 0)).toBe(true));
+      return s.claude.opened.filter((opened) => opened.probe !== true).at(-1)!.options;
+    };
+    return { s, git, project: real, create, row, count, openedWith };
+  }
+
+  test('runs in a worktree of its own cut from the default branch, with this host\'s permissions, model and reasoning for new sessions, and the same requestId answers it again, across a restart too', async () => {
+    const ages = newSession({ agent: 'plain', model: 'opus', effort: 'high', access: { permissionMode: 'acceptEdits' } });
+    const { s, project, create, row, count, openedWith } = far({ ages });
+    const [first, again] = await Promise.all([create(), create()]); // a retry that comes while the first runs
+    expect(again).toEqual(first);
+    expect(first.title).toBe('Write the docs');
+    expect(await openedWith()).toEqual({ permissionMode: 'acceptEdits', model: 'opus', effort: 'high' });
+    expect(row(first.sessionId)).toMatchObject({ workspaceKind: 'worktree', worktreeBase: project, worktreeFrom: 'origin/main', createdBySessionId: null });
+    expect(row(first.sessionId).folder).not.toBe(project);
+    expect(count()).toBe(1);
+    expect(s.sessions.list({}).sessions[0]).toMatchObject({ id: first.sessionId, origin });
+    // the first message is the one a created session has: the person's text, with who sent it, and framed for the agent
+    expect(eventsOf(s, first.sessionId).find((event) => event.kind === 'user')).toMatchObject({ text: 'Write the docs', from: { sessionId: origin.sessionId, title: 'another host' } });
+    expect(s.claude.conversations.at(-1)!.sent[0]).toBe(`This message was sent by the agent of a session on another host (id ${origin.sessionId}, which is not on this host), not typed by the person:\n\nWrite the docs`);
+    // the turn is not the person's, so this agent creates nothing
+    await expect(s.sessions.mcpView.createSession(first.sessionId, { task: 'x' })).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
+    const restarted = delegation({ ages });
+    expect(await restarted.sessions.createSession({ task: 'Write the docs', account: 'plain', project: 'App', origin, requestId: 'r1' })).toEqual(first);
+    expect(restarted.sessions.list({}).sessions).toEqual([expect.objectContaining({ id: first.sessionId, origin })]);
+  });
+
+  test('the model the call names wins over the host\'s, and another account takes the permissions and not the model', async () => {
+    const ages = newSession({ agent: 'plain', model: 'opus', effort: 'high', access: { permissionMode: 'plan' } });
+    const named = far({ ages });
+    await named.create({ model: 'sonnet' });
+    expect(await named.openedWith()).toEqual({ permissionMode: 'plan', model: 'sonnet', effort: 'high' });
+    const other = await named.create({ account: 'careful', requestId: 'r2' });
+    await vi.waitFor(() => expect(named.row(other.sessionId).options).toEqual({ permissionMode: 'plan' }));
+  });
+
+  test('a project that has its own defaults for that account gives them, as to a session the person opens in it', async () => {
+    const { create, openedWith } = far({ ages: newSession({ agent: 'plain', model: 'opus', access: { permissionMode: 'auto' } }) }, { defaults: { agent: 'plain', model: 'sonnet', access: { permissionMode: 'plan' } } });
+    await create();
+    expect(await openedWith()).toEqual({ permissionMode: 'plan', model: 'sonnet' });
+  });
+
+  test('a project is named as this host wrote its folder, `~` and all', async () => {
+    vi.stubEnv('HOME', realpathSync(dir));
+    const { create, project, row } = far();
+    writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: '~/project', origin: 'added' }] }));
+    const { sessionId } = await create({ project: '~/project' });
+    await vi.waitFor(() => expect(row(sessionId).worktreeBase).toBe(project));
+  });
+
+  test('what is missing is refused with what this host has instead, and nothing is created', async () => {
+    const { create, count } = far({ binaryFound: (command) => command === 'claude' });
+    const all = 'main, careful, reader, planner, edit, autonomous, plain, cx, cxcareful, cxread, bypass, anti';
+    await expect(create({ account: 'nope' })).rejects.toMatchObject({ code: 'session.fromHost.accountUnknown', message: `There is no account named "nope" on that host; it has: ${all}` });
+    await expect(create({ account: 'cx' })).rejects.toMatchObject({ code: 'session.fromHost.accountNotFound', params: { account: 'cx', accounts: 'main, careful, reader, planner, edit, autonomous, plain, bypass' } });
+    await expect(create({ project: undefined })).rejects.toMatchObject({ code: 'session.fromHost.projectMissing', message: expect.stringContaining(`App (${join(realpathSync(dir), 'project')})`) });
+    await expect(create({ project: 'Other' })).rejects.toMatchObject({ code: 'session.fromHost.projectUnknown', message: expect.stringContaining('"Other"; it has: App (') });
+    await expect(create({ model: 'gpt-9' })).rejects.toMatchObject({ code: 'agent.modelUnknown', message: expect.stringContaining('haiku, opus, sonnet') });
+    await expect(create({ effort: 'max' })).rejects.toMatchObject({ code: 'agent.effortUnknown', message: expect.stringContaining('low, high') });
+    expect(count()).toBe(0);
+  });
+
+  test('a project that names another agent still gives its permissions, and neither it nor the host gives its model', async () => {
+    const { create, openedWith } = far({ ages: newSession({ agent: 'plain', model: 'opus', access: { permissionMode: 'auto' } }) }, { defaults: { agent: 'careful', model: 'sonnet', access: { permissionMode: 'plan' } } });
+    await create();
+    expect(await openedWith()).toEqual({ permissionMode: 'plan' });
+  });
+
+  test('a repository that git rejects takes no session, so none works in the project\'s own folder', async () => {
+    const { git, project, create, count } = far();
+    git.repos.delete(project); // what `rev-parse` answers for another owner's repository: the same 128 as for none
+    await expect(create()).rejects.toMatchObject({ code: 'session.fromHost.noBranch', message: 'The project "App" has no branch to cut a worktree from, or git cannot read it' });
+    expect(count()).toBe(0);
+  });
+
+  test('an account with no permission levels, a repository with no branch, and permissions that cannot be checked each create nothing', async () => {
+    const offScale = far();
+    await expect(offScale.create({ account: 'anti' })).rejects.toMatchObject({ code: 'session.drive.targetOffScale' });
+    expect(offScale.count()).toBe(0);
+    const unborn = far();
+    unborn.git.repos.set(unborn.project, { head: null as never, branches: [] }); // a detached head and nothing on origin
+    await expect(unborn.create()).rejects.toMatchObject({ code: 'session.fromHost.noBranch' });
+    expect(unborn.count()).toBe(0);
+    const broken = far({ ages: newSession({ access: { permissionMode: 'plan' } }) });
+    broken.s.claude.refuseWith = 'not logged in';
+    await expect(broken.create()).rejects.toMatchObject({ code: 'session.fromHost.defaultsUnread' });
+    expect(broken.count()).toBe(0);
+  });
+
+  test.each(['https://github.com/Acme/Project.git', 'ssh://git@github.com/acme/project'])('with no project it is the registered one of the same repository, written as %s', async (url) => {
+    const { git, project, create, row } = far();
+    git.repos.get(project)!.origin = url;
+    const { sessionId } = await create({ project: undefined, repository: 'acme/project' });
+    await vi.waitFor(() => expect(row(sessionId)).toMatchObject({ workspaceKind: 'worktree', worktreeBase: project }));
+  });
+
+  test('none or several of the repository create nothing and say which with the projects, a fork is another, and a named project wins', async () => {
+    const { git, project, create, count, row } = far();
+    const app = `App (${project})`;
+    await expect(create({ project: undefined, repository: 'someone/project' })).rejects.toMatchObject({ code: 'session.fromHost.repositoryNone', message: `That host has no registered project of the repository "someone/project"; name one of its projects: ${app}` });
+    const copy = join(dir, 'copy');
+    mkdirSync(join(copy, '.git'), { recursive: true });
+    const second = realpathSync(copy);
+    git.repos.set(second, { ...git.repos.get(project)! });
+    writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: project, name: 'App', origin: 'added' }, { path: second, origin: 'added', hidden: true }, { path: join(dir, 'gone'), origin: 'added' }] }));
+    // only those of the repository are named, a hidden one too
+    await expect(create({ project: undefined, repository: 'acme/project' })).rejects.toMatchObject({ code: 'session.fromHost.repositorySeveral', message: `That host has several registered projects of the repository "acme/project"; name one of them: ${app}, copy (${second})` });
+    expect(count()).toBe(0);
+    const { sessionId } = await create({ repository: 'someone/else' });
+    await vi.waitFor(() => expect(row(sessionId).worktreeBase).toBe(project));
+  });
+
+  /** A creator here whose server may use `Mini`, a fake that takes sessions and dedups them by `requestId` as a host does. */
+  function near({ allowed = [{ serverId: miniId, name: 'Mini', address: 'ws://mini' }], git = new FakeGit() } = {}) {
+    const mini = Object.assign(new FakeRemoteHost(), { serverId: miniId });
+    const made = new Map<unknown, { sessionId: string; title: string }>();
+    const states = new Map<string, string>();
+    mini.answers = {
+      offers: () => ({ createSession: true, agents: [] }),
+      createSession: (fields) => {
+        if (made.has(fields.requestId) === false) made.set(fields.requestId, { sessionId: `far-${made.size + 1}`, title: 'Far task' });
+        return made.get(fields.requestId);
+      },
+      list: () => ({ sessions: [...made.values()].map(({ sessionId }) => ({ id: sessionId, state: states.get(sessionId) ?? 'working', preparation: null })) }),
+    };
+    const clock = new FakeClock();
+    const hosts = () => createOtherHosts({ clock, allowed: () => allowed, connect: mini.connect, name: 'box' });
+    const start = () => delegation({ git, otherHosts: hosts(), serverId: () => origin.serverId });
+    const s = start();
+    const asked = async (from = s) => {
+      const me = await from.parent();
+      await from.sessions.send({ sessionId: me.id, text: 'hello' });
+      return me.id;
+    };
+    const create = (me: string, more: object = {}, on = s) => on.sessions.mcpView.createSessionOn(hosts().find('Mini')!, me, { task: 'Far task', ...more });
+    const sent = () => mini.requests.filter((request) => request.cmd === 'createSession').map((request) => request.fields);
+    return { s, mini, made, states, allowed, asked, create, sent, start, clock, rows: () => rows('created_elsewhere') };
+  }
+
+  test('asks the host with the caller\'s account and where it comes from, never its permissions, keeps a row, and answers a repeated requestId from it, across a restart too', async () => {
+    const { s, mini, asked, create, sent, start, rows: kept } = near();
+    const me = await asked();
+    expect(await create(me, { requestId: 'r1', project: 'App' })).toEqual({ sessionId: 'far-1', host: 'Mini' });
+    expect(sent()).toEqual([{ task: 'Far task', account: 'main', project: 'App', origin: { serverId: origin.serverId, sessionId: me }, requestId: 'r1' }]);
+    expect(kept()).toEqual([{ creatorSessionId: me, serverId: miniId, requestId: 'r1', sessionId: 'far-1', title: 'Far task', creatorTold: 0, working: 1 }]);
+    await create(me, { wake: false, account: 'codex', model: 'm', effort: 'e' });
+    expect(sent()[1]).toMatchObject({ account: 'codex', model: 'm', effort: 'e', requestId: expect.any(String) });
+    expect(kept()[1]).toMatchObject({ sessionId: 'far-2', creatorTold: 1 });
+    expect(await create(me, { requestId: 'r1' }, start())).toEqual({ sessionId: 'far-1', host: 'Mini' });
+    expect(sent()).toHaveLength(2);
+    expect(mini.connections).toBe(0);
+    expect(s.sessions.mcpView.listSessions(me)).toEqual([]);
+  });
+
+  test('with no project sends the repository of the session, or of the folder its worktree was cut from, and nothing else of its origin', async () => {
+    const git = new FakeGit();
+    const { s, asked, create, sent } = near({ git });
+    const me = await asked();
+    const own = realpathSync(work);
+    const origins: [string | undefined, string | undefined][] = [
+      ['https://x-access-token:secret@github.com/Acme/Project.git', 'acme/project'],
+      ['git@github.com:acme/project.git', 'acme/project'],
+      ['https://user:secret@gitlab.example/acme/project.git', undefined],
+      ['https://github.com/acme/project?token=secret', undefined],
+      [undefined, undefined],
+    ];
+    for (const [url, repository] of origins) {
+      git.repos.set(own, { head: 'main', branches: ['main'], ...(url !== undefined && { origin: url }) });
+      await create(me, { wake: false });
+      expect(sent().at(-1)!.repository, url).toBe(repository);
+      expect(JSON.stringify(sent().at(-1)), url).not.toContain('secret');
+      s.db.delete(schemaCreatedElsewhere).run(); // none of them holds a place
+    }
+    git.repos.set(own, { head: 'main', branches: ['main'], origin: 'git@github.com:acme/project.git' });
+    await create(me, { project: 'App' });
+    expect(sent().at(-1)).not.toHaveProperty('repository');
+    s.db.update(schemaSessions).set({ worktreeBase: own, folder: join(dir, 'gone') }).where(eq(schemaSessions.id, me)).run();
+    await create(me);
+    expect(sent().at(-1)!.repository).toBe('acme/project');
+    s.db.update(schemaSessions).set({ scratch: true }).where(eq(schemaSessions.id, me)).run();
+    await create(me);
+    expect(sent().at(-1)).not.toHaveProperty('repository');
+  });
+
+  test('a cut between the request and its reply is retried with the same requestId; cut twice, the refusal says how to get the session', async () => {
+    const { mini, made, asked, create, sent, rows: kept } = near();
+    const me = await asked();
+    const host = mini.answers.createSession!;
+    let cuts = 1;
+    mini.answers.createSession = (fields) => {
+      const reply = host(fields); // made there before the line goes
+      if (cuts-- > 0) mini.drop();
+      return reply;
+    };
+    expect(await create(me)).toEqual({ sessionId: 'far-1', host: 'Mini' });
+    expect(sent()).toHaveLength(2);
+    expect(sent()[1]!.requestId).toBe(sent()[0]!.requestId);
+    expect(made.size).toBe(1);
+    cuts = 2;
+    await expect(create(me, { requestId: 'r2' })).rejects.toMatchObject({ code: 'host.createUnknown', message: expect.stringContaining('repeat the call with requestId "r2"') });
+    expect(kept()).toHaveLength(1);
+    expect(await create(me, { requestId: 'r2' })).toEqual({ sessionId: 'far-2', host: 'Mini' });
+    expect(made.size).toBe(2);
+  });
+
+  test('the same requestId called twice at once takes one place and answers one session', async () => {
+    const { asked, create, sent, rows: kept } = near();
+    const me = await asked();
+    for (let n = 0; n < 3; n++) await create(me);
+    expect(await Promise.all([create(me, { requestId: 'r4' }), create(me, { requestId: 'r4' })])).toEqual([{ sessionId: 'far-4', host: 'Mini' }, { sessionId: 'far-4', host: 'Mini' }]);
+    expect(sent()).toHaveLength(4);
+    expect(kept()).toHaveLength(4);
+  });
+
+  test('only a turn the person started creates there, not a voice call, and a host that is down, of another version or that refuses creates nothing, in words', async () => {
+    const { s, mini, asked, create, sent, rows: kept } = near();
+    const idle = (await s.parent()).id;
+    await expect(create(idle)).rejects.toMatchObject({ code: 'session.drive.notThePersons' });
+    const me = await asked();
+    const { childId } = await s.start(me, 'edit');
+    await expect(create(childId)).rejects.toMatchObject({ code: 'session.drive.child' });
+    s.db.update(schemaSessions).set({ call: true }).where(eq(schemaSessions.id, me)).run();
+    await expect(create(me)).rejects.toMatchObject({ code: 'session.create.callElsewhere' });
+    s.db.update(schemaSessions).set({ call: false }).where(eq(schemaSessions.id, me)).run();
+    const host = mini.answers;
+    mini.unreachable = 'unreachable';
+    await expect(create(me)).rejects.toMatchObject({ code: 'host.createdNothing', message: 'Nothing was created on "Mini": That host does not answer at this address; host_list says which hosts can take it' });
+    mini.unreachable = undefined;
+    mini.answers = { ...host, offers: () => ({ agents: [] }) };
+    await expect(create(me)).rejects.toMatchObject({ code: 'host.createdNothing', message: 'Nothing was created on "Mini": That host runs a version of Carrier that does not fit this one; update both; host_list says which hosts can take it' });
+    mini.answers = { ...host, createSession: () => Promise.reject(new RequestRefused('There is no account named "main" on that host; it has: astra', 'session.fromHost.accountUnknown')) };
+    await expect(create(me)).rejects.toMatchObject({ code: 'host.createdNothing', message: 'Nothing was created on "Mini": There is no account named "main" on that host; it has: astra' });
+    expect(sent()).toHaveLength(1);
+    expect(kept()).toEqual([]);
+  });
+
+  test('sessions on other hosts count towards the four; at the limit the hosts are asked which still work, and one that does not answer or is removed is dealt with', async () => {
+    const { s, mini, states, allowed, asked, create, rows: kept } = near();
+    const me = await asked();
+    for (let n = 0; n < 3; n++) await create(me);
+    await s.sessions.mcpView.createSession(me, { task: 'here' });
+    await expect(create(me)).rejects.toMatchObject({ code: 'session.createdLimit' });
+    await expect(s.sessions.mcpView.createSession(me, { task: 'here too' })).rejects.toMatchObject({ code: 'session.createdLimit' });
+    expect(kept().map((row) => row.working)).toEqual([1, 1, 1]);
+    states.set('far-1', 'idle');
+    expect(await create(me)).toMatchObject({ sessionId: 'far-4' });
+    expect(kept().map((row) => row.working)).toEqual([0, 1, 1, 1]);
+    states.set('far-2', 'idle');
+    mini.unreachable = 'unreachable';
+    await expect(s.sessions.mcpView.createSession(me, { task: 'here too' })).rejects.toMatchObject({ code: 'session.createdLimit' });
+    allowed.length = 0; // the person removed the permission: nothing there can be asked, so none of it counts
+    await expect(s.sessions.mcpView.createSession(me, { task: 'here too' })).resolves.toMatchObject({ sessionId: expect.any(String) });
+    expect(kept().map((row) => row.working)).toEqual([0, 0, 0, 0]);
+  });
+
+  test('read, send, stop and wait say the session is on another host, and the rows go with their creator', async () => {
+    const { s, asked, create, rows: kept } = near();
+    const me = await asked();
+    const { sessionId } = await create(me);
+    const refusal = { code: 'session.elsewhere', message: 'That session is on another host, "Mini": it cannot be read, written to, waited for or stopped from here; the person opens it in the app' };
+    expect(() => s.sessions.mcpView.related(me, sessionId)).toThrow(refusal.message); // what `session_read` asks
+    await expect(s.sessions.mcpView.sendToSession(me, sessionId, { message: 'x' })).rejects.toMatchObject(refusal);
+    await expect(s.sessions.mcpView.stopSession(me, sessionId)).rejects.toMatchObject(refusal);
+    await expect((async () => s.sessions.mcpView.waitSessions(me, [sessionId], 1000))()).rejects.toMatchObject(refusal);
+    const other = (await s.parent()).id;
+    expect(s.sessions.mcpView.related(other, sessionId)).toBe(false); // only its creator is told where it is
+    await s.sessions.close({ sessionId: me });
+    await s.sessions.delete({ sessionId: me });
+    expect(kept()).toEqual([]);
   });
 });

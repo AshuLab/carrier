@@ -4,9 +4,18 @@ import Foundation
 
 /// The models of dictation that can hear a call: they know every language of a call and write a whole sentence at once. The first is the default.
 let hearingModels = ["fluidaudio.parakeet-ultra", "fluidaudio.parakeet-tdt-v3"].compactMap { id in FluidAudioRecognizer.entries.first { $0.model.id == id }?.model }
+    + AudioCatalog.callHearing
+
+/// What hears a call: `CallListener` in this process, or the audio core.
+protocol CallEars: AnyObject, Sendable {
+    /// `follows`: the voice sounds, so what the person says is written as they say it.
+    func hear(_ samples: [Float], follows: Bool) async throws -> [CallListener.Event]
+    func listen(in language: CallLanguage) async
+    func reset() async
+}
 
 /// Hears a call: finds where the person starts and stops talking (Silero) and writes what they said (one of `hearingModels`), all on this Mac.
-actor CallListener {
+actor CallListener: CallEars {
     enum Event {
         /// Something like a voice: a word, a cough, a door.
         case began

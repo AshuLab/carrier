@@ -49,16 +49,16 @@ import Testing
 
 @MainActor @Test func theTablesOfACallSayWhatCanBeChosenAndDeleted() {
     let ids = hearingModels.map(\.id)
-    #expect(ids == ["fluidaudio.parakeet-ultra", "fluidaudio.parakeet-tdt-v3"])
+    #expect(ids == ["fluidaudio.parakeet-ultra", "fluidaudio.parakeet-tdt-v3", "carrier.parakeet-ultra", "carrier.parakeet-tdt-v3"])
     // dictation's own stays, whoever chose it; any other can go, the one of the call too
     let rows = callEarRows(state: { _ in .downloaded }, chosen: ids[0], dictations: ids[1], busy: false)
-    #expect(rows.map(\.radio) == [true, false] && rows.map(\.action) == [.delete, .none])
+    #expect(rows.map(\.radio) == [true, false, false, false] && rows.map(\.action) == [.delete, .none, .delete, .delete])
     #expect(callEarRows(state: { _ in .downloaded }, chosen: ids[0], dictations: nil, busy: true).allSatisfy { $0.action == .none })
     #expect(callEarRows(state: { _ in .notDownloaded }, chosen: ids[0], dictations: nil, busy: true).allSatisfy { $0.action == .download && $0.radio == nil })
 
     // one on disk that does not load says why, and only while it is the one in use
     let damaged = callEarRows(state: { _ in .downloaded }, chosen: ids[0], dictations: ids[0], busy: false, failure: { _ in "damaged" })
-    #expect(damaged.map(\.action) == [.failed(cause: "damaged"), .delete])
+    #expect(damaged.map(\.action) == [.failed(cause: "damaged"), .delete, .delete, .delete])
 
     let absent = callVoiceRow(.qwen, state: .absent, chosen: true, deletes: false, language: .es)
     #expect(absent.radio == nil && absent.action == .download && absent.size == "1.0 GB")

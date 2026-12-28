@@ -56,6 +56,13 @@ public struct CarrierPlaces: Sendable, Equatable {
     /// Each session's own files: `<session>/attachments/` and `<session>/pages/`.
     public var sessionsData: String { sessions + "/data" }
 
+    // The audio core's: its socket, models and log.
+    public var audio: String { folder + "/audio" }
+    public var audioStartLog: String { audio + "/logs/app-start.log" }
+    public var audioSocket: String { audio + "/state/audio.sock" }
+    /// `<model>/`, and the speech detector's.
+    public var audioModels: String { audio + "/models" }
+
     // The app's: state it keeps, its logs, and a cache that can be deleted and comes back.
     public var app: String { folder + "/app" }
     public var appState: String { app + "/state" }

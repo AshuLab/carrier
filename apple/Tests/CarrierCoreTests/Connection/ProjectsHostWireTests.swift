@@ -81,3 +81,14 @@ func watchingAndUnwatchingGoOutAsTheirGoldensSayAndTheReplyIsTheListAsSavedWithW
     #expect(try await SessionsClient(socketPath: { server.path }).listWatchedRepos() == WatchedRepos(repos: ["AshuLab/carrier", "acme/web"], engineRunning: true))
     #expect(wire.sent.count == 1 && wire.sent[0] as NSDictionary == request as NSDictionary)
 }
+
+@Test func deletingAProjectsFolderAsksTheHostAndReadsWhatBlocksIt() async throws {
+    let wire = Wire()
+    let blocked = serve(reply: ["ok": true, "data": ["deleted": false, "blockers": [["path": "/p/app", "kind": "main", "reason": "uncommitted"]]]], wire: wire)
+    defer { blocked.stop() }
+    #expect(try await SessionsClient(socketPath: { blocked.path }).deleteProjectFolder(path: "/p/app") == [.init(path: "/p/app", reason: .uncommitted)])
+    #expect(wire.sent.count == 1 && wire.sent[0] as NSDictionary == ["cmd": "deleteProjectFolder", "path": "/p/app"] as NSDictionary)
+    let gone = serve(reply: ["ok": true, "data": ["deleted": true, "path": "/p/app", "removedWorktrees": ["/w/a"], "leftWorktrees": []]], wire: Wire())
+    defer { gone.stop() }
+    #expect(try await SessionsClient(socketPath: { gone.path }).deleteProjectFolder(path: "/p/app").isEmpty)
+}

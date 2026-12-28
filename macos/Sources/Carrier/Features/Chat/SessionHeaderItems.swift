@@ -29,11 +29,11 @@ struct SessionHeaderItems: View {
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: shown)
             if let files {
                 let terminal = sessionTerminalAvailable(host: session.host)
-                CarrierButtonGroup {
-                    IconButton(icon: .squareTerminal, name: terminalButtonName(terminal, drawerOpen: drawerOpen), pressed: drawerOpen, size: .toolbar) { toggleTerminal(owner) }
+                CarrierButtonGroup(size: .regular) {
+                    IconButton(icon: .squareTerminal, name: terminalButtonName(terminal, drawerOpen: drawerOpen), pressed: drawerOpen, size: .header) { toggleTerminal(owner) }
                         .disabled(terminal != .available)
                     if session.unprepared == false {
-                        IconButton(icon: .folder, name: files.isOpen ? Copy.explorerHide() : Copy.explorerShow(), pressed: files.isOpen, size: .toolbar) {
+                        IconButton(icon: .folder, name: files.isOpen ? Copy.explorerHide() : Copy.explorerShow(), pressed: files.isOpen, size: .header) {
                             withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { files.isOpen.toggle() }
                         }
                     }

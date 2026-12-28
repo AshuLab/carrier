@@ -131,7 +131,7 @@ struct SessionRowView: View {
 
     /// What VoiceOver says: the title, the state in words, where it works, the server, the agents and when.
     private func spoken(_ content: SessionRowContent) -> String {
-        let state: String? = switch row.state {
+        let state: String? = switch row.turnState {
         case .working: Copy.sessionStatusWorking()
         case .waiting: Copy.sessionNeedsAttention()
         case .idle, .done: row.isWorking ? Copy.sessionWaitingBackground() : row.status == .unread ? Copy.sessionDone() : nil

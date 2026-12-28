@@ -66,12 +66,14 @@ else if (cli.flags.help) {
         break;
       case 'chat':
       case 'sessions-host':
-        // the sessions service and its client run from the Carrier folder alone (ADR 0034), not from an engine config
+      case 'audio-host':
+        // the sessions service, its client and the audio core run from the Carrier folder alone (ADR 0034), not from an engine config
         if (cli.flags.config !== undefined) throw new CliError(2, `carrier ${cli.command} takes no --config: it runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)`);
         if (cli.command === 'chat') exit = await (await import('./commands/chat.ts')).chatCommand(cli.flags);
         else {
-          process.title = 'carrier-sessions-host'; // what `ps` and Activity Monitor show instead of `node`
-          await (await import('./commands/sessions-host.ts')).sessionsHostCommand(); // runs until stopped
+          process.title = `carrier-${cli.command}`; // what `ps` and Activity Monitor show instead of `node`
+          if (cli.command === 'sessions-host') await (await import('./commands/sessions-host.ts')).sessionsHostCommand(); // runs until stopped
+          else await (await import('./commands/audio-host.ts')).audioHostCommand(); // runs until stopped
         }
         break;
       case 'server':
@@ -82,7 +84,7 @@ else if (cli.flags.help) {
         else if (cli.action === 'install') exit = await (await import('./commands/server-control.ts')).serverInstall(folder, cli.flags);
         else if (cli.action === 'uninstall') exit = await (await import('./commands/server-control.ts')).serverUninstall(folder);
         else if (cli.action === 'logs') exit = await (await import('./commands/server-logs.ts')).serverLogs(folder, cli.flags);
-        else if (cli.action === 'status') exit = await (await import('./commands/server-control.ts')).serverStatus(folder, cli.flags);
+        else if (cli.action === 'status') exit = await (await import('./commands/server-report.ts')).serverStatus(folder, cli.flags);
         else if (cli.action === 'block') exit = (await import('./commands/server-access.ts')).serverBlock(folder, cli.device!);
         else if (cli.action === 'allow') exit = (await import('./commands/server-access.ts')).serverAllow(folder, cli.device!);
         else if (cli.action === 'new-token') exit = (await import('./commands/server-access.ts')).serverNewToken(folder);
@@ -90,6 +92,11 @@ else if (cli.flags.help) {
           process.title = 'carrier-server'; // what `ps` and Activity Monitor show instead of `node`
           await (await import('./commands/server.ts')).serverCommand(folder, cli.flags); // runs until stopped
         }
+        break;
+      case 'web':
+        if (cli.flags.config !== undefined) throw new CliError(2, 'carrier web takes no --config: it runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)');
+        process.title = 'carrier-web'; // what `ps` and Activity Monitor show instead of `node`
+        exit = await (await import('./commands/web.ts')).webCommand(folder, cli.flags); // runs until stopped, unless one is running
         break;
       case 'usage':
         if (cli.flags.config !== undefined) throw new CliError(2, 'carrier usage takes no --config: it asks the sessions service, which runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)');

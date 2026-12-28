@@ -50,7 +50,7 @@ public struct SubagentsList: Equatable {
         return BackgroundCounts(running: subagents.count - ended.count, finished: ended.count, failed: ended.filter { $0.status == .failed }.count)
     }
 
-    /// The same list without the finished ones whose ids are in `cleared` (Clear hides them for this open conversation); a running one stays.
+    /// The same list without the finished ones whose ids are in `cleared` (Clear hides them); a running one stays.
     public func hiding(_ cleared: Set<String>) -> SubagentsList {
         var list = self
         list.subagents.removeAll { $0.status != .running && cleared.contains($0.id) }

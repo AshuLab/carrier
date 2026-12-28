@@ -376,7 +376,7 @@ private final class FixtureHostServer: @unchecked Sendable {
                 case "deleteNewDraft":
                     changed { drafts.removeAll { $0["id"] as? String == request["draftId"] as? String }; return true }
                     say(connection, FixtureNewSession.line(id, [String: Any]()))
-                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "sessionPage":
+                case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "endedWork", "clearWork", "sessionPage":
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)

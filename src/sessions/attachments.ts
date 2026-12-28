@@ -18,6 +18,9 @@ export function sessionFolder(sessionId: string, folder?: string) {
   return join(sessionsPlacesOf(folder).data, sessionId);
 }
 
+/** Where a session keeps one file of a message that was sent. */
+export const sentAttachment = (sessionId: string, attachment: string, folder?: string) => join(sessionFolder(sessionId, folder), 'attachments', attachment);
+
 /**
  * The message with every attached copy still in pending moved into the session and its path rewritten; any other path is left as it is.
  * A copy already moved (the same message sent again) is found in the session and rewritten too.

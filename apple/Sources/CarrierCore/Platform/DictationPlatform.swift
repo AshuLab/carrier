@@ -31,6 +31,17 @@ public protocol ModelDownloader: Sendable {
     func download(_ model: SpeechModel, into folder: URL, progress: @MainActor @Sendable (Double) -> Void) async throws
 }
 
+/// The models another process holds (the audio core's): it says whether one is there, downloads it and deletes it, so the store writes nothing of them.
+public protocol HostedModels: Sendable {
+    /// Where its models are.
+    var root: URL { get }
+    func folder(for model: SpeechModel) -> URL
+    func isThere(_ model: SpeechModel) -> Bool
+    /// Returns when the model is there; fails as `ModelDownloader` does.
+    func download(_ model: SpeechModel, progress: @MainActor @Sendable (Double) -> Void) async throws
+    func delete(_ model: SpeechModel) async throws
+}
+
 /// What Cleanup needs from a model server: the models it lists and one completion with a system message and a user message, no tools.
 public protocol TextModelClient: Sendable {
     func models(of server: CleanupServer) async throws -> [String]

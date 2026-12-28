@@ -12,9 +12,11 @@ public struct LayoutMetrics: Equatable, Sendable {
     /// The corner of a card: 12, which with no sidebar is the corner of the macOS window, and a card with a smaller corner looks wrong against it; no setting changes it.
     public static let radius: Double = 12
     public var radius: Double { Self.radius }
-    /// The room between the sidebar and the panels, and between panels, and from the window's edge to the sidebar's top row and the header; no setting changes it.
+    /// The room round a card and between panels; no setting changes it.
     public static let gap: Double = 8
     public var gap: Double { Self.gap }
+    /// The room between the panels and the window's edges and sidebar: a card's gap, and nothing with no cards, where the page is the window's own.
+    public var margin: Double { cards ? Self.gap : 0 }
 
     public init(cards: Bool, border: Bool) {
         self.cards = cards

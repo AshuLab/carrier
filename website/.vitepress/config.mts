@@ -213,6 +213,7 @@ export default defineConfig({
           items: [
             { text: 'Add a remote host', link: '/mac/remote-hosts/add-remote-host' },
             { text: 'Work on another host', link: '/mac/remote-hosts/work-on-another-host' },
+            { text: 'Hand work to another host', link: '/mac/remote-hosts/hand-work-to-another-host' },
             { text: 'When a host is offline', link: '/mac/remote-hosts/offline' },
           ],
         },

@@ -15,12 +15,12 @@ public struct ProjectSheetHosts: Equatable, Sendable {
     public var showsHostSelect: Bool { offered.isEmpty == false }
 }
 
-/// The hosts the sheet in `mode` talks to: in Add project only This Mac, whatever hosts the app holds; in New session the draft's host (`draftHost`, This Mac while there is none), the `hosts` it can offer, and when `showAll` the projects of each other one.
+/// The hosts the sheet in `mode` talks to: in Add project only the one it was opened for (`draftHost`, This Mac while there is none), whatever hosts the app holds; in New session the draft's host, the `hosts` it can offer, and when `showAll` the projects of each other one.
 public func projectSheetHosts(mode: ProjectSheetMode, draftHost: String?, hosts: [String], showAll: Bool) -> ProjectSheetHosts {
+    let acts = draftHost ?? ServerChoice.thisMacID
     switch mode {
-    case .settings: return ProjectSheetHosts(acts: ServerChoice.thisMacID, offered: [], listed: [])
+    case .settings: return ProjectSheetHosts(acts: acts, offered: [], listed: [])
     case .newSession:
-        let acts = draftHost ?? ServerChoice.thisMacID
         return ProjectSheetHosts(acts: acts, offered: hosts, listed: showAll ? hosts.filter { $0 != acts } : [])
     }
 }

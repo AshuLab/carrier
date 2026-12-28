@@ -51,7 +51,7 @@ const harness = () => createSkills({ home: userHome(), folder: home(), now: () =
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
-  offers: () => ({ rev: offersRevNow, scratch: true, keepBackground: true, steer: true, allowedHosts: true, agents: [], accounts: [] }),
+  offers: () => ({ rev: offersRevNow, scratch: true, keepBackground: true, steer: true, allowedHosts: true, createSession: true, agents: [], accounts: [] }),
   harnessModels: async ({ harness }) => {
     if (harness === 'agy' && modelsRefusal) throw new ChatRefused(modelsRefusal, 'The models of agy could not be listed', { harness });
     return { harness, models: [{ id: 'fam-low', label: 'Fam (Low)' }] };
@@ -88,6 +88,8 @@ const controls = (): ChatControls => ({
   archive: async ({ archived }) => ({ archived }),
   delete: async () => ({}),
   rename: ({ title }) => ({ title }),
+  endedWork: () => ({ events: [], cleared: [] }),
+  clearWork: () => ({}),
   pin: () => ({}),
   snooze: () => ({}),
   tellCall: async () => ({ told: true }),
@@ -185,6 +187,7 @@ const controls = (): ChatControls => ({
   },
   // the real writing code, over a scratch Carrier folder
   ...createAllowedHosts({ folder: home(), connect: remoteHost.connect }).requests,
+  createSession: async (args) => ({ args }),
   getSessionsSettings: () => getSessionsSettings(home()),
   editSessionsSettings: ({ changes }) => editSessionsSettings(changes, home()),
   ...providersRequests(home()),
@@ -348,6 +351,8 @@ test('the explorer requests name a session and a relative path, strict, and a re
   expect(await c.ask('{"id":7,"cmd":"sessionChanges","sessionId":"00000000-0000-4000-8000-000000000000"}')).toMatchObject({ id: 7, ok: false, code: 'files.notTracked' });
   expect(await c.ask(`{"id":8,"cmd":"sessionFile","sessionId":"${uuid}","path":"a"}`)).toEqual({ id: 8, ok: true, data: { args: { sessionId: uuid, path: 'a' } } });
   expect(await c.ask(`{"id":9,"cmd":"sessionFile","sessionId":"${uuid}","path":".env","secret":true}`)).toEqual({ id: 9, ok: true, data: { args: { sessionId: uuid, path: '.env', secret: true } } });
+  expect(await c.ask(`{"id":21,"cmd":"sessionFile","sessionId":"${uuid}","path":"a.png","attachment":"${uuid}"}`)).toEqual({ id: 21, ok: true, data: { args: { sessionId: uuid, path: 'a.png', attachment: uuid } } });
+  expect(await c.ask(`{"id":22,"cmd":"sessionFile","sessionId":"${uuid}","path":"a.png","attachment":"../${uuid}"}`)).toMatchObject({ id: 22, ok: false, code: 'request.invalid' });
   expect(await c.ask(`{"id":9,"cmd":"sessionPage","sessionId":"${uuid}","page":"${uuid}"}`)).toEqual({ id: 9, ok: true, data: { args: { sessionId: uuid, page: uuid } } });
   expect(await c.ask(`{"id":9,"cmd":"sessionPage","sessionId":"${uuid}","page":"../x"}`)).toMatchObject({ ok: false, code: 'request.invalid' });
   expect(await c.ask(`{"id":10,"cmd":"sessionFile","sessionId":"${uuid}","path":".."}`)).toMatchObject({ id: 10, ok: false, code: 'files.climbs' });
@@ -1209,7 +1214,7 @@ describe('subscribe and the notices (ADR 0076)', () => {
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();
     const c = await client();
-    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, keepBackground: true, steer: true, allowedHosts: true, agents: [], accounts: [] } });
+    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, keepBackground: true, steer: true, allowedHosts: true, createSession: true, agents: [], accounts: [] } });
     expect(await c.ask('{"id":2,"cmd":"subscribe","offers":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
     offersRevNow = 'r2';
     hub.offersChanged();
@@ -1257,7 +1262,7 @@ describe('subscribe and the notices (ADR 0076)', () => {
     const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-offers.json', import.meta.url)), 'utf8'));
     expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
     expect(sessionsRequest.safeParse(fixture.subscribe).success).toBe(true);
-    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'allowedHosts', 'keepBackground', 'rev', 'scratch', 'steer']);
+    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'allowedHosts', 'createSession', 'keepBackground', 'rev', 'scratch', 'steer']);
     expect(typeof fixture.reply.data.rev).toBe('string');
     expect(fixture.reply.data.scratch).toBe(true);
     expect(fixture.reply.data.steer).toBe(true);
@@ -1409,4 +1414,14 @@ test('allowHost keeps a host across a restart, a second time replaces it, remove
   const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-allowed-hosts.json', import.meta.url));
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
   expect(json).toBe(readFileSync(file, 'utf8'));
+});
+
+test('createSession takes what another host asks to create and nothing else', async () => {
+  await open();
+  const c = await client();
+  const request = { task: 'do it', account: 'claude', model: 'opus', effort: 'high', project: 'App', repository: 'acme/app.web', origin: { serverId: remoteHost.serverId, sessionId: '33333333-3333-4333-8333-333333333333' }, requestId: 'r1' };
+  expect(await c.ask(JSON.stringify({ id: 1, cmd: 'createSession', ...request }))).toEqual({ id: 1, ok: true, data: { args: request } });
+  for (const bad of [{ options: { permissionMode: 'auto' } }, { folder: '/x' }, { origin: { serverId: 'mini', sessionId: 's' } }, { requestId: '' }, { account: undefined }, { repository: 'https://user:secret@github.com/acme/app' }, { repository: 'acme/app?token=x' }, { repository: `acme/${'a'.repeat(200)}` }]) {
+    expect(await c.ask(JSON.stringify({ id: 2, cmd: 'createSession', ...request, ...bad })), JSON.stringify(bad)).toMatchObject({ ok: false, code: 'request.invalid' });
+  }
 });

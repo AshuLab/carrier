@@ -13,7 +13,7 @@ pnpm only (never npm or yarn). Node 26 runs the TypeScript directly.
 - `pnpm build`: compiles to `dist/` (what is published as `@ashulab/carrier`).
 - `pnpm design` writes what `design/generate.ts` generates from `design/` (the copy in English and Spanish, the tokens and the app's preferences); `pnpm design:check` fails when a committed generated file differs, and CI runs it.
 - `pnpm db:generate`: new Drizzle migration after changing the schema in `src/storage`.
-- `pnpm replay:events <stdout.log>`: prints the events a Claude log yields as JSON lines (`--db <file> --execution <id>` stores them).
+- `pnpm replay:events <stdout.log>`: prints the events a Claude log yields as JSON lines.
 - Run from source: `node src/terminal/cli/main.ts <init|doctor|schema|start|status|watch|stop|pause|resume|check|reload|restart|chat|sessions-host|usage>`; `--config file` points the engine at another config, the chat takes only `CARRIER_HOME`.
 
 ## Do not hurt the Carrier you are running on
@@ -29,7 +29,7 @@ A Carrier is usually working on this machine while you change this one: the inst
 
 ## Layout
 
-Everything a terminal user sees lives under `src/terminal`, so a future web UI is a sibling folder and not a rename.
+Everything a terminal user sees lives under `src/terminal`; the web page is `web/`, at the top.
 What any front-end would need stays outside it.
 Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md#repository-structure)); a folder with an `AGENTS.md` keeps its detail there.
 
@@ -38,14 +38,18 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `control`: the engine's control socket, for the macOS app and the CLI ([detail](src/control/AGENTS.md), with the checklist for a new request).
 - `config`: the engine's `engine.json`, the accounts' `providers.json`, the projects' `projects.json` and every path of the Carrier folder (`places.ts`) ([detail](src/config/AGENTS.md), with the checklist for a new field).
 - `protocol`: what a service says to a front-end, whatever carries it ([detail](src/protocol/AGENTS.md)).
-- `connection`: how a front-end reaches a server, on the server's side: the Unix listener and the WebSocket of `carrier server` ([detail](src/connection/AGENTS.md)).
+- `connection`: how a front-end reaches a server, on the server's side: the Unix listener and the WebSockets of `carrier server` and `carrier web` ([detail](src/connection/AGENTS.md)).
+- `machine`: what a front-end asks of the machine it runs on and no service answers: start Fleet, share it, its programs, the other hosts ([detail](src/machine/AGENTS.md)).
 - `sessions`: the sessions service, its own process with its own socket and database ([detail](src/sessions/AGENTS.md)).
+- `audio`: the audio core, its own process: the speech models of this machine, to hear and to speak ([detail](src/audio/AGENTS.md)).
 - `usage`: the quotas and the history of what was used, inside the sessions service ([detail](src/usage/AGENTS.md)).
 - `doctor`: the checks, their remedies and the one detector of harnesses and accounts ([detail](src/doctor/AGENTS.md)).
 - `prompts`: what the agents are told ([detail](src/prompts/AGENTS.md)).
 - `orchestration` (the engine, behind the `GitHub` port), `execution` (the `AgentRunner`/`Workspaces` ports), `harnesses` (the runners), `integrations`, `storage`, `logging`: as their names say.
 - `apple`: the Swift package the apps share, `CarrierCore` and `CarrierUI`, and the contract fixtures ([detail](apple/AGENTS.md)).
 - `macos`: the native app, a client of the socket ([detail](macos/AGENTS.md)).
+- `web`: the page `carrier web` serves, a client like the apps ([detail](web/AGENTS.md)).
+- `desktop`: the Electron app around that page ([detail](desktop/AGENTS.md)).
 - `ios`: the iPhone app, an Xcode project on `apple/` ([detail](ios/AGENTS.md)).
 - `macos/terminal`: Carrier's own terminal, a Swift package with its own build and tests ([detail](macos/terminal/AGENTS.md)).
 
@@ -66,24 +70,24 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 
 For users: [configuration](docs/configuration.md), [preparing a repo](docs/preparing-a-repo.md), [troubleshooting](docs/troubleshooting.md). Decisions: [ADRs](docs/adr/). Evidence behind them: [research](docs/research/).
 
-**The macOS app's look** - [ui](docs/ui.md) is the guide to how `Carrier.app` is drawn and the catalog of its pieces: the kinds of button and which to use, the divider, text fields, selects, rows that open a form (chevron), lists, menus, empty states, spacing, and the mistakes already made. Read it before you touch any view under `macos/Sources/Carrier`, reuse the pieces it names instead of drawing new ones, and update it in the same change when you add or change a piece or a rule.
-It holds how to use the pieces, never what a change did or how one screen behaves (that is `docs/macos/`).
+**The macOS app's look** - [ui](docs/ui.md) is the guide to how `Carrier.app` is drawn and the catalog of its pieces: what each is for, and the mistakes already made. Read it before you touch any view under `macos/Sources/Carrier`, reuse the pieces it names instead of drawing new ones, and update it in the same change when you add or change a piece or a rule.
+How one screen behaves is in `docs/macos/`.
 
 **Trying a change in the app** - `./build-app.sh` with no version builds "Carrier Dev", a separate app (own bundle id and settings, no updater, DEV badge) from the installed Carrier, which you may be using right now.
 Never pass it a version to try something: that build is the release one and shares the installed app's id.
 
 How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
 A change outside an epic (docs, a dependency, a contained fix, CI) goes through its [direct lane](CONTRIBUTING.md#direct-lane): no epic, no tickets.
-Every user-visible change, in the same PR: a line under Unreleased in [CHANGELOG.md](CHANGELOG.md), and the pages and sidebar of the public site ([rules](website/AGENTS.md)), or why none applies.
+Every user-visible change, in its PR: a line under Unreleased in [CHANGELOG.md](CHANGELOG.md), and the pages and sidebar of the public site ([rules](website/AGENTS.md)), or why none applies.
 
-A release is a pushed tag `vX.Y.Z`, run by `.github/workflows/release.yml`; how a release flows to an installed Carrier, the update key and the checks of the first real release are in [releasing](docs/releasing.md). The `release` skill (`.claude/skills/release`) does it from a Mac by running those steps by name: change a step, check the skill.
+A release is a pushed tag `vX.Y.Z`, run by `.github/workflows/release.yml`; the rest is in [releasing](docs/releasing.md). The `release` skill (`.claude/skills/release`) does it from a Mac by running those steps by name: change a step, check the skill.
 
 ## solve skills
 
-This repo uses the **solve** skill set - ideas ship through `sharpen -> to-spec -> to-tickets -> ship -> land`, reaching for `tdd` / `code-review` / `code-post` / `code-resolve` when they earn it.
+This repo uses the **solve** skill set - ideas ship through `sharpen -> to-spec -> to-tickets -> ship -> land`.
 
 **Tracker:** GitHub Issues via the `gh` CLI - work is labelled `solve:epic`, `solve:ticket`, `solve:refined`, `solve:raw`, `solve:ready`.
 
-**The flow** - how work moves, who does what, when to use each skill: `docs/agents/solve-flow.md`.
+**The flow**: `docs/agents/solve-flow.md`.
 
 **Operations** - tracker, branching and lane-worktree commands: `docs/agents/solve.md`.

@@ -9,7 +9,7 @@ import type { Git, GitResult } from './git.ts';
 import { infoOf, pickPullRequest, pullRequestKey, type PullRequestInfo, type PullRequests } from './pull-requests.ts';
 import { sessions } from './schema.ts';
 import { githubWorkOf } from './shell-effects.ts';
-import { createSessionData, DIFF_TTL_MS, DISCOVER_EVERY_MS, IDLE_DIFF_TTL_MS, IDLE_DISCOVER_EVERY_MS, parseNumstat, STATE_TTL_MS, SWEEP_EVERY_MS } from './session-data.ts';
+import { ARCHIVED_EVERY_MS, createSessionData, DIFF_TTL_MS, DISCOVER_EVERY_MS, IDLE_DIFF_TTL_MS, IDLE_DISCOVER_EVERY_MS, parseNumstat, STATE_TTL_MS, SWEEP_EVERY_MS } from './session-data.ts';
 
 let dir: string;
 beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), 'sd-'))));
@@ -266,6 +266,24 @@ test('a working session with no pull request is looked for again after three min
   s.data.kick([s.row()]);
   await settle();
   expect(s.pulls.finds).toHaveLength(2);
+});
+
+test('the archived ones are asked for their open pull requests, and not again until a while after', async () => {
+  const s = setup({}, { ...LINKED, prNumber: 5, archived: true });
+  s.clock.time = ARCHIVED_EVERY_MS;
+  s.pulls.open['ashulab/carrier#5'] = pr(5, 'open');
+  const listed = async () => {
+    s.data.kickArchived([s.row()]);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return s.pulls.asked.length;
+  };
+  expect([await listed(), await listed()]).toEqual([1, 1]);
+  s.clock.time += ARCHIVED_EVERY_MS;
+  s.pulls.open['ashulab/carrier#5'] = pr(5, 'merged');
+  expect(await listed()).toBe(2);
+  expect(s.data.view(s.row()).pr?.state).toBe('merged');
+  s.clock.time += ARCHIVED_EVERY_MS;
+  expect(await listed()).toBe(2); // merged for good
 });
 
 test('a list with no sessions does not use up the window of the sweep: the first one that has some starts it', async () => {

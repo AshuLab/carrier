@@ -1,7 +1,9 @@
 import { connect } from 'node:net';
 import { socketPathFits } from '../../connection/local/socket-path.ts';
+import { requestTable } from '../../protocol/client.ts';
 import { protocolVersion, type EngineHello, type Hello } from '../../protocol/messages.ts';
-import type { TextParams } from '../../orchestration/text-params.ts';
+
+export { RequestRefused as ControlRefused } from '../../protocol/client.ts';
 
 /** Why there is no usable Carrier behind a socket path: nothing listens, it does not answer, or it speaks another protocol. */
 export type Unreachable = 'not-running' | 'no-answer' | 'incompatible';
@@ -19,18 +21,6 @@ export class ControlUnreachable extends Error {
   }
 }
 
-/** An `ok: false` reply: its words as the message, and the code and parameters beside them (no code when the engine predates the codes). Decide by `code`, print the words. */
-export class ControlRefused extends Error {
-  readonly code: string | undefined;
-  readonly params: TextParams;
-
-  constructor(words: string, code?: string, params: TextParams = {}) {
-    super(words);
-    this.code = code;
-    this.params = params;
-  }
-}
-
 export type CarrierClient<H extends Hello = EngineHello> = {
   /** Read when connecting: protocol, version (and the capabilities of an engine). */
   hello: H;
@@ -41,9 +31,6 @@ export type CarrierClient<H extends Hello = EngineHello> = {
 
 // Errors that mean no Carrier is listening there; any other one (a permission, say) is a socket that did not answer.
 const nobodyListening = new Set(['ENOENT', 'ECONNREFUSED', 'ENOTSOCK', 'ENAMETOOLONG']);
-
-const refusalOf = (message: { error?: unknown; code?: unknown; params?: unknown }) =>
-  new ControlRefused(String(message.error), typeof message.code === 'string' ? message.code : undefined, typeof message.params === 'object' && message.params !== null ? (message.params as TextParams) : {});
 
 /** What a command says when the hello it read is of another protocol: which side is older when it can tell, and how the running process is stopped, which no protocol blocks. */
 export const protocolMismatch = (error: ControlUnreachable, running: string, stop: string) => {
@@ -64,9 +51,8 @@ export function connectControl<H extends Hello = EngineHello>(path: string, { ti
   return new Promise((resolve, reject) => {
     const socket = connect(path);
     socket.setEncoding('utf8');
-    const pending = new Map<number, { resolve: (data: unknown) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
+    const table = requestTable({ write: (line) => socket.write(`${line}\n`), timeoutMs, noAnswer: () => new ControlUnreachable('no-answer') });
     let hello: H | undefined;
-    let nextId = 1;
     let buffer = '';
 
     const helloTimer = setTimeout(() => fail('no-answer'), timeoutMs);
@@ -75,14 +61,6 @@ export function connectControl<H extends Hello = EngineHello>(path: string, { ti
       socket.destroy();
       reject(new ControlUnreachable(reason, protocol));
     };
-    const settle = (id: number, finish: (entry: NonNullable<ReturnType<typeof pending.get>>) => void) => {
-      const entry = pending.get(id);
-      if (entry === undefined) return;
-      clearTimeout(entry.timer);
-      pending.delete(id);
-      finish(entry);
-    };
-
     const onLine = (line: string) => {
       let message: any;
       try {
@@ -94,12 +72,9 @@ export function connectControl<H extends Hello = EngineHello>(path: string, { ti
         if (message?.event !== 'hello' || (anyProtocol === false && message.protocol !== protocolVersion)) return fail('incompatible', message?.event === 'hello' ? message.protocol : undefined);
         clearTimeout(helloTimer);
         hello = message as H;
-        return resolve({ hello, request, close: () => socket.destroy() });
+        return resolve({ hello, request: table.request, close: () => socket.destroy() });
       }
-      // the server answers in order, so a reply without an id (a request it could not read) belongs to the oldest one
-      const id: number | undefined = message.id ?? pending.keys().next().value;
-      if (id === undefined) return;
-      settle(id, (entry) => (message.ok === true ? entry.resolve(message.data) : entry.reject(refusalOf(message))));
+      table.reply(message);
     };
 
     socket.on('data', (chunk: string) => {
@@ -115,17 +90,7 @@ export function connectControl<H extends Hello = EngineHello>(path: string, { ti
     });
     socket.on('close', () => {
       if (hello === undefined) return fail('no-answer');
-      for (const id of [...pending.keys()]) settle(id, (entry) => entry.reject(new ControlUnreachable('no-answer')));
+      table.drop();
     });
-
-    function request(cmd: string, fields: Record<string, unknown> = {}): Promise<unknown> {
-      if (socket.destroyed) return Promise.reject(new ControlUnreachable('no-answer'));
-      return new Promise((resolveRequest, rejectRequest) => {
-        const id = nextId++;
-        const timer = setTimeout(() => settle(id, (entry) => entry.reject(new ControlUnreachable('no-answer'))), timeoutMs);
-        pending.set(id, { resolve: resolveRequest, reject: rejectRequest, timer });
-        socket.write(`${JSON.stringify({ ...fields, id, cmd })}\n`);
-      });
-    }
   });
 }

@@ -23,10 +23,10 @@ export function UsagePage({ usage, where }: { usage: UsageStore; where: Navigati
   return (
     <>
       <PageHeader where={where} title={copy.sidebarUsage(locale)} subtitle={copy.epicsPanelUsageSubtitle(locale)}>
-        <Button variant="ghost" size="icon-sm" aria-label={copy.usageCheckAgain(locale)} title={copy.epicsToolbarCheckUsageHelp(locale)} disabled={loading} onClick={checkAgain}><RefreshCwIcon className={loading ? 'animate-spin motion-reduce:animate-none' : ''} /></Button>
+        <Button variant="ghost" size="sm" title={copy.epicsToolbarCheckUsageHelp(locale)} disabled={loading} onClick={checkAgain}><RefreshCwIcon className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />{copy.usageCheckAgain(locale)}</Button>
       </PageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+        <div className="flex w-full flex-col gap-4 px-8 py-4.5 max-md:px-4">
           {problem && <Problem>{problem.message}</Problem>}
           {quotas.length > 0 && <RowGroup className="overflow-hidden">{providerUsage(quotas, now).map((one) => <ProviderRow key={one.provider} usage={one} now={now} checkAgain={checkAgain} signIn={(account) => where.settings.show(`providers/${one.provider}/${encodeURIComponent(account)}`)} />)}</RowGroup>}
           {quotas.length === 0 && problem === undefined && (state.value === undefined

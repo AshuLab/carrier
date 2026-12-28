@@ -7,7 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { timeAgoWords } from '../../core/preferences/time.ts';
 import { REPOSITORY } from '../../core/app/repository.ts';
-import { updateDelays, updateWords, type Updates } from '../../core/updates/updates.ts';
+import { updateDelays, updateWords, type Updates, type UpdatesState } from '../../core/updates/updates.ts';
 import { useUpdates } from '../useUpdates.ts';
 import { CarrierMark } from '../shell/CarrierMark.tsx';
 import { SwitchRow, usePreferences } from './preference-rows.tsx';
@@ -15,6 +15,10 @@ import type { SettingsProps } from './settings-props.ts';
 
 const locale = navigator.language;
 const links = [[copy.aboutLinkReleaseNotes(locale), `${REPOSITORY}/releases`], [copy.aboutLinkDocumentation(locale), `${REPOSITORY}/tree/main/docs`], [copy.aboutLinkGitHub(locale), REPOSITORY]] as const;
+
+const NONE: UpdatesState = { phase: { is: 'none' }, isUnchecked: false };
+const none = () => NONE;
+const never = () => () => {};
 
 export function AboutPage({ desktop, firstRun, preferences }: SettingsProps) {
   const updates = useUpdates(desktop?.updates);
@@ -31,27 +35,30 @@ export function AboutPage({ desktop, firstRun, preferences }: SettingsProps) {
         <Row title={copy.aboutStarTitle(locale)} detail={copy.aboutStarDetail(locale)}><LinkButton href={REPOSITORY}>{copy.aboutStarButton(locale)}</LinkButton></Row>
         <Row title={copy.onboardingWelcomeTitle(locale)} detail={copy.aboutWelcomeDetail(locale)}><Button size="sm" variant="secondary" onClick={firstRun.show}>{copy.sessionOpen(locale)}</Button></Row>
       </RowGroup>
-      {updates && <UpdatesGroup updates={updates} preferences={preferences} />}
+      {desktop && <UpdatesGroup key={String(updates === undefined)} updates={updates} preferences={preferences} />}
+      {desktop && <RowGroup title={copy.aboutGroupEngine(locale)}><Row title={copy.aboutRowEngine(locale)} detail={copy.lifecycleEngineInApp(locale)} /></RowGroup>}
     </>
   );
 }
 
-const LinkButton = ({ href, children }: { href: string; children: string }) => <Button size="sm" variant="secondary" className="rounded-full" nativeButton={false} render={<a href={href} target="_blank" rel="noreferrer noopener" />}>{children}</Button>;
+const LinkButton = ({ href, children }: { href: string; children: string }) => <Button size="sm" variant="secondary" nativeButton={false} render={<a href={href} target="_blank" rel="noreferrer noopener" />}>{children}</Button>;
 
-function UpdatesGroup({ updates, preferences }: { updates: Updates; preferences: SettingsProps['preferences'] }) {
-  const { phase, checkedAt, isUnchecked } = useSyncExternalStore(updates.subscribe, updates.state);
+/** A build that is replaced by nothing (one of a clone, or on a Mac) has them too, off and saying so. */
+function UpdatesGroup({ updates, preferences }: { updates?: Updates; preferences: SettingsProps['preferences'] }) {
+  const { phase, checkedAt, isUnchecked } = useSyncExternalStore(updates?.subscribe ?? never, updates?.state ?? none);
   const chosen = usePreferences(preferences);
+  const isOff = updates === undefined;
   const words = updateWords(phase, locale);
   const checked = checkedAt === undefined ? undefined : copy.aboutLastChecked(locale, { when: timeAgoWords(checkedAt, Date.now(), chosen, locale) });
   return (
     <RowGroup title={copy.aboutGroupUpdates(locale)}>
-      <Row title={copy.aboutRowCarrier(locale, { version })} detail={words?.says ?? [isUnchecked ? copy.pieceCheckFailed(locale) : copy.pieceUpToDate(locale), checked].filter(Boolean).join(' · ')}>
+      <Row title={copy.aboutRowCarrier(locale, { version })} detail={isOff ? copy.aboutNoUpdates(locale) : words?.says ?? [isUnchecked ? copy.pieceCheckFailed(locale) : copy.pieceUpToDate(locale), checked].filter(Boolean).join(' · ')}>
         {words?.isWorking && <Spinner />}
-        {words ? <Button size="sm" disabled={words.isWorking} onClick={updates.press}>{words.button}</Button> : <Button size="sm" variant="secondary" onClick={updates.checkNow}>{copy.aboutCheckNow(locale)}</Button>}
+        {words ? <Button size="sm" disabled={words.isWorking} onClick={updates?.press}>{words.button}</Button> : <Button size="sm" variant="secondary" disabled={isOff} onClick={updates?.checkNow}>{copy.aboutCheckNow(locale)}</Button>}
       </Row>
-      <SwitchRow preferences={preferences} name="updates.check" title={copy.aboutRowCheck(locale)} detail={copy.aboutRowCheckDetail(locale)} />
-      <SwitchRow preferences={preferences} name="updates.install" disabled={chosen['updates.check'] === false} title={copy.aboutRowInstall(locale)} detail={copy.aboutRowInstallDetail(locale)} />
-      <Row title={copy.aboutRowDelay(locale)} detail={copy.aboutRowDelayDetail(locale)} below={<Segmented label={copy.aboutRowDelay(locale)} value={String(chosen['updates.delayDays'])} choices={updateDelays.map((days) => ({ value: String(days), words: copy.updatesDelay(locale, { days }) }))} choose={(days) => preferences.set('updates.delayDays', Number(days))} />} />
+      <SwitchRow preferences={preferences} name="updates.check" disabled={isOff} title={copy.aboutRowCheck(locale)} detail={copy.aboutRowCheckDetail(locale)} />
+      <SwitchRow preferences={preferences} name="updates.install" disabled={isOff || chosen['updates.check'] === false} title={copy.aboutRowInstall(locale)} detail={copy.aboutRowInstallDetail(locale)} />
+      <Row title={copy.aboutRowDelay(locale)} detail={copy.aboutRowDelayDetail(locale)} below={<Segmented label={copy.aboutRowDelay(locale)} disabled={isOff} value={String(chosen['updates.delayDays'])} choices={updateDelays.map((days) => ({ value: String(days), words: copy.updatesDelay(locale, { days }) }))} choose={(days) => preferences.set('updates.delayDays', Number(days))} />} />
     </RowGroup>
   );
 }

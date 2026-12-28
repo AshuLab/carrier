@@ -1,4 +1,4 @@
-import { Figure } from '@/components/Bars';
+import { Figure, Figures } from '@/components/Bars';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { usageFigures, type Metric } from '../../core/usage/figures.ts';
 import type { UsageState } from '../../core/usage/usage.ts';
@@ -22,10 +22,10 @@ export function UsageFigures({ value, metric, days }: { value: NonNullable<Usage
     </>
   );
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <Figures>
       {metric === 'tokens' ? (
         <>
-          <Figure name={copy.usageKpiTokens(locale)} value={tokenWords(one.tokens)} note={copy.usageLineParts(locale)} />
+          <Figure isMain name={copy.usageKpiTokens(locale)} value={tokenWords(one.tokens)} note={copy.usageLineParts(locale)} />
           <Figure name={copy.usageCardFresh(locale)} value={tokenWords(one.freshInput)} note={copy.usageLineNotCached(locale)} />
           {cache}
           <Figure name={copy.usageCardOutput(locale)} value={tokenWords(one.output)} note={copy.usageMixOutput(locale)} />
@@ -35,7 +35,7 @@ export function UsageFigures({ value, metric, days }: { value: NonNullable<Usage
         </>
       ) : (
         <>
-          <Figure name={copy.usageKpiCost(locale)} value={money(one.costUsd)} warns={one.unpriced > 0} note={one.unpriced > 0 ? copy.usageKpiUnpriced(locale, { count: one.unpriced }) : copy.usageLineEstimated(locale)} />
+          <Figure isMain name={copy.usageKpiCost(locale)} value={money(one.costUsd)} warns={one.unpriced > 0} note={one.unpriced > 0 ? copy.usageKpiUnpriced(locale, { count: one.unpriced }) : copy.usageLineEstimated(locale)} />
           <Figure name={copy.usageCardPerDay(locale)} value={unitMoney(one.costPerDay)} note={days === 1 ? copy.usageLineAverageHours(locale) : copy.usageLineAverageDays(locale, { days })} />
           <Figure name={copy.usageCardCostPerTurn(locale)} value={or(one.costPerTurn, unitMoney)} note={turns} />
           <Figure name={copy.usageCardPerMillion(locale)} value={or(one.costPerMillion, unitMoney)} note={copy.usageLineBlended(locale)} />
@@ -44,6 +44,6 @@ export function UsageFigures({ value, metric, days }: { value: NonNullable<Usage
           {last}
         </>
       )}
-    </div>
+    </Figures>
   );
 }

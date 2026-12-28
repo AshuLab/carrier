@@ -44,7 +44,7 @@ export function FleetPage({ fleet, epics, answers, host, where, preferences }: P
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{content}</div>
     </>
   );
-  const kept = isRunning && <div className="p-6 pb-0"><ControlBlock {...controls} /></div>; // one that still runs keeps its controls
+  const kept = isRunning && <div className="p-4.5 pb-0"><ControlBlock {...controls} /></div>; // one that still runs keeps its controls
   if (standing.is === 'notSet') return page(<>{kept}<FleetSetupPage host={host} settings={settings} openSettings={openSettings} /></>);
   if (standing.is === 'invalid') {
     return page(
@@ -59,7 +59,7 @@ export function FleetPage({ fleet, epics, answers, host, where, preferences }: P
   const said = isRunning ? [problems.check, problems.intake, refused].flatMap((problem) => problem?.message ?? []) : [];
   return page(
     <>
-      {said.map((words) => <Problem key={words} className="mx-6 mt-6 w-auto">{words}</Problem>)}
+      {said.map((words) => <Problem key={words} className="mx-4.5 mt-4.5 w-auto">{words}</Problem>)}
       <FleetHome controls={controls} actions={epics} answers={answers} chosen={chosen} openEpic={({ repo, issue }) => where.openEpic({ repo, issue })} />
     </>,
     isRunning ? homeLine(shown.snapshot) : config && copy.epicsRepos(locale, { count: config.repos.length }),

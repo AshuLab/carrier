@@ -9,7 +9,7 @@ import type { EpicAnswers } from '../../core/fleet/epics/answers.ts';
 import { yourTurn } from '../../core/fleet/epics/groups.ts';
 import type { EpicKey, EpicRow, Snapshot } from '../../core/fleet/epics/rows.ts';
 import { epicTitle, shortName } from './epic-words.ts';
-import { Count } from './Count.tsx';
+import { Counted } from './Count.tsx';
 import { stopLine, turnAction } from './home-words.ts';
 import { agoWords, type Times } from './time-words.ts';
 
@@ -25,7 +25,7 @@ export function YourTurn({ rows, snapshot, times, isOff = false, actions, answer
   if (isOff && count === 0) return null;
   return (
     <>
-      <RowGroup title={isOff ? copy.fleetOffYourTurn(locale) : copy.epicsYourTurn(locale)} action={count > 0 && <Count>{copy.epicsItems(locale, { count })}</Count>}>
+      <RowGroup title={<Counted title={isOff ? copy.fleetOffYourTurn(locale) : copy.epicsYourTurn(locale)} count={count > 0 ? copy.epicsItems(locale, { count }) : undefined} />}>
         {problem !== null && <Row icon={<TriangleAlertIcon className="text-destructive" />} title={copy.fleetName(locale)} detail={problem} />}
         {turn.map((row) => {
           const action = isOff ? undefined : turnAction(row.epic, snapshot, actions.can);
@@ -46,7 +46,7 @@ export function YourTurn({ rows, snapshot, times, isOff = false, actions, answer
         {count === 0 && <EmptyState icon={<CircleCheckIcon />} title={copy.emptyNothingNeedsYouTitle(locale)} line={copy.emptyNothingNeedsYouLine(locale)} />}
       </RowGroup>
       {ready.length > 0 && (
-        <RowGroup title={copy.sidebarGroupReadyForTest(locale)} action={<Count>{copy.epicsItems(locale, { count: ready.length })}</Count>}>
+        <RowGroup title={<Counted title={copy.sidebarGroupReadyForTest(locale)} count={copy.epicsItems(locale, { count: ready.length })} />}>
           {ready.map((row) => {
             const { prNumber } = row.epic;
             return <LinkRow key={epicName(row)} icon={<CheckIcon className="text-green-600" />} title={epicTitle(row)} detail={[shortName(row), prNumber != null && copy.sidebarPr(locale, { number: String(prNumber) }), agoWords(row.since, times)].filter(Boolean).join(' · ')} open={() => openEpic(row)} />;

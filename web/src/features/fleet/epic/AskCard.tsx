@@ -43,7 +43,7 @@ export function Choices({ options, isChosen, choose, disabled, isLong }: Choices
   return (
     <div className="flex flex-col gap-1">
       {options.map(({ title, detail }, at) => (
-        <Button key={at} data-key={at + 1} title={at < 9 ? `⌃${at + 1}` : undefined} variant={isChosen(at) ? 'secondary' : 'ghost'} aria-pressed={isChosen(at)} disabled={disabled} className="h-auto shrink items-start justify-start gap-2.5 px-2 py-2 text-left font-normal whitespace-normal" onClick={() => choose(at)}>
+        <Button key={at} data-key={at + 1} title={at < 9 ? `⌃${at + 1}` : undefined} variant={isChosen(at) ? 'secondary' : 'ghost'} aria-pressed={isChosen(at)} disabled={disabled} size="row" className="items-start gap-2.5 py-2" onClick={() => choose(at)}>
           <span aria-hidden className={cn('flex size-5 shrink-0 items-center justify-center rounded-md border text-xs tabular-nums', isChosen(at) && 'border-primary bg-primary text-primary-foreground')}>{at + 1}</span>
           <span className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
             <span className="font-medium">{title}</span>

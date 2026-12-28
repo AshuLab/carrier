@@ -51,7 +51,7 @@ export function FleetSection({ fleet, epics, host, where, preferences, isOpen, p
     <SidebarSection
       icon={<SendIcon />} title={copy.fleetName(locale)} end={<>
         <Badge variant={control.is === 'failed' ? 'destructive' : isOnItsWay ? 'secondary' : workTone(is)} className="h-4.5 text-[0.6875rem]">{isOnItsWay ? control.title : workWords[is]}</Badge>
-        {button && <Button variant="secondary" size="icon-xs" className="relative z-10 -mr-1 rounded-full [&_svg]:fill-current" aria-label={quick[button]} title={quick[button]} onClick={() => pressFleet(button)}>{button === 'pause' ? <PauseIcon /> : <PlayIcon />}</Button>}
+        {button && <Button variant="secondary" size="icon-xs" className="relative z-10 -mr-1 [&_svg]:fill-current" aria-label={quick[button]} title={quick[button]} onClick={() => pressFleet(button)}>{button === 'pause' ? <PauseIcon /> : <PlayIcon />}</Button>}
       </>}
       isCurrent={isHome} isOpen={isOpen} press={press}
       below={slots && (

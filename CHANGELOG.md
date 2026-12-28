@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - An HTML page an agent shows opens in your browser from the Mac app, when the session runs on that Mac.
-  In the browser the page has internet access, which it does not have inside Carrier.
+  In the browser the page has internet access, which it does not have inside Carrier, so it asks first.
 
 ## [0.45.0] - 2026-12-28
 

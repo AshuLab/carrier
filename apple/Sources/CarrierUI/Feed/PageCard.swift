@@ -1,4 +1,5 @@
 import CarrierCore
+import OSLog
 import SwiftUI
 
 extension EnvironmentValues {
@@ -26,7 +27,7 @@ public struct PageCard: View {
             HStack(spacing: Tokens.Space.s8) {
                 Text(page.title).scaledFont(11.5, weight: .medium).lineLimit(1)
                 Spacer(minLength: 0)
-                #if os(macOS)
+                #if os(macOS) // macOS only: the host's file is on the Mac's disk
                 if let model = actions.model { PageBrowserButton(page: page, model: model) }
                 #endif
                 if let model = actions.model, let opensPage {
@@ -43,21 +44,37 @@ public struct PageCard: View {
     }
 }
 
-#if os(macOS)
-/// Opens the host's copy of the page in the person's browser; nothing when that file is not on this Mac.
+#if os(macOS) // macOS only: the host's file is on the Mac's disk, and `NSWorkspace` opens it
+/// Opens the host's copy of the page in the person's browser, once they know it has a network there; nothing when that file is not on this Mac.
 public struct PageBrowserButton: View {
     let page: ChatPage
     let model: ConversationModel
+    @State private var asks = false
+
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "dev.ashulab.carrier", category: "html-pages")
 
     public init(page: ChatPage, model: ConversationModel) { (self.page, self.model) = (page, model) }
 
     public var body: some View {
         if let file = model.file(of: page) {
-            IconButton(icon: .externalLink, name: "\(Copy.chatPageLinkOpen()), \(page.title)") {
-                // the browser and not the app of .html files, which can be an editor
-                guard let browser = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!) else { return }
-                NSWorkspace.shared.open([file], withApplicationAt: browser, configuration: NSWorkspace.OpenConfiguration())
-            }
+            IconButton(icon: .externalLink, name: "\(Copy.chatPageLinkOpen()), \(page.title)") { asks = true }
+                .alert(Copy.chatPageBrowserTitle(), isPresented: $asks) {
+                    Button(Copy.alertCancel(), role: .cancel) {}
+                    Button(Copy.chatPageLinkOpen()) { Self.open(file) }
+                } message: {
+                    Text(Copy.chatPageBrowserNote())
+                }
+        }
+    }
+
+    /// In the browser and not in the app of `.html` files, which can be an editor.
+    private static func open(_ file: URL) {
+        guard let browser = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!) else {
+            log.error("a page was not opened: this Mac has no browser")
+            return
+        }
+        NSWorkspace.shared.open([file], withApplicationAt: browser, configuration: NSWorkspace.OpenConfiguration()) { @Sendable _, error in
+            if let error { log.error("a page was not opened in the browser: \(error.localizedDescription, privacy: .public)") }
         }
     }
 }

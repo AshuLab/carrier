@@ -7,6 +7,13 @@ Each is drawn, in all its variants, in the first tab of the gallery: `pnpm --fil
 A screen puts these together and adds only its layout.
 What shows up in two screens becomes a piece here, with a row in this table and a place in `src/gallery/Carrier.tsx`.
 `src/components/ui/` is what they are made of (shadcn over Base UI).
+There is one copy of each, and our style is inside it, so a change of look is made once:
+
+1. `src/index.css` has the tokens: the colors of each theme, the sizes and the radius.
+2. `src/components/ui/` has the shape of each control: a `Button` is round, a `Select` and an `InputGroup` are filled and have no line. A look every use has goes there, as the default or as a `variant` or `size`.
+3. The pieces of this table put them together, and a screen says only where things go.
+
+A `className` in a screen that changes the shape, the fill or the height of a control is a variant that is missing in `ui/`.
 A piece only puts those together: what shadcn has (a button, a radio, a table, a card, a row) is never drawn again, neither here nor in a screen.
 
 | Piece | Use it for | Not for |
@@ -14,6 +21,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `PageHeader` (`features/shell`) | The top of every page: back, forward, its title and what can be done | A title inside a page (`RowGroup`) |
 | `Capsule` | Buttons of a header that go together, with a line between them; `isWorking` sends a light round it | One button with words (`Button`) |
 | `SidebarSection` | A section of the sidebar: its row with its `count` or its state at the `end`, a search and tools that show when it is pointed at, and the list that opens under it | A group inside a list |
+| `HeaderActions` (`features/settings`) | What can be done on a page of Settings as a whole, in its header | What is done to one row (`Row`) |
 | `HeaderSearch` | The search of a page, in its header: a button that opens its field | The search of a section of the sidebar (`SidebarSection`) |
 | `EmptyState` | Nothing to show, or its content on its way (`isLoading`): what it is, why, and what can be done | One line inside a list, a picker or the sidebar (`EmptyLine`) |
 | `FoldCard` | A thing that happened, in one line of fixed slots that folds its detail: a run of steps, a delegation, a preparation, an execution | A row of Settings (`Row`), a row that opens a page of Settings (`LinkRow`) |
@@ -39,7 +47,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `Segmented` | One of a few short ones, all in sight: a range, a metric; `isWide` fills its place, `isQuiet` has no edge, for the tabs of a list or of a band, and `tone` colors the chosen one when it says how safe it is | More than five, or long words (`ChoiceSelect`) |
 | `ModelChoice` (`features/settings`) | Who does it, in one button: the account, its model and its reasoning | The message box (`AgentMenu`) |
 | `MarkPicker`, `MarkGrid` | The icon or the color of something, with a button that opens the others; the grid alone, inside a popover | A choice with words (`ChoiceSelect`) |
-| `SearchField` | What a list is searched with, over it | The search of a page, in its header (`HeaderSearch`) |
+| `SearchField` | Every search, big or `isSmall`: over a list, in a menu, with a button that closes it (`close`) | The search of a page, in its header (`HeaderSearch`) |
 | `NumberField` | A number, typed or stepped `by` some, with its `unit` | A number out of a few (`ChoiceSelect`), one along a range (`Slider`) |
 | `SaveField` | A text that is saved when it is left | A form with its own Save |
 | `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |
@@ -54,7 +62,8 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `tones.ts`, `marks.ts` | The colors and the marks a project, a host or an account can be given | The state of something (`Dot`) |
 | `Tile` | The icon at the left of a row | An icon in a line of text |
 | `TailscaleMark` | What goes through Tailscale | |
-| `Figure`, `Bars`, `Meter`, `Slots` | A number with its name (`isMain` for the one that matters most), columns over time, how much is used, places taken or steps done, with how the `next` one is | |
+| `SectionLabel` | The small capitals over a figure or a group of figures; `isSection` of a `RowGroup` titles it so | The title of a group of settings (`RowGroup`) |
+| `Figure`, `Figures`, `Bars`, `Meter`, `MeterWords`, `Slots` | A number with its name (`isMain` for the one that matters most), four of them in a row, columns over time (`scale` draws the lines behind them), how much is used and its number, places taken or steps done, with how the `next` one is | |
 | `ShareBar`, `ShareDot` | The parts of one whole, as wide as their share; each has its dot before its figure, in the rows under it | How much of a limit is used (`Meter`) |
 | `CodePanel` | Code, output or a drawing in a box with a band: what it is, a `note`, its `actions` and Copy | Code among words (`chipLook`) |
 | `chipLook` | Code and links among the words of a chat | A state or a tag (`Badge`) |
@@ -75,5 +84,5 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 - What is in the bar that moves the window takes the clicks for the window unless `index.css` says otherwise: a whole `Capsule` is left out, for the light of `isWorking` is over its buttons.
 - A control in a row has no box: a select, a `ModelChoice` and a skill end in the same `OpensMark`, and a field is only filled.
 - `look.ts` is what the pieces are drawn with; `features/look/Look.tsx` gives it.
-- `web/src/structure.test.ts` checks that a screen draws no empty state and no notice of its own, and that no piece and no screen writes a raw `<button>`, `<input>`, `<table>` or the like.
+- `web/src/structure.test.ts` checks that a screen draws no empty state and no notice of its own, and that no piece and no screen writes a raw `<button>`, `<input>`, `<table>` or the like, and that none gives a `Button` its roundness again or makes another search.
 - A `RowGroup` gives its rows the color of their line: an `Item` has a border with no color, that would hide it.

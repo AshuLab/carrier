@@ -59,7 +59,7 @@ export function CleanupScreen({ preferences, dictation }: SettingsProps) {
             <Row title={copy.cleanupGroupTry(locale)} detail={copy.cleanupGroupTryDetail(locale)} below={
               <div className="flex flex-col gap-3">
                 <Sample name={copy.cleanupGroupDictated(locale)}><span className="text-muted-foreground">{sample}</span></Sample>
-                <Button size="sm" variant="secondary" className="self-center rounded-full" disabled={isSet === false || isTrying} onClick={() => void tryIt()}>{copy.cleanupGroupCleanSample(locale)}</Button>
+                <Button size="sm" variant="secondary" className="self-center" disabled={isSet === false || isTrying} onClick={() => void tryIt()}>{copy.cleanupGroupCleanSample(locale)}</Button>
                 {tried?.problem ? <Notice title={copy.cleanupGroupCouldNot(locale)}>{tried.problem}</Notice> : (
                   <Sample name={copy.cleanupGroupCleaned(locale)} isEmpty={isTrying === false && tried === undefined} end={isTrying ? <><Spinner role="presentation" className="size-3" />{copy.cleanupGroupCleaning(locale)}</> : tried?.seconds !== undefined && copy.cleanupGroupSeconds(locale, { seconds: tried.seconds.toFixed(1) })}>
                     {isTrying ? <span aria-hidden className="flex flex-col gap-2 py-1"><Skeleton className="h-2" /><Skeleton className="mr-20 h-2" /></span> : tried?.text ?? <span className="text-xs text-muted-foreground">{copy.cleanupGroupPlaceholder(locale)}</span>}

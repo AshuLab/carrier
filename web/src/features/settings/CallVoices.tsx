@@ -48,7 +48,7 @@ export function CallVoices({ model, language, voiceSample, calls, preferences }:
                 <ItemDescription className="text-xs">{isMine && isSounding === false ? copy.callsVoiceActivating(locale) : copy.callsVoiceKind(locale, { kind: female ? 'female' : 'other' })}</ItemDescription>
               </ItemContent>
               <ItemActions className="relative">
-                <Button variant="secondary" size="icon-sm" className="rounded-full" disabled={why !== undefined} title={why ?? words} aria-label={words} onClick={() => void voiceSample.play({ model: model.id, voice, language })}>{isMine ? (isSounding ? <SquareIcon /> : <Spinner role="presentation" />) : <PlayIcon className="fill-current" />}</Button>
+                <Button variant="secondary" size="icon-sm" disabled={why !== undefined} title={why ?? words} aria-label={words} onClick={() => void voiceSample.play({ model: model.id, voice, language })}>{isMine ? (isSounding ? <SquareIcon /> : <Spinner role="presentation" />) : <PlayIcon className="fill-current" />}</Button>
               </ItemActions>
             </Item>
           );

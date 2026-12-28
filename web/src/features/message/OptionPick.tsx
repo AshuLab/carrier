@@ -10,7 +10,7 @@ export function OptionPick({ option: { id, label, current, values }, choose }: {
   const all = values.map((one) => ({ id: one.id, words: labelOf(id, one), detail: detailOf(id, one) }));
   return (
     <Select items={Object.fromEntries(all.map((one) => [one.id, one.words]))} value={current} onValueChange={(next) => next !== null && choose(next)}>
-      <SelectTrigger size="sm" aria-label={label} title={label} className="max-w-48 border-0 bg-transparent shadow-none hover:bg-muted dark:bg-transparent"><SelectValue placeholder={label} /></SelectTrigger>
+      <SelectTrigger size="sm" isPlain aria-label={label} title={label} className="mr-0 max-w-48"><SelectValue placeholder={label} /></SelectTrigger>
       <SelectContent className={all.some(({ detail }) => detail) ? 'w-72' : undefined}>{all.map((one) => <SelectItem key={one.id} value={one.id}>{one.detail ? <span className="flex min-w-0 flex-col whitespace-normal"><span>{one.words}</span><span className="text-xs text-muted-foreground">{one.detail}</span></span> : one.words}</SelectItem>)}</SelectContent>
     </Select>
   );

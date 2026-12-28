@@ -32,7 +32,7 @@ export function DictationStatus({ preferences, firstRun, model, open }: Pick<Set
           <ul className="flex flex-wrap gap-x-3.5 gap-y-1">{items.map(({ of, is, mark }) => <li key={of} className="flex items-center gap-1.5"><Dot tone={mark} />{copy.dictationItemLine(locale, { title: of === 'model' ? model!.name : names[of], state: states[is] })}</li>)}</ul>
           {items.filter(({ mark }) => mark === 'attention').map(({ of }) => <p key={of}>{notes[of]}</p>)}
           {items.some(({ of, is }) => of === 'microphone' && is === 'notAsked') && <p>{copy.dictationNoteAskedFirst(locale)}</p>}
-          {items.map(({ of, mark }) => mark === 'attention' && of !== 'model' && <Button key={of} size="sm" variant="secondary" className="rounded-full" onClick={() => (permissions?.find(({ name }) => name === of)?.offer === 'openSettings' ? firstRun.openSettings(of) : open('permissions'))}>{settings[of]}</Button>)}
+          {items.map(({ of, mark }) => mark === 'attention' && of !== 'model' && <Button key={of} size="sm" variant="secondary" onClick={() => (permissions?.find(({ name }) => name === of)?.offer === 'openSettings' ? firstRun.openSettings(of) : open('permissions'))}>{settings[of]}</Button>)}
         </>
       )}
     </StatusCard>

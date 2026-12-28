@@ -41,7 +41,7 @@ export function ProviderScreen({ settings, open, where, harness, value, quotas, 
           </Row>
         </RowGroup>
       ) : (
-        <RowGroup title={copy.providersGroupAccounts(locale)} note={copy.providersAccountsFooter(locale)} below={harness !== 'agy' && <Button size="sm" variant="secondary" className="rounded-full" title={copy.providersAnotherLogin(locale, { tool })} onClick={() => open(`providers/${harness}/+`)}>{copy.providersAddAccount(locale)}</Button>}>
+        <RowGroup title={copy.providersGroupAccounts(locale)} note={copy.providersAccountsFooter(locale)} below={harness !== 'agy' && <Button size="sm" variant="secondary" title={copy.providersAnotherLogin(locale, { tool })} onClick={() => open(`providers/${harness}/+`)}>{copy.providersAddAccount(locale)}</Button>}>
           {accounts.map((one) => {
             const usage = one.state === 'signedOut' ? undefined : accountUsage(quotas, one.name);
             return <LinkRow key={one.name} icon={<AccountMark account={one} className="size-6! text-foreground" />} tone={toneOf(one)} title={accountName(one)} detail={usesWords(one)} note={harness === 'agy' ? undefined : one.configDir ?? copy.providersThisMacsLogin(locale)} value={usage ? <UsageMeters usage={usage} /> : <StateWords tone={toneOf(one)}>{stateWords(one)}</StateWords>} open={() => open(accountPath(one))} />;

@@ -26,7 +26,7 @@ export function ProgramsScreen({ checks }: { checks: Checks }) {
   };
   return (
     <>
-      <RowGroup title={copy.engineGroupPrograms(locale)} below={<Button type="button" variant="secondary" size="sm" className="rounded-full" disabled={isLooking} onClick={again}>{isLooking ? <Spinner /> : <RefreshCwIcon />}{copy.pieceCheckAgain(locale)}</Button>}>
+      <RowGroup title={copy.engineGroupPrograms(locale)} below={<Button type="button" variant="secondary" size="sm" disabled={isLooking} onClick={again}>{isLooking ? <Spinner /> : <RefreshCwIcon />}{copy.pieceCheckAgain(locale)}</Button>}>
         {programs && <Row icon={<CarrierMark className="w-4.5 text-primary" />} title="carrier" detail={copy.engineVersion(locale, { version: programs.carrier.version })} note={programs.carrier.path}><Ready /></Row>}
         {programs?.node && <Row icon={<FileMark path="package.json" className="size-6" />} title="node" detail={copy.engineVersion(locale, { version: programs.node.version.replace('v', '') })} note={programs.node.path}><Ready /></Row>}
         {toolRows(found).filter(({ tool }) => tool === 'git' || tool === 'gh').map((row) => <ToolLine key={row.tool} row={row} />)}

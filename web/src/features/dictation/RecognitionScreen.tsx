@@ -42,7 +42,7 @@ export function RecognitionScreen({ preferences, models, hosts, platform, ask }:
         <SelectRow preferences={preferences} name="dictation.model.releaseAfter" title={copy.dictationReleaseTitle(locale)} detail={copy.dictationReleaseDetail(locale)} choices={[5, 15, 30, 60, 0].map((minutes) => ({ value: minutes, words: copy.dictationReleaseAfter(locale, { minutes }) }))} />
       </RowGroup>
       <RowGroup title={copy.dictationGroupStorage(locale)}>
-        <Row title={copy.dictationDownloadedModels(locale)} detail={copy.dictationDownloadedModelsDetail(locale, { size: megabytes(used) })}>{info && <Button size="sm" variant="secondary" className="rounded-full" disabled={used === 0} onClick={() => void ask('showFile', { path: `${info.carrierFolder}/audio/models` }).catch(() => {})}>{platform.mac ? copy.dictationShowInFinder(locale) : copy.watchingReveal(locale)}</Button>}</Row>
+        <Row title={copy.dictationDownloadedModels(locale)} detail={copy.dictationDownloadedModelsDetail(locale, { size: megabytes(used) })}>{info && <Button size="sm" variant="secondary" disabled={used === 0} onClick={() => void ask('showFile', { path: `${info.carrierFolder}/audio/models` }).catch(() => {})}>{platform.mac ? copy.dictationShowInFinder(locale) : copy.watchingReveal(locale)}</Button>}</Row>
       </RowGroup>
     </>
   );

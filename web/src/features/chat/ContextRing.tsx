@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { useState, useSyncExternalStore } from 'react';
-import { Meter as MeterBar } from '@/components/Meter';
+import { Meter as MeterBar, MeterWords } from '@/components/Meter';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { InputGroupButton } from '@/components/ui/input-group';
@@ -10,7 +10,7 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import { accountUsage, NEAR, type Meter } from '../../core/usage/quotas.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
 import { useNow } from '@/hooks/use-now';
-import { percent, resetWords } from '../usage/usage-words.ts';
+import { resetWords } from '../usage/usage-words.ts';
 import { noLimitsWords, ringWords } from './context-words.ts';
 import { tokenWords } from './figures.ts';
 
@@ -59,7 +59,7 @@ function UsageLine({ label, meter, detail }: { label: string; meter: Meter; deta
     <div className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-x-2 gap-y-0.5 text-xs">
       <span className="truncate text-muted-foreground">{label}</span>
       <MeterBar solid={meter.solid} refilling={meter.refilling} />
-      <span className={cn('text-right font-medium tabular-nums', used >= NEAR && 'text-amber-700 dark:text-amber-400')}>{percent(used)}</span>
+      <MeterWords used={used} className="text-right" />
       {detail && <span className="col-span-2 col-start-2 text-[0.6875rem] text-muted-foreground tabular-nums">{detail}</span>}
     </div>
   );

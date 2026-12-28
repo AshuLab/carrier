@@ -17,10 +17,10 @@ import { KindChip } from '@/components/KindChip';
 import { StepNode, StepNodes } from '@/components/StepNode';
 import { InfoTip } from '@/components/InfoTip';
 import { LinkRow } from '@/components/LinkRow';
-import { Meter } from '@/components/Meter';
+import { Meter, MeterWords } from '@/components/Meter';
 import { Notice, Problem } from '@/components/Notice';
 import { QrCode } from '@/components/QrCode';
-import { Row, RowGroup } from '@/components/Rows';
+import { Row, RowGroup, SectionLabel } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
 import { SaveField } from '@/components/SaveField';
 import { HeaderSearch } from '@/components/HeaderSearch';
@@ -116,11 +116,12 @@ export function Carrier() {
         <Facts facts={[{ label: 'Branch', value: 'fix/cart' }, { label: 'Turns', value: 7 }]} />
         <PeekCard trigger={<Button variant="outline" />} card={<p>What it is, in more words.</p>}>Stop here</PeekCard>
       </Piece>
-      <Piece name="Figure, Bars, Meter, Slots">
+      <Piece name="SectionLabel, Figure, Bars, Meter, Slots">
+        <SectionLabel>Records</SectionLabel>
         <Figure isMain name="Tokens" value="1.2M" note="Input, cache and output" /><Figure name="Words" value="320" />
-        <Bars label="Words by day" className="h-16 w-60" bars={[3, 5, 0, 8].map((value, at) => ({ key: String(at), words: `Day ${at}: ${value}`, value, detail: <Facts facts={[{ label: 'Day', value: at }, { label: 'Words', value }]} /> }))} />
-        <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.4} refilling={0.2} />60%</span>
-        <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.94} />94%</span>
+        <Bars label="Words by day" className="mb-6 h-16 w-60" scale={String} bars={[3, 5, 0, 8].map((value, at) => ({ key: String(at), words: `Day ${at}: ${value}`, value, detail: <Facts facts={[{ label: 'Day', value: at }, { label: 'Words', value }]} /> }))} />
+        <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.4} refilling={0.2} /><MeterWords used={0.6} /></span>
+        <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.94} /><MeterWords used={0.94} /></span>
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={2} total={3} />2/3</span>
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={1} total={4} next="stopped" />Review</span>
       </Piece>

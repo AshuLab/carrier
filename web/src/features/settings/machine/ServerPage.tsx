@@ -41,7 +41,7 @@ export function ServerPage(props: SettingsProps) {
   const [title, detail] = (screen && titles[screen]) || [];
   useScreenTitle(title, detail);
   if (screen === 'programs') return <ProgramsScreen checks={checks} />;
-  if (value && (screen === 'mobile' || screen === 'ssh') && value.running === false) return <RowGroup><EmptyState icon={<PlugIcon />} title={copy.serverShareOff(locale)} line={copy.serverShareFooter(locale)}><Button size="sm" className="rounded-full" onClick={() => void sharing.turnOn()}>{copy.serverShareTitle(locale)}</Button></EmptyState></RowGroup>;
+  if (value && (screen === 'mobile' || screen === 'ssh') && value.running === false) return <RowGroup><EmptyState icon={<PlugIcon />} title={copy.serverShareOff(locale)} line={copy.serverShareFooter(locale)}><Button size="sm" onClick={() => void sharing.turnOn()}>{copy.serverShareTitle(locale)}</Button></EmptyState></RowGroup>;
   if (value && screen === 'mobile') return <MobileScreen value={value} sharing={sharing} />;
   if (value && screen === 'ssh') return <SshScreen value={value} sharing={sharing} openSharing={props.platform.permissions ? () => props.desktop?.floating.send({ do: 'openSettings', pane: 'sharing' }) : undefined} />;
   if (value && screen === 'map') return <NetworkMapScreen {...props} value={value} sharing={sharing} />;

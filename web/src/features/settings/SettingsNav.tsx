@@ -4,7 +4,7 @@ import { Dot, type Tone } from '@/components/Dot';
 import { EmptyState } from '@/components/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { SearchField } from '@/components/SearchField';
 import { Separator } from '@/components/ui/separator';
 import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { LOCAL, type Hosts } from '../../core/app/hosts.ts';
@@ -73,14 +73,11 @@ export function SettingsNav({ hosts, isDesktop, counts, settings, pages, page, o
   return (
     <nav aria-label={copy.sidebarSettings(locale)} className="hidden w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground @3xl:flex">
       <div className="p-3">
-      <InputGroup>
-        <InputGroupAddon><SearchIcon /></InputGroupAddon>
-        <InputGroupInput type="search" aria-label={copy.settingsSearchPrompt(locale)} placeholder={copy.settingsSearchPrompt(locale)} value={typed} onChange={({ target }) => setTyped(target.value)} onKeyDown={(event) => {
+        <SearchField label={copy.settingsSearchPrompt(locale)} query={typed} setQuery={setTyped} onKeyDown={(event) => {
           if (event.key !== 'Escape' || typed === '') return;
           event.stopPropagation(); // the first Esc empties it, the next closes Settings
           setTyped('');
         }} />
-      </InputGroup>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3">
       {words === '' && groups.map((group, at) => (
@@ -109,7 +106,7 @@ export function SettingsNav({ hosts, isDesktop, counts, settings, pages, page, o
           </SidebarGroup>
         );
       })}
-      {words !== '' && foundPages.length + foundRows.length === 0 && <EmptyState icon={<SearchIcon />} title={copy.projectsNothingMatches(locale)}><Button size="sm" variant="secondary" className="rounded-full" onClick={() => setTyped('')}>{copy.pieceClearSearch(locale)}</Button></EmptyState>}
+      {words !== '' && foundPages.length + foundRows.length === 0 && <EmptyState icon={<SearchIcon />} title={copy.projectsNothingMatches(locale)}><Button size="sm" variant="secondary" onClick={() => setTyped('')}>{copy.pieceClearSearch(locale)}</Button></EmptyState>}
       </div>
     </nav>
   );

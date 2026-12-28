@@ -82,7 +82,7 @@ export function StatisticsScreen({ preferences, dictation }: SettingsProps) {
             <Figure isMain name={copy.dictationCardSaved(locale)} value={durationWords(saved)} note={changeWords(before && timeSaved(before, pace), saved)} />
           </Cards>
           <RowGroup title={(range === 'day' ? copy.dictationPerHour : copy.dictationPerDay)(locale, { metric: metrics[metric] })} action={<Segmented label={copy.usageFilterMetric(locale)} value={metric} choices={Object.entries(metrics).map(([value, words]) => ({ value: value as Metric, words }))} choose={(next) => setMetric(next)} />}>
-            <div className="p-4 pb-8"><Bars className="h-36" label={metrics[metric]} scale={most > 1 ? [number.format(most), number.format(Math.round(most / 2))] : undefined} bars={barsOf(bars, metric).map((bar, at) => ({ ...bar, isMarked: bar.value === most, name: at % Math.ceil(bars.length / 5) === 0 ? (range === 'day' ? hourOf(bars[at]!.at.getHours()) : shortDay.format(bars[at]!.at)) : undefined }))} /></div>
+            <div className="p-4 pb-8"><Bars className="h-36" label={metrics[metric]} scale={most > 3 ? number.format : undefined} bars={barsOf(bars, metric).map((bar, at) => ({ ...bar, isMarked: bar.value === most, name: at % Math.ceil(bars.length / 5) === 0 ? (range === 'day' ? hourOf(bars[at]!.at.getHours()) : shortDay.format(bars[at]!.at)) : undefined }))} /></div>
           </RowGroup>
           <RowGroup title={copy.dictationGroupHours(locale)}>
             <div className="flex flex-col gap-1 p-4 text-xs text-muted-foreground">
@@ -110,7 +110,7 @@ export function StatisticsScreen({ preferences, dictation }: SettingsProps) {
       )}
       <RowGroup title={copy.dictationGroupStatsSettings(locale)}>
         <Row title={copy.dictationTypingSpeed(locale)} detail={copy.dictationTypingSpeedDetail(locale)} problem={problem}><NumberField label={copy.dictationTypingSpeedField(locale)} value={pace} least={LOW} most={HIGH} by={5} unit={copy.dictationWordsPerMinute(locale)} save={setPace} /></Row>
-        <Row title={copy.dictationResetStats(locale)} detail={copy.dictationResetStatsDetail(locale)}><Button size="sm" variant="destructive" className="rounded-full" onClick={() => void reset()}>{copy.dictationResetStatsButton(locale)}</Button></Row>
+        <Row title={copy.dictationResetStats(locale)} detail={copy.dictationResetStatsDetail(locale)}><Button size="sm" variant="destructive" onClick={() => void reset()}>{copy.dictationResetStatsButton(locale)}</Button></Row>
       </RowGroup>
     </>
   );

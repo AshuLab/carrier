@@ -14,7 +14,7 @@ export function WhileOn({ preferences, children }: Pick<SettingsProps, 'preferen
   if (isOn) return children;
   return (
     <>
-      <Notice icon={<PowerIcon />} className="border-transparent bg-foreground/5 *:[svg]:text-muted-foreground dark:*:[svg]:text-muted-foreground" action={<Button size="sm" variant="secondary" className="rounded-full" onClick={() => preferences.set('dictation.enabled', true)}>{copy.dictationTurnOn(locale)}</Button>}>{copy.dictationOffNotice(locale)}</Notice>
+      <Notice icon={<PowerIcon />} className="border-transparent bg-foreground/5 *:[svg]:text-muted-foreground dark:*:[svg]:text-muted-foreground" action={<Button size="sm" variant="secondary" onClick={() => preferences.set('dictation.enabled', true)}>{copy.dictationTurnOn(locale)}</Button>}>{copy.dictationOffNotice(locale)}</Notice>
       <div inert className="flex flex-col gap-6 opacity-40">{children}</div>
     </>
   );

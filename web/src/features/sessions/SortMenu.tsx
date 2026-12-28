@@ -22,7 +22,7 @@ export function SortMenu({ sort, setSort, filter, setFilter, rows, hosts, isWide
   return (
     <DropdownMenu>
       {isWide
-        ? <DropdownMenuTrigger render={<Button variant="secondary" className="rounded-full" {...words} />}><ListFilterIcon /><span className="max-md:hidden">{copy.sessionsFilter(locale)}</span>{count > 0 && <Badge className="h-4.5 min-w-4.5 px-1 tabular-nums">{count}</Badge>}</DropdownMenuTrigger>
+        ? <DropdownMenuTrigger render={<Button variant={count > 0 ? 'secondary' : 'ghost'} size="sm" {...words} />}><ListFilterIcon /><span className="max-md:hidden">{copy.sessionsFilter(locale)}</span>{count > 0 && <Badge className="h-4.5 min-w-4.5 px-1 tabular-nums">{count}</Badge>}</DropdownMenuTrigger>
         : <DropdownMenuTrigger render={<Button variant={count > 0 ? 'secondary' : 'ghost'} size="icon-xs" {...words} />}><ListFilterIcon /></DropdownMenuTrigger>}
       <DropdownMenuContent className="w-56" align="end">
         <DropdownMenuGroup>

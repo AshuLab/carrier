@@ -21,7 +21,7 @@ export function CopyLine({ text, label = text, full, isInline, hidesText }: { te
     return (
       <span className="flex min-w-0 items-center gap-2">
         {hidesText || <span className="truncate font-mono text-xs text-muted-foreground select-text" title={text}>{text}</span>}
-        <Button type="button" size="sm" variant="secondary" className="rounded-full" aria-label={`${words}: ${label}`} onClick={() => void take()}>{words}</Button>
+        <Button type="button" size="sm" variant="secondary" aria-label={`${words}: ${label}`} onClick={() => void take()}>{words}</Button>
       </span>
     );
   }

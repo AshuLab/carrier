@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Its buttons and the row on screen take the accent you chose, the theme's, or the system's.
   A message you sent shows its time and can be answered or copied, code and links stand out from the words, a command and its output have a box each, and a diagram has its code and opens large with zoom.
   A session that left a process running has a mark in the lists, the lists of `/` and `@` say what each thing is, and the call, the marks of a long conversation and the walk through what you sent look and move as in the Mac app.
+  Its chats and lists are kept in the browser to open fast and to read with no connection, and Settings › General says how much they take, limits them and clears them.
+  Usage has the Mac app's cards, chart and tables, and Settings › About the updates of the desktop app.
+  Settings › Identities and Roles show the GitHub picture of who signs.
   It has no terminals.
 - New session in the Mac app has the ring of the limits of the account you chose, beside the microphone.
 - A row of the Archive shows the session's pull request and the lines it changed, and a pull request merged after the session was archived says so.
@@ -51,6 +54,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The words and the lines of a diagram in the chat are easier to read.
 - The rows of Settings › Dictation in the Mac app have an icon each, as in Server and Providers, and the titles of a project's page are written as everywhere else, no longer in capitals.
 - The projects in Settings › Projects of the Mac app show their color at rest, not only under the pointer.
+- Settings › Appearance names the theme's own accent and keeps it apart from the other colors, and the disc for any color is no longer multicolored.
+
+### Fixed
+
+- The Usage page of the Mac app fits in a narrow window: its search shrinks, where before the page was cut at the right.
 
 ## [0.45.0] - 2026-12-28
 

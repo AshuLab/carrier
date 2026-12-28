@@ -52,7 +52,7 @@ export function HistoryScreen({ preferences, dictation, recording }: SettingsPro
         <SwitchRow preferences={preferences} name="dictation.history.keepText" title={copy.dictationKeepText(locale)} detail={copy.dictationKeepTextDetail(locale)} />
         <SwitchRow preferences={preferences} name="dictation.history.keepAudio" disabled={keepsText === false} title={copy.dictationKeepAudio(locale)} detail={keepsText ? copy.dictationKeepAudioDetail(locale) : copy.dictationKeepAudioNeedsText(locale)} />
         <SelectRow preferences={preferences} name="dictation.history.deleteAudioAfter" title={copy.dictationDeleteAudio(locale)} detail={copy.dictationTranscriptsStay(locale)} choices={[7, 30, 90, 0].map((after) => ({ value: after, words: copy.dictationAudioLimit(locale, { days: after }) }))} />
-        <Row title={copy.dictationAudioOnDiskTitle(locale)} detail={audio && audio.files > 0 ? copy.dictationAudioOnDisk(locale, { size: megabytes(audio.bytes), files: audio.files }) : copy.dictationAudioNone(locale)}><Button size="sm" variant="destructive" className="rounded-full" disabled={(audio?.files ?? 0) === 0} onClick={() => void deleteAudio()}>{copy.dictationDeleteAllAudio(locale)}</Button></Row>
+        <Row title={copy.dictationAudioOnDiskTitle(locale)} detail={audio && audio.files > 0 ? copy.dictationAudioOnDisk(locale, { size: megabytes(audio.bytes), files: audio.files }) : copy.dictationAudioNone(locale)}><Button size="sm" variant="destructive" disabled={(audio?.files ?? 0) === 0} onClick={() => void deleteAudio()}>{copy.dictationDeleteAllAudio(locale)}</Button></Row>
       </RowGroup>
       {problem && <Problem>{problem}</Problem>}
       <RowGroup>
@@ -68,7 +68,7 @@ export function HistoryScreen({ preferences, dictation, recording }: SettingsPro
         <RowGroup key={day} title={dayWords(new Date(some[0]!.started))}>{some.map((entry) => <Entry key={entry.id} entry={entry} time={clockWords(Date.parse(entry.started), chosen, locale)} recording={recording} remove={() => void remove(entry.id)} />)}</RowGroup>
       ))}
       {matched > 0 && <p className="text-center text-xs text-muted-foreground">{copy.dictationShownOf(locale, { matched, total: entries.length })}</p>}
-      {matched > limit && <Button variant="secondary" size="sm" className="self-center rounded-full" onClick={() => setLimit(limit + PAGE)}>{copy.dictationShowMore(locale, { count: Math.min(PAGE, matched - limit) })}</Button>}
+      {matched > limit && <Button variant="secondary" size="sm" className="self-center" onClick={() => setLimit(limit + PAGE)}>{copy.dictationShowMore(locale, { count: Math.min(PAGE, matched - limit) })}</Button>}
     </>
   );
 }
@@ -107,7 +107,7 @@ function Entry({ entry, time, recording, remove }: { entry: DictationEntry; time
       <CollapsibleContent className="mt-2 ml-18.5 flex flex-col gap-2.5 border-t border-dashed pt-2.5 text-xs">
         {cleaned !== undefined && <Field name={copy.dictationAsRecognized(locale)}><p className="border-l-2 pl-2.5 whitespace-pre-wrap text-muted-foreground">{text}</p></Field>}
         <div className="grid gap-2 @2xl:grid-cols-3">{facts.map(([name, value]) => <Field key={name} name={name}>{value}</Field>)}</div>
-        {hasAudio && <Field name={copy.dictationFieldAudio(locale)}><Button variant="secondary" size="icon-sm" className="rounded-full" aria-label={isPlaying ? copy.dictationPause(locale) : copy.dictationPlay(locale, { title: time })} onClick={() => (isPlaying ? recording.pause() : void recording.play(id))}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</Button></Field>}
+        {hasAudio && <Field name={copy.dictationFieldAudio(locale)}><Button variant="secondary" size="icon-sm" aria-label={isPlaying ? copy.dictationPause(locale) : copy.dictationPlay(locale, { title: time })} onClick={() => (isPlaying ? recording.pause() : void recording.play(id))}>{isPlaying ? <PauseIcon /> : <PlayIcon />}</Button></Field>}
         {played.id === id && played.problem && <p role="alert" className="text-destructive">{played.problem.message}</p>}
       </CollapsibleContent>
     </Collapsible>

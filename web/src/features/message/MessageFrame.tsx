@@ -109,7 +109,7 @@ export function MessageFrame({ host, box, written: { text, files, references = [
           escape={() => void (heard.cancel() || escape?.())}
           controls={suggestions?.marked && { list: suggestions.list, option: suggestions.optionId(suggestions.marked.id) }}
         />
-        <InputGroupAddon align="block-end" className="flex-wrap gap-2 px-3 pb-3 **:data-size:rounded-full">
+        <InputGroupAddon align="block-end" className="flex-wrap gap-2 px-3 pb-3">
           <input ref={chooser} type="file" multiple hidden onChange={pick} />
           <InputGroupButton size="icon-sm" aria-label={copy.chatAttachFile(locale)} title={copy.chatAttachFile(locale)} onClick={() => chooser.current!.click()}><PlusIcon /></InputGroupButton>
           {tools}

@@ -33,7 +33,7 @@ export function HostsPage(props: SettingsProps) {
   const chosen = all.find((host) => host.id === id);
   if (chosen) return <HostScreen key={chosen.id} {...props} host={chosen} />;
   const others = all.filter((host) => host.id !== LOCAL);
-  const add = <Button size="sm" variant={others.length === 0 ? 'default' : 'secondary'} className="rounded-full" onClick={() => setAdding(true)}><PlusIcon />{copy.serversAddHost(locale)}</Button>;
+  const add = <Button size="sm" variant={others.length === 0 ? 'default' : 'secondary'} onClick={() => setAdding(true)}><PlusIcon />{copy.serversAddHost(locale)}</Button>;
   return (
     <>
       {problem && <Problem>{problem.message}</Problem>}

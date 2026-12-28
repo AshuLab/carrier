@@ -20,7 +20,7 @@ export function NumberField({ label, value, save, least = -Infinity, most = Infi
   };
   return (
     <span className="flex items-center gap-1.5">
-      <InputGroup className="h-7 w-auto border-transparent bg-foreground/7 dark:bg-foreground/7">
+      <InputGroup className="h-7 w-auto">
         <InputGroupAddon><InputGroupButton size="icon-xs" aria-label={copy.pieceNumberLess(locale)} disabled={disabled || from <= least} onClick={() => step(-1)}><MinusIcon /></InputGroupButton></InputGroupAddon>
         <InputGroupInput aria-label={label} inputMode={isDecimal ? 'decimal' : 'numeric'} disabled={disabled} className="h-6 flex-none px-0! text-center tabular-nums" style={{ width: `${Math.max(3, text.length + 1)}ch` }} value={text} onChange={({ target }) => setText(target.value)} onBlur={leave} onKeyDown={({ key }) => {
           if (key === 'Enter') leave();

@@ -1,4 +1,4 @@
-import { Meter } from '@/components/Meter';
+import { Meter, MeterWords } from '@/components/Meter';
 import { Badge } from '@/components/ui/badge';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { accountUsage } from '../../../core/usage/quotas.ts';
@@ -10,7 +10,7 @@ type Usage = NonNullable<ReturnType<typeof accountUsage>>;
 /** One limit in a line: its name, its bar and how much of it is used. */
 export const UsageMeter = ({ kind, meter }: Usage['meters'][number]) => (
   <span className="flex w-full items-center gap-2 text-xs">
-    <span className="w-14 text-muted-foreground">{copy.usageWindowName(locale, { which: kind })}</span><Meter {...meter} /><span className="w-9 text-right text-foreground tabular-nums">{Math.round((meter.solid + meter.refilling) * 100)}%</span>
+    <span className="w-14 text-muted-foreground">{copy.usageWindowName(locale, { which: kind })}</span><Meter isSlim {...meter} /><MeterWords used={meter.solid + meter.refilling} className="w-9 text-right" />
   </span>
 );
 

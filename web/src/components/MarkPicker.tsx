@@ -23,7 +23,7 @@ export function MarkPicker<Value extends string>({ shown, className, ...grid }: 
   return (
     <Popover>
       <span aria-hidden className={cn('grid size-7 place-items-center rounded-md bg-foreground/7', className)}>{shown}</span>
-      <PopoverTrigger render={<Button size="sm" variant="secondary" className="rounded-full" />} aria-label={`${grid.label}: ${grid.choices.find(({ value }) => value === grid.value)?.words ?? ''}`}>{copy.providersChange(navigator.language)}</PopoverTrigger>
+      <PopoverTrigger render={<Button size="sm" variant="secondary" />} aria-label={`${grid.label}: ${grid.choices.find(({ value }) => value === grid.value)?.words ?? ''}`}>{copy.providersChange(navigator.language)}</PopoverTrigger>
       <PopoverContent align="end" className="w-auto p-2.5"><MarkGrid {...grid} /></PopoverContent>
     </Popover>
   );

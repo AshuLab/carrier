@@ -46,9 +46,9 @@ export function DictationWidget({ dictation, looks, dismiss, send }: Props) {
         </>
       )}
       <span className="ml-auto flex gap-1">
-        {why && <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={copy.dictationCopy(locale)} title={copy.dictationCopy(locale)} onClick={again}><CopyIcon /></Button>}
-        {isOver === false && <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={copy.chatStop(locale)} title={copy.chatStop(locale)} onClick={dictation.toggleAnywhere}><SquareIcon /></Button>}
-        <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={isOver ? copy.dictationDismiss(locale) : copy.dictationCancel(locale)} title={isOver ? copy.dictationDismiss(locale) : copy.dictationCancel(locale)} onClick={isOver ? dismiss : session.cancel}><XIcon /></Button>
+        {why && <Button variant="ghost" size="icon-sm" aria-label={copy.dictationCopy(locale)} title={copy.dictationCopy(locale)} onClick={again}><CopyIcon /></Button>}
+        {isOver === false && <Button variant="ghost" size="icon-sm" aria-label={copy.chatStop(locale)} title={copy.chatStop(locale)} onClick={dictation.toggleAnywhere}><SquareIcon /></Button>}
+        <Button variant="ghost" size="icon-sm" aria-label={isOver ? copy.dictationDismiss(locale) : copy.dictationCancel(locale)} title={isOver ? copy.dictationDismiss(locale) : copy.dictationCancel(locale)} onClick={isOver ? dismiss : session.cancel}><XIcon /></Button>
       </span>
     </WidgetBox>
   );

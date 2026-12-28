@@ -4,7 +4,7 @@ import { useId, useMemo, useSyncExternalStore, type KeyboardEvent, type ReactNod
 import { Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Toggle } from '@/components/ui/toggle';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -59,7 +59,7 @@ export function FilesPanel({ explorer, preferences, isFull, setFull, ...ways }: 
         <Small words={copy.explorerClose(locale)} onClick={() => explorer.setOpen(false)}><XIcon /></Small>
       </div>
       <div className="flex shrink-0 items-center gap-2 px-3 pb-2">
-        <Input type="search" className="h-7" aria-label={copy.explorerFilterPrompt(locale)} placeholder={copy.explorerFilterPrompt(locale)} value={found.words} onChange={({ target }) => search.type(target.value)} />
+        <SearchField isSmall label={copy.explorerFilterPrompt(locale)} query={found.words} setQuery={search.type} />
         {root?.tracked === false && <span className="shrink-0 text-xs text-muted-foreground">{copy.explorerNotTracked(locale)}</span>}
         {root?.tracked && <Toggle variant="outline" size="sm" pressed={changedOnly} onPressedChange={explorer.setChangedOnly}>{copy.explorerChangedCount(locale, { count: changes?.total ?? 0 })}</Toggle>}
       </div>

@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { RowButton } from '@/components/RowButton';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import { toast } from '@/components/ui/toast';
 import { LOCAL } from '../../core/app/hosts.ts';
 import { callDays, callLength, callLog, type CallEntry } from '../../core/call/log.ts';
@@ -51,7 +51,7 @@ export function CallHistoryScreen({ hosts, where, settings, preferences, calls }
           )}
         </Row>
       </RowGroup>
-      {log.length > 0 && <Input type="search" aria-label={copy.callsSearch(locale)} placeholder={copy.callsSearch(locale)} value={query} onChange={({ target }) => setQuery(target.value)} />}
+      {log.length > 0 && <SearchField label={copy.callsSearch(locale)} query={query} setQuery={setQuery} />}
       {log.length === 0 && listed.loaded && <EmptyState icon={<PhoneIcon />} title={copy.callsNoneYet(locale)} line={copy.callsNoneYetLine(locale)} />}
       {log.length > 0 && found.length === 0 && <EmptyState icon={<SearchIcon />} title={copy.dictationNothingMatches(locale)} line={copy.callsNoMatchLine(locale)} />}
       {callDays(found.slice(0, limit), '').map(({ day, calls: some }) => (

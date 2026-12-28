@@ -21,6 +21,12 @@ test('a screen draws nothing again that shadcn has', () => {
   expect(again).toEqual([]);
 });
 
+test('the shape of a button and the search are in one place', () => {
+  const again = files.filter((path) => /^(features|components)\//.test(path) && /^components\/(ui\/|SearchField)/.test(path) === false)
+    .flatMap((path) => textOf(path).split('\n').filter((line) => /<(Button|InputGroupButton)\b[^>]*rounded-full|type="search"/.test(line)).map((line) => `${path}: ${line.trim().slice(0, 80)}`));
+  expect(again).toEqual([]);
+});
+
 test('every icon comes in the two sets the person can choose', () => {
   expect(files.filter((path) => path !== 'components/icons.tsx' && /from ["'](lucide-react|@tabler\/icons-react)["']/.test(textOf(path)))).toEqual([]);
 });

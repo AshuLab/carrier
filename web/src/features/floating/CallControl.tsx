@@ -24,7 +24,7 @@ export function CallControl({ calls, showsWords, hide, openCall }: Props) {
       )}
       <div className="flex items-center">
         <CallFace calls={calls} see={openCall} isBare className="flex-1" />
-        {hide && <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={copy.callsWidgetHide(locale)} title={copy.callsWidgetHide(locale)} onClick={hide}><EyeOffIcon /></Button>}
+        {hide && <Button variant="ghost" size="icon-sm" aria-label={copy.callsWidgetHide(locale)} title={copy.callsWidgetHide(locale)} onClick={hide}><EyeOffIcon /></Button>}
       </div>
     </div>
   );

@@ -7,13 +7,17 @@ import type { Tone } from './Dot.tsx';
 import { InfoTip } from './InfoTip.tsx';
 import { CornerDot, Tile } from './Tile.tsx';
 
+/** The small name over a figure, or over a group of a page of figures. */
+export const SectionLabel = ({ as: As = 'span', className, children }: { as?: 'span' | 'h2' | 'h4' | 'p'; className?: string; children: ReactNode }) => <As className={cn('truncate text-[0.625rem] leading-4 font-semibold text-muted-foreground uppercase', className)}>{children}</As>;
+
 /** A card of rows with its title over it and a note under it. */
-export function RowGroup({ title, action, note, below, className, children }: { title?: ReactNode; /** At the end of the title. */ action?: ReactNode; note?: ReactNode; /** Under the card, at the right of its note: what adds a row to it or reads it again. */ below?: ReactNode; className?: string; children: ReactNode }) {
+export function RowGroup({ title, isSection, action, note, below, className, children }: { title?: ReactNode; /** Its title is a `SectionLabel`: a group of a page of figures, not of settings. */ isSection?: boolean; /** At the end of the title. */ action?: ReactNode; note?: ReactNode; /** Under the card, at the right of its note: what adds a row to it or reads it again. */ below?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
-      {(title || action) && <div className="flex min-h-7 items-center gap-2 px-1 *:data-[slot=button]:rounded-full"><h2 className="flex-1 text-sm font-medium">{title}</h2>{action}</div>}
+    <section className={cn('flex flex-col', isSection ? 'gap-1.5' : 'gap-2')}>
+      {isSection && title && <SectionLabel as="h2" className="px-4">{title}</SectionLabel>}
+      {isSection !== true && (title || action) && <div className="flex min-h-7 items-center gap-2 px-1"><h2 className="flex-1 text-sm font-medium">{title}</h2>{action}</div>}
       <Card className={cn('gap-0 bg-foreground/5! py-0 ring-0 *:relative *:not-first:before:absolute *:not-first:before:inset-x-4 *:not-first:before:top-0 *:not-first:before:h-px *:not-first:before:bg-border', className)}>{children}</Card>
-      {(note || below) && <div className="flex items-start gap-4 px-1 *:data-[slot=button]:rounded-full"><p className="flex-1 text-xs text-muted-foreground">{note}</p>{below}</div>}
+      {(note || below) && <div className="flex items-start gap-4 px-1"><p className="flex-1 text-xs text-muted-foreground">{note}</p>{below}</div>}
     </section>
   );
 }
@@ -36,7 +40,7 @@ export const RowWords = ({ icon, avatar, tone, title, isOff, info, detail, note,
 export const Row = ({ title, htmlFor, children, below, ...words }: Parameters<typeof RowWords>[0] & { htmlFor?: string; children?: ReactNode; below?: ReactNode }) => (
   <Item className="min-h-13 rounded-none px-4">
     <RowWords {...words} title={htmlFor ? <Label htmlFor={htmlFor}>{title}</Label> : title} />
-    {children && <ItemActions className="max-w-[60%] flex-wrap justify-end **:data-[slot=button]:rounded-full">{children}</ItemActions>}
+    {children && <ItemActions className="max-w-[60%] flex-wrap justify-end">{children}</ItemActions>}
     {below && <ItemFooter className="block">{below}</ItemFooter>}
   </Item>
 );

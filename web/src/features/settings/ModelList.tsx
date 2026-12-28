@@ -55,7 +55,7 @@ export function ModelList({ audio, title, note, use, language, shows, columns, h
               </ItemContent>
               <ItemActions className="min-w-24 justify-end">
               {state.is === 'downloading' && <><Progress aria-label={name} className="w-20" value={state.part * 100} /><Button variant="ghost" size="icon-sm" aria-label={copy.dictationCancelDownload(locale, { model: name })} onClick={() => void audio.cancel(id)}><XIcon /></Button></>}
-              {(state.is === 'absent' || state.is === 'failed') && <Button size="sm" variant="secondary" className="rounded-full" disabled={saving.includes(id)} onClick={() => void audio.download(id)}>{state.is === 'failed' ? copy.dictationRetry(locale) : copy.dictationDownload(locale)}</Button>}
+              {(state.is === 'absent' || state.is === 'failed') && <Button size="sm" variant="secondary" disabled={saving.includes(id)} onClick={() => void audio.download(id)}>{state.is === 'failed' ? copy.dictationRetry(locale) : copy.dictationDownload(locale)}</Button>}
               {isReady && <Button variant="ghost" size="icon-sm" disabled={inUse || saving.includes(id)} title={inUse ? copy.callsDeleteBusy(locale) : undefined} aria-label={copy.dictationDeleteModel(locale, { model: name })} onClick={() => void remove(model)}><Trash2Icon /></Button>}
               </ItemActions>
             </Item>

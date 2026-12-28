@@ -6,7 +6,7 @@ import { PickLine } from '@/components/PickLine';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -77,7 +77,7 @@ function Branches({ store, state, info, start, close }: Props & { info: NonNulla
         <DialogTitle>{worktree ? copy.newSessionStartFrom(locale) : copy.newSessionBranchesIn(locale, { folder: info.folder.split('/').at(-1) ?? copy.newSessionThisFolder(locale) })}</DialogTitle>
         <DialogDescription>{worktree ? copy.newSessionStartDetail(locale) : copy.newSessionBrowseDetail(locale)}</DialogDescription>
       </DialogHeader>
-      <Input type="search" autoFocus aria-label={copy.newSessionBranchSearch(locale)} placeholder={copy.newSessionBranchSearch(locale)} value={typed} onChange={({ target }) => setTyped(target.value)} />
+      <SearchField autoFocus label={copy.newSessionBranchSearch(locale)} query={typed} setQuery={setTyped} />
       {isClone ? list() : (
         <Tabs value={tab} onValueChange={(next) => setTab(next as Side)}>
           <TabsList className="w-full">{(['remote', 'local'] as const).map((side) => <TabsTrigger key={side} value={side}><SideIcon side={side} />{tabs[side].words} {rows[side].length}</TabsTrigger>)}</TabsList>

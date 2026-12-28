@@ -1,7 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { SearchIcon } from '@/components/icons';
 import { PickLine } from '@/components/PickLine';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { SearchField } from '@/components/SearchField';
 import * as copy from '../../core/copy/copy.generated.ts';
 
 const locale = navigator.language;
@@ -32,7 +31,7 @@ export function Models({ models, current, choose, takesTyped }: { models: Model[
   };
   return (
     <>
-      {(models.length > MANY || takesTyped) && <InputGroup className="m-2 mb-0 w-auto"><InputGroupAddon><SearchIcon /></InputGroupAddon><InputGroupInput type="search" aria-label={copy.chatPickerSearch(locale)} placeholder={copy.chatPickerSearch(locale)} value={query} onChange={({ target }) => setQuery(target.value)} /></InputGroup>}
+      {(models.length > MANY || takesTyped) && <SearchField className="m-2 mb-0 w-auto" label={copy.chatPickerSearch(locale)} query={query} setQuery={setQuery} />}
       <div role="group" aria-label={copy.chatPeekModel(locale)} className="flex max-h-52 min-h-24 flex-col gap-0.5 overflow-y-auto p-1.5">
         {shown.map(({ id, label, version, detail }) => <div key={id} ref={id === current ? show : undefined} className="flex shrink-0" title={detail}><PickLine chosen={id === current} words={label} detail={[version, detail].filter(Boolean).join(' · ') || undefined} pick={() => choose(id)} /></div>)}
         {isNew && <div className="flex shrink-0"><PickLine chosen={false} words={typed} pick={() => choose(typed)} /></div>}

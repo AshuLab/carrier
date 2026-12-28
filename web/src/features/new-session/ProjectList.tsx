@@ -3,7 +3,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { FlaskConicalIcon, FolderGitIcon, SearchIcon } from '@/components/icons';
 import { Problem } from '@/components/Notice';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import type { Host } from '../../core/app/hosts.ts';
 import { fold } from '../../core/base/fold.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -28,7 +28,7 @@ export function ProjectList({ host, chosen }: { host: Host; chosen(): void }) {
   const current = <Badge variant="secondary">{copy.projectsSheetCurrent(locale)}</Badge>;
   return (
     <div className="flex flex-col gap-2">
-      <Input type="search" autoFocus aria-label={copy.projectsSearch(locale)} placeholder={copy.projectsSearch(locale)} value={typed} onChange={({ target }) => setTyped(target.value)} />
+      <SearchField autoFocus label={copy.projectsSearch(locale)} query={typed} setQuery={setTyped} />
       {projectsRefused && <Problem>{projectsRefused.message}</Problem>}
       <PickList>
         {hasScratch && <Pick icon={<FlaskConicalIcon />} stacked words={copy.sessionScratch(locale)} detail={copy.newSessionScratchNote(locale)} end={place?.kind === 'scratch' && current} pick={pick(store.chooseScratch)} />}

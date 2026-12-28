@@ -2,7 +2,7 @@ import { CheckIcon } from '@/components/icons';
 import { Row, RowGroup } from '@/components/Rows';
 import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../../core/copy/copy.generated.ts';
-import type { EpicDetail } from '../../../core/fleet/epics/pipeline.ts';
+import type { EpicDetail } from '../../../core/fleet/epics/history.ts';
 import type { ActiveEpic } from '../../../core/fleet/epics/rows.ts';
 import type { Preferences } from '../../../core/preferences/preferences.ts';
 import { clockWords } from '../../../core/preferences/time.ts';

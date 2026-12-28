@@ -68,3 +68,9 @@ export function fakeService() {
 export const settled = async () => {
   for (let turn = 0; turn < 50; turn++) await Promise.resolve();
 };
+
+/** The browser's storage, in a map. */
+export function fakeMemory() {
+  const kept = new Map<string, string>();
+  return { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value), removeItem: (key: string) => void kept.delete(key) };
+}

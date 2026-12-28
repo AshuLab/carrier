@@ -7,15 +7,11 @@ import type { EpicKey } from './rows.ts';
 
 const TAIL_LINES = 200;
 
-/** What is read of one epic while it is on screen: its stages and rounds, its agents' sessions and the files they changed. */
+/** What is read of one epic while it is on screen: its stages and rounds, and its agents' sessions. */
 export const epicReadings = (fleet: Fleet, epic: EpicKey) => ({
   detail: resource(fleet.follow, () => fleet.ask('epic', epic)),
   sessions: resource(fleet.follow, () => fleet.ask('sessions', epic)),
-  files: resource(fleet.follow, () => fleet.ask('files', epic)),
 });
-
-/** What changed in one of its files: of an agent that still works, as it goes. */
-export const fileChange = (fleet: Fleet, { repo, issue }: EpicKey, section: string, path: string) => resource(fleet.follow, () => fleet.ask('fileDiff', { repo, issue, section, path }));
 
 export type OutputState = { events: ExecEvent[]; running: boolean; /** False when Fleet reads no events of this agent: `tail` has its last lines. */ structured: boolean; tail: string[]; loaded: boolean; refused?: Refused };
 

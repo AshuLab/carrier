@@ -14,7 +14,7 @@ test('back and forward through the places, and the next session in the order of 
   const where = navigation({ state: () => ({ hosts: [] }) }, memory(), memory());
   const rows = [row('b', 2), row('a', 3), row('c', 1)];
   const all = { state: () => ({ rows, hosts: [{ id: 'local', name: 'x', answers: true }], now: 5 }) };
-  const run = appCommands({ hosts: { find: () => undefined }, all, where, preferences: preferencesStore(memory()), fleet: { subscribe: () => () => {} } } as unknown as Parameters<typeof appCommands>[0], async () => true, () => {});
+  const run = appCommands({ hosts: { find: () => undefined }, all, where, preferences: preferencesStore(memory()), fleet: { subscribe: () => () => {} } } as unknown as Parameters<typeof appCommands>[0], { archive: async () => true, stopFleet: async () => 'now' }, () => {});
   const open = () => where.state().session?.sessionId;
   run.nextSession!();
   run.nextSession!();
@@ -69,8 +69,8 @@ test('Fleet is stopped after asking while it works on epics, and started only wh
   const [stopFleet, startFleet] = [vi.fn(async () => {}), vi.fn(async () => {})];
   let status = 'connected';
   const preferences = preferencesStore(memory());
-  const fleet = { state: () => ({ status }), snapshot: { state: () => ({ value: { epics: [{ status: 'running' }] } }) }, stopFleet, startFleet };
-  const press = (agrees: boolean) => appCommands({ fleet, preferences, where: {} } as unknown as Parameters<typeof appCommands>[0], async () => agrees, () => {}).startOrStop!();
+  const fleet = { state: () => ({ status, answers: [] }), snapshot: { state: () => ({ value: { epics: [{ status: 'running' }], sessions: [{}] } }) }, stopFleet, startFleet };
+  const press = (agrees: boolean) => appCommands({ fleet, preferences, where: {} } as unknown as Parameters<typeof appCommands>[0], { archive: async () => true, stopFleet: async () => (agrees ? 'now' : undefined) }, () => {}).startOrStop!();
   const settled = () => new Promise((resolve) => setTimeout(resolve));
   press(false);
   await settled();

@@ -11,7 +11,8 @@ type Props = {
   label: string;
   text: string;
   setText(text: string): void;
-  walk: Recall;
+  /** Absent where nothing was sent before. */
+  walk?: Recall;
   chosen: Preferences;
   moved?(cursor: number): void;
   /** Takes the files of the clipboard; false when there are none. */
@@ -37,10 +38,11 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
     setCursor(undefined);
   }, [cursor]);
   const place = () => {
-    const at = walk.place();
+    const at = walk?.place();
     return at === undefined ? '' : at.back === 0 ? copy.chatRecallLatest(locale) : copy.chatRecallBack(locale, { count: at.back });
   };
   const older = () => {
+    if (walk === undefined) return;
     const isTyped = walk.place() === undefined && text.trim() !== '';
     const slow = setTimeout(() => setNote(copy.chatRecallReading(locale)), 300);
     void walk.older().then((moved) => setNote(moved ? place() : isTyped ? copy.chatRecallNoMatch(locale) : copy.chatRecallOldest(locale)), () => setNote(copy.chatRecallFailed(locale))).finally(() => clearTimeout(slow));
@@ -49,20 +51,20 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
     if (event.nativeEvent.isComposing) return; // the key is of who writes with an input method
     if (before?.(event)) return event.preventDefault();
     const { selectionStart: start, selectionEnd: end } = event.currentTarget;
-    const firstLine = start === end && text.slice(0, start).includes('\n') === false;
+    const firstLine = walk !== undefined && start === end && text.slice(0, start).includes('\n') === false;
     if (event.key === 'Enter' && returnSends(chosen['chat.sendKey'], { mod: isMac ? event.metaKey : event.ctrlKey, shift: event.shiftKey })) {
       event.preventDefault();
       send();
-    } else if (event.key === 'ArrowUp' && (firstLine || walk.place() !== undefined)) {
+    } else if (event.key === 'ArrowUp' && (firstLine || walk?.place() !== undefined)) {
       event.preventDefault();
       older();
-    } else if (event.key === 'ArrowDown' && walk.place() !== undefined) {
+    } else if (event.key === 'ArrowDown' && walk?.place() !== undefined) {
       event.preventDefault();
       walk.newer();
       setNote(place());
     } else if (event.key === 'Escape') {
       event.stopPropagation();
-      if (walk.place() === undefined) escape?.();
+      if (walk?.place() === undefined) escape?.();
       else walk.cancel();
       setNote('');
     }

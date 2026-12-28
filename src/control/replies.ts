@@ -234,4 +234,4 @@ export type EngineReplies = {
   files: FilesReply;
   fileDiff: FileDiffReply;
   availableRepos: { repos: AvailableRepo[]; hasMore: boolean };
-} & Record<'pause' | 'resume' | 'checkNow' | 'stop' | 'reload' | 'resumeEpic' | 'recoverEpic' | 'dismissEpic', undefined>;
+} & Record<'pause' | 'resume' | 'checkNow' | 'stop' | 'reload' | 'resumeEpic' | 'recoverEpic' | 'dismissEpic' | 'waitForQuota' | 'refreshEpic' | 'stopWhenFinished' | 'keepRunning', undefined>;

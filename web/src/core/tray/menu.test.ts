@@ -17,7 +17,7 @@ const asks = { state: 'waiting_approval', turn: { startedAt: now }, lastActiveAt
 const snapshot = JSON.parse(readFileSync(new URL('../../../../apple/Tests/Fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
 
 const facts = (over: Partial<TrayFacts> = {}): TrayFacts => ({ rows: [], hosts: [{ id: 'local', name: 'Here', answers: true }], muted: [], offersScratch: false, fleet: { is: 'connecting', standing: { is: 'unknown' } }, awake: { decision: {}, now }, mac: true, now, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }).state(), locale: 'en', ...over });
-const doing = () => ({ openSession: vi.fn(), openEpic: vi.fn(), newSession: vi.fn(), newScratch: vi.fn(), openSettings: vi.fn(), awakeFor: vi.fn(), toggleAwake: vi.fn(), setPaused: vi.fn(), checkNow: vi.fn(), startOrStop: vi.fn(), toggleCall: vi.fn(), toggleMute: vi.fn(), answerCall: vi.fn(), showCall: vi.fn(), dictate: vi.fn(), copyText: vi.fn() }) satisfies TrayActions;
+const doing = () => ({ openSession: vi.fn(), openEpic: vi.fn(), newSession: vi.fn(), newScratch: vi.fn(), openSettings: vi.fn(), awakeFor: vi.fn(), toggleAwake: vi.fn(), setPaused: vi.fn(), checkNow: vi.fn(), startOrStop: vi.fn(), keepRunning: vi.fn(), toggleCall: vi.fn(), toggleMute: vi.fn(), answerCall: vi.fn(), showCall: vi.fn(), dictate: vi.fn(), copyText: vi.fn() }) satisfies TrayActions;
 const running: TrayFacts['fleet'] = { is: 'running', standing: { is: 'running' }, snapshot };
 const lines = (items: TrayItem[]) => items.filter((item): item is TrayLine => typeof item === 'object' && 'label' in item);
 
@@ -53,9 +53,10 @@ test('Fleet says how it is, and starts only with what it needs', () => {
     { label: 'Start Fleet (missing: GitHub identity, repositories)', icon: 'start' },
   ]);
   expect(items({ is: 'starting', standing: { is: 'ready' } }).some(({ label, run }) => label === 'Starting Fleet…' && run === undefined)).toBe(true);
-  const [paused, going] = [true, false].map((paused) => items({ ...running, snapshot: { ...snapshot, paused, problem: null, epics: [] } }));
+  const [paused, going] = [true, false].map((paused) => items({ ...running, snapshot: { ...snapshot, stopping: undefined, paused, problem: null, epics: [] } }));
   expect(paused!.find(({ label }) => label === 'Intake paused')!.icon).toBe('needsYou');
   expect(going!.find(({ label }) => label === 'Fleet running')!.icon).toBe('fleetRunning');
+  expect(items({ ...running, snapshot: { ...snapshot, stopping: true } }).filter(({ run }) => run === actions.keepRunning)).toHaveLength(1);
 });
 
 test('its epics go by how much they need the person, and only if the person wants them', () => {
@@ -68,7 +69,7 @@ test('its epics go by how much they need the person, and only if the person want
   expect(shown[0]!.key).toBe(`${actions.openEpic.mock.lastCall![0].repo}#${actions.openEpic.mock.lastCall![0].issue}`);
   const one = snapshot.epics.find(({ status }) => status === 'running')!;
   const wordsAt = (over: object) => epics({ fleet: { ...running, snapshot: { ...snapshot, epics: [{ ...one, slices: { done: 3, total: 5 }, maxReviews: 4, ...over }] } } })[0]!;
-  expect([wordsAt({ stage: 'ship', round: null }), wordsAt({ stage: 'fix', round: 2 }), wordsAt({ stage: null, round: null })].map(({ detail, beside }) => [detail, beside])).toEqual([['ship', '3/5'], ['fix · round 2/4', '2/4'], ['starting', '3/5']]);
+  expect([wordsAt({ stage: 'ship', round: null }), wordsAt({ stage: 'fix', round: 2 }), wordsAt({ stage: null, round: null })].map(({ detail, beside }) => [detail, beside])).toEqual([['building · 3 of 5', '3/5'], ['fixing · 2 changes', '2/4'], ['starting · 3 of 5', '3/5']]);
 });
 
 test('the icon shows the epics that run, what waits and the cup, and says it in words', () => {

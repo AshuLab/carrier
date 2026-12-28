@@ -5,6 +5,8 @@ import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { LOCAL, type Host } from '../../core/app/hosts.ts';
 import { askApart } from '../../core/app/from-session.ts';
 import type { OpenSession } from '../../core/app/navigation.ts';
+import type { EpicAnswers } from '../../core/fleet/epics/answers.ts';
+import type { CommandBus } from '../../core/app/command-bus.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import { ConversationPage } from '../chat/ConversationPage.tsx';
 import { BackgroundPicture } from '../look/BackgroundPicture.tsx';
@@ -24,7 +26,7 @@ import { CodeReading } from '@/components/CodeText';
 import type { SettingsParts } from '../settings/settings-props.ts';
 import { SettingsView } from '../settings/SettingsView.tsx';
 
-type Props = SettingsParts & { all: AllSessions; aside: AsideMessages };
+type Props = SettingsParts & { all: AllSessions; aside: AsideMessages; answers: EpicAnswers; bus: CommandBus };
 
 /** The first run, or everything else: never both, so the keys of what is behind it do nothing. */
 export function App(props: Props) {
@@ -40,7 +42,7 @@ export function App(props: Props) {
 
 /** The sidebar, and beside it the page the person is at. */
 function Window(props: Props) {
-  const { hosts, all, fleet, epics, preferences, platform, server, where } = props;
+  const { hosts, all, fleet, epics, preferences, platform, server, where, bus } = props;
   const { hosts: every } = useSyncExternalStore(hosts.subscribe, hosts.state);
   const { hostId } = useSyncExternalStore(where.subscribe, where.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
@@ -58,8 +60,8 @@ function Window(props: Props) {
   return (
     <SidebarProvider className={cn(layout.window)} style={{ '--sidebar-width': `${sidebarWidth(width)}px` } as CSSProperties}>
       {picture.isDrawn && <BackgroundPicture {...picture} />}
-      <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo }} />
-      <AppSidebar {...{ all, fleet, calls: props.calls, hosts, where, preferences }} updates={props.desktop?.updates} variant={layout.variant} className={cn(layout.sidebar)} />
+      <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo, bus }} />
+      <AppSidebar {...{ all, fleet, epics, calls: props.calls, hosts, where, preferences }} updates={props.desktop?.updates} variant={layout.variant} className={cn(layout.sidebar)} />
       <SidebarInset className={cn(layout.page)}>
         <HostNotice host={host} startServer={server.start} />
         <CodeReading value={reading}><Page key={host.id} {...props} host={host} /></CodeReading>
@@ -69,12 +71,12 @@ function Window(props: Props) {
 }
 
 function Page({ host, ...props }: Props & { host: Host }) {
-  const { hosts, all, aside, fleet, epics, ask, preferences, where } = props;
+  const { hosts, all, aside, fleet, epics, answers, ask, preferences, where } = props;
   const { view, session } = useSyncExternalStore(where.subscribe, where.state);
   const { rows } = useSyncExternalStore(all.subscribe, all.state);
   const local = hosts.find(LOCAL)!;
   if (view === 'sessions' || view === 'archive') return <SessionsPage key={view} list={view} {...{ all, hosts, preferences, where }} />;
-  if (view === 'fleet') return <FleetPage {...{ fleet, epics, where, preferences }} host={local} />;
+  if (view === 'fleet') return <FleetPage {...{ fleet, epics, answers, where, preferences }} host={local} />;
   if (view === 'usage') return <UsagePage usage={host.usage} where={where} />;
   if (view === 'settings') return <SettingsView {...props} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);

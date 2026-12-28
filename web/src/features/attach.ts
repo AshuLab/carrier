@@ -3,16 +3,16 @@ import * as copy from '../core/copy/copy.generated.ts';
 import type { Attachments } from '../core/message/attachments.ts';
 import { dropped, localFile, pasted, type Given } from '../platform/local-file.ts';
 
-/** The ways a file gets into a message box. `otherHost` is the name of the host when it is not this machine, whose folders it cannot read. */
-export function useAttach(box: Attachments, otherHost?: string) {
+/** The ways a file gets into a message box. `otherHost` is the name of the host when it is not this machine, whose folders it cannot read; `noFolders` says why no folder goes in this box. */
+export function useAttach(box: Attachments, otherHost?: string, noFolders?: string) {
   const [refused, setRefused] = useState('');
   const take = (given: Given | undefined): boolean => {
     if (given === undefined) return false;
     const { files, folders, foldersNowhere } = given;
     if (files.length > 0) box.attach(files);
-    if (otherHost === undefined) folders.forEach(box.attachFolder);
-    const isRefused = folders.length > 0 && otherHost !== undefined;
-    setRefused(isRefused ? copy.attachFolderOnlyThisMac(navigator.language, { host: otherHost }) : foldersNowhere > 0 ? 'A browser does not say where a folder is. Attach the files in it.' : '');
+    const refusal = noFolders ?? (otherHost && copy.attachFolderOnlyThisMac(navigator.language, { host: otherHost }));
+    if (refusal === undefined) folders.forEach(box.attachFolder);
+    setRefused(refusal !== undefined && folders.length + foldersNowhere > 0 ? refusal : foldersNowhere > 0 ? 'A browser does not say where a folder is. Attach the files in it.' : '');
     return true;
   };
   return {

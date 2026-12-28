@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { OpenTransport } from '../../connection/transport.ts';
-import { fakeService, settled } from '../base/fake.ts';
+import { fakeMemory, fakeService, settled } from '../base/fake.ts';
 import { executionOutput } from './epics/readings.ts';
 import { AWAY_MS, fleetConnection, LOOKING_MS } from './fleet.ts';
 
@@ -11,7 +11,7 @@ test('Fleet is off until it is started, then read at each turn, slower when nobo
   const { open, opened } = fakeService();
   const problem = new Error('no config');
   const startIt = vi.fn(() => Promise.reject(problem));
-  const fleet = fleetConnection(open, startIt);
+  const fleet = fleetConnection(open, startIt, fakeMemory());
   fleet.start();
   opened[0]!.end('noService');
   expect(fleet.state().status).toBe('noService');
@@ -34,7 +34,7 @@ test('Fleet is off until it is started, then read at each turn, slower when nobo
 
 test('the output of an execution is read to its end and no further', async () => {
   const { open, opened } = fakeService();
-  const fleet = fleetConnection(open, async () => ({}));
+  const fleet = fleetConnection(open, async () => ({}), fakeMemory());
   fleet.start();
   const service = opened[0]!;
   service.hello();
@@ -59,7 +59,7 @@ test('what waits for git goes on a connection of its own, so a pause is not held
     sent.push(mine);
     connections.push(on);
     return { send: (text) => void mine.push(JSON.parse(text).cmd), close: () => {} };
-  }, async () => ({}));
+  }, async () => ({}), fakeMemory());
   fleet.start();
   connections[0]!.message(JSON.stringify({ event: 'hello', protocol: 3 }));
   void fleet.ask('files', { repo: 'o/r', issue: 1 }).catch(() => {});

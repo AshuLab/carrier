@@ -19,6 +19,25 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 - An agent can show an HTML page in the conversation (a chart, a mockup, a report), on the Mac and the iPhone: ask for one, or it shows one when it helps.
   The page works where it stands and opens large with Expand.
   It has no internet access, and a link in it shows its address and asks before it opens in your browser.
+- `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
+  Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
+  Settings › Appearance has the Mac app's themes, layouts, backgrounds, icons and code fonts, and Settings › Sidebar what each session shows: its project's icon, its pull request, the lines it changed and the accounts it used.
+  Settings › Server stops the server, keeps it running after you log in, and has the map of who connects to whom.
+  Settings › Calls lets you hear each voice, and the desktop app's dictation widget has the Mac app's sizes and themes.
+  A project's page removes several worktrees and branches at once, and Settings › Roles draws the path of an epic and writes a new skill from a template.
+  Settings › Behavior shows where Carrier keeps its files, and Settings › Server says whether macOS takes SSH here and gives the line that tests the tunnel.
+  A table in the chat can be copied as Markdown or for a spreadsheet.
+  An answer in the chat shows its diagrams, formulas and notes, what it folds and its reports as the Mac app does; words selected in it can be answered, also in another session or by another agent, and a long conversation has its marks at the left.
+  An agent named with `@` can be given its model and its reasoning for that message.
+  The files of a session can fill the window; a Markdown file is drawn, a folder shows what it has, and what is picked in a file can be copied or put in the message.
+  Stopping on a session or an epic of the sidebar opens a card with more of it, a session can be put off until any day and hour, and each project has a button that begins a session in it.
+  Usage shows what each day used, provider by provider, and errors and notifications are in the language of the browser.
+  Fleet has the timeline of each epic, its answers and its right panel, as in the Mac app.
+  It has no terminals.
+- Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
+  They are downloaded when you ask for them, into `audio/models` of the Carrier folder.
+  Supertonic 3 speaks every language of the calls.
+- The Mac app can use those models too, as Built-in: one more recognizer in Dictation and one more choice to hear and to speak in Calls; FluidAudio, WhisperKit and Apple stay the defaults.
 
 ### Changed
 
@@ -45,27 +64,10 @@ Dictation with Parakeet Ultra shows the text while you speak, and no longer stop
 
 ### Added
 
-- `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
-  Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
-  Settings › Appearance has the Mac app's themes, layouts, backgrounds, icons and code fonts, and Settings › Sidebar what each session shows: its project's icon, its pull request, the lines it changed and the accounts it used.
-  Settings › Server stops the server, keeps it running after you log in, and has the map of who connects to whom.
-  Settings › Calls lets you hear each voice, and the desktop app's dictation widget has the Mac app's sizes and themes.
-  A project's page removes several worktrees and branches at once, and Settings › Roles draws the path of an epic and writes a new skill from a template.
-  Settings › Behavior shows where Carrier keeps its files, and Settings › Server says whether macOS takes SSH here and gives the line that tests the tunnel.
-  A table in the chat can be copied as Markdown or for a spreadsheet.
-  An answer in the chat shows its diagrams, formulas and notes, what it folds and its reports as the Mac app does; words selected in it can be answered, also in another session or by another agent, and a long conversation has its marks at the left.
-  An agent named with `@` can be given its model and its reasoning for that message.
-  The files of a session can fill the window; a Markdown file is drawn, a folder shows what it has, and what is picked in a file can be copied or put in the message.
-  Stopping on a session or an epic of the sidebar opens a card with more of it, a session can be put off until any day and hour, and each project has a button that begins a session in it.
-  Usage shows what each day used, provider by provider, and errors and notifications are in the language of the browser.
-  It has no terminals.
-- Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
-  They are downloaded when you ask for them, into `audio/models` of the Carrier folder.
-- The Mac app can use those models too, as Built-in: one more recognizer in Dictation and one more choice to hear and to speak in Calls; FluidAudio, WhisperKit and Apple stay the defaults.
 - Settings › Appearance › Layout › Sidebar makes the sidebar of the Mac app solid, in the theme's own sidebar color, so it stands apart from the content.
   With Cards on it is a card like the rest of the window; with Cards off, a column with a fine line.
   See-through, as it was, is still the default.
-- Calls can be held in French, and with the Qwen3 or Supertonic 3 voice also in German, Italian, Portuguese and Russian.
+- Calls can be held in French, and with the Qwen3 voice also in German, Italian, Portuguese and Russian.
 
 ### Changed
 

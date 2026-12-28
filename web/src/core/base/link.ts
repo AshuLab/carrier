@@ -54,7 +54,7 @@ export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTran
     return quick === undefined || quick.has(cmd) ? service.ask(cmd, fields) : askApart(cmd, fields);
   };
   const connect = () => {
-    set({ status: 'connecting' });
+    if (state().status !== 'noService') set({ status: 'connecting' }); // one that does not run is still that while it is looked for
     service = connectService(name, open, {
       ready: (hello) => {
         set({ status: 'connected', answers: 'capabilities' in hello ? hello.capabilities : [] });

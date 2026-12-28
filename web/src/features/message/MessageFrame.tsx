@@ -17,15 +17,17 @@ import { SuggestionList } from './SuggestionList.tsx';
 import type { Suggestions } from './useSuggestions.ts';
 
 const locale = navigator.language;
-type Box = { files: Attachments; walk: Recall; setText(text: string): void; setQuote(quote: string | undefined): void; pick(reference: Reference): void };
+type Box = { files: Attachments; /** Absent where nothing was sent before. */ walk?: Recall; setText(text: string): void; setQuote?(quote: string | undefined): void; pick?(reference: Reference): void };
 type Props = {
   host: HostConnection;
   box: Box;
-  written: { text: string; files: AttachedFile[]; references: Reference[]; quote?: string };
+  written: { text: string; files: AttachedFile[]; references?: Reference[]; quote?: string };
   label: string;
   otherHost?: string;
+  /** Why no folder goes in it. */
+  noFolders?: string;
   chosen: Preferences;
-  suggestions: Suggestions;
+  suggestions?: Suggestions;
   send(): void;
   escape?(): void;
   /** At the left of its foot, after the button that attaches. */
@@ -35,8 +37,8 @@ type Props = {
 };
 
 /** The box a message is written in, of a session or of a new one: what it answers to, its files, its text, and at its foot who gets it. */
-export function MessageFrame({ host, box, written: { text, files, references, quote }, label, otherHost, chosen, suggestions, send, escape, tools, actions }: Props) {
-  const { refused, pick, paste, dropTarget: { onDragOver, onDrop } } = useAttach(box.files, otherHost);
+export function MessageFrame({ host, box, written: { text, files, references = [], quote }, label, otherHost, noFolders, chosen, suggestions, send, escape, tools, actions }: Props) {
+  const { refused, pick, paste, dropTarget: { onDragOver, onDrop } } = useAttach(box.files, otherHost, noFolders);
   const chooser = useRef<HTMLInputElement>(null);
   const [isOver, setOver] = useState(false);
   const namesAgent = referencesIn(text, references).some(({ kind }) => kind === 'agent');
@@ -57,17 +59,17 @@ export function MessageFrame({ host, box, written: { text, files, references, qu
         send();
       }}
     >
-      <SuggestionList suggestions={suggestions} />
+      {suggestions && <SuggestionList suggestions={suggestions} />}
       <InputGroup className={cn('h-auto flex-col items-stretch rounded-xl has-disabled:bg-transparent! has-disabled:opacity-100! dark:has-disabled:bg-input/30!', isOver && 'ring-3 ring-ring/50')}>
         {(quote || namesAgent || files.length > 0 || refused) && (
           <InputGroupAddon align="block-start" className="flex-col items-stretch gap-2">
-            {quote && (
+            {quote && box.setQuote && (
               <div className="flex items-start gap-2 border-l-2 pl-2">
                 <p className="line-clamp-3 min-w-0 flex-1 font-normal whitespace-pre-wrap">{quote}</p>
-                <InputGroupButton size="icon-xs" aria-label={copy.chatReplyDiscard(locale)} title={copy.chatReplyDiscard(locale)} onClick={() => box.setQuote(undefined)}><XIcon /></InputGroupButton>
+                <InputGroupButton size="icon-xs" aria-label={copy.chatReplyDiscard(locale)} title={copy.chatReplyDiscard(locale)} onClick={() => box.setQuote!(undefined)}><XIcon /></InputGroupButton>
               </div>
             )}
-            {namesAgent && <AgentTags host={host} text={text} references={references} pick={box.pick} />}
+            {namesAgent && box.pick && <AgentTags host={host} text={text} references={references} pick={box.pick} />}
             <AttachedFiles files={files} box={box.files} />
             {refused && <p role="alert" className="font-normal text-destructive">{refused}</p>}
           </InputGroupAddon>
@@ -78,12 +80,12 @@ export function MessageFrame({ host, box, written: { text, files, references, qu
           setText={box.setText}
           walk={box.walk}
           chosen={chosen}
-          moved={suggestions.moved}
+          moved={suggestions?.moved}
           pasteFiles={paste}
           send={send}
-          before={suggestions.press}
+          before={suggestions?.press}
           escape={escape}
-          controls={suggestions.marked && { list: suggestions.list, option: suggestions.optionId(suggestions.marked.id) }}
+          controls={suggestions?.marked && { list: suggestions.list, option: suggestions.optionId(suggestions.marked.id) }}
         />
         <InputGroupAddon align="block-end" className="flex-wrap gap-1">
           <input ref={chooser} type="file" multiple hidden onChange={pick} />

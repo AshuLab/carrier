@@ -44,6 +44,7 @@ export type TrayActions = {
   setPaused: (paused: boolean) => void;
   checkNow: () => void;
   startOrStop: () => void;
+  keepRunning: () => void;
   openSettings: (page?: 'keepAwake' | 'calls' | 'dictation') => void;
   /** Calls, or hangs up. */
   toggleCall: () => void;

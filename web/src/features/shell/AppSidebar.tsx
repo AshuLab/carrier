@@ -7,6 +7,7 @@ import { LOCAL } from '../../core/app/hosts.ts';
 import { followSections, openSection } from '../../core/app/sidebar-section.ts';
 import type { Calls } from '../../core/call/call.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import type { EpicActions } from '../../core/fleet/epics/actions.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
 import type { Updates } from '../../core/updates/updates.ts';
 import { CallBar } from '../call/CallBar.tsx';
@@ -20,10 +21,10 @@ import { CarrierMark } from './CarrierMark.tsx';
 import { SidebarResizer } from './SidebarResizer.tsx';
 
 const locale = navigator.language;
-type Props = App & { all: AllSessions; fleet: Fleet; calls: Calls; updates?: Promise<Updates | undefined> } & Pick<ComponentProps<typeof Sidebar>, 'variant' | 'className'>;
+type Props = App & { all: AllSessions; fleet: Fleet; epics: EpicActions; calls: Calls; updates?: Promise<Updates | undefined> } & Pick<ComponentProps<typeof Sidebar>, 'variant' | 'className'>;
 
 /** Beside everything: the sessions and Fleet, one of them open, and at its foot Settings, the call and Usage. */
-export function AppSidebar({ all, fleet, calls, updates: found, variant, className, ...app }: Props) {
+export function AppSidebar({ all, fleet, epics, calls, updates: found, variant, className, ...app }: Props) {
   const { where, preferences } = app;
   useSyncExternalStore(preferences.subscribe, preferences.state);
   const { view } = useSyncExternalStore(where.subscribe, where.state);
@@ -43,7 +44,7 @@ export function AppSidebar({ all, fleet, calls, updates: found, variant, classNa
       <div className="window-bar relative flex h-(--bar,3.25rem) shrink-0 items-center justify-center"><CarrierMark className="h-4" />{updates && <div className="absolute right-3"><UpdatePill updates={updates} /></div>}</div>
       <SessionsSection {...app} all={all} isOpen={open !== 'carrier'} press={go('sessions')} />
       {open !== 'carrier' && <AwaySections {...app} all={all} open={open} setOpen={setOpen} />}
-      <FleetSection {...app} fleet={fleet} isOpen={open === 'carrier'} press={go('fleet')} />
+      <FleetSection {...{ fleet, epics, where, preferences }} host={app.hosts.find(LOCAL)!} isOpen={open === 'carrier'} press={go('fleet')} />
       <div className="mt-2 flex shrink-0 items-end gap-2 border-t p-2">
         <Button variant={view === 'settings' ? 'secondary' : 'ghost'} size="icon" aria-label={copy.sidebarSettings(locale)} title={copy.sidebarSettings(locale)} onClick={() => where.show('settings')}><SettingsIcon /></Button>
         <CallBar calls={calls} open={(sessionId) => where.open(LOCAL, { sessionId })} />

@@ -1,10 +1,11 @@
 import type { EngineReplies } from '../../connection/protocol.ts';
+import { isResting } from '../fleet/epics/rows.ts';
 import type { Notice, Reading } from './notices.ts';
 
 type Snapshot = Pick<EngineReplies['snapshot'], 'epics' | 'done' | 'problem'> & Partial<Pick<EngineReplies['snapshot'], 'watched'>>;
 
 const nameOf = ({ repo, issue }: { repo: string; issue: number }) => `${repo}#${issue}`;
-const needing = ({ epics }: Snapshot) => epics.filter(({ status }) => status === 'needs_human');
+const needing = ({ epics }: Snapshot) => epics.filter((epic) => epic.status === 'needs_human' && isResting(epic) === false);
 const reasonOf = ({ needsHumanReason: words, needsHumanCode: code, needsHumanParams: params }: Snapshot['epics'][number]) => (words ? { words, code, params } : null);
 
 function newsOf(now: Snapshot, was: Snapshot): Notice[] {

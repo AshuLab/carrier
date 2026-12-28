@@ -1,5 +1,5 @@
 import type { AllSessions } from './core/app/all-sessions.ts';
-import { appCommands } from './core/app/commands.ts';
+import type { CommandBus } from './core/app/command-bus.ts';
 import type { Calls } from './core/call/call.ts';
 import { chosenHosts } from './core/app/host-choices.ts';
 import { LOCAL, type Hosts } from './core/app/hosts.ts';
@@ -25,10 +25,10 @@ import type { DesktopBridge, GlobalKey } from './platform/desktop-bridge.ts';
 import { showNotice } from './platform/notifications.ts';
 
 const DRAW_WAIT_MS = 200;
-type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; preferences: PreferencesStore; where: Navigation; calls: Calls; dictation: Dictation };
+type App = { bus: CommandBus; hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; preferences: PreferencesStore; where: Navigation; calls: Calls; dictation: Dictation };
 
 /** What the client does only in the desktop app: it holds the machine awake, is in the tray, is seen over the other apps and updates itself. */
-export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, preferences, where, calls, dictation }: App) {
+export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, epics, preferences, where, calls, dictation }: App) {
   const locale = navigator.language;
   const awake = keepAwake({ preferences, locale, hold: (what) => bridge.send({ do: 'hold', ...what }), notify: (words) => showNotice(words, { sound: false }) });
   const local = hosts.find(LOCAL)!;
@@ -42,7 +42,6 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
     bridge.send({ do: 'show' });
     go();
   };
-  const { startOrStop, newScratch } = appCommands({ hosts, all, fleet, epics, where, preferences }, async () => confirm(copy.alertStopTitle(locale)), () => {});
   const isInCall = () => calls.state().phase !== 'off';
   const mayDownload = (megabytes: number) => {
     bridge.send({ do: 'show' });
@@ -56,12 +55,13 @@ export function startDesktop(bridge: DesktopBridge, { hosts, all, fleet, epics, 
     openSession: (hostId, sessionId) => inWindow(() => where.open(hostId, { sessionId })),
     openEpic: (epic) => inWindow(() => where.openEpic(epic)),
     newSession: () => inWindow(where.write),
-    newScratch: () => inWindow(newScratch!),
+    newScratch: () => inWindow(() => bus.run('newScratch')),
     awakeFor: awake.start,
     toggleAwake: awake.toggle,
     setPaused: (paused) => void epics.setPaused(paused),
     checkNow: () => void epics.checkNow(),
-    startOrStop: () => inWindow(startOrStop!), // where it asks, and says why it could not
+    startOrStop: () => inWindow(() => bus.run('startOrStop')), // where it asks, and says why it could not
+    keepRunning: () => void fleet.keepRunning().catch(() => showNotice({ title: copy.stopKeepFailedTitle(locale), body: copy.stopKeepNoAnswer(locale) }, { sound: false })),
     openSettings: (page) => inWindow(() => where.show('settings', page)),
     toggleCall,
     toggleMute,

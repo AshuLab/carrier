@@ -39,12 +39,12 @@ export function fleetStanding({ link, snapshot, config, setup }: Known): Standin
 /** Only one that has what it needs and does not run. */
 export const canStartFleet = ({ is }: Standing) => is === 'ready';
 
-export type FleetWork = { is: 'connecting' | 'running' | 'idle' | 'paused' | 'stopped' | 'problem'; slots?: Snapshot['slots'] };
+export type FleetWork = { is: 'connecting' | 'running' | 'idle' | 'paused' | 'stopping' | 'stopped' | 'problem'; slots?: Snapshot['slots'] };
 /** What Fleet is doing, with how many epics it works on at once. A stopped one has the places it had. */
 export function fleetWork({ status }: LinkState, snapshot?: Snapshot): FleetWork {
   if (status === 'otherVersion') return { is: 'problem' };
   if (status === 'noService') return { is: 'stopped', ...(snapshot !== undefined && { slots: { busy: 0, total: snapshot.slots.total } }) };
   if (status !== 'connected' || snapshot === undefined) return { is: 'connecting' };
-  const { problem, paused, slots } = snapshot;
-  return { is: problem !== null ? 'problem' : paused ? 'paused' : slots.busy > 0 ? 'running' : 'idle', slots };
+  const { problem, paused, stopping, slots } = snapshot;
+  return { is: stopping ? 'stopping' : problem !== null ? 'problem' : paused ? 'paused' : slots.busy > 0 ? 'running' : 'idle', slots };
 }

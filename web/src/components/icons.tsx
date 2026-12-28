@@ -42,6 +42,7 @@ export const CircleIcon = both(Lucide.CircleIcon, Tabler.IconCircle);
 export const CircleAlertIcon = both(Lucide.CircleAlertIcon, Tabler.IconAlertCircle);
 export const CircleCheckIcon = both(Lucide.CircleCheckIcon, Tabler.IconCircleCheck);
 export const CircleDashedIcon = both(Lucide.CircleDashedIcon, Tabler.IconCircleDashed);
+export const CircleQuestionMarkIcon = both(Lucide.CircleQuestionMarkIcon, Tabler.IconHelpCircle);
 export const CircleSlashIcon = both(Lucide.CircleSlashIcon, Tabler.IconBan);
 export const CircleStopIcon = both(Lucide.CircleStopIcon, Tabler.IconPlayerStop);
 export const CircleXIcon = both(Lucide.CircleXIcon, Tabler.IconCircleX);

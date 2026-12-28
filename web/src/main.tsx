@@ -15,9 +15,11 @@ import { callStore } from './core/call/call.ts';
 import { voiceSample } from './core/call/sample.ts';
 import { checksStore } from './core/machine/checks.ts';
 import { onboarding } from './core/onboarding/onboarding.ts';
+import { epicAnswers } from './core/fleet/epics/answers.ts';
 import { epicActions } from './core/fleet/epics/actions.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
 import { allSessions } from './core/app/all-sessions.ts';
+import { commandBus } from './core/app/command-bus.ts';
 import { LOCAL, hostsStore } from './core/app/hosts.ts';
 import { navigation } from './core/app/navigation.ts';
 import { serverSwitch } from './core/app/server-switch.ts';
@@ -51,7 +53,7 @@ const background = backgroundStore({ preferences, scheme, pictures: browserPictu
 const server = serverSwitch(preferences, () => hosts.find(LOCAL)!.connection);
 const openWebSocket = openLocal(server.starts);
 const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
-const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}));
+const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}), localStorage);
 const bridge = window.carrierDesktop;
 if (bridge?.mac) document.documentElement.dataset.window = 'inset';
 // this machine's alone: what a person says is heard where their `carrier web` is
@@ -122,8 +124,11 @@ fleet.snapshot.subscribe(() => {
 fleet.start();
 const epics = epicActions(fleet);
 epics.start();
+const answers = epicAnswers({ fleet, host: hosts.find(LOCAL)!.connection, memory: localStorage });
+answers.start();
+const bus = commandBus();
 firstRun.start();
-const desktop = bridge && startDesktop(bridge, { hosts, all, fleet, epics, preferences, where, calls, dictation: dictated });
+const desktop = bridge && startDesktop(bridge, { bus, hosts, all, fleet, epics, preferences, where, calls, dictation: dictated });
 const testNotice = { title: copy.notificationTestTitle(navigator.language), body: copy.notificationTestBody(navigator.language) };
 createRoot(document.getElementById('root')!).render(
   <Look preferences={preferences}><Providers>
@@ -133,6 +138,8 @@ createRoot(document.getElementById('root')!).render(
       aside={aside}
       fleet={fleet}
       epics={epics}
+      answers={answers}
+      bus={bus}
       ask={askMachine}
       preferences={preferences}
       background={background}

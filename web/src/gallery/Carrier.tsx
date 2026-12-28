@@ -75,7 +75,7 @@ export function Carrier() {
       <Piece name="Segmented"><Segmented label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></Piece>
       <Piece name="Dot, Badge">
         {tones.map((tone) => <span key={tone} className="flex items-center gap-2 text-sm"><Dot tone={tone} />{tone}</span>)}
-        <Badge variant="success">Running</Badge><Badge variant="warning">Needs you</Badge><Badge variant="destructive">Failed</Badge><Badge variant="secondary">Idle</Badge>
+        <Badge variant="info">Running</Badge><Badge variant="success">Ready</Badge><Badge variant="warning">Needs you</Badge><Badge variant="destructive">Failed</Badge><Badge variant="secondary">Idle</Badge>
       </Piece>
       <Piece name="ProjectTile, AccountMark, LineCounts">
         <ProjectTile path="/w/shop" name="shop" /><ProjectTile path="/w/api" name="my-api" icon={{ color: 'teal', mark: 'cube' }} /><ProjectTile path="" name="" scratch />
@@ -91,6 +91,7 @@ export function Carrier() {
         <Bars label="Words by day" className="h-16 w-60" bars={[3, 5, 0, 8].map((value, at) => ({ key: String(at), words: `Day ${at}: ${value}`, value, detail: <Facts facts={[{ label: 'Day', value: at }, { label: 'Words', value }]} /> }))} />
         <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.4} refilling={0.2} />60%</span>
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={2} total={3} />2/3</span>
+        <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={1} total={4} next="stopped" />Review</span>
       </Piece>
       <Piece name="SidebarSection">
         <div className="flex h-48 w-72 flex-col border bg-sidebar">

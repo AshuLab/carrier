@@ -1,16 +1,17 @@
 import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { appCommands, type Commands, type Confirm } from '../../core/app/commands.ts';
+import type { CommandBus } from '../../core/app/command-bus.ts';
 import { shortcutTable } from '../../core/preferences/shortcuts.ts';
 import { useAsk } from '@/components/Ask';
 import * as copy from '../../core/copy/copy.generated.ts';
-import { stopQuestion } from '../fleet/epic-words.ts';
+import { askToStop } from '../fleet/stop-words.ts';
 import { titleOf } from '../sessions/session-words.ts';
 import { Palette, type PaletteProps } from './Palette.tsx';
 import { QuickOpen } from './QuickOpen.tsx';
 
 /** The keys of the page, and the two boxes they open. */
-export function Shortcuts(props: Omit<PaletteProps, 'commands' | 'close'>) {
+export function Shortcuts({ bus, ...props }: Omit<PaletteProps, 'commands' | 'close'> & { bus: CommandBus }) {
   const { hosts, all, fleet, epics, where, preferences, platform, goTo } = props;
   const ask = useAsk();
   const [open, setOpen] = useState<'palette' | 'quickOpen'>();
@@ -26,14 +27,14 @@ export function Shortcuts(props: Omit<PaletteProps, 'commands' | 'close'>) {
   }, []);
   const { hostId, session } = useSyncExternalStore(where.subscribe, where.state);
   const commands = useMemo<Commands>(() => {
-    const confirmed: Confirm = async (what) => {
-      const locale = navigator.language;
-      const { hostId: at, session: looked } = where.state();
-      const title = titleOf(hosts.find(at)?.sessions.find(looked?.sessionId ?? '') ?? { title: null });
-      const said = 'stops' in what
-        ? await ask({ title: copy.archiveStopsTitle(locale, { title }), detail: copy.archiveStopsMessage(locale, { names: what.stops.join(', ') }), action: copy.sessionArchive(locale) })
-        : await ask(stopQuestion(what.stopsEpics));
-      return said !== undefined;
+    const confirmed: Confirm = {
+      archive: async (stops) => {
+        const locale = navigator.language;
+        const { hostId: at, session: looked } = where.state();
+        const title = titleOf(hosts.find(at)?.sessions.find(looked?.sessionId ?? '') ?? { title: null });
+        return (await ask({ title: copy.archiveStopsTitle(locale, { title }), detail: copy.archiveStopsMessage(locale, { names: stops.join(', ') }), action: copy.sessionArchive(locale) })) !== undefined;
+      },
+      stopFleet: (what) => askToStop(ask, what),
     };
     return {
       ...appCommands({ hosts, all, fleet, epics, where, preferences }, confirmed, (words) => void navigator.clipboard.writeText(words)),
@@ -46,6 +47,7 @@ export function Shortcuts(props: Omit<PaletteProps, 'commands' | 'close'>) {
       quickOpen: () => where.state().session && show('quickOpen'),
     };
   }, [hosts, all, fleet, epics, where, preferences, goTo, ask, show]);
+  useEffect(() => bus.offer(commands), [bus, commands]);
   useEffect(() => {
     const table = shortcutTable(preferences, platform);
     const press = (event: KeyboardEvent) => {

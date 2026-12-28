@@ -32,7 +32,7 @@ export type PaletteInput = {
 
 /** The actions only an open session has. */
 const ofSession: ShortcutCommand[] = ['stopAgent', 'archiveSession', 'search', 'focusBox', 'copyAnswer', 'foldTools'];
-const ofFleet = (is: FleetWork['is']): ShortcutCommand[] => (is === 'stopped' || is === 'connecting' ? ['startOrStop'] : ['pauseOrResume', 'checkNow', 'startOrStop']);
+const ofFleet = (is: FleetWork['is']): ShortcutCommand[] => (is === 'stopped' || is === 'connecting' || is === 'stopping' ? ['startOrStop'] : ['pauseOrResume', 'checkNow', 'startOrStop']);
 const commandEntry = (command: ShortcutCommand): PaletteEntry => ({ id: `command.${command}`, does: 'command', command });
 const sessionEntry = (row: SessionRow): PaletteEntry => ({ id: `session.${keyOf(row)}`, does: 'session', row });
 const views = ['sessions', 'carrier', 'archive', 'usage', 'settings'] as const;

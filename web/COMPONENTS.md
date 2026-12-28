@@ -23,7 +23,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `PickLine` | One thing to pick in a list: its icon, its words, what says more of it and its badges at the `end` | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |
 | `RowButton` | The words of a row that press the whole of it, when the row has other buttons too | A row of Settings (`LinkRow`) |
 | `StepPage` | A screen of a guide: where it is in it, what it asks, and back and next (the first run, the setup of Fleet) | A form of Settings |
-| `WithPanel` | A panel at the right of the page that the person can resize (the files, the inspector of an epic); in a narrow window it goes under the content | The sidebar |
+| `WithPanel` | A panel at the right of the page that the person can resize (the files, the pull request of an epic); in a narrow window it goes under the content | The sidebar |
 | `WebLink` | Something that opens in the browser: a button or, among words, a tag (`asTag`) | A link inside what an agent wrote (`Markdown`) |
 | `InfoTip` | More about the words beside it, for who wants it | What everyone has to read (`detail` of a `Row`) |
 | `ChoiceSelect` | One of a list | A few short ones that fit side by side (`Segmented`) |
@@ -39,7 +39,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `LineCounts` | The lines that came and went | |
 | `tones.ts`, `marks.ts` | The colors and the marks a project, a host or an account can be given | The state of something (`Dot`) |
 | `Tile` | The icon at the left of a row | An icon in a line of text |
-| `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken | |
+| `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken or steps done, with how the `next` one is | |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |
 | `CopyLine`, `QrCode` | Something to take to another device | |
 | `useAsk` | A question that stops the person before something is lost; `other` offers a second way to do it | |

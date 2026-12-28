@@ -10,15 +10,21 @@ import { personSidebar, sidebarOrder } from './person-sidebar.ts';
 
 type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; where: Navigation; preferences: PreferencesStore };
 /** Asks the person before something is lost. */
-export type Confirm = (what: { stops: string[] } | { stopsEpics: number }) => Promise<boolean>;
+export type Confirm = { archive(stops: string[]): Promise<boolean>; stopFleet(what: StopQuestion): Promise<StopAnswer> };
 /** Puts words in the clipboard. */
 export type Copy = (words: string) => void;
 export type Commands = Partial<Record<ShortcutCommand, () => void>>;
 
-/** Stops Fleet, asking first when it has epics running and the person wants to be asked. */
-export async function stopFleet(fleet: Fleet, preferences: PreferencesStore, confirm: (stopsEpics: number) => Promise<boolean>) {
-  const works = fleet.snapshot.state().value?.epics.filter(({ status }) => status === 'running').length ?? 0;
-  if (works === 0 || preferences.state()['stop.confirm'] === false || (await confirm(works))) fleet.stopFleet().catch(() => {}); // the connection says whether it did
+/** What is asked before Fleet stops with agents at work. `canFinish`: it can wait for them. */
+export type StopQuestion = { agents: number; epics: number; canFinish: boolean };
+export type StopAnswer = 'now' | 'whenFinished' | undefined;
+/** Stops Fleet, asking first when agents work and the person wants to be asked. One that stops when they finish stops now. */
+export async function stopFleet(fleet: Fleet, preferences: PreferencesStore, ask: (what: StopQuestion) => Promise<StopAnswer>) {
+  const snapshot = fleet.snapshot.state().value;
+  const agents = snapshot?.sessions.length ?? 0;
+  const asks = snapshot !== undefined && agents > 0 && snapshot.stopping !== true && preferences.state()['stop.confirm'];
+  const when = asks ? await ask({ agents, epics: snapshot.epics.filter(({ status }) => status === 'running').length, canFinish: fleet.state().answers.includes('stopWhenFinished') }) : 'now';
+  if (when !== undefined) fleet.stopFleet(when).catch(() => {}); // the connection says whether it did
 }
 
 /** What a shortcut or the palette runs, for the actions that need no screen; the screens add their own. One that has nothing to work on does nothing. */
@@ -27,6 +33,7 @@ export function appCommands({ hosts, all, fleet, epics, where, preferences }: Ap
   const openId = () => where.state().session?.sessionId ?? '';
   const conversation = () => host()?.conversations.find(openId())?.conversation;
   const isRunning = () => fleet.state().status === 'connected';
+  const takesWork = () => isRunning() && fleet.snapshot.state().value?.stopping !== true;
 
   const goBy = (by: 1 | -1) => {
     const { hostId, session: open } = where.state();
@@ -37,11 +44,11 @@ export function appCommands({ hosts, all, fleet, epics, where, preferences }: Ap
   };
   const archive = async () => {
     const [mine, session] = [host(), host()?.sessions.find(openId())];
-    if (mine !== undefined && session !== undefined && (await mine.sessionActions.archive(session, (stops) => confirm({ stops })))) where.forget(mine.id, session.id);
+    if (mine !== undefined && session !== undefined && (await mine.sessionActions.archive(session, confirm.archive))) where.forget(mine.id, session.id);
   };
   const startOrStop = async () => {
     if (fleet.state().status === 'noService') return void fleet.startFleet(); // one that cannot start says why
-    if (isRunning()) await stopFleet(fleet, preferences, (stopsEpics) => confirm({ stopsEpics }));
+    if (isRunning()) await stopFleet(fleet, preferences, confirm.stopFleet);
   };
   return {
     back: where.back,
@@ -60,7 +67,7 @@ export function appCommands({ hosts, all, fleet, epics, where, preferences }: Ap
       if (answer !== undefined) copy(answer);
     },
     startOrStop: () => void startOrStop(),
-    pauseOrResume: () => void (isRunning() && epics.setPaused(fleet.snapshot.state().value?.paused !== true)),
-    checkNow: () => void (isRunning() && epics.checkNow()),
+    pauseOrResume: () => void (takesWork() && epics.setPaused(fleet.snapshot.state().value?.paused !== true)),
+    checkNow: () => void (takesWork() && epics.checkNow()),
   };
 }

@@ -2,12 +2,12 @@ import { cn } from 'cn';
 import { CheckIcon, XIcon } from '@/components/icons';
 import { Fragment } from 'react';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../../core/copy/copy.generated.ts';
-import { pipeline, type StepState } from '../../../core/fleet/epics/pipeline.ts';
+import * as copy from '../../core/copy/copy.generated.ts';
+import { pipeline, type StepState } from '../../core/fleet/epics/pipeline.ts';
 
 const locale = navigator.language;
 type Steps = ReturnType<typeof pipeline>;
-const names: Record<Steps[number]['step'], string> = { queued: copy.epicsStepQueued(locale), ship: copy.sessionPlaceShip(locale), review: copy.epicsStepReviewFix(locale), ready: copy.epicsStepReady(locale) };
+const names: Record<Steps[number]['step'], string> = { build: copy.epicsTimelineNoun(locale, { kind: 'build' }), review: copy.epicsStepReviewFix(locale), ready: copy.epicsStepReady(locale) };
 const looks: Record<StepState, { words: string; color: string }> = {
   done: { words: copy.epicsStepSpokenDone(locale), color: 'bg-green-600 text-white' }, current: { words: copy.epicsStepSpokenCurrent(locale), color: 'bg-primary text-primary-foreground' },
   waiting: { words: copy.epicsStepSpokenWaiting(locale), color: 'bg-muted text-muted-foreground' }, input: { words: copy.epicsStepSpokenInput(locale), color: 'bg-amber-600 text-white' },
@@ -20,7 +20,7 @@ function mark(state: StepState, at: number, isWorking: boolean) {
   return state === 'current' && isWorking ? <Spinner role="presentation" /> : at + 1;
 }
 
-/** Where an epic is in its four steps. `isWorking` when an agent is at the current one. */
+/** Where an epic is in its three steps. `isWorking` when an agent is at the current one. */
 export const PipelineStrip = ({ steps, isWorking }: { steps: Steps; isWorking: boolean }) => (
   <ol className="flex min-w-max items-center gap-2 text-sm">
     {steps.map(({ step, state }, at) => (

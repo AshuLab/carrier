@@ -1,12 +1,12 @@
-import type { EpicDetail } from './pipeline.ts';
+import type { EpicDetail } from './history.ts';
 
 export type Round = EpicDetail['rounds'][number];
 export type Blocker = Round['blockers'][number];
 
 const normal = (title: string) => title.trim().split(/\s+/).join(' ').toLowerCase();
 /** The same blocker in two rounds: by its id, or by its title when one of the two has none. */
-export const isSameBlocker = (one: Blocker, other: Blocker) => (one.id !== null && other.id !== null ? one.id === other.id : normal(one.title) === normal(other.title));
-export const openBlockers = ({ blockers }: Round) => blockers.filter(({ mark }) => mark !== 'fixed');
+const isSameBlocker = (one: Blocker, other: Blocker) => (one.id !== null && other.id !== null ? one.id === other.id : normal(one.title) === normal(other.title));
+const openBlockers = ({ blockers }: Round) => blockers.filter(({ mark }) => mark !== 'fixed');
 
 export type Findings = { round: Round; ready: boolean; /** The ones still open first. */ blockers: Blocker[] };
 

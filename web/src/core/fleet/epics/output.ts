@@ -1,7 +1,7 @@
 import type { ExecEvent } from '../../../connection/protocol.ts';
 import { toolKind } from '../../chat/feed/calls.ts';
 import type { Call } from '../../chat/feed/rows.ts';
-import type { EpicDetail } from './pipeline.ts';
+import type { EpicDetail } from './history.ts';
 
 // What the agent of an epic did, as the rows its output shows, the same as the Mac's (`apple/Sources/CarrierCore/Epics/Lanes.swift` and `Dictation/TranscriptFlow.swift`).
 

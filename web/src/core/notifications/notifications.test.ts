@@ -5,7 +5,7 @@ import { isQuiet, noticeHub } from './hub.ts';
 import type { Notice } from './notices.ts';
 import { setHostChoice, chosenHosts } from '../app/host-choices.ts';
 import { notifications } from './notifications.ts';
-import { fakeService } from '../base/fake.ts';
+import { fakeMemory, fakeService } from '../base/fake.ts';
 import { fleetConnection, LOOKING_MS } from '../fleet/fleet.ts';
 import type { Hosts } from '../app/hosts.ts';
 import { grouped, sessionsSource, type HostSessions } from './sessions-source.ts';
@@ -121,7 +121,7 @@ test('Fleet stopping is said once, however many times it is looked for after', a
   vi.useFakeTimers();
   try {
     const { open, opened } = fakeService();
-    const fleet = fleetConnection(open, async () => {});
+    const fleet = fleetConnection(open, async () => {}, fakeMemory());
     const shown: string[] = [];
     const { preferences } = hubAt('2026-12-25T12:00:00');
     const all = notifications({ hosts: { state: () => ({ hosts: [] }), subscribe: () => () => {} } as unknown as Hosts, fleet, preferences, inFront: () => false, show: ({ kind }) => void shown.push(kind), badge: () => {} });

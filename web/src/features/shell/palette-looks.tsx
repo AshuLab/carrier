@@ -24,7 +24,7 @@ const actions: Partial<Record<ShortcutCommand, Look>> = {
   checkNow: { icon: RefreshCwIcon, title: copy.epicsToolbarCheckGithub(locale) },
 };
 const fleetLook = (command: ShortcutCommand, is: FleetWork['is']): Look | undefined => ({
-  startOrStop: is === 'stopped' || is === 'connecting' ? { icon: PlayIcon, title: copy.lifecycleStart(locale) } : { icon: SquareIcon, title: copy.epicsToolbarStopCarrier(locale) },
+  startOrStop: is === 'stopped' || is === 'connecting' ? { icon: PlayIcon, title: copy.lifecycleStart(locale) } : is === 'stopping' ? { icon: SquareIcon, title: copy.stopChoiceNow(locale) } : { icon: SquareIcon, title: copy.epicsToolbarStopCarrier(locale) },
   pauseOrResume: is === 'paused' ? { icon: PlayIcon, title: copy.epicsToolbarResumeIntake(locale) } : { icon: PauseIcon, title: copy.epicsToolbarPauseIntake(locale) },
 }[command as 'startOrStop']);
 

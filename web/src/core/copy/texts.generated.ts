@@ -865,7 +865,7 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
     '': { takes: { repository: 'string', projects: 'string' }, en: (locale, args) => "That host has no registered project of the repository \"" + args.repository + "\"; name one of its projects: " + args.projects, es: (locale, args) => "Ese host no tiene ningún proyecto registrado del repositorio \"" + args.repository + "\"; indica uno de sus proyectos: " + args.projects },
   } },
   'session.fromHost.repositorySeveral': { variants: {
-    '': { takes: { repository: 'string', projects: 'string' }, en: (locale, args) => "That host has several registered projects of the repository \"" + args.repository + "\"; name one of its projects: " + args.projects, es: (locale, args) => "Ese host tiene varios proyectos registrados del repositorio \"" + args.repository + "\"; indica uno de sus proyectos: " + args.projects },
+    '': { takes: { repository: 'string', projects: 'string' }, en: (locale, args) => "That host has several registered projects of the repository \"" + args.repository + "\"; name one of them: " + args.projects, es: (locale, args) => "Ese host tiene varios proyectos registrados del repositorio \"" + args.repository + "\"; indica uno de ellos: " + args.projects },
   } },
   'session.gone': { variants: {
     '': { takes: {}, en: (locale, args) => "This session no longer exists", es: (locale, args) => "Esta sesión ya no existe" },

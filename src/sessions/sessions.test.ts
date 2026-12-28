@@ -6412,8 +6412,9 @@ describe('a session on another host', () => {
     mkdirSync(join(copy, '.git'), { recursive: true });
     const second = realpathSync(copy);
     git.repos.set(second, { ...git.repos.get(project)! });
-    writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: project, name: 'App', origin: 'added' }, { path: second, origin: 'added' }] }));
-    await expect(create({ project: undefined, repository: 'acme/project' })).rejects.toMatchObject({ code: 'session.fromHost.repositorySeveral', message: `That host has several registered projects of the repository "acme/project"; name one of its projects: ${app}, copy (${second})` });
+    writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: project, name: 'App', origin: 'added' }, { path: second, origin: 'added', hidden: true }, { path: join(dir, 'gone'), origin: 'added' }] }));
+    // only those of the repository are named, a hidden one too
+    await expect(create({ project: undefined, repository: 'acme/project' })).rejects.toMatchObject({ code: 'session.fromHost.repositorySeveral', message: `That host has several registered projects of the repository "acme/project"; name one of them: ${app}, copy (${second})` });
     expect(count()).toBe(0);
     const { sessionId } = await create({ repository: 'someone/else' });
     await vi.waitFor(() => expect(row(sessionId).worktreeBase).toBe(project));

@@ -106970,13 +106970,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That host has several registered projects of the repository \"%1$@\"; name one of its projects: %2$@"
+            "value": "That host has several registered projects of the repository \"%1$@\"; name one of them: %2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ese host tiene varios proyectos registrados del repositorio \"%1$@\"; indica uno de sus proyectos: %2$@"
+            "value": "Ese host tiene varios proyectos registrados del repositorio \"%1$@\"; indica uno de ellos: %2$@"
           }
         }
       }

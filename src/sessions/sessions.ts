@@ -2248,18 +2248,19 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const file = readProjectsFile();
     if (file.ok === false) throw refusal(file.errors[0]!);
     const entries = file.projects;
-    const projects = () => named(entries.filter((entry) => entry.hidden !== true).map((entry) => `${entry.name ?? basename(entry.path)} (${entry.path})`));
+    const listing = (shown: ProjectEntry[]) => named(shown.map((entry) => `${entry.name ?? basename(entry.path)} (${entry.path})`));
+    const projects = () => listing(entries.filter((entry) => entry.hidden !== true));
     let folder: string;
     if (project === undefined) {
       if (repository === undefined) throw new ChatRefused('session.fromHost.projectMissing', `With no project, and no GitHub repository of the asking session to match, nothing is created: name one of the projects of that host: ${projects()}`, { projects: projects() });
-      const matches = new Set<string>();
-      for (const entry of entries) {
-        const match = await projectOfRepository(git, repository, [entry]);
-        if (match !== undefined) matches.add(match);
-      }
+      // all at once: one on a disk that does not answer holds back no other
+      const matches = [...new Set((await Promise.all(entries.map((entry) => projectOfRepository(git, repository, [entry])))).filter((found) => found !== undefined))];
       const [match, ...more] = matches;
       if (match === undefined) throw new ChatRefused('session.fromHost.repositoryNone', `That host has no registered project of the repository "${repository}"; name one of its projects: ${projects()}`, { repository, projects: projects() });
-      if (more.length > 0) throw new ChatRefused('session.fromHost.repositorySeveral', `That host has several registered projects of the repository "${repository}"; name one of its projects: ${projects()}`, { repository, projects: projects() });
+      if (more.length > 0) {
+        const several = listing(entries.filter((entry) => matches.includes(expandHome(entry.path))));
+        throw new ChatRefused('session.fromHost.repositorySeveral', `That host has several registered projects of the repository "${repository}"; name one of them: ${several}`, { repository, projects: several });
+      }
       folder = match;
     } else {
       try {

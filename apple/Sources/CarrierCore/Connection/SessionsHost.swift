@@ -133,6 +133,10 @@ public protocol SessionsHost {
     /// Stops one running subagent, by the `taskId` of its `task` events, or one of the tasks the agent waits for in the background (`BackgroundTask.id`), and not the turn;
     /// the subagent ends when its `stopped` event arrives, not when this returns. The host refuses a task that is not running in that session.
     func stopTask(_ id: String, task: String) async throws
+    /// The processes and subagents that ended in the whole session, and what Clear hid of them.
+    func endedWork(_ id: String) async throws -> EndedWork
+    /// Hides finished subagents (by their call) and ended processes (by their task) from the lists of the session, on every device.
+    func clearWork(_ id: String, ids: [String]) async throws
     /// Passes the person's choice for a pending approval to the agent; the host refuses one that is not pending and a choice the provider did not list.
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws
 

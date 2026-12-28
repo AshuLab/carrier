@@ -10,7 +10,7 @@ export type Topic = 'sessions' | 'offers' | 'projects' | 'engineConfig' | `sessi
 /** What the service answers at once, among it all that an agent waits for; the rest can take seconds (its accounts, a clone, the folder of a session) and would hold these back. An upload belongs to its connection. */
 const quick: ReadonlySet<string> = new Set<SessionsRequest['cmd']>([
   'subscribe', 'list', 'events', 'offers', 'hostInfo', 'getSessionsSettings',
-  'answer', 'interrupt', 'stopTask', 'seen', 'pin', 'snooze', 'rename', 'setDraft', 'saveNewDraft', 'deleteNewDraft',
+  'answer', 'interrupt', 'stopTask', 'seen', 'pin', 'snooze', 'rename', 'setDraft', 'saveNewDraft', 'deleteNewDraft', 'endedWork', 'clearWork',
   'beginAttachment', 'putAttachmentChunk', 'finishAttachment', 'discardAttachment',
 ]);
 

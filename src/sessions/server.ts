@@ -180,6 +180,8 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('agentOptions'), agent: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('setOption'), sessionId, option: z.string().min(1), value: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('events'), sessionId, after: z.number().int().min(0).optional(), before: z.union([z.literal('end'), z.number().int().min(1)]).optional(), since: z.number().int().min(0).optional(), until: z.number().int().min(0).optional(), kinds: z.array(z.string().min(1)).min(1).max(32).optional(), limit: z.number().int().min(1).max(200), reasoning: z.boolean().optional(), lists: z.string().min(1).max(64).optional(), summary: z.string().min(1).max(64).optional(), streamed: z.strictObject({ id: z.number().int().min(0), length: z.number().int().min(0) }).optional() }),
+  z.strictObject({ id, cmd: z.literal('endedWork'), sessionId }),
+  z.strictObject({ id, cmd: z.literal('clearWork'), sessionId, ids: z.array(z.string().min(1).max(200)).min(1).max(2000) }),
   z.strictObject({ id, cmd: z.literal('close'), sessionId }),
   z.strictObject({ id, cmd: z.literal('archive'), sessionId, archived: z.boolean() }),
   z.strictObject({ id, cmd: z.literal('pin'), sessionId, pinned: z.boolean() }),
@@ -191,13 +193,13 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('saveNewDraft'), draftId: draftId.optional(), text: z.string().max(100_000), files: z.array(draftAttachment).max(50).optional(), references: z.array(draftReference).max(50).optional(), plan: newSessionDraftPlan, updatedAt: z.number().int().min(0).optional() }),
   z.strictObject({ id, cmd: z.literal('deleteNewDraft'), draftId }),
   z.strictObject({ id, cmd: z.literal('delete'), sessionId }),
-  z.strictObject({ id, cmd: z.literal('rename'), sessionId, title: z.string().max(1000) }),
+  z.strictObject({ id, cmd: z.literal('rename'), sessionId, title: z.string().max(2000) }),
   z.strictObject({ id, cmd: z.literal('regenerateTitle'), sessionId }),
   z.strictObject({ id, cmd: z.literal('regenerateTitles') }),
   z.strictObject({ id, cmd: z.literal('workspace'), folder: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('fetch'), folder: z.string().min(1), ifStale: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('suggestName'), folder: z.string().min(1) }),
-  z.strictObject({ id, cmd: z.literal('checkName'), folder: z.string().min(1), name: z.string().max(1000) }),
+  z.strictObject({ id, cmd: z.literal('checkName'), folder: z.string().min(1), name: z.string().max(2000) }),
   z.strictObject({ id, cmd: z.literal('deletePreview'), sessionIds: z.array(sessionId).min(1).max(500) }),
   // the `projects` requests: what the Projects page asks of the host
   z.strictObject({ id, cmd: z.literal('cloneProject'), repo: z.string().regex(repoNamePattern), parent: z.string().min(1).max(4096).optional() }),
@@ -314,6 +316,9 @@ export type ChatControls = {
   close(args: Args<'close'>): Promise<unknown>;
   archive(args: Args<'archive'>): Promise<unknown>;
   /** Pins or unpins the session; refused in words for one that is not there. */
+  /** `{ events, cleared }`: the processes that ended and the start and end of each subagent, of the whole session; `cleared` is what Clear hid, by the call of a subagent and the task of a process. */
+  endedWork(args: Args<'endedWork'>): unknown;
+  clearWork(args: Args<'clearWork'>): unknown;
   pin(args: Args<'pin'>): unknown;
   /** Snoozes the session until a time (ms), or clears the snooze with `null`; refused in words for one that is not there. */
   snooze(args: Args<'snooze'>): unknown;
@@ -487,6 +492,10 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.setOption({ sessionId: request.sessionId, option: request.option, value: request.value });
     case 'events':
       return controls.events({ sessionId: request.sessionId, after: request.after, before: request.before, since: request.since, until: request.until, kinds: request.kinds, limit: request.limit, reasoning: request.reasoning, lists: request.lists, summary: request.summary, streamed: request.streamed });
+    case 'endedWork':
+      return controls.endedWork({ sessionId: request.sessionId });
+    case 'clearWork':
+      return controls.clearWork({ sessionId: request.sessionId, ids: request.ids });
     case 'close':
       return controls.close({ sessionId: request.sessionId });
     case 'archive':

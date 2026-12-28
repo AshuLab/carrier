@@ -94,6 +94,8 @@ struct FeedPiece {
 /// What one change of the conversation hands to the pass that makes its feed: values only, so the pass runs off the main thread.
 struct FeedJob {
     var events: [ChatEvent]
+    /// The work that ended before them, for the lists.
+    var earlier: [ChatEvent] = []
     /// The older stretches, made once, and how many events they hold.
     var sealed: FeedPiece
     var sealedCount: Int
@@ -150,6 +152,7 @@ func makeFeed(_ job: FeedJob) -> FeedMade {
     work += tail.count
     var piece = sealed
     piece.append(FeedPiece(tail, contextBefore: sealed.context, answersBefore: sealed.answers, streaming: job.streaming, pending: job.pending, working: job.working))
+    if job.earlier.isEmpty == false { piece.join(earlier: job.earlier, events: job.events, working: job.working) }
     // the answer rows of the stretches sealed before, said again with what the events after them say
     var rows = showing(job.outgoing, in: applying(piece.readings, to: piece.rows), events: job.events)
     if let firstMessage = job.firstMessage, job.events.contains(where: { $0.kind == "user" }) == false { rows.insert(.user(id: "first-message", text: firstMessage), at: 0) }
@@ -165,7 +168,7 @@ func makeFeed(_ job: FeedJob) -> FeedMade {
     Signposts.feed.endInterval("chat feed", signpost, "\(work) of \(job.events.count) events")
     return FeedMade(
         piece: piece, rows: rows, sealed: sealed, sealedCount: sealedCount, work: work, openCall: job.openCall,
-        openSubagent: job.openCall.flatMap { subagentWork(in: job.events, call: $0, working: job.working) }, quotaError: quotaErrorAppeared(from: job.held.rows, to: rows),
+        openSubagent: job.openCall.flatMap { subagentWork(in: job.earlier + job.events, call: $0, working: job.working) }, quotaError: quotaErrorAppeared(from: job.held.rows, to: rows),
         streamed: job.streaming, changes: changes
     )
 }

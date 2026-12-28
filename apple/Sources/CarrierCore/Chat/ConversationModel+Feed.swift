@@ -44,7 +44,7 @@ extension ConversationModel {
         var held = FeedPiece()
         (held.rows, held.forkPoints, held.ended, held.taskIds, held.times, held.mentions) = (rows, forkPoints, ended, subagentTasks, times, mentions)
         return FeedJob(
-            events: events, sealed: sealed, sealedCount: sealedCount, streaming: streaming, pending: pending, working: working,
+            events: events, earlier: earlierWork, sealed: sealed, sealedCount: sealedCount, streaming: streaming, pending: pending, working: working,
             outgoing: outgoing, firstMessage: firstMessage, openCall: openCall, held: held
         )
     }

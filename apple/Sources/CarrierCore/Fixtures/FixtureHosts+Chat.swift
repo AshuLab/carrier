@@ -16,6 +16,7 @@ final class FixtureChats: @unchecked Sendable {
         var pending: String?
         /// The answer being written live (`fixtureStream`): what it holds so far.
         var stream: String?
+        var cleared: [String] = []
     }
 
     let lock = NSLock()
@@ -203,7 +204,7 @@ final class FixtureChats: @unchecked Sendable {
 
     /// The reply to a request of a conversation; nil for any other request.
     func reply(_ command: String, id requested: Int, request: [String: Any]) -> String? {
-        guard ["events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "sessionPage"].contains(command) else { return nil }
+        guard ["events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "endedWork", "clearWork", "sessionPage"].contains(command) else { return nil }
         guard let id = request["sessionId"] as? String, let listed = session(id) else { return FixtureNewSession.refused(requested, "session.unknown", "There is no such session") }
         switch command {
         case "events": return events(requested, id, listed, request)
@@ -211,6 +212,14 @@ final class FixtureChats: @unchecked Sendable {
             let events = lock.withLock { chats[id]?.events ?? [] }
             return String(decoding: FixtureServer.pageReply(requested, request["page"] as? String ?? "", in: events), as: UTF8.self).trimmingCharacters(in: .newlines)
         case "send": return send(requested, id, listed, request)
+        case "endedWork":
+            let held = lock.withLock { chats[id] }
+            let ended = (held?.events ?? []).filter { $0["kind"] as? String == "process" || ($0["kind"] as? String == "task" && $0["state"] as? String != "progress") }
+            return FixtureNewSession.line(requested, ["events": ended, "cleared": held?.cleared ?? []] as [String: Any])
+        case "clearWork":
+            lock.withLock { chats[id]?.cleared += request["ids"] as? [String] ?? [] }
+            told(id)
+            return FixtureNewSession.line(requested, [String: Any]())
         case "stopTask": return stopTask(requested, id, listed, request["taskId"] as? String ?? "")
         case "interrupt":
             let was = lock.withLock { () -> Bool in
@@ -260,7 +269,7 @@ final class FixtureChats: @unchecked Sendable {
             let kept = (options[at]["values"] as? [[String: Any]] ?? []).contains { $0["id"] as? String == held.options[options[at]["id"] as? String ?? ""] }
             if kept, let value = held.options[options[at]["id"] as? String ?? ""] { options[at]["current"] = value }
         }
-        var summary: [String: Any] = ["state": listed["state"] as? String ?? "idle", "turn": held.turn || held.preparation != nil, "agent": agent, "live": listed["live"] as? Bool ?? true, "archived": listed["archived"] as? Bool ?? false, "title": listed["title"] as? String ?? ""]
+        var summary: [String: Any] = ["state": listed["state"] as? String ?? "idle", "turn": held.turn || held.preparation != nil, "agent": agent, "live": listed["live"] as? Bool ?? true, "archived": listed["archived"] as? Bool ?? false, "title": listed["title"] as? String ?? "", "clearedWork": held.cleared.count]
         if let folder = listed["folder"] as? String { summary["folder"] = folder }
         if let parent = listed["parentSessionId"] as? String { summary["parentSessionId"] = parent }
         if let background = listed["background"] { summary["background"] = background }

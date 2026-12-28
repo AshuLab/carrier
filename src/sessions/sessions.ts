@@ -47,6 +47,7 @@ import type { PullRequests } from './pull-requests.ts';
 import { createProjectRefs } from './project-refs.ts';
 import { runningEpics } from './engine-epics.ts';
 import { createChangeHub } from './changes.ts';
+import { endedWorkEvents, withCleared } from './ended-work.ts';
 import { watchFolder } from './file-watch.ts';
 import { projectsRev } from './projects-rev.ts';
 import { engineConfigRev } from './engine-config-rev.ts';
@@ -142,7 +143,7 @@ const WORKTREES_PARALLEL = 4;
 /** A child session as its parent's summary lists it; `title` is its task's first line, `level` the permission level it runs at, `needsPerson` says that it waits for an approval or a question, and `lastOutcome` how its last turn ended (null before any). */
 export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; title: string | null; level: Level | null; needsPerson: boolean; lastOutcome: string | null };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'call' | 'callSeconds' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'ownOptions' | 'startState'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'clearedWork' | 'call' | 'callSeconds' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'ownOptions' | 'startState'> & {
   workspace: SessionWorkspace;
   /** Set for the session of a voice call. */
   call?: true;
@@ -555,7 +556,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       needsPerson: child.state === 'waiting_approval',
       lastOutcome: child.lastOutcome,
     }));
-  const summary = ({ call, callSeconds, titleSource: _titleSource, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, creatorWake: _creatorWake, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ call, callSeconds, titleSource: _titleSource, clearedWork: _clearedWork, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, creatorWake: _creatorWake, ownOptions: _ownOptions, startState: _startState, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
     ...(call && { call: true as const, callSeconds }),
     ...(forkedFromSessionId !== null && { forkedFrom: { id: forkedFromSessionId, title: db.select({ title: sessions.title }).from(sessions).where(eq(sessions.id, forkedFromSessionId)).get()?.title ?? null } }),
@@ -2989,7 +2990,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const options = live?.conversation.options ?? [];
       const commands = live?.conversation.commands ?? [];
       const listsRev = createHash('sha1').update(JSON.stringify([options, commands])).digest('hex').slice(0, 16);
-      const facts = { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] };
+      const facts = { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [], clearedWork: current.clearedWork?.length ?? 0 };
       const summaryRev = createHash('sha1').update(JSON.stringify(facts)).digest('hex').slice(0, 16);
       const text = live?.streaming ?? '';
       const from = streamed !== undefined && streamed.id === live?.streamId && streamed.length <= text.length ? streamed.length : 0;
@@ -3009,6 +3010,18 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         // the keys are named in both replies so they have one type; JSON drops the undefined ones
         ...(lists === listsRev ? { listsUnchanged: true as const, options: undefined, commands: undefined } : { listsUnchanged: undefined, options, commands }),
       };
+    },
+
+    /** The finished subagents and processes of the whole session, which `events` gives only as far as a client has read. `clearedWork` of the summary changes when this has to be read again. */
+    endedWork({ sessionId }: { sessionId: string }) {
+      const { clearedWork } = row(sessionId);
+      renew(sessionId);
+      return { events: endedWorkEvents(db, sessionId), cleared: clearedWork ?? [] };
+    },
+
+    clearWork({ sessionId, ids }: { sessionId: string; ids: string[] }) {
+      updateRow(sessionId, { clearedWork: withCleared(row(sessionId).clearedWork, ids) });
+      return {};
     },
 
     close: async ({ sessionId }: { sessionId: string }) => {

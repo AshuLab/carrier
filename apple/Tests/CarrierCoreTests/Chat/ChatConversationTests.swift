@@ -471,6 +471,14 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     }
     var stopped: [String] = []
     var refusingStopTask: ControlError?
+    /// What the host keeps of the ended work; nil is a host that does not.
+    var work: EndedWork?
+    var clearedOnHost: [[String]] = []
+    func endedWork(_ id: String) async throws -> EndedWork {
+        guard let work else { throw ControlError.closed }
+        return work
+    }
+    func clearWork(_ id: String, ids: [String]) async throws { clearedOnHost.append(ids) }
     /// The tasks `stopTask` refuses, by id, when the others stop.
     var refusingTasks: [String: ControlError] = [:]
     /// The state the host reports with its events; nil leaves the model's as it was (idle).
@@ -515,7 +523,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     }
     /// What the summary of an `events` reply says of the session, when the host does: as it is, an archived session that was resumed says `live`.
     private var facts: SessionFacts? {
-        summaryHasLive ? SessionFacts(agent: "claude", archived: archivedSession, live: live, background: background, baseFolder: baseFolder, parentSessionId: parentSessionId, title: title) : nil
+        summaryHasLive ? SessionFacts(agent: "claude", archived: archivedSession, live: live, background: background, baseFolder: baseFolder, parentSessionId: parentSessionId, title: title, clearedWork: work?.cleared.count) : nil
     }
     func resume(_ id: String) async throws {
         resumed += 1
@@ -858,6 +866,33 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     #expect(model.processesCard?.ended.map(\.id) == ["p2"])
     model.clearEndedProcesses()
     #expect(model.processesCard == nil || model.processesCard?.ended.isEmpty == true)
+}
+
+@MainActor @Test func theListsCountWhatEndedBeforeTheEventsHeldAndClearIsKeptByTheHost() async {
+    let host = ScriptedHost()
+    let all = scopedEvents + [
+        ChatEvent(id: 7, at: 1_600, kind: "task", callId: "s1", taskId: "t-s1", state: "completed", ms: 400),
+        ChatEvent(id: 8, at: 1_700, kind: "task", text: "Late", callId: "s3", taskId: "t-s3", state: "started", agentType: "Explore"),
+        ChatEvent(id: 9, at: 1_800, kind: "turn_end", outcome: "ok"),
+        ChatEvent(id: 10, at: 1_900, kind: "process", text: "old", taskId: "p0", state: "completed", ms: 1, taskType: "local_bash"),
+        ChatEvent(id: 11, at: 2_000, kind: "user", text: "more"),
+        ChatEvent(id: 12, at: 2_100, kind: "task", callId: "s3", taskId: "t-s3", state: "completed", ms: 300),
+        ChatEvent(id: 13, at: 2_200, kind: "process", text: "new", taskId: "p3", state: "completed", ms: 1, taskType: "local_bash"),
+    ]
+    host.events = Array(all[10...])
+    host.work = EndedWork(events: all.filter { ["task", "process"].contains($0.kind) }, cleared: ["p0"])
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
+    await model.poll()
+    #expect(model.processesCard?.ended.map(\.id) == ["p3", "p1"])
+    #expect(model.subagents.finished.map(\.id) == ["s3", "s1"] && model.subagents.finished.first?.title == "Late" && model.subagents.finished.first?.startedAt == 1_700)
+    #expect(model.rows.contains { $0.id == "e11" } && model.rows.count == chatFeed(host.events, working: false).count)
+    model.show(subagent: "s1")
+    #expect(model.openSubagent?.header.title == "First" && model.processesCard?.ended.map(\.id) == ["p2"])
+    model.show(subagent: nil)
+    model.clearEndedProcesses()
+    #expect(model.processesCard == nil)
+    for _ in 0..<100 where host.clearedOnHost.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+    #expect(host.clearedOnHost == [["p3", "p1"]])
 }
 
 @MainActor @Test func stopAllOfTheSubagentsListStopsEachRunningOneOfTheViewThroughStopTask() async {

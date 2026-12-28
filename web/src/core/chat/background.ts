@@ -1,6 +1,5 @@
 import type { ListedSession } from '../sessions/sessions.ts';
 import type { TranscriptEvent } from '../../connection/protocol.ts';
-import { store } from '../base/store.ts';
 import { endedProcesses, type EndedProcess } from './feed/around.ts';
 import { handedOut, type HandedOut } from './feed/handed.ts';
 import { launchedSubagents } from './feed/launched.ts';
@@ -33,11 +32,3 @@ export function backgroundWork({ sessionId, events, working, background, session
     ...handedOut(sessionId, sessions),
   };
 }
-
-/** What the person cleared from the lists of a conversation, for as long as it is open. */
-export function clearedWork() {
-  const { state, set, subscribe } = store<{ cleared: string[] }>({ cleared: [] });
-  const clear = (ids: string[]) => set({ cleared: [...state().cleared, ...ids] });
-  return { state, subscribe, clearSubagents: ({ subagents }: BackgroundWork) => clear(subagents.finished.map(({ id }) => id)), clearProcesses: ({ processes }: BackgroundWork) => clear(processes.ended.map(({ taskId }) => taskId)) };
-}
-export type ClearedWork = ReturnType<typeof clearedWork>;

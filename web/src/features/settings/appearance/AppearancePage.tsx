@@ -1,6 +1,7 @@
 import { Row, RowGroup } from '@/components/Rows';
 import * as copy from '../../../core/copy/copy.generated.ts';
-import { AccentChoice, SchemeChoice } from '../../look/LookChoices.tsx';
+import { AccentChoice } from '../../look/LookChoices.tsx';
+import { schemeNames } from '../../look/look-words.ts';
 import { ThemeGallery } from '../../look/ThemeGallery.tsx';
 import { choicesOf, SelectRow, SliderRow } from '../preference-rows.tsx';
 import type { SettingsProps } from '../settings-props.ts';
@@ -18,7 +19,7 @@ export function AppearancePage({ preferences, background, platform }: SettingsPr
     <>
       <RowGroup title={copy.appearanceTheme(locale)}>
         <ThemeGallery preferences={preferences} />
-        <Row title={copy.appearanceColorScheme(locale)} detail={copy.appearanceColorSchemeDetail(locale)}><SchemeChoice preferences={preferences} /></Row>
+        <SelectRow preferences={preferences} name="appearance.colorScheme" title={copy.appearanceColorScheme(locale)} detail={copy.appearanceColorSchemeDetail(locale)} choices={choicesOf(schemeNames)} />
         <Row title={copy.appearanceAccent(locale)} detail={copy.appearanceAccentDetail(locale)}><AccentChoice preferences={preferences} /></Row>
         <SelectRow preferences={preferences} name="appearance.tint" title={copy.appearanceTint(locale)} detail={copy.appearanceTintDetail(locale)} choices={choicesOf({ off: copy.choiceTintOff(locale), subtle: copy.choiceTintSubtle(locale), strong: copy.choiceTintStrong(locale) })} />
         {platform.translucency && <TranslucentRow preferences={preferences} />}

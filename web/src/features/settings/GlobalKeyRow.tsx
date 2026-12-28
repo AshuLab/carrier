@@ -32,7 +32,7 @@ export function GlobalKeyRow({ desktop, preferences, platform, name, title, deta
   };
   return (
     <Row title={title} detail={detail} problem={problem ?? (isHeld ? copy.awakeShortcutTaken(locale, { keys: comboWords(combo, platform.mac) }) : undefined)}>
-      <KeyRecorder label={title} combo={combo} mac={platform.mac} read={(press) => globalPress(press, platform)} problemOf={problemOf} save={(next) => preferences.set(name, (next ?? '') as Preferences[Name])} said={setProblem} />
+      <KeyRecorder hasButtons label={title} combo={combo} mac={platform.mac} read={(press) => globalPress(press, platform)} problemOf={problemOf} save={(next) => preferences.set(name, (next ?? '') as Preferences[Name])} said={setProblem} />
     </Row>
   );
 }

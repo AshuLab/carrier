@@ -15,7 +15,7 @@ export function ProjectActions({ project: { path, actions = [] }, store, problem
   const save = (next: Action[]) => void store.change('actions', 'updateProjectActions', { path, actions: next });
   const change = (at: number, fields: Partial<Action>) => save(actions.map((action, index) => (index === at ? { ...action, ...fields } : action)));
   return (
-    <RowGroup title={copy.projectsActionsTitle(locale)} note={[actions.some(({ when }) => when === 'newWorktree') && copy.projectsActionsFooterNewWorktree(locale), actions.some(({ when }) => when === 'afterClone') && copy.projectsActionsFooterAfterClone(locale)].filter(Boolean).join(' ')} action={<Button size="sm" variant="outline" onClick={() => save([...actions, { name: copy.projectsActionNamePrompt(locale), command: copy.projectsActionCommandPrompt(locale), when: 'newWorktree', on: false }])}>{copy.projectsAddAction(locale)}</Button>}>
+    <RowGroup title={copy.projectsActionsTitle(locale)} note={[actions.some(({ when }) => when === 'newWorktree') && copy.projectsActionsFooterNewWorktree(locale), actions.some(({ when }) => when === 'afterClone') && copy.projectsActionsFooterAfterClone(locale)].filter(Boolean).join(' ')} action={<Button size="sm" variant="secondary" onClick={() => save([...actions, { name: copy.projectsActionNamePrompt(locale), command: copy.projectsActionCommandPrompt(locale), when: 'newWorktree', on: false }])}>{copy.projectsAddAction(locale)}</Button>}>
       {problem && <p role="alert" className="px-4 py-3 text-sm text-destructive">{problem}</p>}
       {actions.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{copy.projectsActionsDetail(locale)}</p>}
       {actions.map((action, at) => (

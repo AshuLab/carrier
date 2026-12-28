@@ -4358,6 +4358,7 @@
   "appearanceFileIconSet": "Iconos de archivos",
   "appearanceFileIconSetDetail": "Para archivos y carpetas, donde la app los muestre",
   "appearanceIconSetDetail": "Los iconos de la app. SF Symbols son los que usa macOS",
+  "appearanceIconSetOwn": "Los iconos de la app",
   "appearanceIconWeight": "Grosor de los iconos",
   "appearanceIconWeightDetail": "Qué tan gruesas son las líneas de los iconos de la interfaz",
   "appearanceDensity": "Densidad",

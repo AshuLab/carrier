@@ -21,11 +21,11 @@ export function globalPress(press: KeyPress, platform: Pick<Platform, 'mac'>): s
 }
 
 const arrows: Record<string, string> = { arrowup: '↑', arrowdown: '↓' };
-/** As a menu writes them: ⌥⇧ M on a Mac, Alt+Shift+M elsewhere. */
+/** As a menu writes them: ⌥⇧M on a Mac, Alt+Shift+M elsewhere. */
 export function comboWords(combo: string, mac: boolean): string {
   const parts = combo.split('+');
   const key = parts.pop()!;
   const named = arrows[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
-  if (mac) return `${['ctrl', 'alt', 'shift', 'mod'].filter((one) => parts.includes(one)).map((one) => symbols[one]).join('')} ${named}`;
+  if (mac) return `${['ctrl', 'alt', 'shift', 'mod'].filter((one) => parts.includes(one)).map((one) => symbols[one]).join('')}${named}`;
   return [...parts.map((one) => (one === 'mod' ? 'Ctrl' : one.charAt(0).toUpperCase() + one.slice(1))), named].join('+');
 }

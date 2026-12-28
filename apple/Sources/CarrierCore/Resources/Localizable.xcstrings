@@ -1699,6 +1699,23 @@
         }
       }
     },
+    "appearanceIconSetOwn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The icons of the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los iconos de la app"
+          }
+        }
+      }
+    },
     "appearanceIconWeight": {
       "extractionState": "manual",
       "localizations": {

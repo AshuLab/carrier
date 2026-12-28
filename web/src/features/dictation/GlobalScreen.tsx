@@ -9,7 +9,7 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import { permissionsInTheWay } from '../../core/onboarding/onboarding.ts';
 import { comboWords, globalComboOf } from '../../core/preferences/global-keys.ts';
 import { GlobalKeyRow } from '../settings/GlobalKeyRow.tsx';
-import { choicesOf, SelectRow, SliderRow, SwitchRow, usePreferences } from '../settings/preference-rows.tsx';
+import { choicesOf, SegmentedRow, SliderRow, SwitchRow, usePreferences } from '../settings/preference-rows.tsx';
 import type { SettingsProps } from '../settings/settings-props.ts';
 import { WidgetGroup } from './WidgetGroup.tsx';
 
@@ -24,11 +24,11 @@ export function GlobalScreen(props: SettingsProps & { desktop: NonNullable<Setti
   const shortcut = combo ? comboWords(combo, platform.mac) : copy.keybindingsNone(locale);
   return (
     <>
-      {permissionsInTheWay(permissions, chosen).includes('accessibility') && <Notice title={copy.dictationNoticeAccessibility(locale)} action={<Button size="sm" variant="outline" onClick={() => open('permissions')}>{copy.permissionsOpen(locale)}</Button>}>{copy.dictationNoteNoAccessibility(locale)}</Notice>}
+      {permissionsInTheWay(permissions, chosen).includes('accessibility') && <Notice title={copy.dictationNoticeAccessibility(locale)} action={<Button size="sm" variant="secondary" onClick={() => open('permissions')}>{copy.permissionsOpen(locale)}</Button>}>{copy.dictationNoteNoAccessibility(locale)}</Notice>}
       <RowGroup title={copy.dictationGroupGlobal(locale)}>
-        <SwitchRow preferences={preferences} name="dictation.global" disabled={chosen['dictation.enabled'] === false} title={copy.dictationAnyApp(locale)} detail={(platform.permissions ? copy.dictationAnyAppDetail : copy.dictationAnyAppCopies)(locale, { shortcut })} />
+        <SwitchRow preferences={preferences} name="dictation.global" title={copy.dictationAnyApp(locale)} detail={(platform.permissions ? copy.dictationAnyAppDetail : copy.dictationAnyAppCopies)(locale, { shortcut })} />
         <GlobalKeyRow {...props} name="dictation.shortcut" title={copy.dictationShortcutTitle(locale)} detail={copy.dictationShortcutAnyApp(locale)} />
-        {platform.heldKeys && <SelectRow preferences={preferences} name="dictation.activation" title={copy.dictationActivationTitle(locale)} detail={copy.dictationActivationDetail(locale)} choices={choicesOf({ toggle: copy.dictationActivationToggle(locale), hold: copy.dictationActivationHold(locale) })} />}
+        {platform.heldKeys && <SegmentedRow preferences={preferences} name="dictation.activation" disabled={chosen['dictation.global'] === false} title={copy.dictationActivationTitle(locale)} detail={copy.dictationActivationDetail(locale)} choices={choicesOf({ toggle: copy.dictationActivationToggle(locale), hold: copy.dictationActivationHold(locale) })} />}
       </RowGroup>
       <WidgetGroup {...props} />
     </>
@@ -40,8 +40,8 @@ export function SoundsScreen({ preferences, sounds: player }: SettingsProps) {
   const chosen = usePreferences(preferences);
   const row = (which: 'start' | 'end', title: string, detail: string) => (
     <Row title={title} detail={detail}>
-      <Button variant="ghost" size="icon-sm" aria-label={copy.dictationPlay(locale, { title })} disabled={player === undefined} onClick={() => player?.try(which)}><PlayIcon /></Button>
       <ChoiceSelect label={title} disabled={chosen[`dictation.sound.${which}.on`] === false} value={chosen[`dictation.sound.${which}`]} choices={sounds.map((name) => ({ value: name, words: name }))} choose={(name) => preferences.set(`dictation.sound.${which}`, name)} />
+      <Button variant="ghost" size="icon-sm" aria-label={copy.dictationPlay(locale, { title })} disabled={player === undefined} onClick={() => player?.try(which)}><PlayIcon className="fill-current" /></Button>
       <Switch aria-label={title} checked={chosen[`dictation.sound.${which}.on`]} onCheckedChange={(on) => preferences.set(`dictation.sound.${which}.on`, on)} />
     </Row>
   );
@@ -49,7 +49,7 @@ export function SoundsScreen({ preferences, sounds: player }: SettingsProps) {
     <RowGroup title={copy.dictationGroupSounds(locale)} note={copy.dictationSoundsFooter(locale)}>
       {row('start', copy.dictationStartSound(locale), copy.dictationStartSoundDetail(locale))}
       {row('end', copy.dictationEndSound(locale), copy.dictationEndSoundDetail(locale))}
-      <SliderRow preferences={preferences} name="dictation.sound.volume" title={copy.dictationVolume(locale)} min={0} max={100} step={5} words={(volume) => `${volume}%`} />
+      <SliderRow preferences={preferences} name="dictation.sound.volume" title={copy.dictationVolume(locale)} detail={copy.dictationVolumeDetail(locale)} min={0} max={100} words={(volume) => `${volume}%`} said={() => player?.try('start')} />
     </RowGroup>
   );
 }

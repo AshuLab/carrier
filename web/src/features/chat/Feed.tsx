@@ -9,8 +9,8 @@ import { LEAST_TURNS, turnMarkers } from '../../core/chat/turn-markers.ts';
 import { Older, ToEnd } from './feed-ends.tsx';
 import { FeedItem, type ItemActions, type Turn } from './FeedItem.tsx';
 
-const widths: Record<Preferences['appearance.messageWidth'], string> = { narrow: 'max-w-xl', medium: 'max-w-3xl', wide: 'max-w-4xl', ultraWide: 'max-w-6xl', widest: 'max-w-none' };
-const gaps: Record<Preferences['chat.messageSpacing'], string> = { compact: 'gap-3', comfortable: 'gap-6', spacious: 'gap-9' };
+const widths: Record<Preferences['appearance.messageWidth'], string> = { narrow: 'max-w-160', medium: 'max-w-190', wide: 'max-w-220', ultraWide: 'max-w-260', widest: 'max-w-320' };
+export const gaps: Record<Preferences['chat.messageSpacing'], string> = { compact: 'gap-3', comfortable: 'gap-6', spacious: 'gap-9' };
 export const widthOf = (chosen: Preferences) => `mx-auto w-full ${widths[chosen['appearance.messageWidth']]}`;
 
 export type FeedProps = {

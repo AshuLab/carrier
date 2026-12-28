@@ -6,21 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.45.0] - 2026-12-28
-
-Fleet shows each epic as one timeline, and an epic that stops to ask you something is answered from the Mac app.
-
 ### Added
 
-- An epic's page is a timeline of what is done, what is going on and what is left, in place of the steps bar and the list of agents.
-  Click an agent to open its session, read only unless that agent is waiting for you.
-- Answer an agent's question from the app, with text, one of its options or files, and settle a disagreement between the builder and a reviewer by picking a side or granting more reviews.
-  An epic out of quota can wait for it or go on with another account.
-  The answer goes into the session of the agent that asked and is never posted on GitHub.
-- Fleet stops when its agents finish, if you choose to: each one ends the step it is in and nothing new starts.
-- An agent can show an HTML page in the conversation (a chart, a mockup, a report), on the Mac and the iPhone: ask for one, or it shows one when it helps.
-  The page works where it stands and opens large with Expand.
-  It has no internet access, and a link in it shows its address and asks before it opens in your browser.
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
   Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
   Settings opens over what you look at, and closes with Esc.
@@ -53,10 +40,35 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.
   Supertonic 3 speaks every language of the calls.
 - The Mac app can use those models too, as Built-in: one more recognizer in Dictation and one more choice to hear and to speak in Calls; FluidAudio, WhisperKit and Apple stay the defaults.
+- Settings in `carrier web` and in the desktop app is drawn page by page as the Mac app's: the icons and states of its rows, the previews, the tables of speech models, the pictures of roles and projects, and one button for an account, its model and its reasoning.
 
 ### Changed
 
 - In the Sessions page a scratch session begins from the arrow of New session, in place of a pencil alone.
+- The ring beside the microphone says how much of the context is free, and when each limit of the account resets.
+- In the Sessions page the buttons of a row are larger, and its words fade out under them.
+- The light round the counts of a session's header also turns while a process, a provider run or a session it started goes on.
+- The words and the lines of a diagram in the chat are easier to read.
+- The rows of Settings › Dictation in the Mac app have an icon each, as in Server and Providers, and the titles of a project's page are written as everywhere else, no longer in capitals.
+
+## [0.45.0] - 2026-12-28
+
+Fleet shows each epic as one timeline, and an epic that stops to ask you something is answered from the Mac app.
+
+### Added
+
+- An epic's page is a timeline of what is done, what is going on and what is left, in place of the steps bar and the list of agents.
+  Click an agent to open its session, read only unless that agent is waiting for you.
+- Answer an agent's question from the app, with text, one of its options or files, and settle a disagreement between the builder and a reviewer by picking a side or granting more reviews.
+  An epic out of quota can wait for it or go on with another account.
+  The answer goes into the session of the agent that asked and is never posted on GitHub.
+- Fleet stops when its agents finish, if you choose to: each one ends the step it is in and nothing new starts.
+- An agent can show an HTML page in the conversation (a chart, a mockup, a report), on the Mac and the iPhone: ask for one, or it shows one when it helps.
+  The page works where it stands and opens large with Expand.
+  It has no internet access, and a link in it shows its address and asks before it opens in your browser.
+
+### Changed
+
 - Fleet has one block of controls in every state, with the steps of a start, and a stopped Fleet still shows its epics as they were.
 - The Fleet sidebar has play and pause, groups what needs you, what is ready for test and what is working, and each epic shows its step and who is working on it.
 - An epic's pull request, its checks and its comments are read from GitHub when they change, when an agent pushes and when you open the epic or come back to the app, not only every five minutes, and an epic you merge on GitHub ends at once.
@@ -64,10 +76,6 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 - The right panel of an epic says how it is on GitHub now, in place of its three tabs: the pull request with the checks that fail by name, its conflicts and its changed files, the comments nobody resolved, and the slices under way.
 - What waits for you is yellow in the whole app, in place of orange; in Fleet, blue is at work, green is done or ready for test and red is an error.
 - Errors are red with their cause and how to fix it, and reviews are counted as "reviews", no longer as "rounds", in the app and in the terminal.
-- The ring beside the microphone says how much of the context is free, and when each limit of the account resets.
-- In the Sessions page the buttons of a row are larger, and its words fade out under them.
-- The light round the counts of a session's header also turns while a process, a provider run or a session it started goes on.
-- The words and the lines of a diagram in the chat are easier to read.
 - With `limits.autoResume`, a scheduled wait ends after about an hour without an answer from the provider, is cancelled when the new time is beyond `limits.autoResumeMaxHours`, and is removed when you turn `autoResume` off.
 
 ### Removed

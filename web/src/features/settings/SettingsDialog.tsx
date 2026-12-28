@@ -13,6 +13,7 @@ import { settingsAt } from '../../core/settings/place.ts';
 import { settingsStore } from '../../core/settings/settings.ts';
 import { keptPage, pageGroups, pageNames } from './page-names.ts';
 import { usePreferences } from './preference-rows.tsx';
+import { ScreenTitles, type ScreenTitle } from './screen-title.ts';
 import { SettingsNav } from './SettingsNav.tsx';
 import { SettingsPageOf } from './SettingsPageOf.tsx';
 import type { SettingsParts } from './settings-props.ts';
@@ -47,6 +48,8 @@ function SettingsPages(props: SettingsParts) {
   const content = useRef<HTMLDivElement>(null);
   const [wanted, setWanted] = useState<string>();
   const { title, detail } = pageNames[page];
+  const [screen, setScreen] = useState<ScreenTitle>();
+  const shown = inside.length > 0 && screen ? screen : { title, detail };
   const kept = keptPage(page);
   const { permissions } = useSyncExternalStore(props.firstRun.subscribe, props.firstRun.state);
   const counts = { permissions: permissionsInTheWay(permissions, usePreferences(preferences)).length };
@@ -64,7 +67,7 @@ function SettingsPages(props: SettingsParts) {
   };
   return (
     <>
-      <SettingsNav settings={settings} counts={counts} isDesktop={props.desktop !== undefined} pages={pages} page={page} open={(next, row) => {
+      <SettingsNav hosts={hosts} settings={settings} counts={counts} isDesktop={props.desktop !== undefined} pages={pages} page={page} open={(next, row) => {
         open(next);
         setWanted(row);
       }} />
@@ -73,8 +76,8 @@ function SettingsPages(props: SettingsParts) {
           <Button variant="ghost" size="icon-sm" aria-label={copy.settingsBack(locale)} title={copy.settingsBack(locale)} disabled={hasBack() === false} onClick={back}><ChevronLeftIcon /></Button>
           <Button variant="ghost" size="icon-sm" aria-label={copy.settingsForward(locale)} title={copy.settingsForward(locale)} disabled={hasForward() === false} onClick={forward}><ChevronRightIcon /></Button>
           <div className="ml-1 flex min-w-0 flex-1 flex-col gap-0.5">
-            <DialogTitle className="truncate text-sm">{title}</DialogTitle>
-            <DialogDescription className="truncate text-xs">{detail}</DialogDescription>
+            <DialogTitle className="truncate text-sm">{shown.title}</DialogTitle>
+            <DialogDescription className="truncate text-xs">{shown.detail}</DialogDescription>
           </div>
           {kept && (
             <DropdownMenu>
@@ -85,9 +88,9 @@ function SettingsPages(props: SettingsParts) {
           <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label={copy.chatClose(locale)} title={copy.chatClose(locale)} />}><XIcon /></DialogClose>
         </header>
         <div ref={content} className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex max-w-2xl flex-col gap-6 p-4 @3xl:p-6">
+          <div className="mx-auto flex max-w-[47.5rem] flex-col gap-6 p-4 @3xl:p-6">
             <div className="@3xl:hidden"><ChoiceSelect label={copy.sidebarSettings(locale)} className="w-full" value={page} choices={pageGroups.flatMap((group) => group.pages).filter((one) => pages.includes(one)).map((one) => ({ value: one, words: pageNames[one].title }))} choose={(next) => open(next)} /></div>
-            <SettingsPageOf key={page} page={page} {...props} inside={inside} open={open} settings={settings} />
+            <ScreenTitles value={setScreen}><SettingsPageOf key={page} page={page} {...props} inside={inside} open={open} settings={settings} /></ScreenTitles>
           </div>
         </div>
       </div>

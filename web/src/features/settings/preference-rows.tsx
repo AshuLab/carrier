@@ -15,25 +15,25 @@ export const usePreferences = (preferences: PreferencesStore) => useSyncExternal
 export function SwitchRow({ preferences, name, title, detail, disabled }: Common<NameOf<boolean>>) {
   const id = useId();
   const isOn = usePreferences(preferences)[name] === true;
-  return <Row htmlFor={id} title={title} detail={detail}><Switch id={id} disabled={disabled} checked={isOn} onCheckedChange={(on) => preferences.set(name, on)} /></Row>;
+  return <Row htmlFor={id} isOff={disabled} title={title} detail={detail}><Switch id={id} disabled={disabled} checked={isOn} onCheckedChange={(on) => preferences.set(name, on)} /></Row>;
 }
 
 export function SelectRow<Name extends NameOf<string | number>>({ preferences, name, title, detail, disabled, choices }: Common<Name> & { choices: Choice<NonNullable<Preferences[Name]> & (string | number)>[] }) {
   const value = usePreferences(preferences)[name] as (NonNullable<Preferences[Name]> & (string | number)) | undefined;
-  return <Row title={title} detail={detail}><ChoiceSelect label={title} value={value} choices={choices} disabled={disabled} choose={(next) => preferences.set(name, next as Preferences[Name])} /></Row>;
+  return <Row isOff={disabled} title={title} detail={detail}><ChoiceSelect label={title} value={value} choices={choices} disabled={disabled} choose={(next) => preferences.set(name, next as Preferences[Name])} /></Row>;
 }
 
 /** A `SelectRow` of a few short choices, all in sight. */
-export function SegmentedRow<Name extends NameOf<string>>({ preferences, name, title, detail, choices }: Common<Name> & { choices: Choice<NonNullable<Preferences[Name]> & string>[] }) {
-  return <Row title={title} detail={detail}><Segmented label={title} value={usePreferences(preferences)[name] as NonNullable<Preferences[Name]> & string} choices={choices} choose={(next) => preferences.set(name, next as Preferences[Name])} /></Row>;
+export function SegmentedRow<Name extends NameOf<string>>({ preferences, name, title, detail, disabled, choices }: Common<Name> & { choices: Choice<NonNullable<Preferences[Name]> & string>[] }) {
+  return <Row isOff={disabled} title={title} detail={detail}><Segmented label={title} disabled={disabled} value={usePreferences(preferences)[name] as NonNullable<Preferences[Name]> & string} choices={choices} choose={(next) => preferences.set(name, next as Preferences[Name])} /></Row>;
 }
 
-export function SliderRow({ preferences, name, title, detail, disabled, min, max, step = 1, words }: Common<NameOf<number>> & { min: number; max: number; step?: number; words(value: number): string }) {
+export function SliderRow({ preferences, name, title, detail, disabled, min, max, step = 1, words, said }: Common<NameOf<number>> & { min: number; max: number; step?: number; words(value: number): string; /** It was let go. */ said?(): void }) {
   const value = Math.min(Math.max(usePreferences(preferences)[name] as number, min), max);
   return (
-    <Row title={title} detail={detail}>
+    <Row isOff={disabled} title={title} detail={detail}>
       <div className="flex items-center gap-2">
-        <Slider className="data-horizontal:w-24 sm:data-horizontal:w-40" aria-label={title} disabled={disabled} min={min} max={max} step={step} value={[value]} onValueChange={(next) => preferences.set(name, Array.isArray(next) ? next[0] : next)} />
+        <Slider className="data-horizontal:w-24 sm:data-horizontal:w-40" aria-label={title} disabled={disabled} min={min} max={max} step={step} value={[value]} onValueChange={(next) => preferences.set(name, Array.isArray(next) ? next[0] : next)} onValueCommitted={said} />
         <span className="w-12 text-right text-xs text-muted-foreground tabular-nums">{words(value)}</span>
       </div>
     </Row>

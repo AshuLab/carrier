@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { MicIcon, PlayIcon, SquareIcon } from '@/components/icons';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
@@ -22,27 +23,28 @@ export function AudioPage({ audio: { list, test }, preferences }: SettingsProps)
     const outputDetail = isShared ? copy.audioOutputDetail(locale) : use === 'call' ? copy.audioOutputCallsDetail(locale) : copy.audioOutputDictationDetail(locale);
     const missing = isMissing && picked ? (system ? copy.audioMissing(locale, { name: picked.name, used: system }) : copy.audioMissingAll(locale, { name: picked.name })) : undefined;
     const choices = [{ value: '', words: system ? copy.audioAutomatic(locale, { name: system }) : copy.callsAutomatic(locale) }, ...[...all, ...(isMissing && picked ? [picked] : [])].map(({ id, name }) => ({ value: id, words: name }))];
+    const isTested = side === 'input' && tested === use;
+    const problem = side === 'input' && failure?.use === use ? failure.cause.message : missing;
+    const why = isTested === false && test.isBusy() ? copy.audioTestBusy(locale) : undefined;
+    const testWords = isTested ? copy.audioTestStop(locale) : copy.audioTest(locale);
     return (
-      <Row key={side} title={title} detail={side === 'input' ? copy.audioInputDetail(locale) : outputDetail} problem={missing}>
+      <Row key={side} title={title} detail={isTested ? copy.audioTestDetail(locale) : side === 'input' ? copy.audioInputDetail(locale) : outputDetail} problem={problem}>
+        {isTested && <Progress aria-hidden className="w-22" value={level * 100} />}
         <ChoiceSelect label={title} value={picked?.id ?? ''} choices={choices} choose={(id) => list.pick(side, use, all.find((one) => one.id === id))} />
+        {side === 'input'
+          ? <Button size="icon-sm" variant="secondary" disabled={why !== undefined} aria-label={testWords} title={why ?? testWords} onClick={() => (isTested ? test.stop() : test.start(use))}>{isTested ? <SquareIcon className="fill-current" /> : <MicIcon />}</Button>
+          : <Button size="icon-sm" variant="secondary" aria-label={copy.audioPlay(locale)} title={copy.audioPlay(locale)} onClick={() => void test.play(use).catch(() => {})}><PlayIcon className="fill-current" /></Button>}
       </Row>
     );
   };
-  const group = (use: AudioUse) => (
-    <RowGroup key={use} title={isShared ? copy.audioGroupDevices(locale) : useNames[use]} note={copy.audioFooter(locale)}>
-      {devices('input', use)}
-      <Row title={copy.audioTest(locale)} detail={copy.audioTestDetail(locale)} problem={failure?.use === use ? failure.cause.message : undefined}>
-        {tested === use && <Progress aria-label={copy.dictationItemMicrophone(locale)} className="w-32" value={level * 100} />}
-        <Button size="sm" variant="outline" disabled={tested !== use && test.isBusy()} title={test.isBusy() ? copy.audioTestBusy(locale) : undefined} onClick={() => (tested === use ? test.stop() : test.start(use))}>{tested === use ? copy.audioTestStop(locale) : copy.audioTest(locale)}</Button>
-      </Row>
-      {devices('output', use)}
-      <Row title={copy.audioPlay(locale)}><Button size="sm" variant="outline" onClick={() => void test.play(use).catch(() => {})}>{copy.audioPlay(locale)}</Button></Row>
-    </RowGroup>
-  );
+  const both = (use: AudioUse) => [devices('input', use), devices('output', use)];
   return (
     <>
-      <RowGroup><SwitchRow preferences={preferences} name="audio.shared" title={copy.audioShared(locale)} detail={copy.audioSharedDetail(locale)} /></RowGroup>
-      {isShared ? group('dictation') : (['dictation', 'call'] as const).map(group)}
+      <RowGroup title={copy.audioGroupDevices(locale)} note={copy.audioFooter(locale)}>
+        <SwitchRow preferences={preferences} name="audio.shared" title={copy.audioShared(locale)} detail={copy.audioSharedDetail(locale)} />
+        {isShared && both('dictation')}
+      </RowGroup>
+      {isShared || (['dictation', 'call'] as const).map((use) => <RowGroup key={use} title={useNames[use]}>{both(use)}</RowGroup>)}
     </>
   );
 }

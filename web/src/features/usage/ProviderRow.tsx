@@ -1,7 +1,8 @@
-import { BotIcon, ChevronRightIcon, CircleAlertIcon, CircleCheckIcon, CircleXIcon, ServerIcon } from '@/components/icons';
+import { ChevronRightIcon, CircleAlertIcon, CircleCheckIcon, CircleXIcon, ServerIcon } from '@/components/icons';
 import { Dot } from '@/components/Dot';
 import { Meter } from '@/components/Meter';
 import { Tile } from '@/components/Tile';
+import { AccountMark } from '@/components/AccountMark';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -26,7 +27,7 @@ export function ProviderRow({ usage, now, checkAgain, signIn }: { usage: Provide
   return (
     <Collapsible className="group/provider">
       <CollapsibleTrigger className="group/fold flex w-full flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-left text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50">
-        <Tile>{provider === 'local' ? <ServerIcon /> : <BotIcon />}</Tile>
+        <Tile>{provider === 'local' ? <ServerIcon /> : <AccountMark account={{ name: provider, harness: provider }} className="size-4.5!" />}</Tile>
         <span className="w-32 min-w-0"><span className="block truncate font-medium">{name}</span><span className="block truncate text-xs text-muted-foreground">{providerLine(usage)}</span></span>
         {meters.map(({ kind, meter }) => (
           <span key={kind} className="flex w-32 flex-col gap-1.5 text-xs tabular-nums"><span className="flex justify-between"><span className="text-muted-foreground">{copy.usageWindowName(locale, { which: kind })}</span>{percent(meter.solid + meter.refilling)}</span><span className="flex"><Meter {...meter} /></span></span>

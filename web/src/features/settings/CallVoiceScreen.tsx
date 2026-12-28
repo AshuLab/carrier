@@ -6,14 +6,15 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import { useResource } from '../useResource.ts';
 import { CallNeedsNotice } from './CallNeedsNotice.tsx';
 import { CallVoices } from './CallVoices.tsx';
-import { ModelList } from './ModelList.tsx';
+import { ModelLanguages, ModelList } from './ModelList.tsx';
 import { languageName } from './model-words.ts';
 import { SelectRow, usePreferences } from './preference-rows.tsx';
+import { useScreenTitle } from './screen-title.ts';
 import type { SettingsProps } from './settings-props.ts';
 
 const locale = navigator.language;
 type Best = Parameters<typeof copy.callsBestFor>[1]['what'];
-const Best = ({ what }: { what: Best }) => <Badge variant="outline" title={copy.callsColumnBest(locale)}>{copy.callsBestFor(locale, { what })}</Badge>;
+const Best = ({ what }: { what: Best }) => <Badge variant={what === 'alternative' ? 'secondary' : 'info'}>{copy.callsBestFor(locale, { what })}</Badge>;
 
 /** The language of a call, how it sounds, and the models that speak and hear. */
 export function CallVoiceScreen(props: SettingsProps) {
@@ -22,6 +23,7 @@ export function CallVoiceScreen(props: SettingsProps) {
   const { models: all = [] } = useResource(models);
   const language = calls.language();
   const speaking = callVoiceModel(all, chosen['call.voiceModel'], language);
+  useScreenTitle(copy.callsVoiceAndModels(locale));
   return (
     <>
       <RowGroup note={copy.callsLanguageFooter(locale)}>
@@ -29,8 +31,8 @@ export function CallVoiceScreen(props: SettingsProps) {
       </RowGroup>
       <CallNeedsNotice {...props} />
       {speaking && <CallVoices key={`${speaking.id} ${language}`} {...props} model={speaking} language={language} />}
-      <ModelList audio={models} title={copy.callsVoiceModel(locale)} note={copy.callsVoiceModelFooter(locale)} use="callVoice" language={language} shows={(model) => model.does === 'speaks' && model.languages.includes(language)} detail={(model) => model.does === 'speaks' && <><Badge variant="outline">{copy.callsVoiceCount(locale, { count: model.voices.length })}</Badge><Best what="speed" /></>} deleteWords={(size) => copy.callsDeleteModelMessage(locale, { size })} />
-      <ModelList audio={models} title={copy.callsListeningModel(locale)} note={copy.callsListeningModelFooter(locale)} use="callEar" language={language} shows={(model) => model.does === 'hears' && model.inCalls && model.languages.includes(language)} detail={({ id }) => <Best what={id === 'parakeet-ultra' ? 'noise' : 'alternative'} />} deleteWords={(size) => copy.callsDeleteSharedMessage(locale, { size })} />
+      <ModelList audio={models} title={copy.callsVoiceModel(locale)} note={copy.callsVoiceModelFooter(locale)} use="callVoice" language={language} shows={(model) => model.does === 'speaks' && model.languages.includes(language)} columns={[copy.callsColumnVoices(locale), copy.callsColumnBest(locale)]} has={(model) => model.does === 'speaks' && copy.callsVoiceCount(locale, { count: model.voices.length })} badge={() => <Best what="speed" />} deleteWords={(size) => copy.callsDeleteModelMessage(locale, { size })} />
+      <ModelList audio={models} title={copy.callsListeningModel(locale)} note={copy.callsListeningModelFooter(locale)} use="callEar" language={language} shows={(model) => model.does === 'hears' && model.inCalls && model.languages.includes(language)} columns={[copy.dictationColumnLanguages(locale), copy.callsColumnBest(locale)]} has={(model) => <ModelLanguages model={model} />} badge={({ id }) => <Best what={id === 'parakeet-ultra' ? 'noise' : 'alternative'} />} deleteWords={(size) => copy.callsDeleteSharedMessage(locale, { size })} />
     </>
   );
 }

@@ -17,12 +17,12 @@ export function ProjectFolder({ host, project: { path, repo, name: own }, proble
   const name = projectName({ path, name: own });
   return (
     <RowGroup title={copy.projectsLocation(locale)}>
-      <Row title={copy.projectsFolder(locale)} detail={<span className="font-mono">{path}</span>} problem={problem}>
-        <Button size="sm" variant="outline" onClick={() => void copyPath(path)}>{copy.projectsCopyPath(locale)}</Button>
-        {show && <Button size="sm" variant="outline" onClick={show}>{copy.watchingReveal(locale)}</Button>}
+      <Row title={copy.projectsFolder(locale)} note={path} problem={problem}>
+        <Button size="sm" variant="secondary" onClick={() => void copyPath(path)}>{copy.projectsCopyPath(locale)}</Button>
+        {show && <Button size="sm" variant="secondary" onClick={show}>{copy.watchingReveal(locale)}</Button>}
         <Locate {...{ host, name, move }} />
       </Row>
-      {repo && <Row title={copy.projectsGitHub(locale)} detail={repo}><Button size="sm" variant="outline" nativeButton={false} render={<a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer noopener" />}>{copy.projectsOpenGitHub(locale)}</Button></Row>}
+      {repo && <Row title={copy.projectsGitHub(locale)} note={repo}><Button size="sm" variant="secondary" nativeButton={false} render={<a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer noopener" />}>{copy.projectsOpenGitHub(locale)}</Button></Row>}
     </RowGroup>
   );
 }
@@ -32,7 +32,7 @@ export function Locate({ host, name, move }: { host: Host; name: string; move(fo
   const [isOpen, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>{copy.projectsLocate(locale)}</Button>
+      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>{copy.projectsLocate(locale)}</Button>
       <Dialog open={isOpen} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-xl">
           <DialogHeader><DialogTitle>{copy.projectsLocateMessage(locale, { name })}</DialogTitle></DialogHeader>

@@ -31,3 +31,6 @@ export function footerParts({ pointed, last }: { pointed: boolean; last: boolean
   if ((pointed || when === 'always' || (when === 'last' && last)) === false) return undefined;
   return { time: chosen['chat.footerTime'], duration: chosen['chat.footerDuration'], numbers: chosen['chat.footerNumbers'] };
 }
+
+/** How wide a conversation is, as on the Mac. */
+export const messageWidths: Record<Preferences['appearance.messageWidth'], number> = { narrow: 640, medium: 760, wide: 880, ultraWide: 1040, widest: 1280 };

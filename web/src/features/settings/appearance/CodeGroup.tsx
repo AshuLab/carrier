@@ -8,7 +8,7 @@ import type { PreferencesStore } from '../../../core/preferences/preferences.ts'
 import { SYSTEM_FONT } from '../../../core/preferences/themes.ts';
 import { choicesOf, SelectRow, SliderRow, SwitchRow, usePreferences } from '../preference-rows.tsx';
 import { codeFonts } from './code-fonts.ts';
-import { Preview } from './Preview.tsx';
+import { Preview } from '../Preview.tsx';
 
 const locale = navigator.language;
 const sample = `export const total = (lines: number[]): number =>

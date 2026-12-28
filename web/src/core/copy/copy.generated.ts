@@ -27760,6 +27760,13 @@ export function appearanceIconSetDetail(locale: string): string {
   }
 }
 
+export function appearanceIconSetOwn(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The icons of the app";
+    case 'es': return "Los iconos de la app";
+  }
+}
+
 export function appearanceIconWeight(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Icon weight";

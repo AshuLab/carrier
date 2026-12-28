@@ -53,6 +53,7 @@ export function shortcutTable(preferences: Pick<PreferencesStore, 'state' | 'set
     comboFor,
     /** False when the browser keeps the keys of this action: it has no shortcut until the person gives it another. */
     works: (command: ShortcutCommand) => platform.allKeys || browsers.has(comboFor(command) ?? '') === false,
+    defaultFor: (command: ShortcutCommand): string | undefined => defaults[command] || undefined,
     isDefault: (command: ShortcutCommand) => comboFor(command) === (defaults[command] || undefined),
     commandOf: (press: KeyPress) => {
       const combo = comboOf(press, platform);

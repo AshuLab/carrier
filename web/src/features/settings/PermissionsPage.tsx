@@ -22,8 +22,8 @@ export function PermissionsPage({ firstRun }: SettingsProps) {
     <Row key={name} title={permissionName(name, locale)} detail={details[name]}>
       {answers[is] && <Badge variant={is === 'allowed' ? 'success' : is === 'denied' ? 'warning' : 'secondary'}>{answers[is]}</Badge>}
       {is === 'notAsked' && <Button size="sm" onClick={() => void firstRun.ask(name)}>{copy.notificationsAllow(locale)}</Button>}
-      {name === 'accessibility' && is === 'denied' && <Button size="sm" variant="outline" title={copy.dictationResetHelp(locale)} onClick={firstRun.resetAccessibility}>{copy.dictationReset(locale)}</Button>}
-      <Button size="sm" variant="outline" onClick={() => firstRun.openSettings(name)}>{copy.dictationOpenSystemSettings(locale)}</Button>
+      {name === 'accessibility' && is === 'denied' && <Button size="sm" variant="secondary" title={copy.dictationResetHelp(locale)} onClick={firstRun.resetAccessibility}>{copy.dictationReset(locale)}</Button>}
+      <Button size="sm" variant="secondary" onClick={() => firstRun.openSettings(name)}>{copy.dictationOpenSystemSettings(locale)}</Button>
     </Row>
   );
   const isOfAgents = ({ name }: PermissionRow) => name === 'fullDiskAccess' || name === 'screenRecording';

@@ -1,21 +1,24 @@
+import { version } from '../../../../../package.json';
 import { useState, useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
-import { InfoTip } from '@/components/InfoTip';
 import { Row, RowGroup } from '@/components/Rows';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import type { Sharing } from '../../../connection/protocol.ts';
 import { LOCAL } from '../../../core/app/hosts.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
+import { uptimeWords, versionWords } from '../../../core/machine/server-line.ts';
+import { CarrierMark } from '../../shell/CarrierMark.tsx';
+import { usePreferences } from '../preference-rows.tsx';
 import type { SettingsProps } from '../settings-props.ts';
 
 const locale = navigator.language;
 
 /** Whether the sessions service of this machine runs, and the way to stop it and start it. */
-export function ServerStatus({ hosts, server, value }: Pick<SettingsProps, 'hosts' | 'server'> & { value?: Sharing }) {
+export function ServerStatus({ hosts, server, preferences, value }: Pick<SettingsProps, 'hosts' | 'server' | 'preferences'> & { value?: Sharing }) {
   const { connection } = hosts.find(LOCAL)!;
-  const { status } = useSyncExternalStore(connection.subscribe, connection.state);
+  const chosen = usePreferences(preferences);
+  const { status, server: found } = useSyncExternalStore(connection.subscribe, connection.state);
   const question = useAsk();
   const [isStopping, setStopping] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -28,13 +31,11 @@ export function ServerStatus({ hosts, server, value }: Pick<SettingsProps, 'host
     await server.stop().catch(() => setProblem(copy.serverStopFailed(locale)));
     setStopping(false);
   };
+  const detail = isRunning ? (found ? `${uptimeWords(found.startedAt, Date.now(), chosen, locale)} · ${versionWords(found.version, version, locale)}` : copy.serverDetailRunning(locale)) : isStopping ? copy.serverStatusStopping(locale) : isStopped ? copy.serverDetailStopped(locale) : copy.serverStatusReading(locale);
   return (
     <RowGroup title={copy.serverGroupStatus(locale)}>
-      <Row title={<>{copy.serverName(locale)}{value?.running && value.listen && <InfoTip>{detailsOf(value, value.listen)}</InfoTip>}</>} detail={isRunning ? copy.serverDetailRunning(locale) : isStopped ? copy.serverDetailStopped(locale) : undefined} problem={problem}>
-        <Badge variant={isRunning ? 'secondary' : 'outline'} role="status">{isRunning ? copy.serverStatusRunning(locale) : isStopped ? copy.serverStatusStopped(locale) : copy.serverStatusReading(locale)}</Badge>
-        {isStopping && <Spinner />}
-        {isRunning && <Button size="sm" variant="outline" onClick={() => void stop()}>{copy.serverStop(locale)}</Button>}
-        {isStopped && <Button size="sm" onClick={server.start}>{copy.serverStart(locale)}</Button>}
+      <Row icon={<CarrierMark className="w-5.5 text-primary" />} tone={isRunning ? 'good' : isStopped ? 'bad' : 'attention'} title={copy.serverName(locale)} info={value?.running && value.listen ? detailsOf(value, value.listen) : undefined} detail={<span role="status">{detail}</span>} problem={problem}>
+        {isStopping || (isRunning === false && isStopped === false) ? <Spinner /> : isRunning ? <Button size="sm" variant="secondary" onClick={() => void stop()}>{copy.serverStop(locale)}</Button> : <Button size="sm" onClick={server.start}>{copy.serverStart(locale)}</Button>}
       </Row>
     </RowGroup>
   );

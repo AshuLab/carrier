@@ -1,9 +1,7 @@
-import { useRef, useState, type ReactNode } from 'react';
 import { AccountMark } from '@/components/AccountMark';
-import { ChevronDownIcon, SearchIcon } from '@/components/icons';
-import { PickLine } from '@/components/PickLine';
+import { ChevronDownIcon } from '@/components/icons';
 import { Segmented } from '@/components/Segmented';
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { InputGroupButton } from '@/components/ui/input-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -11,12 +9,11 @@ import type { ChatOption } from '../../connection/protocol.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { CatalogState } from '../../core/host/catalog.ts';
 import { agentMenu, currentOf, riskOf } from '../../core/message/agent-menu.ts';
+import { Choice, Models } from './agent-choices.tsx';
 import { detailOf, labelOf, shortOf } from './option-words.ts';
 import { OptionPick } from './OptionPick.tsx';
 
 const locale = navigator.language;
-/** With more models than this they are searched. */
-const MANY = 5;
 const tones = { low: 'success', medium: 'warning', high: 'destructive' } as const;
 type Props = { offers: CatalogState['offers']; agent?: string; chooseAgent(name: string): void; options: ChatOption[]; chooseOption(id: string, value: string): void; /** Why there are no options. */ note?: string; /** Its reasoning changes between turns, and one is open. */ isBusy?: boolean };
 
@@ -44,7 +41,7 @@ export function AgentMenu({ offers, agent, chooseAgent, options, chooseOption, n
           </TabsList>
           <Separator />
           <TabsContent value={agent ?? ''}>
-            {model ? <Models key={agent} option={model} choose={(value) => chooseOption('model', value)} /> : <p role="status" className="p-6 text-center text-xs text-muted-foreground">{note ?? copy.chatComposerEmptyNote(locale)}</p>}
+            {model ? <Models key={agent} models={model.values} current={model.current} choose={(value) => chooseOption('model', value)} /> : <p role="status" className="p-6 text-center text-xs text-muted-foreground">{note ?? copy.chatComposerEmptyNote(locale)}</p>}
             {model && <Separator />}
             {(reasoning || model) && (
               <Choice title={copy.chatComposerReasoning(locale)} note={reasoning === undefined ? copy.chatComposerNoLevels(locale) : isBusy ? copy.chatComposerBusyNote(locale) : undefined}>
@@ -68,31 +65,3 @@ export function AgentMenu({ offers, agent, chooseAgent, options, chooseOption, n
 }
 
 const segments = ({ id, values }: ChatOption) => values.map((one) => ({ value: one.id, words: shortOf(id, one) }));
-
-const Choice = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
-  <div className="flex flex-col gap-1.5 px-3 py-2">
-    <span className="text-xs font-medium text-muted-foreground">{title}</span>
-    {children}
-    {note && <p className="text-xs text-muted-foreground">{note}</p>}
-  </div>
-);
-
-function Models({ option: { values, current }, choose }: { option: ChatOption; choose(value: string): void }) {
-  const [query, setQuery] = useState('');
-  const wasShown = useRef(false);
-  const shown = values.filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()));
-  const show = (line: HTMLDivElement | null) => {
-    if (line === null || wasShown.current) return;
-    wasShown.current = true;
-    line.scrollIntoView({ block: 'nearest' });
-  };
-  return (
-    <>
-      {values.length > MANY && <InputGroup className="m-2 mb-0 w-auto"><InputGroupAddon><SearchIcon /></InputGroupAddon><InputGroupInput type="search" aria-label={copy.chatPickerSearch(locale)} placeholder={copy.chatPickerSearch(locale)} value={query} onChange={({ target }) => setQuery(target.value)} /></InputGroup>}
-      <div role="group" aria-label={copy.chatPeekModel(locale)} className="flex max-h-52 min-h-24 flex-col gap-0.5 overflow-y-auto p-1.5">
-        {shown.map(({ id, label, version, detail }) => <div key={id} ref={id === current ? show : undefined} className="flex shrink-0" title={detail}><PickLine chosen={id === current} words={label} detail={[version, detail].filter(Boolean).join(' · ') || undefined} pick={() => choose(id)} /></div>)}
-        {shown.length === 0 && <p role="status" className="p-2 text-xs text-muted-foreground">{copy.chatComposerNoMatch(locale)}</p>}
-      </div>
-    </>
-  );
-}

@@ -16590,6 +16590,10 @@ public enum Copy {
         String(localized: "appearanceIconSetDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func appearanceIconSetOwn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceIconSetOwn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func appearanceIconWeight(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceIconWeight", bundle: bundle ?? carrierResources, locale: locale)
     }

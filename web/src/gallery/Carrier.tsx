@@ -35,6 +35,12 @@ import { WithPanel } from '@/components/WithPanel';
 import { Item, ItemContent } from '@/components/ui/item';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { MarkPicker } from '@/components/MarkPicker';
+import { NumberField } from '@/components/NumberField';
+import { SearchField } from '@/components/SearchField';
+import { StateWords } from '@/components/StateWords';
+import { StatusCard } from '@/components/StatusCard';
+import { TailscaleMark } from '@/components/TailscaleMark';
 import { Switch } from '@/components/ui/switch';
 import { Piece } from './Piece.tsx';
 
@@ -84,6 +90,16 @@ export function Carrier() {
           </RowGroup>
         </div>
       </Piece>
+      <Piece name="StatusCard">
+        <div className="flex w-full flex-col gap-2">{(['good', 'attention', 'quiet'] as const).map((tone) => <StatusCard key={tone} tone={tone} title="Ready to dictate" action={<Switch aria-label="Dictation" />}>What it rests on.</StatusCard>)}</div>
+      </Piece>
+      <Piece name="NumberField, SearchField, MarkPicker, StateWords, TailscaleMark">
+        <NumberField label="Days" value={15} least={1} unit="days" save={() => {}} />
+        <div className="w-60"><SearchField label="Filter" query={query ?? ''} setQuery={setQuery} /></div>
+        <MarkPicker label="Icon" value="bot" shown={<BotIcon className="size-4" />} choices={[{ value: 'bot', words: 'Bot', mark: <BotIcon /> }, { value: 'folder', words: 'Folder', mark: <FolderIcon /> }]} choose={() => {}} />
+        <StateWords tone="good">Ready</StateWords>
+        <TailscaleMark />
+      </Piece>
       <Piece name="Segmented"><Segmented label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /><div className="w-80"><Segmented isWide tone="warning" label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></div><Segmented isQuiet label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></Piece>
       <Piece name="CodePanel, chipLook"><div className="w-96"><CodePanel title="Shell" copies="pnpm test"><pre className="p-3 font-mono text-xs">pnpm test</pre></CodePanel></div><p className="text-sm">Run <code className={chipLook}>pnpm test</code> first.</p></Piece>
       <Piece name="Dot, Badge">
@@ -100,7 +116,7 @@ export function Carrier() {
         <PeekCard trigger={<Button variant="outline" />} card={<p>What it is, in more words.</p>}>Stop here</PeekCard>
       </Piece>
       <Piece name="Figure, Bars, Meter, Slots">
-        <Figure name="Tokens" value="1.2M" note="Input, cache and output" />
+        <Figure isMain name="Tokens" value="1.2M" note="Input, cache and output" /><Figure name="Words" value="320" />
         <Bars label="Words by day" className="h-16 w-60" bars={[3, 5, 0, 8].map((value, at) => ({ key: String(at), words: `Day ${at}: ${value}`, value, detail: <Facts facts={[{ label: 'Day', value: at }, { label: 'Words', value }]} /> }))} />
         <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.4} refilling={0.2} />60%</span>
         <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.94} />94%</span>

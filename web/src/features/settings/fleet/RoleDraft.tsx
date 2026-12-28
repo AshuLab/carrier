@@ -52,7 +52,7 @@ export function RoleDraft({ title, detail, isNamed = false, start = {}, profiles
       </RowGroup>
       {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={close}>{copy.rolesRemoveCancel(locale)}</Button>
+        <Button variant="secondary" onClick={close}>{copy.rolesRemoveCancel(locale)}</Button>
         <Button disabled={missing.length > 0 || isSaving} onClick={() => void send()}>{copy.serversSave(locale)}</Button>
       </div>
     </>

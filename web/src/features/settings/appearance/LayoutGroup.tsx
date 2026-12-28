@@ -5,7 +5,7 @@ import type { PreferencesStore } from '../../../core/preferences/preferences.ts'
 import { useReducedTransparency } from '../../look/useBackground.ts';
 import { SwitchRow, usePreferences } from '../preference-rows.tsx';
 import { LayoutSketch } from './LayoutSketch.tsx';
-import { Preview } from './Preview.tsx';
+import { Preview } from '../Preview.tsx';
 
 const locale = navigator.language;
 export function LayoutGroup({ preferences }: { preferences: PreferencesStore }) {

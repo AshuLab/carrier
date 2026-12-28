@@ -71,7 +71,7 @@ export function NewSkill({ settings, list, stage, stageWords, startName, give, c
         {at === 2 && <SummaryStep {...{ text, stageWords, made, isWorking }} harness={list?.harness} problem={problem(`skill ${stage}`)} />}
         {at > 0 && (
           <DialogFooter>
-            {made === undefined && <Button variant="outline" disabled={isWorking} onClick={() => setAt(at - 1)}>{copy.rolesNewBack(locale)}</Button>}
+            {made === undefined && <Button variant="secondary" disabled={isWorking} onClick={() => setAt(at - 1)}>{copy.rolesNewBack(locale)}</Button>}
             {at === 1 && <Button disabled={isSkillWhole(text, taken) === false} onClick={() => setAt(2)}>{copy.rolesNewContinue(locale)}</Button>}
             {at === 2 && made && <Button variant={isOver ? 'default' : 'outline'} disabled={isWorking} onClick={close}>{copy.rolesNewDone(locale)}</Button>}
             {at === 2 && isOver === false && <Button disabled={isWorking} onClick={() => void create()}>{made ? copy.rolesNewTryAgain(locale) : copy.rolesNewCreate(locale)}</Button>}

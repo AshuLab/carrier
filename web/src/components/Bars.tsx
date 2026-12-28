@@ -49,11 +49,11 @@ const Column = ({ bar: { value, parts, isMarked }, height }: { bar: Bar; height:
 );
 
 /** A figure with its name. */
-export const Figure = ({ name, value, note, warns }: { name: string; value: string; note?: string; /** Its note is a warning. */ warns?: boolean }) => (
-  <Card size="sm" className="min-w-0">
+export const Figure = ({ name, value, note, warns, isMain }: { name: string; value: string; note?: string; /** Its note is a warning. */ warns?: boolean; /** The one that matters most. */ isMain?: boolean }) => (
+  <Card size="sm" className={cn('min-w-0 ring-0', isMain ? 'bg-primary/15!' : 'bg-foreground/5!')}>
     <CardHeader>
-      <CardDescription className="truncate text-xs">{name}</CardDescription>
-      <CardTitle className="truncate tabular-nums">{value}</CardTitle>
+      <CardDescription className="truncate text-[0.625rem] font-semibold tracking-wide uppercase">{name}</CardDescription>
+      <CardTitle className="truncate text-2xl leading-tight font-semibold tabular-nums">{value}</CardTitle>
       {note && <CardDescription className={cn('truncate text-xs', warns && 'text-amber-600 dark:text-amber-500')} title={note}>{note}</CardDescription>}
     </CardHeader>
   </Card>

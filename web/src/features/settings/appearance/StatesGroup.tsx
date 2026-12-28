@@ -5,7 +5,7 @@ import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { PreferencesStore } from '../../../core/preferences/preferences.ts';
 import { SwitchRow } from '../preference-rows.tsx';
-import { Preview } from './Preview.tsx';
+import { Preview } from '../Preview.tsx';
 
 const locale = navigator.language;
 const State = ({ words, children }: { words: string; children: ReactNode }) => (

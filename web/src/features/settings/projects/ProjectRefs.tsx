@@ -92,7 +92,7 @@ export function ProjectRefs({ host: { connection, catalog }, store, project: { p
       </RowGroup>
       {(finished.length > 0 || bulk) && (
         <RowGroup title={copy.projectsRefsFinished(locale)}>
-          {finished.length > 0 && <Row title={copy.projectsRefsFinishedTitle(locale, { branch: main })} detail={finishedWords(finished, sizeOfAll(finished))}><Button size="sm" variant="outline" disabled={removing.length > 0} onClick={() => void cleanUp()}>{copy.projectsCleanUp(locale)}</Button></Row>}
+          {finished.length > 0 && <Row title={copy.projectsRefsFinishedTitle(locale, { branch: main })} detail={finishedWords(finished, sizeOfAll(finished))}><Button size="sm" variant="secondary" disabled={removing.length > 0} onClick={() => void cleanUp()}>{copy.projectsCleanUp(locale)}</Button></Row>}
           {bulk && <Row title={copy.projectsLastCleanUp(locale)} detail={<span role="status">{isRunning ? copy.projectsRefsRemovingOf(locale, { done: bulk.done + bulk.failed + 1, total: bulk.total }) : reportWords(bulk)}</span>} />}
         </RowGroup>
       )}
@@ -108,7 +108,7 @@ export function ProjectRefs({ host: { connection, catalog }, store, project: { p
         {shown.length > 0 && (
           <RowGroup>
             {shown.map((ref) => row(ref, true))}
-            {list && shown.length < list.total && <Row title={<span className="font-normal text-muted-foreground">{copy.projectsRefsShowing(locale, { shown: shown.length, total: list.total })}</span>}><Button variant="outline" size="sm" disabled={loading} onClick={() => void refs.more()}>{copy.projectsRefsShowMore(locale, { count: Math.min(20, list.total - shown.length) })}</Button></Row>}
+            {list && shown.length < list.total && <Row title={<span className="font-normal text-muted-foreground">{copy.projectsRefsShowing(locale, { shown: shown.length, total: list.total })}</span>}><Button variant="secondary" size="sm" disabled={loading} onClick={() => void refs.more()}>{copy.projectsRefsShowMore(locale, { count: Math.min(20, list.total - shown.length) })}</Button></Row>}
           </RowGroup>
         )}
         {picked.length > 0 && (

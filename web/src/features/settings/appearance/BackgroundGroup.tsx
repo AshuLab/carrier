@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
+import { XIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -35,11 +36,11 @@ export function BackgroundGroup({ preferences, background }: { preferences: Pref
           if (picked) void background.chooseFile(picked);
           target.value = ''; // the same one can be picked again
         }} />
-        <Button variant="outline" size="sm" onClick={() => file.current?.click()}>{copy.appearanceBackgroundChoose(locale)}</Button>
-        <Button variant="outline" size="sm" disabled={none || isPreset} onClick={background.remove}>{copy.appearanceBackgroundRemove(locale)}</Button>
+        <Button variant="secondary" size="sm" onClick={() => file.current?.click()}>{copy.appearanceBackgroundChoose(locale)}</Button>
+        <Button variant="secondary" size="sm" disabled={none || isPreset} onClick={background.remove}>{copy.appearanceBackgroundRemove(locale)}</Button>
       </Row>
       <Row title={copy.appearanceBackgroundPresets(locale)} detail={copy.appearanceBackgroundPresetsDetail(locale)} below={
-        <RadioGroup aria-label={copy.appearanceBackgroundPresets(locale)} className="grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2" value={none ? NONE : isPreset ? shown.name : ''} onValueChange={(next: string) => (next === NONE ? background.remove() : background.choosePreset(next as Preset))}>
+        <RadioGroup aria-label={copy.appearanceBackgroundPresets(locale)} className="grid-cols-4 gap-1 @2xl:grid-cols-7" value={none ? NONE : isPreset ? shown.name : ''} onValueChange={(next: string) => (next === NONE ? background.remove() : background.choosePreset(next as Preset))}>
           <PresetTile value={NONE} words={copy.appearanceBackgroundNone(locale)} />
           {presets.map((name) => <PresetTile key={name} value={name} words={copy.appearanceBackgroundPresetName(locale, { which: name })} source={background.sourceOf(name)} />)}
         </RadioGroup>
@@ -54,7 +55,7 @@ export function BackgroundGroup({ preferences, background }: { preferences: Pref
 const PresetTile = ({ value, words, source }: { value: string; words: string; source?: string }) => (
   <Label className="relative flex-col items-stretch gap-1.5 rounded-lg p-1 text-xs font-normal hover:bg-muted">
     <RadioGroupItem value={value} className="peer absolute opacity-0" />
-    <span className="h-14 overflow-hidden rounded-md border bg-background peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-data-checked:outline-2 peer-data-checked:outline-primary">{source && <img src={source} alt="" className="size-full object-cover" />}</span>
+    <span className="flex h-14 overflow-hidden rounded-md border bg-background peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-data-checked:outline-2 peer-data-checked:outline-primary">{source ? <img src={source} alt="" className="size-full object-cover" /> : <XIcon className="m-auto size-4 text-muted-foreground" />}</span>
     <span className="truncate text-center">{words}</span>
   </Label>
 );

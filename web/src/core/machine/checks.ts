@@ -47,6 +47,14 @@ export function toolRows({ providers, programs }: ChecksState): ToolRow[] {
   const commandOf = ({ tool, state }: ToolRow) => (state === 'signedOut' ? signIn[tool] : state === 'missing' ? (install[tool] ?? (system === 'darwin' ? installOnMac[tool] : undefined)) : undefined);
   return [...agents.map((tool) => agentRow(tool, providers)), programRow('git', programs), programRow('gh', programs)].map((row) => ({ ...row, command: commandOf(row) }));
 }
+/** What the server runs with, in one line. No words before the machine said something. */
+export function programsSummary(checks: ChecksState): { words: string; needsAttention: boolean } {
+  const { programs } = checks;
+  if (programs === undefined || programs === 'noAnswer') return { words: '', needsAttention: false };
+  const git = toolRows(checks).find(({ tool }) => tool === 'git');
+  const parts = [`carrier ${programs.carrier.version}`, programs.node && `Node.js ${programs.node.version.replace('v', '')}`, git?.version ? `git ${git.version}` : 'git', 'gh'];
+  return { words: parts.filter(Boolean).join(' · '), needsAttention: git?.state === 'missing' };
+}
 /** A session needs `git` and one agent. */
 export const canStartSession = (rows: ToolRow[]) => rows.some(({ tool, state }) => tool === 'git' && state === 'ready') && rows.some(({ tool, state }) => tool !== 'git' && tool !== 'gh' && state === 'ready');
 

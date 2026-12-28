@@ -39,8 +39,13 @@ This also works with the app closed: the machine of the session that asked is th
 
 ## When a host is down
 
-Nothing is lost if either machine is off, asleep or out of reach for a while, or if Carrier restarts on one of them.
+An answer is not lost if either machine is asleep or out of reach for a while, or if Carrier restarts on the one that asked.
 The one that asked keeps trying, and gets the answer when it can reach the other again.
+
+It is different when the new session is cut before it finishes its first task: its machine is shut down, Carrier stops or restarts there, or you close the session.
+The task does not go on by itself.
+The one that asked is told it was not finished, once that machine can be reached again.
+The session is still there: open it on its host to go on with it.
 If the other host's token was renewed, name it with `@` again.
 
 The wait ends with a note instead of an answer when the new session is deleted on its host, or when you remove the permission to use that host.

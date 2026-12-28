@@ -10,7 +10,7 @@ import { type ChatAgent, loadSessionsConfig } from './config.ts';
 import { FakeClock } from '../orchestration/fake.ts';
 import type { AllowedHost } from './allowed-hosts.ts';
 import { openSessionsDatabase } from './db.ts';
-import type { FirstTasks } from './elsewhere.ts';
+import { type FirstTasks, MAX_FIRST_TASKS } from './elsewhere.ts';
 import { FakeChatRunner, FakeGit, FakeRemoteHost, FakeShell, FakeTextGenerator, fakeProjects, type FakeConversation, type FakeRepo } from './fake.ts';
 import { createOtherHosts } from './other-hosts.ts';
 import { RequestRefused } from './remote-host.ts';
@@ -24,7 +24,7 @@ import type { ChangeNotice } from './changes.ts';
 import { contentRevision, offersDigest } from './offers.ts';
 import { chmodSync } from 'node:fs';
 import { createSessions, FOLLOW_UP_MS, IDLE_CLOSE_MS, type LiveSettings } from './sessions.ts';
-import { READ_GAP_MS } from './watch-elsewhere.ts';
+import { LAST_RETRY_MS, READ_GAP_MS } from './watch-elsewhere.ts';
 
 /** The message the answer row's "Read it in this chat" sends in English, from the same copy the app is generated from: who answered, by title, and the answer. */
 const answerMessage = (title: string, answer: string) =>
@@ -6430,6 +6430,51 @@ describe('a session on another host', () => {
     await vi.waitFor(() => expect(s.sessions.firstTasks({ sessionIds: [sessionId] }).sessions[0]!.ended).toEqual({ outcome: 'failed', answer: expect.stringMatching(/^It stopped: .*not logged in/) }));
   });
 
+  const cut = { outcome: 'failed', answer: expect.stringMatching(/^It stopped: it was cut before finishing; the session is still there/) };
+
+  test.each([
+    ['its service stops in the middle of the first task', 'stop'],
+    ['its service crashes in the middle of the first task', 'crash'],
+    ['its service crashes while it waits for an approval', 'approval'],
+    ['its service crashes in the middle of the preparation', 'preparing'],
+    ['the person closes it in the middle of the first turn', 'close'],
+  ])('a session from another host ends as failed when %s, once', async (_, how) => {
+    const { s, create, row } = far();
+    const { sessionId } = await create();
+    await vi.waitFor(() => expect(s.claude.conversations.at(-1)?.sent).toHaveLength(1));
+    const conversation = s.claude.conversations.at(-1)!;
+    if (how !== 'preparing') conversation.emit({ kind: 'assistant', text: 'on it' });
+    if (how === 'approval') conversation.emit({ kind: 'approval', approvalId: 'a1', callId: 'c1', tool: 'Bash', arg: 'git push', choices: [{ id: 'allow', label: 'Allow' }] } as never);
+    if (how === 'stop') await s.sessions.closeAll();
+    if (how === 'close') await s.sessions.close({ sessionId });
+    // kept at once on a close or a stop, and by the next start after a crash
+    const next = how === 'stop' || how === 'close' ? s : delegation();
+    const ended = () => next.sessions.firstTasks({ sessionIds: [sessionId] }).sessions[0]!.ended;
+    expect(ended()).toEqual(cut);
+    if (how === 'stop') return;
+    if (how === 'preparing') await next.sessions.retryPreparation({ sessionId });
+    else {
+      await next.sessions.resume({ sessionId });
+      await next.sessions.send({ sessionId, text: 'go on' });
+    }
+    await vi.waitFor(() => expect(next.claude.conversations.at(-1)?.sent).toHaveLength(1));
+    next.claude.conversations.at(-1)!.emit({ kind: 'assistant', text: 'Done now' }, { kind: 'turn_end', outcome: 'ok' });
+    expect(row(sessionId).plan).toBeNull();
+    expect(ended()).toEqual(cut);
+  });
+
+  test('a session this host created for itself is told nothing by a stop or a restart', async () => {
+    const { s } = far();
+    const me = await s.parent();
+    await s.sessions.send({ sessionId: me.id, text: 'go' });
+    const { sessionId } = await s.sessions.mcpView.createSession(me.id, { task: 'here' });
+    await vi.waitFor(() => expect(s.claude.conversations.at(-1)?.sent).toHaveLength(1));
+    s.claude.conversations.at(-1)!.emit({ kind: 'assistant', text: 'on it' });
+    await s.sessions.closeAll();
+    delegation();
+    expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, sessionId)).get()).toMatchObject({ creatorTold: false, originEnd: null });
+  });
+
   test.each(['https://github.com/Acme/Project.git', 'ssh://git@github.com/acme/project'])('with no project it is the registered one of the same repository, written as %s', async (url) => {
     const { git, project, create, row } = far();
     git.repos.get(project)!.origin = url;
@@ -6727,7 +6772,7 @@ describe('a session on another host', () => {
     const { conversation } = await waiting(n);
     const good = n.mini.answers.firstTasks!;
     n.mini.answers.firstTasks = () => ({ sessions: [{ sessionId: 'far-1', title: 'x', working: false, ended: { outcome: 'ok', answer: 'y'.repeat(30_000) } }] });
-    n.mini.notice({ event: 'changed', topic: 'sessions', rev: 1 });
+    await n.changed();
     await vi.waitFor(() => expect(n.mini.connections).toBe(0));
     expect(conversation.sent).toHaveLength(1);
     n.mini.answers.firstTasks = good;
@@ -6792,6 +6837,52 @@ describe('a session on another host', () => {
     expect(eventsIn(n.s, me, 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.createdFinished', session: 'far-2' })]);
     expect(eventsIn(n.s, me, 'wake')).toHaveLength(1);
     expect(n.s.claude.conversations).toHaveLength(opened);
+  });
+
+  test('a host that keeps saying its sessions changed is read at most once a second, and the last change is not missed', async () => {
+    const n = near();
+    const { conversation } = await waiting(n);
+    const before = n.asks();
+    const tick = async () => {
+      await new Promise((resolve) => setImmediate(resolve));
+      await n.s.clock.advance(100);
+    };
+    for (let i = 0; i < 30; i++) {
+      n.mini.notice({ event: 'changed', topic: 'sessions', rev: i + 1 });
+      await tick();
+    }
+    expect(n.asks() - before).toBeLessThanOrEqual(4);
+    n.there.set('far-1', { working: false, ended: { outcome: 'ok', answer: 'Far done' } });
+    n.mini.notice({ event: 'changed', topic: 'sessions', rev: 31 });
+    for (let i = 0; i < 11; i++) await tick();
+    await vi.waitFor(() => expect(conversation.sent).toHaveLength(2));
+  });
+
+  test('a host that answers and drops the connection is tried with growing pauses; one that held starts them again', async () => {
+    const n = near();
+    await waiting(n);
+    const settled = () => new Promise((resolve) => setImmediate(resolve));
+    /** Drops the connection and answers after how many seconds it is opened again. */
+    const reopened = async () => {
+      n.mini.drop();
+      await settled();
+      for (let seconds = 1; seconds <= 100; seconds++) {
+        await n.s.clock.advance(1000);
+        await settled();
+        if (n.mini.connections === 1) return seconds;
+      }
+    };
+    expect([await reopened(), await reopened(), await reopened()]).toEqual([1, 2, 4]);
+    await n.s.clock.advance(LAST_RETRY_MS);
+    expect([await reopened(), await reopened()]).toEqual([1, 2]);
+  });
+
+  test('more answers pending on one host than one request names are all asked for', async () => {
+    const n = near();
+    const { me } = await waiting(n);
+    n.s.db.insert(schemaCreatedElsewhere).values(Array.from({ length: MAX_FIRST_TASKS }, (_, i) => ({ creatorSessionId: me, serverId: miniId, requestId: `bulk-${i}`, sessionId: `bulk-${i}`, title: 'Far' }))).run();
+    await n.changed();
+    await vi.waitFor(() => expect(n.mini.requests.filter((request) => request.cmd === 'firstTasks').flatMap((request) => request.fields.sessionIds as string[])).toContain(`bulk-${MAX_FIRST_TASKS - 1}`));
   });
 
   test('wake false watches nothing and wakes nobody', async () => {

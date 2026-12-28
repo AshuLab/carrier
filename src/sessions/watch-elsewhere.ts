@@ -13,7 +13,19 @@ export const LAST_RETRY_MS = 60_000;
 /** The least between two reads of a host that keeps saying its sessions changed. */
 export const READ_GAP_MS = 1000;
 
-type Watch = { host: AllowedHost; connection?: Awaited<ReturnType<OtherHosts['watch']>>; timer?: () => void; reading: boolean; again: boolean; failures: number };
+type Watch = {
+  host: AllowedHost;
+  connection?: Awaited<ReturnType<OtherHosts['watch']>>;
+  /** The pause before a host that failed is tried again. */
+  timer?: () => void;
+  /** A read held back by READ_GAP_MS. */
+  held?: () => void;
+  reading: boolean;
+  again: boolean;
+  failures: number;
+  readAt: number;
+  openedAt: number;
+};
 
 /**
  * One connection to each host with an answer still to come, kept while there is one: `read` runs when it opens and when that host says its sessions changed.
@@ -34,22 +46,42 @@ export function watchHosts({ clock, hosts, waiting, read, gone }: {
 
   const current = (watch: Watch) => watches.get(watch.host.serverId) === watch;
 
+  const cancel = (watch: Watch) => {
+    watch.timer?.();
+    watch.held?.();
+    watch.timer = watch.held = undefined;
+  };
+
   const drop = (serverId: string) => {
     const watch = watches.get(serverId);
     if (watch === undefined) return;
     watches.delete(serverId);
-    watch.timer?.();
+    cancel(watch);
     watch.connection?.close();
   };
 
-  const later = (watch: Watch, ms: number) => {
-    watch.timer = clock.after(ms, async () => {
+  /** A connection that held starts the pauses again; one that a host drops at once does not, or it would be opened every second for ever. */
+  const lost = (watch: Watch) => {
+    if (clock.now() - watch.openedAt >= LAST_RETRY_MS) watch.failures = 0;
+    watch.openedAt = Infinity;
+  };
+  const retry = (watch: Watch) => {
+    watch.held?.(); // a read held back waits for the pause too
+    watch.held = undefined;
+    watch.timer ??= clock.after(Math.min(FIRST_RETRY_MS * 2 ** watch.failures++, LAST_RETRY_MS), async () => {
       watch.timer = undefined;
       void go(watch);
     });
   };
-  const retry = (watch: Watch) => {
-    if (watch.timer === undefined) later(watch, Math.min(FIRST_RETRY_MS * 2 ** watch.failures++, LAST_RETRY_MS));
+  /** Reads once READ_GAP_MS passed since the last read began. */
+  const soon = (watch: Watch) => {
+    if (watch.timer !== undefined || watch.held !== undefined) return;
+    const wait = watch.readAt + READ_GAP_MS - clock.now();
+    if (wait <= 0) return void go(watch);
+    watch.held = clock.after(wait, async () => {
+      watch.held = undefined;
+      void go(watch);
+    });
   };
 
   const go = async (watch: Watch): Promise<void> => {
@@ -57,22 +89,25 @@ export function watchHosts({ clock, hosts, waiting, read, gone }: {
       watch.again = true;
       return;
     }
-    watch.timer?.();
-    watch.timer = undefined;
+    cancel(watch);
     watch.reading = true;
     watch.again = false;
+    watch.readAt = clock.now();
     try {
       let connection = watch.connection;
       if (connection === undefined) {
         const opened = await hosts.watch(watch.host, () => {
-          if (current(watch) && watch.timer === undefined) void go(watch);
+          if (current(watch)) soon(watch);
         });
         if (current(watch) === false) return opened.close();
         watch.connection = connection = opened;
+        watch.openedAt = clock.now();
         void opened.closed.then(() => {
           if (watch.connection !== opened) return;
           watch.connection = undefined;
-          if (current(watch)) retry(watch);
+          if (current(watch) === false) return;
+          lost(watch);
+          retry(watch);
         });
       }
       const { ask } = connection;
@@ -82,10 +117,9 @@ export function watchHosts({ clock, hosts, waiting, read, gone }: {
         if (current(watch) === false) throw new HostUnreachable('unreachable');
         return reply;
       });
-      watch.failures = 0;
-      if (watch.again && current(watch) && watch.timer === undefined) later(watch, READ_GAP_MS);
     } catch (error) {
       if (current(watch) === false) return;
+      lost(watch);
       const message = `waiting for an answer from "${watch.host.name}" failed and is tried again`;
       // a host that is off, refuses or answers badly is expected, and said once; anything else is a fault of this server
       if (error instanceof ChatRefused === false && error instanceof HostUnreachable === false && error instanceof RequestRefused === false) log.error(message, error);
@@ -97,6 +131,8 @@ export function watchHosts({ clock, hosts, waiting, read, gone }: {
     } finally {
       watch.reading = false;
     }
+    // only after the read is over: `soon` may start the next one now
+    if (watch.again && current(watch)) soon(watch);
   };
 
   /** Makes the connections match what is waited for; the host named `read` is read now, for a session it was just asked to create. */
@@ -128,10 +164,13 @@ export function watchHosts({ clock, hosts, waiting, read, gone }: {
       }
       if (host === undefined) gone(serverId);
       else if (watch === undefined) {
-        const made: Watch = { host, reading: false, again: false, failures: 0 };
+        const made: Watch = { host, reading: false, again: false, failures: 0, readAt: -Infinity, openedAt: Infinity };
         watches.set(serverId, made);
         void go(made);
-      } else if (serverId === readNow) void go(watch);
+      } else if (serverId === readNow) {
+        watch.readAt = -Infinity; // also the read that follows one already running
+        void go(watch);
+      }
     }
   };
 

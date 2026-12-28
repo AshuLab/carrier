@@ -256,6 +256,7 @@ A request cut before its reply is sent once more with the same `requestId`, and 
 #### The answer from another host
 
 The host of the created session keeps how its first task ended on the session's row; the creator's server asks for it and wakes the creator, so the host never calls back.
+A first task that is cut, by that service stopping or crashing or by the person closing the session, ends as `failed`: it is kept at the close, or by the next start after a crash, and a later turn does not change it.
 
 ```ts
 { cmd: 'firstTasks'; sessionIds: string[] /* 1 to 1000 */ }
@@ -264,8 +265,9 @@ The host of the created session keeps how its first task ended on the session's 
 ```
 
 While a row is still to be told (`created_elsewhere.creatorTold`), the creator's server keeps one connection to its host, subscribed to `sessions`, and reads `firstTasks` when it connects and at each notice, at most once a second (`watch-elsewhere.ts`).
+With `wake: false` there is no such wait, so unlike on one host the creator also gets no "Needs you" row.
 It closes the connection when nothing is pending there, and a pending answer keeps the service from ending when idle.
-A host that fails, a refused token included, is tried again after 1 s, doubling up to 60 s; a new token or address the person gives is tried at once.
+A host that fails, a refused token included, is tried again after 1 s, doubling up to 60 s, and the pauses start again only after a connection that held for 60 s; a new token or address the person gives is tried at once.
 A session the host no longer has, and a host this server may no longer use, end the wait, and the creator is woken with the reason in the place of an answer.
 The wake is stored on the row (`creatorWake`) in the transaction that marks it told, and delivered as on the same host ([sessions between sessions](sessions-between-sessions.md#the-creator-hears-once)).
 The reply is another host's input: its shape and sizes are checked, and the answer goes between the `<answer>` tags.

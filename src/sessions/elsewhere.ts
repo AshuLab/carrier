@@ -77,10 +77,11 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
 
   /** Asks a host how those sessions stand, and tells their creators what is new: an end, a wait for the person, or that it has the session no more. */
   const read = async (host: AllowedHost, ask: AskHost, asked: Row[]) => {
-    if (asked.length === 0) return;
-    const first = asked.slice(0, MAX_FIRST_TASKS);
-    const { sessions } = await ask('firstTasks', firstTasks, { sessionIds: first.map((found) => found.sessionId) });
-    for (const found of first) {
+    for (let from = 0; from < asked.length; from += MAX_FIRST_TASKS) await readChunk(host, ask, asked.slice(from, from + MAX_FIRST_TASKS));
+  };
+  const readChunk = async (host: AllowedHost, ask: AskHost, chunk: Row[]) => {
+    const { sessions } = await ask('firstTasks', firstTasks, { sessionIds: chunk.map((found) => found.sessionId) });
+    for (const found of chunk) {
       // read again, with no await from here: the watch and a creator at its limit can both have asked
       const now = db.select().from(createdElsewhere).where(rowIs(found)).get();
       if (now === undefined) continue;

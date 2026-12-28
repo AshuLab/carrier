@@ -169,9 +169,9 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('removeAllowedHost'), serverId: z.guid() }),
   // a session that a session of another host creates on this one (ADR 0120); the same `requestId` from the same origin answers the same session
   z.strictObject({ id, cmd: z.literal('createSession'), task: z.string().min(1), account: accountName, model: z.string().min(1).max(100).optional(), effort: z.string().min(1).max(100).optional(), project: z.string().min(1).max(4096).optional(), repository: z.string().max(200).regex(/^[\w-]+\/[\w.-]+$/).optional(), origin: z.strictObject({ serverId: z.guid(), sessionId }), requestId: z.string().min(1).max(64) }),
-  // the `harnessModels` request: the models of a harness as a role names them, listed by its own CLI on the host (ADR 0079, ADR 0084)
   // how the sessions another host's sessions created here stand, which that host asks while their answers are to come (ADR 0120)
   z.strictObject({ id, cmd: z.literal('firstTasks'), sessionIds: z.array(z.string().min(1).max(100)).min(1).max(MAX_FIRST_TASKS) }),
+  // the `harnessModels` request: the models of a harness as a role names them, listed by its own CLI on the host (ADR 0079, ADR 0084)
   z.strictObject({ id, cmd: z.literal('harnessModels'), harness: z.enum(harnessModelsHarnesses) }),
   z.strictObject({ id, cmd: z.literal('list'), archived: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('open'), agent: z.string().min(1).optional(), folder: z.string().min(1), options: z.record(z.string(), z.string()).optional(), worktree: z.strictObject({ from: z.string().min(1).max(1000), name: z.string().max(1000).optional() }).optional() }),

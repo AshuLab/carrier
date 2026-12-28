@@ -113,7 +113,7 @@ test('an agent of one sessions service creates a session on another over loopbac
   }
 }, 60_000);
 
-test('the answer of a session on another host wakes its creator once, after a cut and after either service restarted, and leaves no client connected', async () => {
+test('the answer of a session on another host wakes its creator once, after a cut, after either service restarted and when the other cuts it short, and leaves no client connected', async () => {
   const { work, here, other, closers, cleanUp } = folders();
   try {
     let mini = await other();
@@ -157,6 +157,13 @@ test('the answer of a session on another host wakes its creator once, after a cu
     await mini.stop();
     mini = await other(mini.port);
     await woken('later: the other restarts', () => conversation.sent);
+    await mini.connected(0);
+    idle();
+
+    made.push(await create('later: the other is cut'));
+    await mini.stop(); // with the task still running
+    mini = await other(mini.port);
+    await vi.waitFor(() => expect(conversation.sent.at(-1)).toContain('<answer>\nIt stopped: it was cut before finishing'), { timeout: 20_000 });
     await mini.connected(0);
     idle();
 

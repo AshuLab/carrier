@@ -998,6 +998,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (creatorId === null) return updateRow(sessionId, { creatorTold: true, originEnd: { outcome: finished ? 'ok' : 'failed', answer: clean(said, CHILD_MESSAGE) } });
     tell(creatorId, { sessionId, title: title ?? '', run: parentSessionId !== null, finished, answer: said }, (wake) => db.update(sessions).set({ creatorTold: true, ...(wake !== null && { creatorWake: wake }) }).where(eq(sessions.id, sessionId)).run());
   };
+  /** A session another host created that is cut in its first task says so: nothing else would end its creator's wait (ADR 0120). */
+  const tellCut = (sessionId: string) => {
+    if (row(sessionId).originSessionId !== null) tellCreator(sessionId, false, '', 'it was cut before finishing; the session is still there, to go on with it in the app');
+  };
   /** Leaves a creator a row of the moment something it started waits for the person; one that is gone or being deleted gets nothing. */
   const needsYou = (creatorId: string, { sessionId, title, run, asks }: { sessionId: string; title: string; run: boolean; asks: string }) => {
     if (!exists(creatorId) || deleting.has(creatorId)) return;
@@ -1033,6 +1037,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (last?.data.status === 'running') stepEvent(sessionId, last.data.step as Step, 'failed', { code: 'session.step.interrupted', words: 'Carrier stopped while this step was running', params: {} });
     db.update(sessions).set({ state: 'idle' }).where(and(eq(sessions.id, sessionId), eq(sessions.state, 'preparing'))).run();
   }
+  // nothing is live yet, so a first task from another host that has not ended was cut when the last host stopped
+  for (const { id } of db.select({ id: sessions.id }).from(sessions).where(and(isNotNull(sessions.originSessionId), eq(sessions.creatorTold, false))).all()) tellCut(id);
 
   /** A turn that begins: what the agent runs in it is kept, to know at its end what to read again (`afterTurn`). */
   const openTurn = (byPerson = false): Turn => ({ startedAt: clock.now(), byPerson, toolCalls: 0, acted: false, shell: new Map(), commands: [] });
@@ -1164,6 +1170,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     revoke(live.invocationId);
     live.cancelIdle?.();
     updateRow(sessionId, { state: 'idle', pid: null, pgid: null, command: null });
+    if (deleting.has(sessionId) === false) tellCut(sessionId); // a deleted one is answered as deleted
     const failed = (error: unknown) => log.error('closing a conversation failed', error);
     let finish!: () => void;
     const finished = new Promise<void>((resolve) => (finish = resolve));

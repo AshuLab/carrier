@@ -107,7 +107,7 @@ Only a turn the person started creates a session on another host, as on its own 
 12. A pending answer keeps the creator's service running, and nothing pending leaves no connection open - done when the idle rule waits for the first and the other host sees its client leave in the second - seam: `src/sessions/idle.test.ts` and the test of two services.
 13. The cards of a created session name its host and open it there, "Needs you" included - done when each state is drawn, and there is no link on a device without that host - seam: `CarrierCoreTests` with a fixture; what is drawn, as in 6.
 14. The agent checks the whole request first, proposes and waits when something is missing, and asks before it pushes - done when the instructions say so and name every tool - seam: `src/sessions/instructions.test.ts` for the text; what an agent does with it has no test, and is tried by hand with Claude and Codex.
-15. It works between two devices of one tailnet with no token - done when the example of the Problem runs whole between them - no tests: it needs two machines; a Linux virtual machine with the standalone `carrier server` counts as one.
+15. It works between two devices of one tailnet with no token - done when the example of the Problem runs whole between them - no tests, and no ticket: the person tries it before the epic is merged, since it needs two machines and their Tailscale account; a Linux virtual machine with the standalone `carrier server` counts as one.
 
 ## Decisions
 

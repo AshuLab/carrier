@@ -69,6 +69,11 @@ The top of the folder holds only the files you edit; each process has its own fo
   projects.json    the projects you work on, written by the sessions service (see Projects)
   engine/          the engine's own folder
   sessions/        the sessions service's own folder: state/, logs/, worktrees/, projects/, pending/, data/
+  server/          `carrier server`'s: whether it runs, its devices and its logs
+  audio/           the audio core's: state/, logs/, models/
+  call/            the call service's: state/, logs/ and settings.json, what was chosen for the calls of phones
+  web/             `carrier web`'s and the desktop app's: the hosts they know
+  desktop/         the desktop app's
   app/             the macOS app's own folder: state/, logs/, cache/
 ```
 

@@ -1,6 +1,6 @@
 # 0118 - Speech runs in an audio core of Carrier that every front-end can use
 
-- Status: accepted
+- Status: accepted; amended by [0121](0121-a-call-from-a-phone-runs-on-the-host-and-the-phone-is-its-microphone-and-speaker.md): a phone's sound reaches the core through a call of its host
 - Date: 2026-12-26
 - Extends: [0023](../dictation/0023-dictation-runs-on-recognizers-with-a-fixed-list-of-downloadable-speech-models.md) and [0068](../server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)
 

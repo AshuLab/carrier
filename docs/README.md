@@ -9,6 +9,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [install](install.md): installing the command and the app, and upgrading or removing them.
 - [cli](cli.md): every command and what the engine does.
 - [server](server.md): the server of a Mac: how it runs, how another device connects (Tailscale, SSH, the token), leaving it up with nobody at the keyboard, and what to check when it does not answer.
+- [web](web.md): Carrier in the browser and the desktop app: opening them, who gets in, what they do not have and where they keep things.
 - [configuration](configuration.md): `engine.json`, `providers.json`, `projects.json`, `sessions.json`: who writes each file and every key.
 - [preparing-a-repo](preparing-a-repo.md): what a repository needs before Carrier works on it.
 - [components](components/suggestion-list.md): a page for each piece of the message box and around it: purpose, parts, measures, behaviour and keys.
@@ -45,6 +46,8 @@ The iPhone app, whose code map is `ios/AGENTS.md`:
 - [chat](ios/chat.md): the chat's screen, its footer, the approvals, the feed and a step's whole output.
 - [sessions](ios/sessions.md): the Sessions tab, its groups, rows, search, filter and menu, Snoozed and Archive.
 - [new-session](ios/new-session.md): the project picker's sheet, the empty chat it leaves the person on, its branch sheet, and the ways in.
+- [calls](ios/calls.md): a voice call from the phone, what is chosen for it on each host, and the service of the host that holds it.
+- [share](ios/share.md): the share sheet, which sends a picture, a video or a file to a session.
 - [servers](ios/servers.md): adding a host, the Remote Hosts tab and a host's pages, and the Face ID lock.
 - [fixture-mode](ios/fixture-mode.md): the launch arguments that open a screen or a state with no server.
 - [testflight](ios/testflight.md): what a TestFlight build declares and how it is made.

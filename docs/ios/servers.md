@@ -53,9 +53,7 @@ A sheet that is open while the layout changes closes or starts over.
 - A draft discarded in the sidebar while its chat is open goes for good: the chat forgets it before it leaves (`NewSessionPicker.forget`, `ChatHandover.discardDraft`).
 - The sidebar says the connection notices while it shows beside the rest (`sidebarSaysNotices`), so they are not said twice.
 - The feed and the message box keep to a centered column (`FeedLayout.column(of:)`).
-- A call covers everything and is held by the shell (`ShellActions.call`), not by the host's page: folding, turning or resizing makes the pages again, and the call goes on.
-  `CallShape` (`Call/CallScreen.swift`) gives it its room: the eclipse over the controls, or each in a half when the room is wide and there are words, a question or a box in a low room.
-  A half folded iPhone Duo has the eclipse in one half and the controls in the other, with nothing on the fold (`reservedRegions(kind: .division)`).
+- A call covers everything and goes on while the layout changes ([Calls](calls.md)).
 
 The app has one window on an iPad (`UIApplicationSupportsMultipleScenes` is false in `Info.plist`): the lock's cover and the scene's phase are kept for one.
 
@@ -106,10 +104,7 @@ There is no search on the phone.
 The Network page (`HostNetworkPage`) says only what the phone knows: address, port, what it goes over (`HostNetwork`), how long `/info` took, how it signs in and the protocol; a long press copies a value.
 
 Edit host (`EditHostSheet`) is a sheet kept until Save (`RemoteHostDraft`, written with `ServerRegistry.update` as the Mac's sheet does): name, address, token (empty keeps the saved one, which is never shown), Icon and color (the row shows the chosen tile), Calls, Show in Sessions and Remove Remote Host (its token goes with it).
-Calls (`HostCallsPage` over `CarrierCore`'s `HostCallSettings`) chooses who answers, the model, the language, the voice and whether the message box shows as a call opens.
-It is not part of what Save keeps: the host keeps each choice at once in `call/settings.json` of its Carrier folder, so every phone that calls it has the same; it is apart from the Mac app's and the web page's own call settings.
-Each choice is a row with the one in force and a screen of its own.
-The voices have the names and the character Supertone gives them (`src/audio/models/catalog.ts`), and one can be heard before it is chosen, once the host has its voice model: listening downloads nothing.
+Calls opens what is chosen for the calls with this host ([Calls](calls.md#what-is-chosen)); Save has no part in it.
 Save is off until something changed and while the address does not read, and Cancel asks before it drops a change.
 Show in Sessions off is `ServerRecord.hidden`, kept in `servers.json` on the device: the host stays connected and listed, and the sessions list leaves out the connections with `isHidden` (`sidebarSessions(hidden:)`).
 

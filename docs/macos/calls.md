@@ -69,6 +69,7 @@ The operator can write to your sessions only in answer to something you said, an
 
 The audio does not: listening and speaking run on the Mac, and no recording is kept.
 What the person says goes as text to the chosen provider and stays in the operator's session.
+In a call from a phone the sound goes from the phone to the host, and no further ([what leaves the phone](../ios/calls.md#what-leaves-the-phone)).
 
 ## The operator
 
@@ -150,9 +151,9 @@ A failure goes to the app's standard error (`callLog`), never what was said.
 
 ## Limits
 
+- A call from the iPhone or the iPad is another one, with its own choices ([calls from the iPhone](../ios/calls.md)).
 - Not tried yet: an Intel Mac, a noisy room, echo with the speakers on, the mute gesture of real AirPods, and unplugging a microphone during a call.
   With echo or noise, use headphones.
 - A voice or a noise in the background can be taken for the person, and the operator answers it: it does not tell one voice from another.
 - Only Spanish and English have been used in real calls: the other languages' phrases and words to cut in are not checked by a native speaker.
-- There is no call on the iPhone.
 - Half a second of silence ends the person's turn, so a long pause to think cuts it.

@@ -133,7 +133,8 @@ _Avoid_: draft (taken by New session draft), throwaway session, session without 
 Answered once, from any device, it leaves one line in the conversation.
 _Avoid_: prompt (what is told to an agent), request, permission (one of the three).
 
-**Call** - A conversation by voice with Carrier on the Mac: the person talks and the operator answers aloud ([0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md)).
+**Call** - A conversation by voice with Carrier: the person talks and the operator answers aloud ([0114](../adr/sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md)).
+One made from a phone runs on the host it calls ([0121](../adr/audio/0121-a-call-from-a-phone-runs-on-the-host-and-the-phone-is-its-microphone-and-speaker.md)).
 _Avoid_: voice mode, dictation (that writes what is said where the person types), tool call (what an agent does).
 
 **Operator** - The session that answers a call: one of its own for each call, marked as a call and in a folder under `sessions/calls` ([0115](../adr/sessions/0115-each-call-is-a-session-of-its-own-with-its-own-folder-and-age.md)), that tells how the other sessions are going and passes on to them what the person says. It is in no list: its conversation has a window of its own.

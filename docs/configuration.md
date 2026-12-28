@@ -263,6 +263,8 @@ A flag in `launchArgs` is judged by its name, so `--model=x` and `--model x` are
 
 - Claude: `-p`, `--model`, `--permission-mode`, `--output-format`, `--resume`, `--name`, `--add-dir`, `--settings`, `--autocompact`.
 - Copilot: `--acp`, `-p`, `--prompt`, `--resume`, `--continue`, `--allow-all`, `--yolo`, `--allow-all-tools`, `--allow-all-paths`, `--allow-all-urls`, `--assisted-approval`.
+- Kilo: `--auto`.
+- Qwen: `--acp`, `-p`, `--prompt`, `--resume`, `--continue`, `--approval-mode`, `--yolo`, `-y`, `--system-prompt`, `--append-system-prompt`, `--openai-api-key`.
 - Codex: `--model`, `--json`, `--dangerously-bypass-approvals-and-sandbox`, `--sandbox`, and the key of a `-c` or `--config` pair, in each form the CLI takes (`-c k=v`, `-ck=v`, `--config k=v`, `--config=k=v`), when it is `model_provider`, `carrier_marker` or `model_auto_compact_token_limit`.
 
 The file holds no secret; a log names an account and a flag, never the value of an argument.

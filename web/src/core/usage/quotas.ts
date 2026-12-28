@@ -71,8 +71,9 @@ export function providerUsage(quotas: Quota[], now: number): ProviderUsage[] {
   });
 }
 
+export type AccountUsage = { stale: boolean; meters: Meters };
 /** The usual limits of one account, the shortest first, for the message box of its sessions; undefined when it has none to show. */
-export function accountUsage(quotas: Quota[], account: string): { stale: boolean; meters: Meters } | undefined {
+export function accountUsage(quotas: Quota[], account: string): AccountUsage | undefined {
   const quota = quotas.find((one) => one.account === account);
   const meters = metersOf((quota?.windows ?? []).filter(({ group }) => group === undefined));
   return quota === undefined || meters.length === 0 ? undefined : { stale: quota.stale === true, meters };

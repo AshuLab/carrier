@@ -1,6 +1,7 @@
 import { ArrowRightIcon, ArrowUpRightIcon, CornerDownLeftIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Facts } from '@/components/Facts';
 import { FoldCard } from '@/components/FoldCard';
 import type { Reading, Row } from '../../core/chat/feed/rows.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -18,7 +19,10 @@ export function HandedOver({ row, open }: { row: Row<'handedOver'>; open(session
       action={to && <Button variant="ghost" size="icon-xs" aria-label={copy.chatReferenceOpen(locale)} title={copy.chatReferenceOpen(locale)} onClick={() => open(to)}><ArrowRightIcon /></Button>}
       footer={problem && <p role="alert" className="text-destructive">{problem}</p>}
     >
-      {task && <p className="whitespace-pre-wrap text-muted-foreground">{task}</p>}
+      <Facts facts={[
+        ...(task ? [{ label: copy.chatDelegationTask(locale), value: <span className="whitespace-pre-wrap">{task}</span> }] : []),
+        ...(agent ? [{ label: copy.chatHandOverRunsOn(locale), value: [agent, model, effort].filter(Boolean).join(' · ') }] : []),
+      ]} />
     </FoldCard>
   );
 }

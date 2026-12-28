@@ -8,19 +8,22 @@ import { followSections, openSection } from '../../core/app/sidebar-section.ts';
 import type { Calls } from '../../core/call/call.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
+import type { Updates } from '../../core/updates/updates.ts';
 import { CallBar } from '../call/CallBar.tsx';
 import { FleetSection } from '../fleet/FleetSection.tsx';
 import { AwaySections } from '../sessions/AwaySections.tsx';
 import { SessionsSection } from '../sessions/SessionsSection.tsx';
 import type { App } from '../sessions/useSessionDeeds.ts';
+import { useUpdates } from '../useUpdates.ts';
+import { UpdatePill } from './UpdatePill.tsx';
 import { CarrierMark } from './CarrierMark.tsx';
 import { SidebarResizer } from './SidebarResizer.tsx';
 
 const locale = navigator.language;
-type Props = App & { all: AllSessions; fleet: Fleet; calls: Calls } & Pick<ComponentProps<typeof Sidebar>, 'variant' | 'className'>;
+type Props = App & { all: AllSessions; fleet: Fleet; calls: Calls; updates?: Promise<Updates | undefined> } & Pick<ComponentProps<typeof Sidebar>, 'variant' | 'className'>;
 
 /** Beside everything: the sessions and Fleet, one of them open, and at its foot Settings, the call and Usage. */
-export function AppSidebar({ all, fleet, calls, variant, className, ...app }: Props) {
+export function AppSidebar({ all, fleet, calls, updates: found, variant, className, ...app }: Props) {
   const { where, preferences } = app;
   useSyncExternalStore(preferences.subscribe, preferences.state);
   const { view } = useSyncExternalStore(where.subscribe, where.state);
@@ -33,10 +36,11 @@ export function AppSidebar({ all, fleet, calls, variant, className, ...app }: Pr
     setOpen(to === 'fleet' ? 'carrier' : 'sessions');
     where.show(to);
   };
+  const updates = useUpdates(found);
   const isUsage = view === 'usage';
   return (
     <Sidebar variant={variant} className={className}>
-      <div className="window-bar flex h-(--bar,3.25rem) shrink-0 items-center justify-center"><CarrierMark className="h-4" /></div>
+      <div className="window-bar relative flex h-(--bar,3.25rem) shrink-0 items-center justify-center"><CarrierMark className="h-4" />{updates && <div className="absolute right-3"><UpdatePill updates={updates} /></div>}</div>
       <SessionsSection {...app} all={all} isOpen={open !== 'carrier'} press={go('sessions')} />
       {open !== 'carrier' && <AwaySections {...app} all={all} open={open} setOpen={setOpen} />}
       <FleetSection {...app} fleet={fleet} isOpen={open === 'carrier'} press={go('fleet')} />

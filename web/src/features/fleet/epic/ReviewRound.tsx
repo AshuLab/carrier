@@ -25,7 +25,7 @@ export function ReviewRound({ view, row }: { view: RoundView; row: EpicRow }) {
             {holds === 'findings' && (
               <ul className="mt-1">
                 {blockers.map(({ blocker, mark, approximate }, one) => <FindingLine key={blocker.id ?? `b${one}`} title={blocker.title} url={blocker.url} mark={markWords(mark)} isFixed={mark === 'fixed'} isApproximate={approximate} />)}
-                {round?.observations.map(({ id, title: said, url }, one) => <FindingLine key={id ?? `o${one}`} title={said} url={url} mark={copy.epicsReviewObservation(locale)} isMinor />)}
+                {round?.observations.map(({ id, title: said, url }, one) => <FindingLine key={id ?? `o${one}`} title={said} url={url} isMinor />)}
               </ul>
             )}
             {holds === 'commits' && round!.commits.slice(0, COMMITS).map(({ sha, subject }) => <p key={sha} className="truncate text-xs" title={subject}><span className="font-mono text-muted-foreground">{sha.slice(0, 7)}</span> {subject}</p>)}

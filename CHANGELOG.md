@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   An answer in the chat shows its diagrams, formulas and notes, what it folds and its reports as the Mac app does; words selected in it can be answered, also in another session or by another agent, and a long conversation has its marks at the left.
   An agent named with `@` can be given its model and its reasoning for that message.
   The files of a session can fill the window; a Markdown file is drawn, a folder shows what it has, and what is picked in a file can be copied or put in the message.
+  Stopping on a session or an epic of the sidebar opens a card with more of it, a session can be put off until any day and hour, and each project has a button that begins a session in it.
+  Usage shows what each day used, provider by provider, and errors and notifications are in the language of the browser.
   It has no terminals.
 - Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.

@@ -28,7 +28,7 @@ export function UsagePage({ usage, where }: { usage: UsageStore; where: Navigati
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
           {problem && <Problem>{problem.message}</Problem>}
-          {quotas.length > 0 && <RowGroup className="overflow-hidden">{providerUsage(quotas, now).map((one) => <ProviderRow key={one.provider} usage={one} now={now} checkAgain={checkAgain} />)}</RowGroup>}
+          {quotas.length > 0 && <RowGroup className="overflow-hidden">{providerUsage(quotas, now).map((one) => <ProviderRow key={one.provider} usage={one} now={now} checkAgain={checkAgain} signIn={(account) => where.show('settings', `providers/${encodeURIComponent(account)}`)} />)}</RowGroup>}
           {quotas.length === 0 && problem === undefined && (state.value === undefined
             ? <EmptyState isLoading title={copy.usageLoadingTitle(locale)} line={copy.usageLoadingLine(locale)} />
             : <EmptyState icon={<ChartNoAxesColumnIcon />} title={copy.usageNoAccountsTitle(locale)} line={copy.usageNoAccountsLine(locale)} />)}

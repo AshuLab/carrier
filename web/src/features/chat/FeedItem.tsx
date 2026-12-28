@@ -5,6 +5,7 @@ import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
 import { Message, MessageContent, MessageHeader } from '@/components/ui/message';
 import type { FeedRow, Row, TurnSummary } from '../../core/chat/feed/rows.ts';
+import { codedWords } from '../../core/copy/coded.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { HostConnection } from '../../core/host/host.ts';
 import { answerMessage } from '../../core/chat/feed/handed.ts';
@@ -108,7 +109,8 @@ const titles: Record<string, string> = {
   projectNotAdded: copy.chatNoticeProjectNotAdded(locale), actionsNotRun: copy.chatNoticeActionsNotRun(locale), actionWentOn: copy.chatNoticeActionWentOn(locale), forkedByHandoff: copy.chatNoticeForkByHandoff(locale), forkLeftOut: copy.chatNoticeForkLeftOut(locale), leftOutOfSnapshot: copy.chatNoticeForkWillLack(locale),
 };
 function Notice({ row: { event } }: { row: Row<'notice'> }) {
-  const { switched, code = '', text } = event;
+  const { switched, code = '' } = event;
+  const text = codedWords(locale, event.text, event.code, event.params);
   if (switched) return <Cut icon={<ArrowLeftRightIcon />} detail={copy.chatHandoffDetail(locale, { agent: switched.to })}>{switched.from} → {switched.to}</Cut>;
   if (code === 'session.notice.forked') return <Cut icon={<GitForkIcon />} detail={text}>{copy.chatForkedTitle(locale)}</Cut>;
   const title = titles[code.replace('session.notice.', '')];

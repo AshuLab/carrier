@@ -5,7 +5,7 @@ type Snapshot = Pick<EngineReplies['snapshot'], 'epics' | 'done' | 'problem'> & 
 
 const nameOf = ({ repo, issue }: { repo: string; issue: number }) => `${repo}#${issue}`;
 const needing = ({ epics }: Snapshot) => epics.filter(({ status }) => status === 'needs_human');
-const reasonOf = (epic: Snapshot['epics'][number]) => epic.needsHumanReason ?? null;
+const reasonOf = ({ needsHumanReason: words, needsHumanCode: code, needsHumanParams: params }: Snapshot['epics'][number]) => (words ? { words, code, params } : null);
 
 function newsOf(now: Snapshot, was: Snapshot): Notice[] {
   const asked = new Set(needing(was).map(nameOf));

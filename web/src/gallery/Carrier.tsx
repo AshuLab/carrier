@@ -7,6 +7,7 @@ import { Bars, Figure } from '@/components/Bars';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { CopyLine } from '@/components/CopyLine';
 import { Dot, type Tone } from '@/components/Dot';
+import { Facts } from '@/components/Facts';
 import { EmptyLine, EmptyState } from '@/components/EmptyState';
 import { FoldCard, FoldRow } from '@/components/FoldCard';
 import { InfoTip } from '@/components/InfoTip';
@@ -19,6 +20,7 @@ import { Segmented } from '@/components/Segmented';
 import { SaveField } from '@/components/SaveField';
 import { SidebarSection } from '@/components/SidebarSection';
 import { Slots } from '@/components/Slots';
+import { PeekCard } from '@/components/PeekCard';
 import { PickLine } from '@/components/PickLine';
 import { RowButton } from '@/components/RowButton';
 import { StepPage } from '@/components/StepPage';
@@ -80,9 +82,13 @@ export function Carrier() {
         {['claude', 'codex', 'agy'].map((harness) => <AccountMark key={harness} account={{ name: harness, harness }} />)}<AccountMark account={{ name: 'work', harness: 'claude', icon: 'briefcase', color: 'orange' }} />
         <LineCounts added={86} removed={12} />
       </Piece>
+      <Piece name="Facts, PeekCard">
+        <Facts facts={[{ label: 'Branch', value: 'fix/cart' }, { label: 'Turns', value: 7 }]} />
+        <PeekCard trigger={<Button variant="outline" />} card={<p>What it is, in more words.</p>}>Stop here</PeekCard>
+      </Piece>
       <Piece name="Figure, Bars, Meter, Slots">
         <Figure name="Tokens" value="1.2M" note="Input, cache and output" />
-        <Bars label="Words by day" className="h-16 w-60" bars={[3, 5, 0, 8].map((value, at) => ({ key: String(at), words: `Day ${at}: ${value}`, value }))} />
+        <Bars label="Words by day" className="h-16 w-60" bars={[3, 5, 0, 8].map((value, at) => ({ key: String(at), words: `Day ${at}: ${value}`, value, detail: <Facts facts={[{ label: 'Day', value: at }, { label: 'Words', value }]} /> }))} />
         <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.4} refilling={0.2} />60%</span>
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={2} total={3} />2/3</span>
       </Piece>

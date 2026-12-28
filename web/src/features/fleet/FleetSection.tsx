@@ -19,6 +19,7 @@ import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import { timeWords } from '../../core/preferences/time.ts';
 import { epicGroupTitle, epicLine, epicTitle, workTone, workWords } from './epic-words.ts';
 import { EpicMark } from './EpicMark.tsx';
+import { EpicPeek } from './EpicPeek.tsx';
 
 const locale = navigator.language;
 type Props = { fleet: Fleet; where: Navigation; preferences: PreferencesStore; isOpen: boolean; press(): void };
@@ -42,13 +43,13 @@ export function FleetSection({ fleet, where, preferences, isOpen, press }: Props
     const isLooking = view === 'fleet' && looked !== undefined && isSameEpic(row, looked);
     return (
       <SidebarMenuItem key={epicName(row)}>
-        <SidebarMenuButton isActive={isLooking} aria-current={isLooking || undefined} className="h-auto items-start py-(--row-space) [&_svg]:size-3" onClick={() => where.openEpic({ repo: row.repo, issue: row.issue })}>
+        <EpicPeek row={row} chosen={chosen} now={snapshot!.now} trigger={<SidebarMenuButton isActive={isLooking} aria-current={isLooking || undefined} className="h-auto items-start py-(--row-space) [&_svg]:size-3" onClick={() => where.openEpic({ repo: row.repo, issue: row.issue })} />}>
           <span className="flex h-5 items-center"><EpicMark row={row} /></span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-start gap-2"><span className="line-clamp-2 leading-5">{epicTitle(row)}</span><span className="ml-auto shrink-0 text-xs leading-5 text-muted-foreground">{row.since !== undefined && timeWords(row.since, snapshot!.now, chosen, locale)}</span></span>
             <span className={cn('truncate text-xs text-muted-foreground', row.state === 'needsYou' && 'text-amber-600 dark:text-amber-500')}>#{row.issue} · {epicLine(row)}</span>
           </span>
-        </SidebarMenuButton>
+        </EpicPeek>
       </SidebarMenuItem>
     );
   };
@@ -76,7 +77,7 @@ export function FleetSection({ fleet, where, preferences, isOpen, press }: Props
         </DropdownMenu>
       )}
     >
-      {isRead && rows.length === 0 && <EmptyLine>{copy.emptyNoEpicsTitle(locale)}</EmptyLine>}
+      {isRead && rows.length === 0 && <EmptyLine>{copy.emptyNoEpicsLine(locale)}</EmptyLine>}
       {isSearching && groups.length === 0 && <EmptyLine>{copy.dictationNothingMatches(locale)}</EmptyLine>}
       {rows.length > 0 && groups.map((group) => {
         const key = `${by} ${group.title ?? group.of}`;

@@ -67,7 +67,7 @@ void devices.start();
 const platform = bridge ? desktopPlatform(bridge.mac, bridge.installed) : browserPlatform(navigator.platform.startsWith('Mac'));
 const where = navigation(hosts, localStorage, sessionStorage);
 const aside = asideMessages(localStorage, kept);
-const all = allSessions(hosts, 'This machine');
+const all = allSessions(hosts, copy.serversThisMac(navigator.language));
 const { inFront, badge } = sharedTabs(() => notices.start());
 const openerOf = (notice: Notice) => {
   if ('session' in notice) return () => where.open(notice.session.hostId, { sessionId: notice.session.sessionId });
@@ -79,7 +79,7 @@ const notices = notifications({
     badge(count);
     bridge?.send({ do: 'badge', count });
   },
-  show: (notice, how) => showNotice(noticeWords(notice), { ...how, open: () => {
+  show: (notice, how) => showNotice(noticeWords(notice, all.state().hosts), { ...how, open: () => {
     bridge?.send({ do: 'show' }); // its window can be hidden
     openerOf(notice)?.();
   } }),
@@ -124,7 +124,7 @@ const epics = epicActions(fleet);
 epics.start();
 firstRun.start();
 const desktop = bridge && startDesktop(bridge, { hosts, all, fleet, epics, preferences, where, calls, dictation: dictated });
-const testNotice = { title: 'Carrier', body: copy.notificationsTest(navigator.language) };
+const testNotice = { title: copy.notificationTestTitle(navigator.language), body: copy.notificationTestBody(navigator.language) };
 createRoot(document.getElementById('root')!).render(
   <Look preferences={preferences}><Providers>
     <App

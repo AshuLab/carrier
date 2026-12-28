@@ -1,11 +1,12 @@
 import { version } from '../../../../package.json';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { timeAgoWords } from '../../core/preferences/time.ts';
 import { updateDelays, updateWords, type Updates } from '../../core/updates/updates.ts';
+import { useUpdates } from '../useUpdates.ts';
 import { CarrierMark } from '../shell/CarrierMark.tsx';
 import { SelectRow, SwitchRow, usePreferences } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';
@@ -15,8 +16,7 @@ const REPOSITORY = 'https://github.com/AshuLab/carrier';
 const links = [[copy.aboutLinkReleaseNotes(locale), `${REPOSITORY}/releases`], [copy.aboutLinkDocumentation(locale), `${REPOSITORY}/tree/main/docs`], [copy.aboutLinkGitHub(locale), REPOSITORY]] as const;
 
 export function AboutPage({ desktop, firstRun, preferences }: SettingsProps) {
-  const [updates, setUpdates] = useState<Updates>();
-  useEffect(() => void desktop?.updates.then((found) => setUpdates(found)), [desktop]);
+  const updates = useUpdates(desktop?.updates);
   return (
     <>
       <div className="flex flex-col items-center gap-2 py-4"><CarrierMark className="h-8" /><p className="text-sm text-muted-foreground">{copy.aboutVersion(locale, { version })}</p></div>

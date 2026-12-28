@@ -1,8 +1,9 @@
 import { cn } from 'cn';
 import { MicIcon, MicOffIcon, PhoneOffIcon, XIcon } from '@/components/icons';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { phaseWords, type Calls } from '../../core/call/call.ts';
+import { useNow } from '@/hooks/use-now';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { clockOf } from './call-clock.ts';
 
@@ -27,15 +28,4 @@ export function CallFace({ calls, see, className }: { calls: Calls; see(): void;
       <Button variant={isStopped ? 'ghost' : 'destructive'} size="icon-sm" className="rounded-full" aria-label={end} title={end} onClick={calls.hangUp}>{isStopped ? <XIcon /> : <PhoneOffIcon />}</Button>
     </div>
   );
-}
-
-function useNow(ticks: boolean): number {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (ticks === false) return;
-    setNow(Date.now());
-    const every = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(every);
-  }, [ticks]);
-  return now;
 }

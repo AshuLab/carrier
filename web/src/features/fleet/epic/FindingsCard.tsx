@@ -13,11 +13,11 @@ export function FindingsCard({ findings: { round, ready, blockers } }: { finding
   const said = [open > 0 && copy.epicsBlockers(locale, { count: open }), fixed > 0 && copy.epicsFindingsFixed(locale, { count: fixed }), round.observations.length > 0 && copy.epicsSuggestions(locale, { count: round.observations.length })].filter(Boolean);
   const isEmpty = blockers.length + round.observations.length === 0;
   return (
-    <FoldCard status={ready ? 'done' : undefined} title={ready ? copy.epicsFindingsReady(locale) : copy.epicsFindingsChangesRequested(locale)} summary={said.join(' · ') || copy.epicsFindingsNone(locale)} startsOpen>
+    <FoldCard status={ready ? 'done' : undefined} title={ready ? copy.epicsFindingsReady(locale) : copy.epicsFindingsChangesRequested(locale)} summary={said.join(' · ') || copy.epicsFindingsNone(locale)} time={copy.sessionPlaceRound(locale, { round: String(round.round) })} startsOpen={ready === false}>
       {isEmpty === false && (
         <ul className="flex flex-col gap-1">
           {blockers.map(({ id, title, url, mark, approximate }, at) => <FindingLine key={id ?? `b${at}`} title={title} url={url} mark={marks[mark]} isFixed={mark === 'fixed'} isApproximate={approximate} />)}
-          {round.observations.map(({ id, title, url }, at) => <FindingLine key={id ?? `o${at}`} title={title} url={url} mark={copy.epicsReviewObservation(locale)} isMinor />)}
+          {round.observations.map(({ id, title, url }, at) => <FindingLine key={id ?? `o${at}`} title={title} url={url} isMinor />)}
         </ul>
       )}
     </FoldCard>

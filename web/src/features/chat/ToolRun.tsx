@@ -1,10 +1,11 @@
 import { BotIcon, BrainIcon, CircleSlashIcon, FileTextIcon, PencilIcon, PlugIcon, SearchIcon, TerminalIcon, WrenchIcon } from '@/components/icons';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CodeText } from '@/components/CodeText';
 import { CodeBlock, CodeBlockCopyButton, CodeBlockActions, CodeBlockLine } from '@/components/ui/code-block';
 import { FoldCard, FoldRow } from '@/components/FoldCard';
 import { Button } from '@/components/ui/button';
 import { callStartsOpen, runStartsOpen } from '../../core/chat/look.ts';
+import { useNow } from '@/hooks/use-now';
 import type { Call, Row, Subagent, ToolKind } from '../../core/chat/feed/rows.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
@@ -15,14 +16,7 @@ const locale = navigator.language;
 const icons: Record<ToolKind, typeof WrenchIcon> = { read: FileTextIcon, search: SearchIcon, edit: PencilIcon, shell: TerminalIcon, mcp: PlugIcon, other: WrenchIcon };
 
 /** The time that passed, counted while it is on screen. */
-export function Timer({ since }: { since: number }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return durationWords(Math.max(0, now - since));
-}
+export const Timer = ({ since }: { since: number }) => durationWords(Math.max(0, useNow() - since));
 
 const foldStatus = { running: 'running', failed: 'failed', ok: undefined, stopped: undefined } as const;
 

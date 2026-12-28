@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { type CompiledCopy, CopyError, LANGUAGES, type Language, compileCopy, emitCatalog, emitSwift, emitTextShapes, emitTypeScript } from './copy.ts';
+import { type CompiledCopy, CopyError, LANGUAGES, type Language, compileCopy, emitCatalog, emitSwift, emitTextShapes, emitTextsTypeScript, emitTypeScript } from './copy.ts';
 import { type Preference, PreferenceError, compilePreferences, emitPreferencesSwift, emitPreferencesTypeScript } from './preferences.ts';
 import { type CompiledTokens, TokenError, compileTokens, emitTokensSwift } from './tokens.ts';
 
@@ -40,6 +40,7 @@ export const outputs: Output[] = [
   { path: 'apple/Sources/CarrierCore/Settings/Preferences.generated.swift', render: (sources) => emitPreferencesSwift(sources.preferences) },
   { path: 'web/src/core/preferences/preferences.generated.ts', render: (sources) => emitPreferencesTypeScript(sources.preferences) },
   { path: 'web/src/core/copy/copy.generated.ts', render: (sources) => emitTypeScript(sources.copy) },
+  { path: 'web/src/core/copy/texts.generated.ts', render: (sources) => emitTextsTypeScript(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Copy/Copy.generated.swift', render: (sources) => emitSwift(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Copy/TextShapes.generated.swift', render: (sources) => emitTextShapes(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Resources/Localizable.xcstrings', render: (sources) => emitCatalog(sources.copy) },

@@ -1,7 +1,7 @@
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { ActiveEpic, EpicKey, Snapshot } from '../../core/fleet/epics/rows.ts';
 import { spanWords } from '../span-words.ts';
-import { needWords, stageLine } from './epic-words.ts';
+import { needWords, reasonWords, stageLine } from './epic-words.ts';
 
 const locale = navigator.language;
 
@@ -22,7 +22,8 @@ export const homeLine = (snapshot: Snapshot) =>
 export function stopLine(epic: ActiveEpic): string {
   const need = needWords(epic);
   const round = epic.needsHumanKind === 'review_limit' && epic.round !== null ? ` (${epic.round}/${epic.maxReviews})` : '';
-  const reason = epic.needsHumanReason && epic.needsHumanReason.toLowerCase() !== need.toLowerCase() ? epic.needsHumanReason : undefined;
+  const said = reasonWords(epic);
+  const reason = said?.toLowerCase() === need.toLowerCase() ? undefined : said;
   return [need + round, reason, epic.blockers > 0 && copy.epicsBlockersOpen(locale, { count: epic.blockers })].filter(Boolean).join(' · ');
 }
 

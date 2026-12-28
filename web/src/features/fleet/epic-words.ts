@@ -1,3 +1,4 @@
+import { codedWords } from '../../core/copy/coded.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { EpicGroup } from '../../core/fleet/epics/groups.ts';
 import type { ActiveEpic, EpicRow, EpicState } from '../../core/fleet/epics/rows.ts';
@@ -30,7 +31,8 @@ const needs: Partial<Record<string, string>> = {
   review_limit: copy.sidebarNeedReviewLimit(locale), agent_needs_human: copy.sidebarNeedAgentNeedsHuman(locale), retries_exhausted: copy.sidebarNeedRetriesExhausted(locale), timeout: copy.sidebarNeedTimeout(locale), auth: copy.sidebarNeedAuth(locale),
   workspace: copy.sidebarNeedWorkspace(locale), pr_invalid: copy.sidebarNeedPrInvalid(locale), skill_missing: copy.sidebarNeedSkillMissing(locale), reviewers_failed: copy.sidebarNeedReviewersFailed(locale), lead_limit: copy.sidebarNeedLeadLimit(locale),
 };
-export const needWords = ({ needsHumanKind, needsHumanReason }: ActiveEpic) => needs[needsHumanKind ?? ''] ?? needsHumanReason ?? copy.sidebarNeedYou(locale);
+export const reasonWords = ({ needsHumanReason: words, needsHumanCode, needsHumanParams }: ActiveEpic) => (words ? codedWords(locale, words, needsHumanCode, needsHumanParams) : undefined);
+export const needWords = (epic: ActiveEpic) => needs[epic.needsHumanKind ?? ''] ?? reasonWords(epic) ?? copy.sidebarNeedYou(locale);
 
 /** What matters of it where it is: why it stopped, what its agent does, what it waits for, or its pull request. */
 export function epicLine(row: EpicRow): string {

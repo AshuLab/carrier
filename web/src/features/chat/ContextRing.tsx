@@ -6,35 +6,45 @@ import { Progress, ProgressLabel, ProgressValue } from '@/components/ui/progress
 import * as copy from '../../core/copy/copy.generated.ts';
 import { accountUsage } from '../../core/usage/quotas.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
+import { NEAR, noLimitsWords, ringWords } from './context-words.ts';
 import { tokenWords } from './figures.ts';
 
 const locale = navigator.language;
-const AROUND = 2 * Math.PI * 6;
+type Props = { context?: { tokens: number; window?: number }; usage: UsageStore; account: string; /** The name of the session's host when it is another one. */ otherHost?: string; /** Absent for a session of another host, whose usage is not the page's. */ openUsage?(): void };
 
-/** How full the context is and, when it is opened, how much of the account's limits was used. */
-export function ContextRing({ context, usage, agent, openUsage }: { context?: { tokens: number; window?: number }; usage: UsageStore; agent: string; /** Absent for a session of another host, whose usage is not the page's. */ openUsage?(): void }) {
-  const { quotas } = useSyncExternalStore(usage.subscribe, usage.state);
-  const limits = accountUsage(quotas, agent);
-  const full = context?.window ? Math.min(1, context.tokens / context.window) : 0;
+/** How full the context is and, inside, how much of the account's shortest limit was used; open, all of them. */
+export function ContextRing({ context, usage, account, otherHost, openUsage }: Props) {
+  const state = useSyncExternalStore(usage.subscribe, usage.state);
+  const limits = accountUsage(state.quotas, account);
+  const first = limits?.meters[0]?.meter;
+  const full = context?.window ? Math.min(1, context.tokens / context.window) : undefined;
+  const said = ringWords(full, limits);
   const words = context && (context.window ? copy.chatContextOf(locale, { used: tokenWords(context.tokens), window: tokenWords(context.window) }) : copy.chatContextTokens(locale, { count: tokenWords(context.tokens) }));
   return (
     <Popover>
-      <PopoverTrigger render={<InputGroupButton size="icon-sm" aria-label={copy.chatSettingsContextAndLimits(locale)} title={words} />}>
-        <svg viewBox="0 0 16 16" className="-rotate-90" fill="none" strokeWidth="2" aria-hidden>
-          <circle cx="8" cy="8" r="6" className="stroke-muted-foreground/30" />
-          <circle cx="8" cy="8" r="6" className={full > 0.9 ? 'stroke-destructive' : 'stroke-current'} strokeDasharray={`${full * AROUND} ${AROUND}`} />
+      <PopoverTrigger render={<InputGroupButton size="icon-sm" aria-label={said} title={said} />}>
+        <svg viewBox="0 0 16 16" className="-rotate-90" fill="none" strokeWidth="1.5" aria-hidden>
+          <Ring radius={7} share={full} />
+          <Ring radius={4} share={first && first.solid + first.refilling} isOld={limits?.stale} />
         </svg>
       </PopoverTrigger>
       <PopoverContent className="w-72 gap-4" align="end">
         {words === undefined && <p className="text-sm text-muted-foreground">{copy.usageContextUnknown(locale)}</p>}
-        {words && <Progress value={full * 100}><ProgressLabel>{copy.usageContext(locale)}</ProgressLabel><span className="ml-auto text-sm text-muted-foreground tabular-nums">{words}</span></Progress>}
+        {words && <Progress value={(full ?? 0) * 100}><ProgressLabel>{copy.usageContext(locale)}</ProgressLabel><span className="ml-auto text-sm text-muted-foreground tabular-nums">{words}</span></Progress>}
         {limits?.meters.map(({ kind, meter }) => (
           <Progress key={kind} value={Math.round((meter.solid + meter.refilling) * 100)}><ProgressLabel>{copy.usageWindowName(locale, { which: kind })}</ProgressLabel><ProgressValue /></Progress>
         ))}
-        {limits === undefined && <p className="text-sm text-muted-foreground">{copy.usageLimitsNone(locale)}</p>}
+        {limits === undefined && <p className="text-sm text-muted-foreground">{noLimitsWords(state, account, otherHost)}</p>}
         {limits?.stale && <p className="text-xs text-muted-foreground">{copy.usageRingStale(locale)}</p>}
         {openUsage && <Button variant="outline" size="sm" className="self-end" onClick={openUsage}>{copy.usageOpen(locale)}</Button>}
       </PopoverContent>
     </Popover>
   );
 }
+
+const Ring = ({ radius, share = 0, isOld }: { radius: number; share?: number; isOld?: boolean }) => (
+  <g className={isOld ? 'opacity-50' : undefined}>
+    <circle cx="8" cy="8" r={radius} className="stroke-muted-foreground/30" />
+    {share > 0 && <circle cx="8" cy="8" r={radius} pathLength="1" className={share >= NEAR ? 'stroke-amber-500' : 'stroke-current'} strokeDasharray={`${share} 1`} />}
+  </g>
+);

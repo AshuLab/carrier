@@ -1,3 +1,4 @@
+import type { TextParams } from '../../connection/protocol.ts';
 import type { PreferenceName, Preferences } from '../preferences/preferences.ts';
 
 // What the person is told, when they are not looking: something to do, or to know to do the next thing (docs/macos/notifications.md). A notice says what happened, never words.
@@ -6,7 +7,7 @@ export type EpicRef = { repo: string; issue: number };
 export type SessionRef = { hostId: string; sessionId: string };
 
 export type Notice =
-  | { kind: 'epicNeedsYou'; epic: EpicRef; reason: string | null }
+  | { kind: 'epicNeedsYou'; epic: EpicRef; reason: { words: string; code?: string; params?: TextParams } | null }
   | { kind: 'epicReady'; epic: EpicRef; prNumber: number | null }
   | { kind: 'problem'; what: 'fleet'; text: string }
   | { kind: 'problem'; what: 'repo'; repo: string; text: string | null }

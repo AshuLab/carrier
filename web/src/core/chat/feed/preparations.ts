@@ -1,7 +1,7 @@
 import type { SessionSummary, TranscriptEvent } from '../../../connection/protocol.ts';
 import type { Of } from './rows.ts';
 
-export type PreparationStep = Pick<Of<'step'>, 'step' | 'status' | 'action' | 'when' | 'detail' | 'code' | 'params'>;
+export type PreparationStep = Pick<Of<'step'>, 'step' | 'status' | 'action' | 'when' | 'detail' | 'code' | 'params' | 'at'>;
 export type Preparation = { id: number; kind: 'start' | 'fork' | 'restore'; /** The message it goes under; the top with none. */ after?: string; steps: PreparationStep[]; live: boolean; ms?: number };
 
 const forkNotices = new Set(['forked', 'forkedWithoutFiles', 'forkedByHandoff', 'forkLeftOut'].map((what) => `session.notice.${what}`));

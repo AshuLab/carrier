@@ -5,16 +5,16 @@ export type Language = 'en' | 'es';
 const languages: readonly string[] = ['en', 'es'];
 
 /** The language of a locale such as "es-AR"; a language with no words here reads as en. */
-function languageOf(locale: string): Language {
+export function languageOf(locale: string): Language {
   const language = locale.split(/[-_]/)[0] ?? '';
   return (languages.includes(language) ? language : 'en') as Language;
 }
 
-function formatNumber(locale: string, value: number): string {
+export function formatNumber(locale: string, value: number): string {
   return new Intl.NumberFormat(locale).format(value);
 }
 
-function pluralOf(locale: string, value: number, cases: { other: string; [selector: string]: string }): string {
+export function pluralOf(locale: string, value: number, cases: { other: string; [selector: string]: string }): string {
   const exact = value === 0 ? cases['=0'] : undefined;
   return exact ?? cases[new Intl.PluralRules(locale).select(value)] ?? cases.other;
 }

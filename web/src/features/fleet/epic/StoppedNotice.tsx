@@ -6,7 +6,7 @@ import * as copy from '../../../core/copy/copy.generated.ts';
 import { epicName, type EpicActions } from '../../../core/fleet/epics/actions.ts';
 import type { EpicRow } from '../../../core/fleet/epics/rows.ts';
 import { stopLine } from '../home-words.ts';
-import { beforeResuming, resumeDoes } from './resume-words.ts';
+import { beforeResuming, resumeDoes, resumeRefusal } from './resume-words.ts';
 
 const locale = navigator.language;
 
@@ -26,7 +26,8 @@ export function StoppedNotice({ row, actions }: { row: Extract<EpicRow, { state:
   return (
     <div className="flex flex-col gap-2">
       <Stopped title={<span className="block first-letter:uppercase">{stopLine(row.epic)}</span>} action={button}>{beforeResuming(row.epic)}</Stopped>
-      {refused && <Problem>{refused.message}</Problem>}
+      {button === false && <p className="text-xs text-muted-foreground">{copy.epicsResumeUnsupported(locale)}</p>}
+      {refused && <Problem>{resumeRefusal(refused)}</Problem>}
     </div>
   );
 }

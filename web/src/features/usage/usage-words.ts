@@ -24,6 +24,10 @@ export function bucketWords(date: string, isLong = false): string {
   const at = new Date(isHour ? `${date}:00` : `${date}T00:00`);
   return new Intl.DateTimeFormat(locale, isHour ? { hour: 'numeric', ...(isLong && { month: 'short', day: 'numeric' }) } : { month: 'short', day: 'numeric' }).format(at);
 }
+const dayOf = (date: string) => new Date(`${date}T00:00`);
+/** The day of the week of a day, and nothing for an hour. */
+export const weekdayWords = (date: string) => (date.includes('T') ? undefined : new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(dayOf(date)));
+export const isWeekend = (date: string) => date.includes('T') === false && dayOf(date).getDay() % 6 === 0;
 /** The last two folders of a path, or the repository. */
 export const workspaceName = (workspace: string) => (workspace.startsWith('/') ? workspace.split('/').filter(Boolean).slice(-2).join('/') : workspace) || copy.usageUnknown(locale);
 

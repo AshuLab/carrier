@@ -61,7 +61,7 @@ export function Composer({ host, openUsage, box, conversation, sessionId, catalo
       }
       actions={
         <>
-          {chosen['chat.showsContextUsage'] && session && <ContextRing context={context} usage={usage} agent={session.agent} openUsage={openUsage} />}
+          {chosen['chat.showsContextUsage'] && session && <ContextRing context={context} usage={usage} account={offers?.agents.find(({ name }) => name === session.agent)?.account ?? session.agent} otherHost={otherHost} openUsage={openUsage} />}
           {action === 'stop' ? (
             <InputGroupButton variant="default" size="icon-sm" aria-label={words.stop} title={words.stop} onClick={() => run(conversation.stopAll())}><SquareIcon className="fill-current" /></InputGroupButton>
           ) : (

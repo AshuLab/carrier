@@ -66,6 +66,13 @@ export async function updatesStore({ bridge, preferences }: Parts) {
 }
 export type Updates = NonNullable<Awaited<ReturnType<typeof updatesStore>>>;
 
+/** What the pill of the sidebar says of an update to who points at it. */
+export function updateHelp(phase: Exclude<DesktopUpdate, { is: 'none' }>, locale: string): string {
+  if (phase.is === 'installing') return copy.updatesHelpRestarting(locale);
+  if (phase.is === 'downloading') return copy.updatesHelpDownloading(locale, phase);
+  return { available: copy.updatesHelpAvailable, ready: copy.updatesHelpRestart, failed: copy.updatesHelpFailed }[phase.is](locale, phase);
+}
+
 /** What is said of an update on its way, and the button that moves it; undefined with nothing new. `isWorking` is a step that runs. */
 export function updateWords(phase: DesktopUpdate, locale: string): { says: string; button: string; isWorking: boolean } | undefined {
   switch (phase.is) {

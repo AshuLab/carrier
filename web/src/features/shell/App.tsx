@@ -59,7 +59,7 @@ function Window(props: Props) {
     <SidebarProvider className={cn(layout.window)} style={{ '--sidebar-width': `${sidebarWidth(width)}px` } as CSSProperties}>
       {picture.isDrawn && <BackgroundPicture {...picture} />}
       <Shortcuts {...{ hosts, all, fleet, epics, where, preferences, platform, goTo }} />
-      <AppSidebar {...{ all, fleet, calls: props.calls, hosts, where, preferences }} variant={layout.variant} className={cn(layout.sidebar)} />
+      <AppSidebar {...{ all, fleet, calls: props.calls, hosts, where, preferences }} updates={props.desktop?.updates} variant={layout.variant} className={cn(layout.sidebar)} />
       <SidebarInset className={cn(layout.page)}>
         <HostNotice host={host} startServer={server.start} />
         <CodeReading value={reading}><Page key={host.id} {...props} host={host} /></CodeReading>

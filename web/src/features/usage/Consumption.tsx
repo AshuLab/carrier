@@ -1,19 +1,17 @@
-import { ChartNoAxesColumnIcon } from '@/components/icons';
 import { useEffect, useState } from 'react';
-import { Bars, Figure } from '@/components/Bars';
+import { Figure } from '@/components/Bars';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
-import { EmptyState } from '@/components/EmptyState';
 import { RowGroup } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import * as copy from '../../core/copy/copy.generated.ts';
-import { tokenMix, usageRecords, valueOf, type Metric } from '../../core/usage/figures.ts';
+import { tokenMix, usageRecords, type Metric } from '../../core/usage/figures.ts';
 import { isFiltering, type UsageFilter, type UsageState, type UsageStore } from '../../core/usage/usage.ts';
 import { tokenWords } from '../chat/figures.ts';
+import { UsageChart } from './UsageChart.tsx';
 import { UsageFigures } from './UsageFigures.tsx';
 import { UsageTables } from './UsageTables.tsx';
-import { bucketWords, money, percent, providerColors, providerName, providers, workspaceName } from './usage-words.ts';
+import { bucketWords, money, percent, providerName, providers, workspaceName } from './usage-words.ts';
 
 const locale = navigator.language;
 const SEARCH_WAIT_MS = 350;
@@ -37,7 +35,7 @@ export function Consumption({ usage, filter, value }: Props) {
       </div>
       <UsageFigures value={value} metric={metric} days={days} />
       {isEmpty || <TokenMix value={value} />}
-      <Chart {...{ value, metric, days, isEmpty }} isNarrowed={isFiltering(filter)} clear={() => void usage.clearFilters()} showTokens={() => setMetric('tokens')} />
+      <UsageChart {...{ value, metric, days, isEmpty }} isNarrowed={isFiltering(filter)} clear={() => void usage.clearFilters()} showTokens={() => setMetric('tokens')} />
       {isEmpty || <Records value={value} />}
       <UsageTables usage={usage} value={value} />
     </>
@@ -71,38 +69,6 @@ function TokenMix({ value }: { value: Value }) {
         {parts.map(({ kind, tokens, share }) => column(mixes[kind].words, tokens, copy.usageMixOfTokens(locale, { share: percent(share, 1) }), mixes[kind].color))}
         {column(copy.usageMixReasoning(locale), reasoning, copy.usageMixInsideOutput(locale))}
       </div>
-    </RowGroup>
-  );
-}
-
-type ChartProps = { value: Value; metric: Metric; days: number; isEmpty: boolean; isNarrowed: boolean; clear(): void; showTokens(): void };
-function Chart({ value: { daily }, metric, days, isEmpty, isNarrowed, clear, showTokens }: ChartProps) {
-  const isHourly = days === 1;
-  const said = metric === 'cost' ? money : tokenWords;
-  const bars = daily.map((day) => {
-    const parts = providers.flatMap((one) => {
-      const row = day.providers[one];
-      return row === undefined || row.turns === 0 ? [] : [{ value: valueOf(row, metric), color: providerColors[one], words: `${providerName(one)} ${said(valueOf(row, metric))}` }];
-    });
-    const total = parts.reduce((all, part) => all + part.value, 0);
-    const name = bucketWords(day.date, true);
-    return { key: day.date, value: total, parts, words: parts.length === 0 ? copy.usageChartDayNoUse(locale, { day: name }) : [name, ...parts.map(({ words }) => words), ...(parts.length > 1 ? [`${copy.usageTooltipTotal(locale)} ${said(total)}`] : [])].join('\n') };
-  });
-  const most = Math.max(...bars.map(({ value }) => value), 0);
-  const seen = providers.filter((one) => daily.some((day) => (day.providers[one]?.turns ?? 0) > 0));
-  const icon = <ChartNoAxesColumnIcon />;
-  return (
-    <RowGroup title={(isHourly ? copy.usageChartTitleHourly : copy.usageChartTitle)(locale, { metric })} className="divide-y-0 p-4">
-      {isEmpty && isNarrowed && <EmptyState icon={icon} title={copy.usageNoMatchTitle(locale)} line={isHourly ? copy.usageNoMatchLineHours(locale) : copy.usageNoMatchLine(locale, { days })}><Button variant="outline" size="sm" onClick={clear}>{copy.usageClearFilters(locale)}</Button></EmptyState>}
-      {isEmpty && isNarrowed === false && <EmptyState icon={icon} title={isHourly ? copy.usageNoUsageTitleHours(locale) : copy.usageNoUsageTitle(locale, { days })} line={copy.usageNoUsageLine(locale)} />}
-      {isEmpty === false && most === 0 && <EmptyState icon={icon} title={copy.usageNoCostTitle(locale)} line={copy.usageNoCostLine(locale)}><Button variant="outline" size="sm" onClick={showTokens}>{copy.usageShowTokens(locale)}</Button></EmptyState>}
-      {most > 0 && (
-        <>
-          <p className="mb-1 text-xs text-muted-foreground tabular-nums">{said(most)}</p>
-          <Bars className="h-44 border-y" label={(isHourly ? copy.usageChartLabelHourly : copy.usageChartLabel)(locale, { metric })} bars={bars} />
-          <div className="mt-1 flex justify-between text-xs text-muted-foreground"><span>{bucketWords(daily[0]!.date)}</span><span className="flex gap-4">{seen.map((one) => <span key={one} className="flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ backgroundColor: providerColors[one] }} />{providerName(one)}</span>)}</span><span>{bucketWords(daily.at(-1)!.date)}</span></div>
-        </>
-      )}
     </RowGroup>
   );
 }

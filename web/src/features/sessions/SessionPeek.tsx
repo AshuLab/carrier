@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { Dot } from '@/components/Dot';
 import { Facts, type Fact } from '@/components/Facts';
 import { LineCounts } from '@/components/LineCounts';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
+import { PeekCard } from '@/components/PeekCard';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 import { timeAgoWords } from '../../core/preferences/time.ts';
@@ -15,12 +15,7 @@ const MOST_TASKS = 3;
 type Props = { row: SessionRow; chosen: Preferences; now: number };
 
 /** What it is for a person who stopped to look: the whole title, the last thing the agent wrote and where it works. */
-export const SessionPeek = ({ trigger, children, ...props }: Props & { trigger: ReactElement; children: ReactNode }) => (
-  <HoverCard>
-    <HoverCardTrigger delay={700} render={trigger}>{children}</HoverCardTrigger>
-    <HoverCardContent side="right" align="start" className="flex w-80 flex-col gap-3 p-3.5"><Card {...props} /></HoverCardContent>
-  </HoverCard>
-);
+export const SessionPeek = ({ trigger, children, ...props }: Props & { trigger: ReactElement; children: ReactNode }) => <PeekCard trigger={trigger} card={<Card {...props} />}>{children}</PeekCard>;
 
 function Card({ row: { session, status, project }, chosen, now }: Props) {
   const { workspace, scratch, folder, agent, model, turns, pr, diff, lastMessage, background } = session;

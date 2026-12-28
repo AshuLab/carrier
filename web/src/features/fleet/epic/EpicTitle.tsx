@@ -5,7 +5,7 @@ import * as copy from '../../../core/copy/copy.generated.ts';
 import type { EpicRow } from '../../../core/fleet/epics/rows.ts';
 import { EpicMark } from '../EpicMark.tsx';
 import { epicTitle, needWords, stageLine, stateWords } from '../epic-words.ts';
-import { issueUrl } from '../home-words.ts';
+import { issueUrl, queueLine } from '../home-words.ts';
 
 const locale = navigator.language;
 const tones = { needsYou: 'warning', running: 'success', waiting: 'secondary', ready: 'success', done: 'success', cancelled: 'secondary' } as const;
@@ -13,6 +13,7 @@ const tones = { needsYou: 'warning', running: 'success', waiting: 'secondary', r
 function statusWords(row: EpicRow): string {
   if (row.state === 'running') return copy.epicsStatusRunning(locale, { line: stageLine(row.epic) });
   if (row.state === 'needsYou') return copy.epicsStatusNeedsAttention(locale, { line: needWords(row.epic) });
+  if (row.state === 'waiting') return copy.epicsStatusUpNext(locale, { place: queueLine(row.place, undefined) });
   if (row.state === 'cancelled' && row.epic.cancelReason) return copy.epicsStatusCancelledWhy(locale, { reason: row.epic.cancelReason });
   return stateWords[row.state];
 }

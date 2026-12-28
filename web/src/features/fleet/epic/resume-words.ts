@@ -1,3 +1,4 @@
+import { Refused } from '../../../connection/service.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { ActiveEpic } from '../../../core/fleet/epics/rows.ts';
 
@@ -14,3 +15,9 @@ export function beforeResuming({ needsHumanKind, maxReviews }: Pick<ActiveEpic, 
 }
 /** What resuming does, to agree to. */
 export const resumeDoes = [copy.epicsResumeSheetLabel, copy.epicsResumeSheetStart, copy.epicsResumeSheetRounds, copy.epicsResumeSheetStops].map((words) => `• ${words(locale)}`).join('\n');
+
+const refusals: Record<string, string> = {
+  'epic.unknown': copy.epicsResumeRefusedUnknown(locale), 'resume.notStopped': copy.epicsResumeRefusedNotStopped(locale), 'github.unavailable': copy.epicsResumeRefusedGithub(locale), 'resume.didNotRestart': copy.epicsResumeRefusedNotRestarted(locale),
+};
+/** Why it was not resumed. */
+export const resumeRefusal = (error: Error) => (error instanceof Refused ? (refusals[error.code ?? ''] ?? copy.epicsResumeFailed(locale, { reason: error.message })) : copy.epicsResumeStopped(locale));

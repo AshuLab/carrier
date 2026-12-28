@@ -15,7 +15,7 @@ struct WindowRootView: View {
                     .transition(.opacity)
             } else {
                 PanelView(model: model)
-                    .hostPermissionAlerts()
+                    .hostPermissionAlerts(WindowController.shared.hostPermissions)
                     .transition(.opacity)
             }
         }

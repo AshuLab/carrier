@@ -11162,6 +11162,23 @@
         }
       }
     },
+    "chatHostTrying": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking access to the host…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando el acceso al host…"
+          }
+        }
+      }
+    },
     "chatInterrupt": {
       "extractionState": "manual",
       "localizations": {

@@ -2,9 +2,9 @@ import CarrierCore
 import SwiftUI
 
 extension View {
-    /// The question a message that names a host raises, and why that host could not be had (`HostPermissions`). On the window's root: the notice outlives the box that asked.
-    @MainActor func hostPermissionAlerts() -> some View {
-        modifier(HostPermissionAlerts(permissions: .shared))
+    /// The question a message that names a host raises, and why that host could not be had (`HostPermissions`). On the root of each window with a message box, with that window's own: the notice outlives the box that asked.
+    @MainActor func hostPermissionAlerts(_ permissions: HostPermissions) -> some View {
+        modifier(HostPermissionAlerts(permissions: permissions)).environment(permissions)
     }
 }
 
@@ -13,6 +13,7 @@ private struct HostPermissionAlerts: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .onDisappear { permissions.close() }
             .alert(
                 permissions.question.map { Copy.chatHostAllowTitle(server: $0.server, host: $0.host) } ?? "",
                 isPresented: Binding(get: { permissions.question != nil }, set: { _ in }), presenting: permissions.question
@@ -25,12 +26,12 @@ private struct HostPermissionAlerts: ViewModifier {
                 Text(Copy.chatHostAllowMessage(server: asked.server, host: asked.host))
             }
             .alert(
-                permissions.failure.map { Copy.chatHostFailedTitle(server: $0.server, host: $0.host) } ?? "",
+                permissions.failure.map { Copy.chatHostFailedTitle(server: $0.server, host: $0.hosts) } ?? "",
                 isPresented: Binding(get: { permissions.failure != nil && permissions.question == nil }, set: { if $0 == false { permissions.failure = nil } }), presenting: permissions.failure
             ) { _ in
                 Button(Copy.chatHostFailedOk()) { permissions.failure = nil }
             } message: { failure in
-                Text(failure.reason.shown())
+                Text(failure.words)
             }
     }
 }

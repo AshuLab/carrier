@@ -1518,6 +1518,7 @@
   "chatHostCancel": "Cancelar",
   "chatHostFailedTitle": "Los agentes de {server} no pueden usar {host}",
   "chatHostFailedOk": "OK",
+  "chatHostTrying": "Comprobando el acceso al host…",
   "chatHandOverSession": "Nueva sesión",
   "chatHandOverRun": "Ejecutar en",
   "chatHandOverRunsOn": "Se ejecuta en",

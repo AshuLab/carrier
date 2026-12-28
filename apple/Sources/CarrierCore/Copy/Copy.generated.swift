@@ -4616,6 +4616,10 @@ public enum Copy {
         String(localized: "chatHostFailedOk", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatHostTrying(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHostTrying", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatHandOverSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatHandOverSession", bundle: bundle ?? carrierResources, locale: locale)
     }

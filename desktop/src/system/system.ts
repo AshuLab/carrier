@@ -9,6 +9,7 @@ import { globalKeys } from './global-keys.ts';
 import { holdAwake } from './hold.ts';
 import { autostart } from './login.ts';
 import { pasteText } from './paste.ts';
+import { followAccent, systemAccent } from './accent.ts';
 import { askMicrophone, openPane, permissions, resetAccessibility } from './permissions.ts';
 import { hasTray } from './tray-host.ts';
 import { trayItem } from './tray.ts';
@@ -24,6 +25,7 @@ export async function systemParts({ show, setTranslucent, floating, pick, hidden
   const keys = globalKeys((key) => pick(`keys/${key}`), (key) => pick(`keys/${key}/up`));
   let pasted: Promise<Delivered> = Promise.resolve('copied');
   const updates = thisAppsUpdates(() => pick('update'));
+  followAccent(() => pick('accent'));
   let draw: ReturnType<typeof trayItem> | undefined;
   const commands: Commands = {
     show,
@@ -45,7 +47,7 @@ export async function systemParts({ show, setTranslucent, floating, pick, hidden
     float: floating.place,
     update: ({ step }) => void updates?.[step](),
   };
-  const answers: Answers = { openAtLogin: () => (mac ? app.getLoginItemSettings().openAtLogin : file.read()), refusedKeys: keys.refused, permissions, microphone: askMicrophone, pasted: () => pasted, floatingSpot: floating.spot, update: () => updates?.state() };
+  const answers: Answers = { openAtLogin: () => (mac ? app.getLoginItemSettings().openAtLogin : file.read()), accent: systemAccent, refusedKeys: keys.refused, permissions, microphone: askMicrophone, pasted: () => pasted, floatingSpot: floating.spot, update: () => updates?.state() };
   return {
     commands,
     answers,

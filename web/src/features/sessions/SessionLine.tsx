@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { Fragment, type ReactNode } from 'react';
 import { EllipsisIcon, PinIcon } from '@/components/icons';
+import { LineCounts } from '@/components/LineCounts';
 import { RowButton } from '@/components/RowButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ import { stateWords, statusWords, titleOf } from './session-words.ts';
 import { TimeLabel } from './TimeLabel.tsx';
 import type { SessionDeeds } from './useSessionDeeds.ts';
 import { useTurning } from './useTurning.ts';
-import { WorkPill } from './WorkPill.tsx';
+import { PullRequestBadge } from './WorkPill.tsx';
 
 type Props = { row: SessionRow; host: Host; deeds: SessionDeeds; /** The groups are not the projects. */ showsProject: boolean; hostName?: string; chosen: Preferences; now: number };
 const locale = navigator.language;
@@ -55,13 +56,14 @@ export function SessionLine({ row, host, deeds, showsProject, hostName, chosen, 
           {pinned && archived === false && <PinIcon aria-label={copy.sessionPinned(locale)} className="size-3 shrink-0 text-muted-foreground" />}
           <RowButton data-row onClick={deeds.open}><span className="truncate">{titleOf(session)}</span></RowButton>
           <span className="sr-only">{statusWords[status]}</span>
-          {showsProject && <Badge variant="secondary">{project || copy.sessionScratch(locale)}</Badge>}
+          {showsProject && <Badge variant="outline" className="text-muted-foreground">{project || copy.sessionScratch(locale)}</Badge>}
           {archived ? <Badge variant="outline">{copy.sessionArchivedTag(locale)}</Badge> : snoozed && <Badge variant="outline">{copy.sessionSnoozedTag(locale)}</Badge>}
         </ItemTitle>
         <ItemDescription className={cn('line-clamp-2', saying)}>{sayingWords(session, status)}</ItemDescription>
         <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {details.map((detail, at) => <Fragment key={at}>{at > 0 && '·'}{typeof detail === 'string' ? <span>{detail}</span> : detail}</Fragment>)}
-          {(session.pr || session.diff) && <WorkPill pr={session.pr} diff={session.diff} />}
+          {session.pr && <PullRequestBadge pr={session.pr} />}
+          {session.diff && <LineCounts {...session.diff} />}
         </div>
       </ItemContent>
       <div className={cn('flex flex-col items-end gap-1.5 text-xs text-muted-foreground tabular-nums', atRest)}><TimeLabel row={row} chosen={chosen} now={now} /><ProviderMarks names={session.providers} host={host} /></div>

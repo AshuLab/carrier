@@ -41,6 +41,8 @@ function withTurns(rows: FeedRow[], events: TranscriptEvent[]): Shown[] {
 export function Feed({ rows, events, chosen, actions, older, before, under = {}, after }: FeedProps) {
   const shown = useMemo(() => withTurns(shownRows(rows, chosen), events), [rows, chosen, events]);
   const markers = useMemo(() => turnMarkers(rows), [rows]);
+  const isAsked = shown.at(-1)?.row.row === 'approval' && actions.isBusy;
+  const end = shown.at(isAsked ? -2 : -1)?.row;
   const last = shown.findLast(({ row }) => ['agent', 'stopped', 'error', 'user'].includes(row.row))?.row;
   return (
     <MessageScrollerProvider autoScroll={chosen['chat.followOutput']} defaultScrollPosition="end">
@@ -51,7 +53,7 @@ export function Feed({ rows, events, chosen, actions, older, before, under = {},
             {before}
             {shown.map(({ row, turn }) => (
               <MessageScrollerItem key={row.id} messageId={row.id} className="flex flex-col gap-4">
-                <FeedItem row={row} turn={turn} isLast={row === last} chosen={chosen} actions={actions} />
+                <FeedItem row={row} turn={turn} isLast={row === last} live={row === end && actions.isBusy ? (isAsked ? 'waiting' : 'working') : undefined} chosen={chosen} actions={actions} />
                 {under[row.id]}
               </MessageScrollerItem>
             ))}

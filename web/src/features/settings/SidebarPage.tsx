@@ -47,7 +47,7 @@ function Samples({ hosts, preferences }: Pick<SettingsProps, 'hosts' | 'preferen
   }, []);
   return (
     <div inert className="m-3 max-w-sm rounded-lg border bg-sidebar p-2 text-sidebar-foreground">
-      {rows.map((row) => <SidebarMenuButton key={row.session.id} className={rowLook} render={<div />}><RowFace row={row} host={hosts.find(LOCAL)!} chosen={chosen} now={now} showsProject title={<span className="truncate">{titleOf(row.session)}</span>} /></SidebarMenuButton>)}
+      {rows.map((row) => <SidebarMenuButton key={row.session.id} className={rowLook} render={<div />}><RowFace row={row} host={hosts.find(LOCAL)!} chosen={chosen} now={now} showsProject hasDraft={false} title={<span className="truncate">{titleOf(row.session)}</span>} /></SidebarMenuButton>)}
     </div>
   );
 }

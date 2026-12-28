@@ -1,21 +1,26 @@
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
-import { PinIcon } from '@/components/icons';
+import { PencilIcon, PinIcon } from '@/components/icons';
+import { Badge } from '@/components/ui/badge';
 import type { Host } from '../../core/app/hosts.ts';
+import * as copy from '../../core/copy/copy.generated.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { ProjectIcon } from '../projects/ProjectIcon.tsx';
 import { PlaceName } from './PlaceName.tsx';
 import { ProviderMarks } from './ProviderMarks.tsx';
-import { statusWords } from './session-words.ts';
+import { draftWords, statusWords } from './session-words.ts';
 import { CallingWords, TimeLabel } from './TimeLabel.tsx';
 import { useTurning } from './useTurning.ts';
 import { WorkPill } from './WorkPill.tsx';
 
-type Props = { row: SessionRow; host: Host; chosen: Preferences; now: number; showsProject: boolean; /** The title, which can be what opens it. */ title: ReactNode };
+type Props = { row: SessionRow; host: Host; chosen: Preferences; now: number; showsProject: boolean; /** What was written in it and not sent shows. */ hasDraft: boolean; /** The title, which can be what opens it. */ title: ReactNode };
+
+/** Something was written and not sent. */
+export const DraftBadge = () => <Badge variant="warning" className="h-4 px-1.5 text-[0.625rem]"><PencilIcon />{copy.sessionDraftBadge(navigator.language)}</Badge>;
 
 /** What a session of the sidebar says: its project and whether it works, its title and its age, where it works, and its pull request with the lines it changed. */
-export function RowFace({ row, host, chosen, now, showsProject, title }: Props) {
+export function RowFace({ row, host, chosen, now, showsProject, hasDraft, title }: Props) {
   const { session, status, base, project, listed, answers } = row;
   const turning = useTurning(row);
   const { pinned, scratch } = session;
@@ -35,11 +40,11 @@ export function RowFace({ row, host, chosen, now, showsProject, title }: Props) 
           {title}
           <span className="sr-only">{statusWords[status]}</span>
           {pinned && <PinIcon className="shrink-0 text-muted-foreground" />}
-          <span className="ml-auto flex min-w-19 shrink-0 justify-end pl-1 text-xs text-muted-foreground tabular-nums group-focus-within/row:invisible group-hover/row:invisible">{hasAge && <TimeLabel row={row} chosen={chosen} now={now} />}</span>
+          <span className="ml-auto flex min-w-19 shrink-0 justify-end pl-1 text-xs text-muted-foreground tabular-nums group-focus-within/row:invisible group-hover/row:invisible">{hasDraft && status !== 'needsYou' && status !== 'unread' ? <DraftBadge /> : hasAge && <TimeLabel row={row} chosen={chosen} now={now} />}</span>
         </div>
-        {(isCalling || hasProject || hasPlace || (marks && hasThird === false)) && (
+        {(isCalling || hasDraft || hasProject || hasPlace || (marks && hasThird === false)) && (
           <div className="flex h-3.75 items-center gap-1 text-xs text-muted-foreground">
-            {isCalling ? <CallingWords status={status} /> : <>{hasProject && <span className="shrink-0">{project}</span>}{hasProject && hasPlace && '·'}{hasPlace && <PlaceName row={row} />}</>}
+            {isCalling ? <CallingWords status={status} /> : hasDraft ? <span className="truncate">{draftWords(session)}</span> : <>{hasProject && <span className="shrink-0">{project}</span>}{hasProject && hasPlace && '·'}{hasPlace && <PlaceName row={row} />}</>}
             {hasThird || marks}
           </div>
         )}

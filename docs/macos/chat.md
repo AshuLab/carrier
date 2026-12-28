@@ -374,6 +374,7 @@ The quotas are the answer of that host's `usage` request, kept by its connection
 The quotas are asked of the host when the ring appears, when a turn ends and when the popover opens, and never more than once a minute (`UsageStore.loadUnlessRecent`: the host keeps the quotas that long, and each ask also reads the history of what was used); the page's own minute timer is not on in a conversation.
 A usage limit that stops a turn asks that session's host again.
 A session whose host does not send the window shows the tokens and no ring share; an account that is signed out says so instead of showing meters.
+New session has the ring too, for the account that is chosen on the host the session begins on: only its limits, as there is no context yet.
 For a session of This Mac a host that did not answer says "The limits could not be read. Open Usage to see why." and an account with no limits says "No limits to show for this account.".
 For a session of another host the words name the host: "The limits of Mac Studio could not be read." when it did not answer, and "Mac Studio has no limits to show for this account." when it answers and has nothing for that account (`contextLimitsWords(host:)`).
 Before the first answer it says "Checking the limits…".

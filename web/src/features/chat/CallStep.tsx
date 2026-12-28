@@ -1,10 +1,10 @@
-import { ArrowRightIcon, BookIcon, CircleSlashIcon, CircleStopIcon, FileTextIcon, GlobeIcon, ImageIcon, ListIcon, MessageSquareIcon, PencilIcon, PlugIcon, SearchIcon, SendIcon, TerminalIcon, WrenchIcon } from '@/components/icons';
+import { ArrowRightIcon, BookIcon, BotIcon, CircleStopIcon, FileTextIcon, GlobeIcon, ImageIcon, ListIcon, MessageSquareIcon, PencilIcon, PlugIcon, SearchIcon, SendIcon, SparklesIcon, TerminalIcon, WrenchIcon } from '@/components/icons';
 import { useState } from 'react';
 import { CodeText } from '@/components/CodeText';
 import { FoldRow } from '@/components/FoldCard';
 import { Button } from '@/components/ui/button';
 import { CodeBlock, CodeBlockCopyButton, CodeBlockActions, CodeBlockLine } from '@/components/ui/code-block';
-import { changeOf, sessionCall, stepKind, type StepKind } from '../../core/chat/call-steps.ts';
+import { changeOf, sessionCall, stepKind } from '../../core/chat/call-steps.ts';
 import { callStartsOpen } from '../../core/chat/look.ts';
 import type { Call } from '../../core/chat/feed/rows.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -12,14 +12,15 @@ import type { Preferences } from '../../core/preferences/preferences.generated.t
 import { ChangeList } from '../files/ChangeList.tsx';
 import { durationWords } from './figures.ts';
 import { Timer } from './Timer.tsx';
-import { callLabel, callSubject, resultWords, sessionDetail, type TitleOf } from './tool-words.ts';
+import { callLabel, callSubject, resultWords, sessionDetail, type PartKind, type TitleOf } from './tool-words.ts';
 
 const locale = navigator.language;
-export const stepIcons: Record<StepKind, typeof WrenchIcon> = {
+export const stepIcons: Record<PartKind, typeof WrenchIcon> = {
+  thought: SparklesIcon, subagents: BotIcon,
   read: FileTextIcon, search: SearchIcon, edit: PencilIcon, shell: TerminalIcon, mcp: PlugIcon, skill: BookIcon, web: GlobeIcon, image: ImageIcon, other: WrenchIcon,
   'session-read': MessageSquareIcon, 'session-send': SendIcon, 'session-stop': CircleStopIcon, 'session-list': ListIcon,
 };
-const foldStatus = { running: 'running', failed: 'failed', ok: undefined, stopped: undefined } as const;
+const foldStatus = { running: 'running', failed: 'failed', ok: undefined, stopped: 'stopped' } as const;
 /** Absent where no other session can be opened. */
 export type OtherSessions = { titleOf?: TitleOf; openSession?(sessionId: string): void };
 type Props = { call: Call; chosen: Preferences } & OtherSessions;
@@ -31,7 +32,7 @@ export function CallStep({ call, chosen, titleOf, openSession }: Props) {
   const session = sessionCall(call);
   return (
     <FoldRow
-      status={foldStatus[status]} icon={status === 'stopped' ? <CircleSlashIcon /> : <Icon />} title={<>{callLabel(call)} <span className={session ? 'font-medium' : 'font-mono text-xs text-muted-foreground'}>{callSubject(call, titleOf)}</span></>}
+      status={foldStatus[status]} icon={<Icon />} title={<>{callLabel(call)} <span className={session ? 'font-medium' : 'ml-1.5 font-mono font-normal'}>{callSubject(call, titleOf)}</span></>}
       time={status === 'running' ? <Timer since={startedAt} /> : <>{resultWords(call)}{endedAt !== undefined && endedAt - startedAt >= 1000 && <span>{durationWords(endedAt - startedAt)}</span>}</>}
       startsOpen={callStartsOpen(call, chosen)}
     >

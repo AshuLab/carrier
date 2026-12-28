@@ -1,3 +1,4 @@
+import { ArchiveIcon, SleepIcon, Trash2Icon } from '@/components/icons';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Notice, Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,7 @@ export function Dock({ host, where, otherHost, preferences, aside, dictation, op
   const isRefusedFor = (code: string) => [problem, optionProblem, refused].some((one) => one instanceof Refused && one.code === code);
   const isFolderGone = isRefusedFor('folder.missing');
   const problems = [...new Set([problem, optionProblem, refused].flatMap((one) => (one && !(one instanceof Refused && one.code === 'folder.missing') ? [one.message] : [])))];
-  const notice = (title: string, detail: string, action?: ReactNode) => <Notice title={title} action={action}>{detail}</Notice>;
+  const notice = (icon: ReactNode, title: string, detail: string, action?: ReactNode) => <Notice icon={icon} title={title} action={action} className="border-transparent bg-foreground/4.5 text-xs *:data-[slot=alert-description]:text-xs [&>svg]:text-muted-foreground">{detail}</Notice>;
   return (
     <div className={`${widthOf(chosen)} flex shrink-0 flex-col gap-2 px-6 pb-4`}>
       {session?.preparation === 'failed' && <Button className="self-start" size="sm" onClick={() => run(conversation.retryPreparation())}>{copy.epicsTryAgain(locale)}</Button>}
@@ -35,12 +36,12 @@ export function Dock({ host, where, otherHost, preferences, aside, dictation, op
       {isRefusedFor('agent.notLoggedIn') && <p className="text-xs text-muted-foreground">{copy.chatSignInHint(locale)}</p>}
       {approval && <ApprovalCard key={approval.approvalId} approval={approval} behind={approvals.length - 1} isSmall={small === approval.approvalId} setSmall={(isSmall) => setSmall(isSmall ? approval.approvalId : undefined)} answer={(choiceId, answers) => conversation.answer(approval.approvalId, choiceId, answers).catch((error: Error) => run(Promise.reject(error)))} />}
       {queued && <QueuedMessage box={box} host={host.connection} message={queued} isAsking={approval !== undefined} />}
-      {gone && notice(copy.chatGoneTitle(locale), copy.chatGoneDetail(locale))}
-      {loaded && gone === false && session?.archived && notice(copy.chatArchivedTitle(locale), copy.chatArchivedDetail(locale), <Button size="sm" onClick={() => run(host.sessionActions.restore(sessionId))}>{copy.sessionResume(locale)}</Button>)}
-      {isFolderGone && notice(copy.chatFolderGoneTitle(locale), copy.chatFolderGoneDetail(locale))}
-      {isAsleep && isFolderGone === false && parent == null && <p className="text-center text-xs text-muted-foreground"><span className="font-medium text-foreground">{copy.chatAsleepTitle(locale)}</span> · {Object.keys(picked).length > 0 ? copy.chatAsleepChosen(locale) : copy.chatAsleepDetail(locale)}</p>}
+      {gone && notice(<Trash2Icon />, copy.chatGoneTitle(locale), copy.chatGoneDetail(locale))}
+      {loaded && gone === false && session?.archived && notice(<ArchiveIcon />, copy.chatArchivedTitle(locale), copy.chatArchivedDetail(locale), <Button size="sm" onClick={() => run(host.sessionActions.restore(sessionId))}>{copy.sessionResume(locale)}</Button>)}
+      {isFolderGone && notice(<Trash2Icon />, copy.chatFolderGoneTitle(locale), copy.chatFolderGoneDetail(locale))}
+      {isAsleep && isFolderGone === false && parent == null && notice(<SleepIcon />, copy.chatAsleepTitle(locale), Object.keys(picked).length > 0 ? copy.chatAsleepChosen(locale) : copy.chatAsleepDetail(locale))}
       {parent && <Button variant="outline" size="sm" className="self-center" onClick={() => open(parent)}>{copy.chatReferenceOpen(locale)}</Button>}
-      {gone === false && box.takesMessages() && <Composer {...{ box, conversation, sessionId, sessions, preferences, aside, dictation, context, otherHost, run }} escape={approval && queued === undefined ? () => setSmall(approval.approvalId) : undefined} host={host.connection} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} catalog={host.catalog} usage={host.usage} />}
+      {gone === false && box.takesMessages() && <Composer {...{ box, conversation, sessionId, sessions, preferences, aside, dictation, context, otherHost, run }} escape={approval && queued === undefined ? () => setSmall(approval.approvalId) : undefined} host={host.connection} openDictation={() => where.settings.show('dictation')} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} catalog={host.catalog} usage={host.usage} />}
     </div>
   );
 }

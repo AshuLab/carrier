@@ -38,6 +38,19 @@ export function useSessionDeeds({ hosts, where, preferences }: App) {
       const title = await ask({ title: copy.alertRenameTitle(locale), action: copy.alertRenameButton(locale), text: session.title ?? '' });
       if (title !== undefined) await actions.rename(id, title);
     };
+    const discardDraft = async () => {
+      await actions.setDraft(id, null);
+      const back = toast.add({
+        title: copy.sessionDraftDeleted(locale),
+        actionProps: {
+          children: copy.sessionDraftUndo(locale),
+          onClick: () => {
+            toast.close(back);
+            told(actions.setDraft(id, session.draft));
+          },
+        },
+      });
+    };
     const snoozeUntil = async () => {
       const now = Date.now();
       const usual = snoozeOffers(now).find(({ option }) => option === 'tomorrow')!.until;
@@ -60,6 +73,7 @@ export function useSessionDeeds({ hosts, where, preferences }: App) {
       markRead: () => told(actions.markRead(session)),
       markUnread: () => told(actions.markUnread(id)),
       sleep: () => told(actions.sleep(id)),
+      discardDraft: () => told(discardDraft()),
       rename: () => told(rename()),
       newTitle: () => told(actions.regenerateTitle(id)),
       archive: () => told(archive()),

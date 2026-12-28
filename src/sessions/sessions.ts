@@ -2513,7 +2513,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     list: ({ archived = false }: { archived?: boolean }) => {
       const settings = ages();
       const found = db.select().from(sessions).where(and(eq(sessions.archived, archived), isNull(sessions.parentSessionId))).orderBy(desc(sessions.lastActiveAt)).all();
-      if (archived === false) data.kick(found);
+      if (archived) data.kickArchived(found);
+      else data.kick(found);
       // Who each session has run a turn on, in the order it first used them: a session that changed agent has more than one.
       // ponytail: one grouped read of every turn per list (a few hundred rows); a column kept on the session if the table grows.
       const used = new Map<string, { agent: string | null; harness: string }[]>();

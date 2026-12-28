@@ -10905,6 +10905,14 @@ public enum Copy {
         String(localized: "dictationHelpBlocked", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func dictationNoModelHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationNoModelHere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func dictationChooseModel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationChooseModel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func dictationDictate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationDictate", bundle: bundle ?? carrierResources, locale: locale)
     }

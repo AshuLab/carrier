@@ -2,6 +2,8 @@ import { MicIcon } from '@/components/icons';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../core/copy/copy.generated.ts';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { BoxDictation } from './useBoxDictation.ts';
 
 const locale = navigator.language;
@@ -14,8 +16,9 @@ const looks = {
 };
 
 /** The microphone of a message box: a press dictates at the cursor, and another ends it. */
-export function DictationButton({ dictation: { isOffered, status, modelReady, slow, start, stop } }: { dictation: BoxDictation }) {
-  if (isOffered === false && status === 'idle') return null;
+export function DictationButton({ dictation: { missing, status, modelReady, slow, start, stop }, openSettings }: { dictation: BoxDictation; openSettings?(): void }) {
+  if (status === 'idle' && missing === 'noModel') return <NoModel openSettings={openSettings} />;
+  if (status === 'idle' && missing !== undefined) return null;
   const { words, said }: { words: string; said?: string } = looks[status];
   const caption = status === 'listening' && modelReady === false ? looks.gettingReady.said : status === 'transcribing' && slow === false ? undefined : said;
   const isHeard = status === 'listening';
@@ -28,3 +31,14 @@ export function DictationButton({ dictation: { isOffered, status, modelReady, sl
     </>
   );
 }
+
+/** The microphone before there is a speech model: it says so, and where to get one. */
+const NoModel = ({ openSettings }: { openSettings?(): void }) => (
+  <Popover>
+    <PopoverTrigger render={<InputGroupButton size="icon-sm" aria-label={looks.idle.words} title={looks.idle.words} />}><MicIcon /></PopoverTrigger>
+    <PopoverContent align="end" className="w-64 gap-3">
+      <p>{copy.dictationNoModelHere(locale)}</p>
+      {openSettings && <Button variant="outline" size="sm" className="self-end" onClick={openSettings}>{copy.dictationChooseModel(locale)}</Button>}
+    </PopoverContent>
+  </Popover>
+);

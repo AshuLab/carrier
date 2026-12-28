@@ -157,8 +157,16 @@
 /* what is over a row that is pointed at stands out from it too: a badge, and a button under the pointer */
 [data-slot='sidebar'] { --secondary: color-mix(in oklab, var(--foreground) 9%, transparent); --muted: color-mix(in oklab, var(--foreground) 11%, transparent); }
 .dark [data-slot='sidebar'] { --secondary: color-mix(in oklab, var(--foreground) 12%, transparent); --muted: color-mix(in oklab, var(--foreground) 28%, transparent); }
+/* the row on screen wears the accent, or the color of its host */
+[data-slot='sidebar'] :is([data-sidebar='menu-button'][data-active], [data-current]) { background-color: color-mix(in oklab, var(--tint, var(--primary)) 45%, transparent); }
+.dark [data-slot='sidebar'] :is([data-sidebar='menu-button'][data-active], [data-current]) { background-color: color-mix(in oklab, color-mix(in oklab, var(--tint-dark, var(--primary)), black) 85%, transparent); }
 /* only the edge of a ring is seen */
 .ring-only { mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0); }
+/* the light that goes round an edge (`components/GlowEdge.tsx`) */
+@property --glow-at { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes glow { to { --glow-at: 360deg; } }
+.glow { background: conic-gradient(from var(--glow-at), transparent 60%, var(--arc) 82%, transparent); animation: glow 3.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
 /* what the window is moved by, but for what is pressed in it and what opens over it */
 /* The app moves its floating window by what drags it, and the buttons are not that. */
 .floating { -webkit-app-region: drag; user-select: none; }

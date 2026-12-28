@@ -55,6 +55,8 @@ export type DesktopAnswers = {
   /** Undefined for an app that does not update itself. */
   update: DesktopUpdate | undefined;
   openAtLogin: boolean;
+  /** The accent of the system, `#rrggbb`. The picked `accent` says that it changed. */
+  accent: string | undefined;
   /** Where the floating window is, to be kept. */
   floatingSpot: string;
   /** Of the last ones asked for, the ones another app has. */
@@ -75,7 +77,7 @@ export type DesktopBridge = {
   ask: <Question extends keyof DesktopAnswers>(question: Question) => Promise<DesktopAnswers[Question]>;
   /** Where a file or a folder the person gave the page is; empty for one that is on no disk. */
   pathOf: (file: File) => string;
-  /** An item of the tray or `menu/<id>` was picked, the keys `keys/<name>` pressed, `update` changed or `floating` was dragged. */
+  /** An item of the tray or `menu/<id>` was picked, the keys `keys/<name>` pressed, `update` or `accent` changed or `floating` was dragged. */
   onPick: (listener: (id: string) => void) => void;
 };
 

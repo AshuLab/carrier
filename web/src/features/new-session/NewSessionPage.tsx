@@ -1,7 +1,4 @@
-import { ArrowUpIcon } from '@/components/icons';
 import { useEffect, useSyncExternalStore } from 'react';
-import { InputGroupButton } from '@/components/ui/input-group';
-import { Spinner } from '@/components/ui/spinner';
 import type { Host, Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -13,6 +10,7 @@ import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import { ContextRing } from '../chat/ContextRing.tsx';
 import { AgentMenu } from '../message/AgentMenu.tsx';
 import { MessageFrame } from '../message/MessageFrame.tsx';
+import { SendButton } from '../message/SendButton.tsx';
 import { useSuggestions } from '../message/useSuggestions.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { BranchChoice } from './BranchChoice.tsx';
@@ -56,9 +54,10 @@ export function NewSessionPage({ hosts, host, otherHost, where, preferences, asi
             send={send}
             drafts={{ aside, box: store, origin: copy.sessionsNew(locale) }}
             dictation={dictation}
+            openDictation={() => where.settings.show('dictation')}
             tools={<AgentMenu offers={has.offers} agent={state.agent} chooseAgent={store.chooseAgent} options={store.options()} chooseOption={store.chooseOption} note={state.loadingOptions ? copy.newSessionReadingOptions(locale) : (state.optionsProblem?.message ?? copy.newSessionEmptyOptions(locale))} />}
             meter={chosen['chat.showsContextUsage'] && state.agent && <ContextRing isNew usage={usage} account={has.offers?.agents.find(({ name }) => name === state.agent)?.account ?? state.agent} otherHost={otherHost} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} />}
-            actions={<InputGroupButton type="submit" variant="default" size="icon-sm" className="rounded-full" aria-label={copy.newSessionSend(locale)} title={canSend(state, has) ? copy.newSessionSend(locale) : copy.newSessionSendHelp(locale)} disabled={canSend(state, has) === false}>{state.sending ? <Spinner /> : <ArrowUpIcon />}</InputGroupButton>}
+            actions={<SendButton label={copy.newSessionSend(locale)} help={canSend(state, has) ? undefined : copy.newSessionSendHelp(locale)} isSending={state.sending} disabled={canSend(state, has) === false} />}
           />
           <PlaceNotices store={store} state={state} has={has} />
           <SendSteps steps={sendSteps(state, has)} note={note} />

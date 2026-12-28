@@ -10,7 +10,7 @@ export type SessionsState = { loaded: boolean; sessions: ListedSession[]; archiv
 /** A new session that was written and not sent, kept on the host. */
 export type NewSessionDraft = SessionsReplies['list']['newDrafts'][number];
 /** What the person changes of a session, shown before the host says it. */
-export type SessionMark = Partial<Pick<ListedSession, 'archived' | 'pinned' | 'snoozedUntil' | 'seenAt' | 'title'>>;
+export type SessionMark = Partial<Pick<ListedSession, 'archived' | 'pinned' | 'snoozedUntil' | 'seenAt' | 'title' | 'draft'>>;
 
 /** The sessions lists as the host last said them, read again each time it says that they changed, with what the person did meanwhile on top. */
 export function sessionsStore(host: HostConnection) {

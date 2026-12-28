@@ -74,7 +74,7 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
       <InputGroupTextarea
         ref={field}
         id="message"
-        className="max-h-[40vh] min-h-16 overflow-y-auto"
+        className="max-h-[40vh] min-h-18 overflow-y-auto px-4 pt-3.5"
         aria-label={label}
         placeholder={label}
         aria-controls={controls?.list}
@@ -99,7 +99,7 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
         }}
         onKeyDown={press}
       />
-      {note && <p role="status" className="w-full px-3 text-xs text-muted-foreground">{note}</p>}
+      {note && <p role="status" className="w-full px-4 text-xs text-muted-foreground">{note}</p>}
     </>
   );
 }

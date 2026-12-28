@@ -3028,6 +3028,8 @@
   "dictationOpenSystemSettings": "Open System Settings",
   "dictationLabelBlocked": "Dictation is blocked",
   "dictationHelpBlocked": "Microphone blocked",
+  "dictationNoModelHere": "Dictation needs a speech model, and none is downloaded yet.",
+  "dictationChooseModel": "Choose a model",
   "dictationDictate": "Dictate",
   "dictationGettingReady": "Getting the model ready…",
   "dictationLabelGettingReady": "Dictation is getting ready",

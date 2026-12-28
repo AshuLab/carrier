@@ -1,5 +1,6 @@
-import { FolderTreeIcon } from '@/components/icons';
+import { FolderIcon } from '@/components/icons';
 import { useMemo, useState, useSyncExternalStore } from 'react';
+import { Capsule } from '@/components/Capsule';
 import { WithPanel } from '@/components/WithPanel';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
@@ -102,10 +103,10 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     <>
       {session?.call ? <CallHeader where={where} sessionId={sessionId} calls={calls} open={open}>{menus}</CallHeader> : <PageHeader where={where} title={titleOf(session ?? { title: null })} subtitle={[session?.agent, place].filter(Boolean).join(' · ')}>
         {menus}
-        <Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderTreeIcon /></Button>
+        <Capsule><Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderIcon /></Button></Capsule>
       </PageHeader>}
       <WithPanel label={copy.explorerResize(navigator.language)} size={420} isFull={isFull} panel={explorer.isOpen && <FilesPanel explorer={files} preferences={preferences} isFull={isFull} setFull={setFull} openHere={folder ? (how, path) => run(openHere!({ do: how, path: [folder, path].filter(Boolean).join('/') })) : undefined} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
-        {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} stop={(taskId) => stopTasks([taskId])} feed={{ events, chosen, actions: { ...actions, quote: undefined, fork: undefined, send: undefined } }} /> : (
+        {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} stop={(taskId) => stopTasks([taskId])} feed={{ events, chosen, actions: { ...actions, isBusy: looked.subagent.status === 'running', quote: undefined, fork: undefined, send: undefined } }} /> : (
           <>
             <Feed key="feed" rows={rows} {...feed} />
             <SelectionPill reply={canWrite ? reply : undefined} agents={agentMatches(offers?.agents ?? [], '').map(({ name }) => name).filter((name) => name !== session?.agent)} askApart={askApart} />

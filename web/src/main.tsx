@@ -55,6 +55,11 @@ const openWebSocket = openLocal(server.starts);
 const hosts = hostsStore({ ask: askMachine, openLocal: openWebSocket, openHost, memory: localStorage });
 const fleet = fleetConnection(openWebSocket, () => askMachine('startFleet', {}), localStorage);
 const bridge = window.carrierDesktop;
+if (bridge) {
+  const readAccent = () => void bridge.ask('accent').then(scheme.setSystemAccent);
+  readAccent();
+  bridge.onPick((id) => id === 'accent' && readAccent());
+}
 if (bridge?.mac) document.documentElement.dataset.window = 'inset';
 // this machine's alone: what a person says is heard where their `carrier web` is
 const audio = audioClient(openWebSocket);

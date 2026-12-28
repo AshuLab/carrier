@@ -1,7 +1,7 @@
 import { AccountMark } from '@/components/AccountMark';
 import { LineCounts } from '@/components/LineCounts';
 import { ProjectTile } from '@/components/ProjectTile';
-import { BotIcon, FolderIcon, InboxIcon, PencilIcon, TerminalIcon } from '@/components/icons';
+import { BotIcon, ChevronLeftIcon, ChevronRightIcon, FolderIcon, InboxIcon, PencilIcon, SleepIcon, SparklesIcon, TerminalIcon } from '@/components/icons';
 import { useState } from 'react';
 import { Bars, Figure } from '@/components/Bars';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
@@ -9,7 +9,10 @@ import { CopyLine } from '@/components/CopyLine';
 import { Dot, type Tone } from '@/components/Dot';
 import { Facts } from '@/components/Facts';
 import { EmptyLine, EmptyState } from '@/components/EmptyState';
+import { Capsule } from '@/components/Capsule';
 import { FoldCard, FoldRow } from '@/components/FoldCard';
+import { KindChip } from '@/components/KindChip';
+import { StepNode, StepNodes } from '@/components/StepNode';
 import { InfoTip } from '@/components/InfoTip';
 import { LinkRow } from '@/components/LinkRow';
 import { Meter } from '@/components/Meter';
@@ -48,15 +51,21 @@ export function Carrier() {
         <EmptyLine>No sessions match</EmptyLine>
       </Piece>
       <Piece name="FoldCard, FoldRow">
-        <FoldCard status="done" title="Changed" accessory={<><PencilIcon /><TerminalIcon /></>} summary="3 steps" alert="1 failed" time="11s" startsOpen>
+        <FoldCard status="done" title="Changed" accessory={<StepNodes><StepNode tone="thought" label="1 thought"><SparklesIcon /></StepNode><StepNode label="1 file changed"><PencilIcon /></StepNode><StepNode label="1 command"><TerminalIcon /></StepNode></StepNodes>} summary="3 steps" alert="1 failed" time="11s" startsOpen>
           <FoldRow icon={<PencilIcon />} title="Edit src/cart.ts" time="1s">What it changed.</FoldRow>
           <FoldRow status="failed" title="pnpm test" time="9s">What it said.</FoldRow>
         </FoldCard>
-        <FoldCard status="running" title="Reading the tests" summary="1 step" time="4s" />
+        <FoldCard status="running" glow="working" title={<span className="flex items-center gap-2"><KindChip color="shell" icon={<TerminalIcon />}>Shell</KindChip>Running pnpm test…</span>} summary="· step 3" time="4s" />
+        <FoldCard status="running" glow="waiting" title={<KindChip color="attention">Needs you</KindChip>} summary="· step 3" time="9s" />
         <FoldCard status="done" icon={<BotIcon />} title="Opens a screen" go={() => {}} />
         <FoldCard status="failed" title="Preparing the worktree" action={<Button size="xs" variant="ghost">Cancel</Button>} footer="Under the line, also while it is folded." />
       </Piece>
+      <Piece name="Capsule">
+        <Capsule><Button variant="ghost" size="icon-sm" aria-label="Back"><ChevronLeftIcon /></Button><Button variant="ghost" size="icon-sm" aria-label="Forward"><ChevronRightIcon /></Button></Capsule>
+        <Capsule isWorking><Button variant="ghost" size="sm"><BotIcon />1</Button><Button variant="ghost" size="sm"><TerminalIcon />2</Button></Capsule>
+      </Piece>
       <Piece name="Notice, Problem">
+        <Notice icon={<SleepIcon />} title="This session is asleep">A message wakes it up.</Notice>
         <Notice title="Notifications are off" action={<Button size="sm" variant="outline">Allow</Button>}>The browser asks once.</Notice>
         <Problem title="The turn failed" action={<Button size="sm" variant="outline">Continue</Button>}>The agent could not be reached.</Problem>
       </Piece>

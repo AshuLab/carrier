@@ -132,6 +132,7 @@ export const ShieldCheckIcon = both(Lucide.ShieldCheckIcon, Tabler.IconShieldChe
 export const ShieldQuestionIcon = both(Lucide.ShieldQuestionIcon, Tabler.IconShieldQuestion);
 export const ShieldXIcon = both(Lucide.ShieldXIcon, Tabler.IconShieldX);
 export const ShrinkIcon = both(Lucide.ShrinkIcon, Tabler.IconArrowsMinimize);
+export const SleepIcon = both(Lucide.MoonIcon, Tabler.IconZzz);
 export const SmartphoneIcon = both(Lucide.SmartphoneIcon, Tabler.IconDeviceMobile);
 export const SparklesIcon = both(Lucide.SparklesIcon, Tabler.IconSparkles);
 export const SquareIcon = both(Lucide.SquareIcon, Tabler.IconPlayerStop);

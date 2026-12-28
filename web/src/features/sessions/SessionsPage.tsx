@@ -1,4 +1,4 @@
-import { InboxIcon, PlusIcon } from '@/components/icons';
+import { InboxIcon } from '@/components/icons';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { HeaderSearch } from '@/components/HeaderSearch';
@@ -16,7 +16,7 @@ import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sess
 import { archivePage, counts, sessionsPage } from '../../core/sessions/lists.ts';
 import { keyOf, type SessionRow } from '../../core/sessions/rows.ts';
 import { FilterChips } from './FilterChips.tsx';
-import { NewScratch } from './NewScratch.tsx';
+import { NewSessionButton } from './NewSessionButton.tsx';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { clearWords, groupTitle } from './session-words.ts';
 import { SessionLine } from './SessionLine.tsx';
@@ -58,8 +58,7 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
     sessions: (
       <>
         <SortMenu sort={sort} setSort={(next) => preferences.set('sidebar.sessionSort', next)} filter={filter} setFilter={setFilter} rows={rows} hosts={listed} isWide />
-        <NewScratch {...app} isWide />
-        <Button variant="secondary" className="rounded-full" aria-label={copy.sessionsNew(locale)} onClick={where.write}><PlusIcon /><span className="max-md:hidden">{copy.sessionsNew(locale)}</span></Button>
+        <NewSessionButton {...app} />
       </>
     ),
     archive: (

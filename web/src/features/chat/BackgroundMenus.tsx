@@ -1,9 +1,11 @@
-import { BotIcon, SquareTerminalIcon, MessagesSquareIcon, WorkflowIcon, type Icon } from '@/components/icons';
+import { cn } from 'cn';
+import { BotIcon, CheckIcon, CpuIcon, MessagesSquareIcon, TerminalIcon, type Icon } from '@/components/icons';
 import type { ReactNode } from 'react';
+import { Capsule } from '@/components/Capsule';
+import { Dot } from '@/components/Dot';
 import { PickLine } from '@/components/PickLine';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
-import { Spinner } from '@/components/ui/spinner';
 import type { BackgroundWork, ClearedWork } from '../../core/chat/background.ts';
 import type { HandedOut } from '../../core/chat/feed/handed.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -25,9 +27,10 @@ export function BackgroundMenus({ work, cleared, stop, openSubagent, open }: Pro
     const line = ({ id, title, agent, state }: HandedOut): Line => ({ id, title: title ?? agent, detail: `${agent} · ${states[state]}`, open: () => open(id) });
     return { running: all.filter((one) => isOver(one) === false).map(line), finished: all.filter(isOver).map(line), failed: all.some(({ state }) => state === 'failed') };
   };
+  const has = (...lists: unknown[][]) => lists.some(({ length }) => length > 0);
   return (
-    <>
-      <Menu
+    <Capsule isWorking={has(subagents.running, processes.running) || [...runs, ...created].some((one) => isOver(one) === false)}>
+      {has(subagents.running, subagents.finished) && <Menu
         Icon={BotIcon}
         title={copy.chatSubagentsListSpoken(locale)}
         failed={subagents.finished.some(({ status }) => status === 'failed')}
@@ -35,29 +38,29 @@ export function BackgroundMenus({ work, cleared, stop, openSubagent, open }: Pro
         finished={subagents.finished.map(({ id, title, type, status, startedAt, endedAt }) => ({ id, title: title || type || copy.chatSubagentTypeDefault(locale), detail: `${ended[status as keyof typeof ended]} · ${durationWords((endedAt ?? startedAt) - startedAt)}`, open: () => openSubagent(id) }))}
         stopAll={() => stop(subagents.running.map(({ taskId }) => taskId))}
         clear={() => cleared.clearSubagents(work)}
-      />
-      <Menu Icon={WorkflowIcon} title={copy.chatProviderRunsListSpoken(locale)} {...handed(runs)} />
-      <Menu Icon={MessagesSquareIcon} title={copy.sidebarSessions(locale)} {...handed(created)} />
-      <Menu
-        Icon={SquareTerminalIcon}
+      />}
+      {has(runs) && <Menu Icon={CpuIcon} title={copy.chatProviderRunsListSpoken(locale)} {...handed(runs)} />}
+      {has(created) && <Menu Icon={MessagesSquareIcon} title={copy.sidebarSessions(locale)} {...handed(created)} />}
+      {has(processes.running, processes.ended) && <Menu
+        Icon={TerminalIcon}
         title={copy.chatProcessesListSpoken(locale)}
         failed={processes.ended.some(({ state }) => state === 'failed')}
         running={processes.running.map(({ id, description, startedAt }) => ({ id, title: description, detail: <Timer since={startedAt} />, stop: () => stop([id]) }))}
         finished={processes.ended.map(({ taskId, text, state, ms }) => ({ id: taskId, title: text, detail: `${ended[state]} · ${durationWords(ms)}` }))}
         stopAll={() => stop(processes.running.map(({ id }) => id))}
         clear={() => cleared.clearProcesses(work)}
-      />
-    </>
+      />}
+    </Capsule>
   );
 }
 
 function Menu({ Icon, title, running, finished, failed, stopAll, clear }: { Icon: Icon; title: string; running: Line[]; finished: Line[]; failed: boolean; stopAll?(): void; clear?(): void }) {
-  if (running.length + finished.length === 0) return null;
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="ghost" size="sm" aria-label={`${title}, ${running.length + finished.length}`} title={title} />}>
-        {running.length > 0 ? <Spinner /> : <Icon />}{running.length || finished.length}
-        {failed && <span className="size-1.5 rounded-full bg-destructive" />}
+      <PopoverTrigger render={<Button variant="ghost" size="sm" className="gap-1.5 px-3 text-sm tabular-nums" aria-label={`${title}, ${copy.chatStateRunning(locale)} ${running.length}, ${copy.chatSubagentFinished(locale)} ${finished.length}`} title={title} />}>
+        <Icon className={cn('size-4', running.length > 0 ? 'text-primary' : 'text-muted-foreground')} /><span className={running.length > 0 ? undefined : 'text-muted-foreground'}>{running.length}</span>
+        {finished.length > 0 && <span className="flex items-center gap-0.5 text-xs font-normal text-muted-foreground/80"><CheckIcon className="size-3" />{finished.length}</span>}
+        {failed && running.length === 0 && <Dot tone="bad" />}
       </PopoverTrigger>
       <PopoverContent className="max-h-96 w-96 gap-2 overflow-y-auto" align="end">
         <PopoverHeader><PopoverTitle>{title}</PopoverTitle></PopoverHeader>

@@ -34,7 +34,7 @@ export function SidebarSection({ icon, title, count = 0, end, isCurrent, isOpen,
   return (
     <section aria-label={title} className={cn('flex min-h-0 flex-col', isOpen ? 'flex-1' : 'shrink-0', className)}>
       <div className="shrink-0 px-2">
-        <div className={cn('group/section relative rounded-md hover:bg-sidebar-accent', isCurrent && 'bg-sidebar-accent')}>
+        <div data-current={isCurrent || undefined} className="group/section relative rounded-md hover:bg-sidebar-accent">
           <div className="flex h-10 items-center gap-2 pr-3">
             <SidebarMenuButton aria-expanded={isOpen} aria-current={isCurrent ? 'page' : undefined} className="h-full min-w-0 flex-1 px-3 text-base font-medium after:absolute after:inset-0 after:rounded-md hover:bg-transparent focus-visible:ring-0 focus-visible:after:ring-2 focus-visible:after:ring-sidebar-ring active:bg-transparent [&_svg]:size-4.5 [&_svg]:text-muted-foreground" onClick={press}>
               {icon}<span className="truncate">{title}</span>

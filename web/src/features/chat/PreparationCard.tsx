@@ -29,7 +29,7 @@ function Step({ step, isLive }: { step: PreparationStep; isLive: boolean }) {
   return (
     <div>
       <FoldRow status={step.status} title={wordsOfStep(step)} time={isLive && ms >= TIMER_MS && durationWords(ms)} />
-      {step.detail && <p className="pl-7 whitespace-pre-wrap text-muted-foreground">{codedWords(locale, step.detail, step.code, step.params)}</p>}
+      {step.detail && <p className="pl-7 text-xs whitespace-pre-wrap text-muted-foreground">{codedWords(locale, step.detail, step.code, step.params)}</p>}
       {isSlow && <Notice title={copy.epicsPrepStillWaiting(locale, { clock: durationWords(ms) })} className="mt-1">{copy.epicsPrepSlowDetail(locale)}</Notice>}
     </div>
   );

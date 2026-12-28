@@ -42,6 +42,8 @@ type Props = {
   /** The messages put aside; `origin` is where this one is written. */
   drafts?: { aside: AsideMessages; box: Parameters<AsideMessages['put']>[0]; origin: string };
   dictation?: Dictation;
+  /** Where a speech model is downloaded. */
+  openDictation?(): void;
   /** At the right, before the microphone: what is used. */
   meter?: ReactNode;
   /** At the end: what sends it. */
@@ -49,7 +51,7 @@ type Props = {
 };
 
 /** The box a message is written in, of a session or of a new one: what it answers to, its files, its text, and at its foot who gets it. */
-export function MessageFrame({ host, box, written: { text, files, references = [], quote }, label, otherHost, noFolders, chosen, suggestions, send, escape, tools, drafts, dictation, meter, actions }: Props) {
+export function MessageFrame({ host, box, written: { text, files, references = [], quote }, label, otherHost, noFolders, chosen, suggestions, send, escape, tools, drafts, dictation, openDictation, meter, actions }: Props) {
   const { refused, pick, paste, dropTarget: { onDragOver, onDrop } } = useAttach(box.files, otherHost, noFolders);
   const chooser = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -76,9 +78,9 @@ export function MessageFrame({ host, box, written: { text, files, references = [
     >
       {heard.problem && <Problem className="mb-2" title={copy.chatDictationFailed(locale)} action={<Button variant="ghost" size="xs" onClick={heard.dismiss}>{copy.dictationDismiss(locale)}</Button>}>{heard.problem}</Problem>}
       {suggestions && <SuggestionList suggestions={suggestions} />}
-      <InputGroup className={cn('h-auto flex-col items-stretch rounded-xl has-disabled:bg-transparent! has-disabled:opacity-100! dark:has-disabled:bg-input/30!', isOver && 'ring-3 ring-ring/50')}>
+      <InputGroup className={cn('h-auto flex-col items-stretch rounded-2xl border-foreground/6 bg-foreground/4.5! has-disabled:opacity-100! dark:bg-foreground/7!', isOver && 'ring-3 ring-ring/50')}>
         {(quote || namesAgent || files.length > 0 || refused) && (
-          <InputGroupAddon align="block-start" className="flex-col items-stretch gap-2">
+          <InputGroupAddon align="block-start" className="flex-col items-stretch gap-2 px-4 pt-3.5">
             {quote && box.setQuote && (
               <div className="flex items-start gap-2 border-l-2 pl-2">
                 <p className="line-clamp-3 min-w-0 flex-1 font-normal whitespace-pre-wrap">{quote}</p>
@@ -107,14 +109,14 @@ export function MessageFrame({ host, box, written: { text, files, references = [
           escape={() => void (heard.cancel() || escape?.())}
           controls={suggestions?.marked && { list: suggestions.list, option: suggestions.optionId(suggestions.marked.id) }}
         />
-        <InputGroupAddon align="block-end" className="flex-wrap gap-1">
+        <InputGroupAddon align="block-end" className="flex-wrap gap-2 px-3 pb-3 **:data-size:rounded-full">
           <input ref={chooser} type="file" multiple hidden onChange={pick} />
           <InputGroupButton size="icon-sm" aria-label={copy.chatAttachFile(locale)} title={copy.chatAttachFile(locale)} onClick={() => chooser.current!.click()}><PlusIcon /></InputGroupButton>
           {tools}
-          <span className="ml-auto flex items-center gap-1">
+          <span className="ml-auto flex items-center gap-2">
             {drafts && <DraftsButton {...drafts} isEmpty={text.trim() === '' && files.length === 0} endsDictation={heard.stop} />}
             {meter}
-            <DictationButton dictation={heard} />
+            <DictationButton dictation={heard} openSettings={openDictation} />
             {actions}
           </span>
         </InputGroupAddon>

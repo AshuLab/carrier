@@ -31,10 +31,11 @@ export function AgentMenu({ offers, agent, chooseAgent, options, chooseOption, n
   const modelName = model && currentOf(model)?.label.replace(' (recommended)', '');
   const level = reasoning && currentOf(reasoning);
   const words = [shown?.label, modelName ?? agent, level && labelOf('effort', level), freer && labelOf(freer.option, freer.value)].filter((one) => one !== undefined);
+  const [first, ...rest] = words;
   return (
     <Popover>
-      <PopoverTrigger render={<InputGroupButton size="sm" className="max-w-full min-w-0 shrink" />} aria-label={`${copy.chatComposerHelp(locale)}: ${words.join(', ')}`} title={copy.chatComposerHelp(locale)}>
-        {shown && <AccountMark account={shown.mark} />}<span className="truncate">{words.join(' · ')}</span><ChevronDownIcon />
+      <PopoverTrigger render={<InputGroupButton size="sm" className="h-8.5 max-w-full min-w-0 shrink gap-2 bg-foreground/8 px-3 hover:bg-foreground/12 aria-expanded:bg-foreground/12" />} aria-label={`${copy.chatComposerHelp(locale)}: ${words.join(', ')}`} title={copy.chatComposerHelp(locale)}>
+        {shown && <AccountMark account={shown.mark} />}<span className="truncate text-foreground">{first}{rest.map((word) => <span key={word} className="font-normal text-muted-foreground"> · {word}</span>)}</span><ChevronDownIcon className="size-3" />
       </PopoverTrigger>
       <PopoverContent align="start" aria-label={copy.chatComposerHelp(locale)} className="w-[min(28rem,calc(100vw-2rem))] gap-0 p-0">
         <Tabs value={agent ?? ''} onValueChange={(next) => next !== agent && chooseAgent(next)} className="gap-0">

@@ -18450,6 +18450,20 @@ export function dictationHelpBlocked(locale: string): string {
   }
 }
 
+export function dictationNoModelHere(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Dictation needs a speech model, and none is downloaded yet.";
+    case 'es': return "El dictado necesita un modelo de voz y todavía no hay ninguno descargado.";
+  }
+}
+
+export function dictationChooseModel(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Choose a model";
+    case 'es': return "Elegir un modelo";
+  }
+}
+
 export function dictationDictate(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Dictate";

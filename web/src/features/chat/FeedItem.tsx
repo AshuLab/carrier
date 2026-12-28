@@ -1,5 +1,6 @@
 import { CircleAlertIcon, EraserIcon, InfoIcon, OctagonPauseIcon, ShieldCheckIcon, ShieldXIcon, ShrinkIcon, ArrowLeftRightIcon, GitForkIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
+import type { Glow } from '@/components/GlowEdge';
 import { Problem } from '@/components/Notice';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import type { HostConnection } from '../../core/host/host.ts';
 import { answerMessage } from '../../core/chat/feed/handed.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import { modelWords } from '../fleet/epic/timeline-agents.ts';
 import { SentMessage } from '../message/SentMessage.tsx';
 import { AgentMessage, type FilesOfMessage } from './AgentMessage.tsx';
 import { Cut } from './Cut.tsx';
@@ -36,10 +38,10 @@ export type ItemActions = {
   /** The title of another session, while it is known. */
   titleOf: TitleOf;
 };
-type Props = { row: FeedRow; turn?: Turn; isLast: boolean; chosen: Preferences; actions: ItemActions };
+type Props = { row: FeedRow; turn?: Turn; isLast: boolean; /** The agent is at it now, or waits there for the person. */ live?: Glow; chosen: Preferences; actions: ItemActions };
 
 /** One row of a conversation. */
-export function FeedItem({ row, turn, isLast, chosen, actions }: Props): ReactNode {
+export function FeedItem({ row, turn, isLast, live, chosen, actions }: Props): ReactNode {
   const { host, sessionId, agent = '', files, isBusy, quote, fork, send, openSession, openSubagent, titleOf } = actions;
   switch (row.row) {
     case 'user':
@@ -54,9 +56,9 @@ export function FeedItem({ row, turn, isLast, chosen, actions }: Props): ReactNo
     case 'agent':
       return <AgentMessage row={row} turn={turn} isLast={isLast} chosen={chosen} quote={quote} fork={fork && row.forkAt !== undefined ? () => fork(row.forkAt!) : undefined} {...files} />;
     case 'tools':
-      return <ToolRun run={row} chosen={chosen} {...{ openSubagent, openSession, titleOf }} />;
+      return <ToolRun run={row} live={live} chosen={chosen} {...{ openSubagent, openSession, titleOf }} />;
     case 'turnEnd':
-      return row.summary.ms !== undefined && <p className="text-xs text-muted-foreground tabular-nums">{[row.summary.model, durationWords(row.summary.ms)].filter(Boolean).join(' · ')}</p>;
+      return row.summary.ms !== undefined && <p className="text-xs text-muted-foreground tabular-nums">{[row.summary.model && modelWords(row.summary.model), durationWords(row.summary.ms)].filter(Boolean).join(' · ')}</p>;
     case 'approval':
       return <Decided row={row} />;
     case 'stopped':

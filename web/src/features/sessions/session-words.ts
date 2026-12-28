@@ -14,6 +14,13 @@ const locale = navigator.language;
 
 export const titleOf = ({ title }: Pick<ListedSession, 'title'>) => title ?? copy.chatSessionUntitled(locale);
 
+/** What was written in a session and not sent, in a line; undefined when there is nothing. */
+export function draftWords({ draft }: Pick<ListedSession, 'draft'>): string | undefined {
+  const words = draft?.text.split('\n').find((line) => line.trim() !== '');
+  const count = draft?.files?.length ?? 0;
+  return words?.trim() ?? (count > 0 ? copy.sessionDraftAttachments(locale, { count }) : undefined);
+}
+
 export const statusWords: Record<SessionStatus, string> = {
   needsYou: copy.sessionStatusNeedsYou(locale), working: copy.sessionStatusWorking(locale), unread: copy.sessionStatusUnread(locale), idle: copy.sessionStatusIdle(locale), asleep: copy.sessionStatusAsleep(locale),
 };

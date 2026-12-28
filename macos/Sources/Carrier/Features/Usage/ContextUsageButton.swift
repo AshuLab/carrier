@@ -15,6 +15,8 @@ struct ContextUsageButton: View {
     let hostName: String?
     /// Whether the agent is answering: its end asks the quotas again, since the turn spent some.
     let busy: Bool
+    /// A session that is still to begin has no context to tell: only the limits.
+    var isNew = false
     @State private var open = false
 
     private var usage: AccountUsage? { accountUsage(account, in: store.quotas, now: Int(Date().timeIntervalSince1970 * 1000)) }
@@ -27,7 +29,7 @@ struct ContextUsageButton: View {
             .help(words)
             .accessibilityLabel(Copy.usageRingNone())
             .accessibilityValue(words)
-            .popover(isPresented: $open, arrowEdge: .top) { ContextUsageDetail(context: context, account: account, store: store, hostName: hostName, usage: usage, close: { open = false }) }
+            .popover(isPresented: $open, arrowEdge: .top) { ContextUsageDetail(context: context, account: account, store: store, hostName: hostName, usage: usage, isNew: isNew, close: { open = false }) }
             // asked when it appears, when a turn ends and when the popover opens, and never more than once a minute (the host's own)
             .task { await store.loadUnlessRecent() }
             .onChange(of: busy) { _, working in if working == false { Task { await store.loadUnlessRecent() } } }
@@ -93,6 +95,7 @@ private struct ContextUsageDetail: View {
     let store: UsageStore
     let hostName: String?
     let usage: AccountUsage?
+    let isNew: Bool
     let close: () -> Void
 
     var body: some View {
@@ -103,10 +106,10 @@ private struct ContextUsageDetail: View {
                     Text(context.share == nil ? Copy.chatContextTokens(count: context.text()) : context.text()).scaledFont(10.5).foregroundStyle(.secondary)
                         .padding(.leading, context.share == nil ? Tokens.Space.none : Tokens.Space.s54)
                 }
-            } else {
+            } else if isNew == false {
                 Text(Copy.usageContextUnknown()).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            SettingsDivider()
+            if isNew == false { SettingsDivider() }
             if let usage {
                 AccountUsageMeters(usage: usage)
             } else {

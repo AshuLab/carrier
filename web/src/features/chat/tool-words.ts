@@ -1,3 +1,4 @@
+import type { ChipColor } from '@/components/KindChip';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { broughtBy, changeOf, sessionCall, stepKind, type SessionAction, type StepKind } from '../../core/chat/call-steps.ts';
 import type { Call, Row, Thought } from '../../core/chat/feed/rows.ts';
@@ -66,16 +67,42 @@ export function runTitle(run: Run): string {
   return calls.every(({ kind }) => kind === 'read' || kind === 'search') ? copy.chatGroupExplored(locale) : copy.chatGroupWorked(locale);
 }
 
-/** "3 thoughts · 2 files read · 1 command". */
-export function runSummary({ calls, thoughts, subagents }: Run): string {
+export type PartKind = StepKind | 'thought' | 'subagents';
+/** Each kind of step there was, with how many: "3 thoughts", "2 files read". */
+export function runParts({ calls, thoughts, subagents }: Run): { kind: PartKind; words: string }[] {
   const of = (kind: StepKind) => calls.filter((call) => stepKind(call) === kind);
-  const parts: [number, (locale: string, args: { count: number }) => string][] = [
-    [thoughts.length, copy.chatSummaryThoughts], [of('read').length, copy.chatSummaryFilesRead], [of('search').length, copy.chatSummarySearches],
-    [new Set(of('edit').map(({ id, arg }) => arg || id)).size, copy.chatSummaryFilesChanged], [of('shell').length, copy.chatSummaryCommands], 
-    [of('session-read').length, copy.chatSummarySessionsRead], [of('session-send').length, copy.chatSummarySessionsSent], [of('session-stop').length, copy.chatSummarySessionsStopped], [of('session-list').length, copy.chatSummarySessionLists],
-    [of('mcp').length, copy.chatSummaryMcpCalls], [subagents.length, copy.chatSummarySubagents], [of('skill').length, copy.chatSummarySkills], [of('web').length, copy.chatSummaryWebLookups], [of('image').length, copy.chatSummaryImages], [of('other').length, copy.chatSummaryOtherTools],
-  ];
-  return parts.flatMap(([count, words]) => (count === 0 ? [] : [words(locale, { count })])).join(' · ');
+  const words: Record<PartKind, (locale: string, args: { count: number }) => string> = {
+    thought: copy.chatSummaryThoughts, read: copy.chatSummaryFilesRead, search: copy.chatSummarySearches, edit: copy.chatSummaryFilesChanged, shell: copy.chatSummaryCommands,
+    'session-read': copy.chatSummarySessionsRead, 'session-send': copy.chatSummarySessionsSent, 'session-stop': copy.chatSummarySessionsStopped, 'session-list': copy.chatSummarySessionLists,
+    mcp: copy.chatSummaryMcpCalls, subagents: copy.chatSummarySubagents, skill: copy.chatSummarySkills, web: copy.chatSummaryWebLookups, image: copy.chatSummaryImages, other: copy.chatSummaryOtherTools,
+  };
+  const countOf = (kind: PartKind) => (kind === 'thought' ? thoughts.length : kind === 'subagents' ? subagents.length : kind === 'edit' ? new Set(of('edit').map(({ id, arg }) => arg || id)).size : of(kind).length);
+  return (Object.keys(words) as PartKind[]).flatMap((kind) => (countOf(kind) === 0 ? [] : [{ kind, words: words[kind](locale, { count: countOf(kind) }) }]));
+}
+export const runSummary = (run: Run): string => runParts(run).map(({ words }) => words).join(' · ');
+
+/** The lines its edits put and took. */
+export function runLines({ calls }: Run): { added: number; removed: number } {
+  const rows = calls.flatMap(changeOf);
+  return { added: rows.filter(({ sign }) => sign === '+').length, removed: rows.filter(({ sign }) => sign === '-').length };
+}
+
+/** What the agent waits on now, by its kind; none for a tool that is of no kind. */
+export function chipOf({ calls, subagents }: Run, isWaiting: boolean): { color: ChipColor; words: string; kind?: PartKind } | undefined {
+  if (isWaiting) return { color: 'attention', words: copy.sessionStatusNeedsYou(locale) };
+  const count = subagents.filter(({ status }) => status === 'running').length;
+  if (count > 0) return { color: 'subagents', words: copy.chatChipSubagents(locale, { count }), kind: 'subagents' };
+  const call = calls.findLast(({ status }) => status === 'running');
+  if (call === undefined) return { color: 'thought', words: copy.chatChipThinking(locale) };
+  if (sessionCall(call)) return { color: 'files', words: copy.chatChipSession(locale), kind: stepKind(call) };
+  switch (call.kind) {
+    case 'read': return { color: 'files', words: copy.chatChipRead(locale), kind: 'read' };
+    case 'search': return { color: 'files', words: copy.chatChipSearch(locale), kind: 'search' };
+    case 'edit': return { color: 'files', words: copy.chatChipEdit(locale), kind: 'edit' };
+    case 'shell': return { color: 'shell', words: copy.chatChipShell(locale), kind: 'shell' };
+    case 'mcp': return { color: 'mcp', words: mcpOf(call.tool)?.[0] ?? call.tool, kind: 'mcp' };
+    case 'other': return undefined;
+  }
 }
 
 /** What the agent does now. */

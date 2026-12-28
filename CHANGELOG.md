@@ -39,7 +39,12 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   The message box has one button for the account, the model, its reasoning and its access, and beside Send the drafts, what the account used and the microphone, in a new session too.
   What is written in a new session goes to the sidebar as a draft when you leave its page.
   A session in a list says what it does as the Mac app does: a light round its project's icon and a clock while it works, and "Needs you" or "Done" in the place of its time.
+  The chat, its header and the message box are drawn as the Mac app's: a run of steps with an icon for each kind and a light while it works, the agents and processes in one capsule, and the microphone always beside Send.
+  A session with something written and not sent says Draft in the sidebar, and its text can be thrown away from there.
+  Its buttons and the row on screen take the accent you chose, the theme's, or the system's.
   It has no terminals.
+- New session in the Mac app has the ring of the limits of the account you chose, beside the microphone.
+- A row of the Archive shows the session's pull request and the lines it changed, and a pull request merged after the session was archived says so.
 - Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.
   Supertonic 3 speaks every language of the calls.
@@ -47,6 +52,7 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 
 ### Changed
 
+- In the Sessions page a scratch session begins from the arrow of New session, in place of a pencil alone.
 - Fleet has one block of controls in every state, with the steps of a start, and a stopped Fleet still shows its epics as they were.
 - The Fleet sidebar has play and pause, groups what needs you, what is ready for test and what is working, and each epic shows its step and who is working on it.
 - An epic's pull request, its checks and its comments are read from GitHub when they change, when an agent pushes and when you open the epic or come back to the app, not only every five minutes, and an epic you merge on GitHub ends at once.

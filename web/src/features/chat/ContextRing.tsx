@@ -23,9 +23,9 @@ export function ContextRing({ isNew, context, usage, account, otherHost, openUsa
   return (
     <Popover>
       <PopoverTrigger render={<InputGroupButton size="icon-sm" aria-label={said} title={said} />}>
-        <svg viewBox="0 0 16 16" className="-rotate-90" fill="none" strokeWidth="1.5" aria-hidden>
-          <Ring radius={7} share={full} />
-          <Ring radius={4} share={first && first.solid + first.refilling} isOld={limits?.stale} />
+        <svg viewBox="0 0 20 20" className="size-5 -rotate-90" fill="none" strokeWidth="2" aria-hidden>
+          <Ring radius={9} share={full} />
+          <Ring radius={5} share={first && first.solid + first.refilling} isOld={limits?.stale} />
         </svg>
       </PopoverTrigger>
       <PopoverContent className="w-72 gap-4" align="end">
@@ -42,9 +42,10 @@ export function ContextRing({ isNew, context, usage, account, otherHost, openUsa
   );
 }
 
+/** Orange when it is nearly full, as the bars of the Usage page. */
 const Ring = ({ radius, share = 0, isOld }: { radius: number; share?: number; isOld?: boolean }) => (
   <g className={isOld ? 'opacity-50' : undefined}>
-    <circle cx="8" cy="8" r={radius} className="stroke-muted-foreground/30" />
-    {share > 0 && <circle cx="8" cy="8" r={radius} pathLength="1" className={share >= NEAR ? 'stroke-amber-500' : 'stroke-current'} strokeDasharray={`${share} 1`} />}
+    <circle cx="10" cy="10" r={radius} className="stroke-foreground/12" />
+    {share > 0 && <circle cx="10" cy="10" r={radius} pathLength="1" className={share >= NEAR ? 'stroke-amber-500' : 'stroke-primary'} strokeDasharray={`${share} 1`} />}
   </g>
 );

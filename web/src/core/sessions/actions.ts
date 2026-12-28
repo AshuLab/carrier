@@ -38,6 +38,8 @@ export function sessionActions(host: HostConnection, store: SessionsStore, owed:
     },
     restore: (sessionId: string) => save(sessionId, () => store.mark(sessionId, { archived: false }, () => host.ask('archive', { sessionId, archived: false }))),
     rename: (sessionId: string, title: string) => save(sessionId, () => store.mark(sessionId, { title: title.trim() || null }, () => host.ask('rename', { sessionId, title }))),
+    /** What is written in it and not sent; null throws it away. */
+    setDraft: (sessionId: string, draft: ListedSession['draft']) => save(sessionId, () => store.mark(sessionId, { draft }, () => host.ask('setDraft', { sessionId, draft: draft ?? null }))),
     regenerateTitle: (sessionId: string) => save(sessionId, () => host.ask('regenerateTitle', { sessionId })),
     /** Ends the turn in progress. */
     stop: (sessionId: string) => save(sessionId, () => host.ask('interrupt', { sessionId })),

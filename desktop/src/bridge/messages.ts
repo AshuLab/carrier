@@ -50,4 +50,4 @@ export const desktopCommand: z.ZodType<DesktopCommand> = z.discriminatedUnion('d
   z.strictObject({ do: z.literal('translucent'), on: z.boolean() }),
   z.strictObject({ do: z.literal('update'), step: z.enum(['check', 'download', 'install']) }),
 ]);
-export const desktopQuestion = z.enum(['openAtLogin', 'refusedKeys', 'permissions', 'microphone', 'pasted', 'floatingSpot', 'update']);
+export const desktopQuestion = z.enum(['openAtLogin', 'accent', 'refusedKeys', 'permissions', 'microphone', 'pasted', 'floatingSpot', 'update']);

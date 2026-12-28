@@ -1,5 +1,6 @@
-import { CheckIcon, CopyIcon, GitForkIcon, ReplyIcon } from '@/components/icons';
+import { CheckIcon, CopyIcon, GitBranchIcon, ReplyIcon } from '@/components/icons';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Message, MessageContent, MessageFooter } from '@/components/ui/message';
@@ -11,7 +12,9 @@ import { jsonMessage } from '../../core/chat/json-message.ts';
 import { linkAction, type FileLinks } from '../../core/files/links.ts';
 import { fileMentions } from '../../core/files/mentions.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
-import { clockWords } from '../../core/preferences/time.ts';
+import { timeAgoWords } from '../../core/preferences/time.ts';
+import { useNow } from '@/hooks/use-now';
+import { modelWords } from '../fleet/epic/timeline-agents.ts';
 import type { OpenHere } from '../message/SentFiles.tsx';
 import { durationWords, tokenWords } from './figures.ts';
 import { JsonReport } from './JsonReport.tsx';
@@ -34,9 +37,14 @@ function breakdown({ context, input, cacheRead, cacheWrite, output }: TurnSummar
   const counts = [input !== undefined && copy.chatBreakdownInput(locale, { count: input }), cacheRead !== undefined && copy.chatBreakdownCacheRead(locale, { count: cacheRead }), cacheWrite !== undefined && copy.chatBreakdownCacheWrite(locale, { count: cacheWrite }), output !== undefined && copy.chatBreakdownOutput(locale, { count: output })].filter((one) => one !== false);
   return [context !== undefined && copy.chatBreakdownContext(locale, { count: context }), counts.length > 0 && copy.chatBreakdownCalls(locale), ...counts].filter(Boolean).join('\n');
 }
+const control = 'text-muted-foreground [&_svg]:size-3.5!';
 function Action({ words, onClick, children }: { words: string; onClick(): void; children: ReactNode }) {
-  return <Button variant="ghost" size="icon-xs" aria-label={words} title={words} onClick={onClick}>{children}</Button>;
+  return <Button variant="ghost" size="icon-xs" className={control} aria-label={words} title={words} onClick={onClick}>{children}</Button>;
 }
+
+const HOUR = 3_600_000;
+/** It counts while a minute more is seen. */
+const Ago = ({ at, chosen }: { at: number; chosen: Preferences }) => timeAgoWords(at, useNow(Date.now() - at < HOUR), chosen, locale);
 
 /** What the agent said, and under it what can be done with it and what its turn took. */
 export function AgentMessage({ row, turn, isLast, chosen, quote, fork, links, files, folder, openHere }: Props) {
@@ -64,7 +72,6 @@ export function AgentMessage({ row, turn, isLast, chosen, quote, fork, links, fi
   const linked = useMemo(() => names.filter((name) => found[name] && linkAction(found[name], folder)), [names, found, folder]);
   const parts = footerParts({ pointed: isPointed || isCopied, last: isLast }, chosen);
   const details = turn && parts ? [
-    parts.time && turn.at !== undefined && clockWords(turn.at, chosen, locale), turn.summary.model,
     parts.duration && turn.summary.ms !== undefined && durationWords(turn.summary.ms), ...numbersOf(turn.summary, parts.numbers),
   ].filter(Boolean).join(' · ') : '';
   return (
@@ -72,17 +79,19 @@ export function AgentMessage({ row, turn, isLast, chosen, quote, fork, links, fi
       <MessageContent>
         <div ref={said} {...{ [SAID]: '' }}>{report ? <JsonReport message={report} /> : <Markdown text={text} files={linked} openFile={open} />}</div>
         {writing === false && (
-          <MessageFooter className={`h-6 gap-1 px-0 focus-within:opacity-100 ${parts ? '' : 'opacity-0'}`}>
+          <MessageFooter className={`h-6 gap-3 px-0 focus-within:opacity-100 ${parts ? '' : 'opacity-0'}`}>
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={copyWords} title={copyWords} />}>{isCopied ? <CheckIcon /> : <CopyIcon />}</DropdownMenuTrigger>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" className={control} aria-label={copyWords} title={copyWords} />}>{isCopied ? <CheckIcon className="text-green-600 dark:text-green-400" /> : <CopyIcon />}</DropdownMenuTrigger>
               <DropdownMenuContent className="w-44">
                 <DropdownMenuItem onClick={() => copyAs(text)}>{copy.chatCopyAsMarkdown(locale)}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => copyAs(said.current!.innerText)}>{copy.chatCopyAsPlainText(locale)}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
             {quote && <Action words={copy.chatReplyToMessage(locale)} onClick={() => quote(said.current!.innerText)}><ReplyIcon /></Action>}
-            {fork && <Action words={copy.chatForkFromHere(locale)} onClick={fork}><GitForkIcon /></Action>}
-            <span className="truncate pl-1 font-normal tabular-nums" title={turn && breakdown(turn.summary)}>{details}</span>
+            {fork && <Action words={copy.chatForkFromHere(locale)} onClick={fork}><GitBranchIcon /></Action>}
+            {parts?.time && turn?.at !== undefined && <span className="shrink-0 font-normal"><Ago at={turn.at} chosen={chosen} /></span>}
+            {parts && turn?.summary.model && <Badge variant="secondary" className="h-4.5 text-[0.6875rem]" title={turn.summary.model}>{modelWords(turn.summary.model)}</Badge>}
+            <span className="truncate font-normal tabular-nums" title={turn && breakdown(turn.summary)}>{details}</span>
           </MessageFooter>
         )}
       </MessageContent>

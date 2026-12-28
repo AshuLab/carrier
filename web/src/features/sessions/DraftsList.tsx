@@ -1,12 +1,12 @@
 import { Trash2Icon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { SidebarGroup, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { toast } from '@/components/ui/toast';
 import type { Host } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import { DraftBadge } from './RowFace.tsx';
 import type { NewSessionDraft } from '../../core/sessions/sessions.ts';
 
 /** The new sessions of a host that were written and not sent. */
@@ -30,6 +30,7 @@ export function DraftsList({ host: { id, sessions, newSession }, where }: { host
   if (drafts.length === 0) return null;
   return (
     <SidebarGroup className="py-1">
+      <SidebarGroupLabel>{copy.chatDraftsTitle(locale)}</SidebarGroupLabel>
       <SidebarMenu>
         {drafts.map((draft) => (
           <ContextMenu key={draft.id}>
@@ -40,7 +41,7 @@ export function DraftsList({ host: { id, sessions, newSession }, where }: { host
                   told(newSession.openDraft(draft));
                 }}
               >
-                <Badge variant="outline">{copy.sessionDraftBadge(locale)}</Badge><span>{draft.text || (draft.files.length > 0 ? copy.sessionDraftAttachments(locale, { count: draft.files.length }) : copy.sessionDraftUntitled(locale))}</span>
+                <span>{draft.text || (draft.files.length > 0 ? copy.sessionDraftAttachments(locale, { count: draft.files.length }) : copy.sessionDraftUntitled(locale))}</span><span className="ml-auto md:-mr-6 md:group-focus-within/menu-item:invisible md:group-hover/menu-item:invisible"><DraftBadge /></span>
               </SidebarMenuButton>
               <SidebarMenuAction showOnHover aria-label={copy.sessionDraftDiscard(locale)} title={copy.sessionDraftDiscard(locale)} onClick={() => told(remove(draft))}><Trash2Icon /></SidebarMenuAction>
             </ContextMenuTrigger>

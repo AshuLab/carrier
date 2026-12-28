@@ -7,8 +7,9 @@ import { accentOf, inkOn, lookVariables, themes, tileColors } from './themes.ts'
 
 test('every theme of the preferences has its colors', () => expect(themes).toEqual(preferenceShapes['appearance.theme']));
 
-test("Carrier's own theme changes nothing but the accent, and only when there is one", () => {
-  expect(lookVariables({ 'appearance.theme': 'carrier', 'appearance.tint': 'off' }, 'dark')).toEqual({});
+test("Carrier's own theme changes nothing but the accent, which is the system's until the person chooses one", () => {
+  expect(lookVariables({ 'appearance.theme': 'carrier', 'appearance.tint': 'off' }, 'dark')).toEqual({ '--primary': '#0a84ff', '--primary-foreground': '#ffffff', '--ring': '#0a84ff' });
+  expect(lookVariables({ 'appearance.theme': 'carrier', 'appearance.tint': 'off' }, 'dark', '#ff9f0a')).toMatchObject({ '--primary': '#ff9f0a' });
   expect(lookVariables({ 'appearance.theme': 'carrier', 'appearance.accent': 'orange', 'appearance.tint': 'off' }, 'dark')).toEqual({ '--primary': '#ff9f0a', '--primary-foreground': '#000000', '--ring': '#ff9f0a' });
   expect(lookVariables({ 'appearance.theme': 'nord', 'appearance.accent': undefined, 'appearance.tint': 'off' }, 'dark')).toMatchObject({ '--background': '#2e3440', '--primary': '#88c0d0' });
 });

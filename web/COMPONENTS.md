@@ -12,14 +12,17 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | Piece | Use it for | Not for |
 |---|---|---|
 | `PageHeader` (`features/shell`) | The top of every page: back, forward, its title and what can be done | A title inside a page (`RowGroup`) |
+| `Capsule` | Buttons of a header that go together, with a line between them; `isWorking` sends a light round it | One button with words (`Button`) |
 | `SidebarSection` | A section of the sidebar: its row with its `count` or its state at the `end`, a search and tools that show when it is pointed at, and the list that opens under it | A group inside a list |
 | `HeaderSearch` | The search of a page, in its header: a button that opens its field | The search of a section of the sidebar (`SidebarSection`) |
 | `EmptyState` | Nothing to show, or its content on its way (`isLoading`): what it is, why, and what can be done | One line inside a list, a picker or the sidebar (`EmptyLine`) |
 | `FoldCard` | A thing that happened, in one line of fixed slots that folds its detail: a run of steps, a delegation, a preparation, an execution | A row of Settings (`Row`), a row that opens a page of Settings (`LinkRow`) |
 | `FoldRow` | A step inside a `FoldCard`, that can open too | |
+| `StepNode`, `StepNodes` | What a step was, as an icon in a circle: `thought` in violet, `failed` in red; several, one beside the next | An account (`AccountMark`), a project (`ProjectTile`) |
+| `KindChip` | What the agent waits on now, in the color of its kind (`semantic.toolCall` of the tokens) | A state or a tag (`Badge`) |
 | `Facts` | What is known of something, each with its name before it, in a card or a popover | A setting (`Row`), a figure (`Figure`) |
 | `PeekCard` | More of a row of the sidebar, for who stops on it | What a click opens (`Popover`), a word on a button (its `title`) |
-| `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
+| `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about; `icon` says what a notice is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
 | `RowGroup`, `Row`, `LinkRow` | A titled card of rows, a row with its control, a row that opens a screen | |
 | `PickLine` | One thing to pick in a list: its icon, its words, what says more of it and its badges at the `end`; with `chosen`, a tick on the one that is | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |
 | `RowButton` | The words of a row that press the whole of it, when the row has other buttons too | A row of Settings (`LinkRow`) |
@@ -37,6 +40,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `FileMark` | The icon of a file or a folder by its name, in the set the person chose | A place that is no path |
 | `ProjectTile` | A project: its picture, or its mark or letters on its color; `ProjectIcon` (`features/projects`) finds the picture its host keeps. In a list it is `isQuiet`: grey until its row is pointed at or open | |
 | `WorkingRing` | The light round a project's tile (its `turning`): its agent works, waits for what it started, or just ended | The state of something at rest: its words say it |
+| `GlowEdge` | The light round the edge of what works now, amber when it waits for the person | A project's tile (`WorkingRing`) |
 | `AccountMark` | An account: the icon the person gave it, or the mark of its agent | |
 | `LineCounts` | The lines that came and went; `isQuiet` in the color of the words around it | |
 | `tones.ts`, `marks.ts` | The colors and the marks a project, a host or an account can be given | The state of something (`Dot`) |
@@ -48,6 +52,9 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 
 - `FoldCard` has its slots always in the same order: mark, title, accessory, summary, and at the right alert, time and chevron.
   A button of its own goes in `action`, outside what folds, and what must be seen while it is folded goes in `footer`.
+- A `FoldCard` that ended has no mark: its green tick shows for a moment and gives its place back, and only what failed or was stopped keeps one.
+  With `glow` a light goes round it: the agent is in it now, or waits for the person.
+- The row of the sidebar that is on screen wears the accent, or the color of its host (`index.css`); the accent is the one the person chose, the theme's, or the system's.
 - A `LinkRow` with an `action` has no chevron: its button is at the end of the row, and the row opens the screen.
 - `WebLink` opens only `http` and `https`: with any other address the button is not drawn and the tag is only words.
 - With nothing inside yet, a `FoldCard` keeps the place of its chevron, so nothing moves when the first step comes.

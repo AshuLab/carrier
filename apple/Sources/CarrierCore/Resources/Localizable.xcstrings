@@ -21026,6 +21026,23 @@
         }
       }
     },
+    "dictationChooseModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a model"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un modelo"
+          }
+        }
+      }
+    },
     "dictationCleanedTag": {
       "extractionState": "manual",
       "localizations": {
@@ -23748,6 +23765,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prueba con otra palabra u otro filtro."
+          }
+        }
+      }
+    },
+    "dictationNoModelHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictation needs a speech model, and none is downloaded yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dictado necesita un modelo de voz y todavía no hay ninguno descargado."
           }
         }
       }

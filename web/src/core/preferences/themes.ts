@@ -39,8 +39,10 @@ export const inkOn = (color: string): string => (luminance(color) > 0.36 ? '#000
 /** Black or white over a surface, the one that is read better. */
 const inkOver = (color: string): string => (luminance(color) > 0.179 ? '#000000' : '#ffffff');
 
-// Carrier's own surfaces and accent, as `index.css` has them
-const carrier = { light: { window: '#ffffff', sidebar: '#fafafa', accent: '#171717' }, dark: { window: '#0a0a0a', sidebar: '#171717', accent: '#e5e5e5' } };
+/** The accent of a Mac on which nobody chose one, and of where the system's is not known. */
+const MAC_BLUE = { light: '#007aff', dark: '#0a84ff' };
+// Carrier's own surfaces, as `index.css` has them, and its accent, which is the system's
+const carrier = { light: { window: '#ffffff', sidebar: '#fafafa', accent: MAC_BLUE.light }, dark: { window: '#0a0a0a', sidebar: '#171717', accent: MAC_BLUE.dark } };
 /** The accent a theme gives when the person chose none. */
 export const ownAccent = (theme: Theme, scheme: Scheme): string => themeColors(theme, scheme).accent ?? carrier[scheme].accent;
 
@@ -54,7 +56,6 @@ export function tileColors(theme: Theme, scheme: Scheme) {
 
 const mix = (color: string, over: string, share: number) => `color-mix(in oklab, ${color}, ${over} ${share}%)`;
 const tints = { off: 0, subtle: 0.06, strong: 0.14 };
-const MAC_BLUE = { light: '#007aff', dark: '#0a84ff' };
 
 /** The solid colors of the window and the sidebar, with the tint: the theme's own color, never the accent the person chose for the buttons. */
 export function surfacesOf({ 'appearance.theme': theme, 'appearance.tint': tint }: Pick<Look, 'appearance.theme' | 'appearance.tint'>, scheme: Scheme) {
@@ -64,10 +65,10 @@ export function surfacesOf({ 'appearance.theme': theme, 'appearance.tint': tint 
   return { window: tinted(window), sidebar: tinted(sidebar) };
 }
 
-/** The variables of `index.css` a look changes. Carrier's own theme with no tint is what the file says. */
-export function lookVariables({ 'appearance.theme': theme, 'appearance.accent': chosen, 'appearance.tint': tint }: Look, scheme: Scheme): Record<string, string> {
+/** The variables of `index.css` a look changes. Carrier's own theme with no tint has the surfaces of the file, and the accent of the system. */
+export function lookVariables({ 'appearance.theme': theme, 'appearance.accent': chosen, 'appearance.tint': tint }: Look, scheme: Scheme, system: string = MAC_BLUE[scheme]): Record<string, string> {
   const colors = themeColors(theme, scheme);
-  const main = accentOf(chosen) ?? colors.accent;
+  const main = accentOf(chosen) ?? colors.accent ?? system;
   const { window, sidebar } = surfacesOf({ 'appearance.theme': theme, 'appearance.tint': tint }, scheme);
   const ink = scheme === 'dark' ? '#ffffff' : '#000000';
   const raised = scheme === 'dark' ? mix(window, ink, 6) : mix(window, '#ffffff', 60);
@@ -78,7 +79,7 @@ export function lookVariables({ 'appearance.theme': theme, 'appearance.accent': 
       '--muted-foreground': mix(window, ink, 64), '--border': mix(window, ink, 12), '--input': mix(window, ink, 17),
       '--sidebar': sidebar, '--sidebar-accent': mix(sidebar, ink, 8), '--sidebar-border': mix(sidebar, ink, 10),
     }),
-    ...(main && { '--primary': main, '--primary-foreground': inkOn(main), '--ring': main }),
+    '--primary': main, '--primary-foreground': inkOn(main), '--ring': main,
   };
 }
 

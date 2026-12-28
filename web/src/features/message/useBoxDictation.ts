@@ -21,7 +21,7 @@ export function useBoxDictation(dictation: Dictation | undefined, owner: string,
   useEffect(() => () => session?.stop(owner), [session, owner]);
   const isMine = state?.owner === owner && state.status !== 'idle';
   return {
-    isOffered: missing === undefined,
+    missing,
     status: isMine ? state.status : ('idle' as const),
     modelReady: state?.modelReady === true,
     slow: state?.slow === true,

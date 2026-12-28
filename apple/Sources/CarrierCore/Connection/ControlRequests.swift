@@ -5,7 +5,11 @@ import Foundation
 // (a newer engine answering something this app cannot read is treated as having none of it); a dead connection does not.
 extension ControlClient {
     /// What the engine reports, decoded from the reply as it is read; a snapshot this app cannot read throws `SnapshotError` with the field.
-    public func snapshot() throws -> PanelSnapshot { try request("snapshot", as: PanelSnapshot.self, decoding: decodeSnapshot) }
+    public func snapshot() throws -> PanelSnapshot {
+        var snapshot = try request("snapshot", as: PanelSnapshot.self, decoding: decodeSnapshot)
+        if capabilities.contains(.stopWhenFinished) { snapshot.canStopWhenFinished = true }
+        return snapshot
+    }
 
     public func sessions(repo: String, issue: Int) throws -> SessionsReply? {
         try ask(.sessions, "sessions", try epicFields(repo, issue))
@@ -13,7 +17,7 @@ extension ControlClient {
 
     public func events(executionId: String, after: Int = 0, limit: Int = 200) throws -> EventsReply? {
         guard (1...200).contains(limit), after >= 0 else { throw ControlError.remote(.rangeInvalid) }
-        return try ask(.events, "events", ",\"executionId\":\"\(try uuid(executionId))\",\"after\":\(after),\"limit\":\(limit)")
+        return try ask(.events, "events", keepOnRefusal: true, ",\"executionId\":\"\(try uuid(executionId))\",\"after\":\(after),\"limit\":\(limit)")
     }
 
     public func epic(repo: String, issue: Int) throws -> EpicReply? {
@@ -35,8 +39,27 @@ extension ControlClient {
 
     /// Asks the engine to put a stopped epic back in the queue; it answers when the epic has started again. false, with nothing sent,
     /// when this engine cannot be asked. A refusal throws `.remote(reason)` and leaves the capability alone: it says nothing about the engine.
-    public func resumeEpic(repo: String, issue: Int) throws -> Bool {
-        try request("resumeEpic", requires: .resumeEpic, fields: try epicFields(repo, issue)) != nil
+    public func resumeEpic(repo: String, issue: Int, answer: EpicAnswer? = nil, move: QuotaMove? = nil) throws -> Bool {
+        var fields = try epicFields(repo, issue)
+        func add(_ name: String, _ value: some Encodable) throws { fields += ",\"\(name)\":" + String(decoding: try JSONEncoder().encode(value), as: UTF8.self) }
+        if let answer { try add("answer", answer) }
+        if let value = move?.author { try add("author", value) }
+        if let value = move?.reviewer { try add("reviewer", value) }
+        if let value = move?.lead { try add("lead", value) }
+        if let value = move?.extraReviewers { try add("extraReviewers", value) }
+        if let value = move?.from { try add("from", value) }
+        return try request("resumeEpic", requires: answer == nil ? .resumeEpic : .resumeWithAnswer, fields: fields) != nil
+    }
+
+    /// Schedules one epic stopped on its quota for when it comes back. false, with nothing sent, when this engine cannot be asked; a refusal is
+    /// about that epic and leaves the capability alone.
+    public func waitForQuota(repo: String, issue: Int) throws -> Bool {
+        try request("waitForQuota", requires: .waitForQuota, fields: try epicFields(repo, issue)) != nil
+    }
+
+    /// Asks the engine to read from GitHub what it says of this epic; the next `epic` replies carry it. Nothing is sent to an engine that cannot be asked.
+    public func refreshEpic(repo: String, issue: Int) throws {
+        _ = try request("refreshEpic", requires: .refreshEpic, fields: try epicFields(repo, issue))
     }
 
     /// Asks the engine to read `engine.json` and `providers.json` again; it answers when it runs on them. false, with nothing sent, when this

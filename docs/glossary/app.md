@@ -1,9 +1,9 @@
 # App
 
-**Call group** - A run of the agent's tool calls (and thoughts, when the events carry them) with nothing between them but other calls, drawn in the Agent output tab and in a session's conversation as the same one glass card: "Ran 4 commands" (or Explored, Changed, Worked), what it counted, "N failed", and a timer and shimmer while the agent works in it. It folds until opened and then lists its steps. A message, a note, an error, a skill or a slice ends the run; a lone call is a group of one.
+**Call group** - A run of the agent's tool calls (and thoughts, when the events carry them) with nothing between them but other calls, drawn in an epic's agent session and in a session's conversation as the same one glass card: "Ran 4 commands" (or Explored, Changed, Worked), what it counted, "N failed", and a timer and shimmer while the agent works in it. It folds until opened and then lists its steps. A message, a note, an error, a skill or a slice ends the run; a lone call is a group of one.
 _Avoid_: batch (that is slices started together), step, turn.
 
-**Slice card** - The card of the Agent output tab that stands for one subagent building one slice: its state, its slice and title, its counts and pull request, placed in the log where the slice was taken and opening the subagent's view on its own calls.
+**Slice card** - The card of an epic's agent session that stands for one subagent building one slice: its state, its slice and title, its counts and pull request, placed in the log where the slice was taken and opening the subagent's view on its own calls.
 One card per subagent; a resumed one is still one card.
 _Avoid_: lane (the place it runs in), lane card, task.
 
@@ -28,29 +28,36 @@ _Avoid_: brief bubble, prompt.
 The timer beside it is the running call's.
 _Avoid_: badge, tag, status.
 
-**Your turn** - The Carrier home's list of what needs the person: epics in human intervention, finished epics waiting to be tested, and engine problems, each with its action. It is not a status list; the sidebar already says which epics exist.
+**Your turn** - The Carrier home's list of what needs the person: epics in human intervention and engine problems, each with its action, with the finished epics waiting to be tested under their own title, Ready for test. It is not a status list; the sidebar already says which epics exist.
 _Avoid_: inbox, notifications, to-do.
+
+**Epic timeline** - The page of an epic as one vertical line of timeline steps, read from the bottom up: done ones folded, the current one large, what is to come on top.
+_Avoid_: steps bar, pipeline, lanes, history.
+
+**Timeline step** - One stop of the epic timeline, as a person reads it: a verb while it is current (Reviewing) and a noun before and after (Review 2).
+It is not a stage: a review and the fixes it asked for are one step, and Ready for test and Merged are steps with no stage.
+_Avoid_: stage, phase, round (the engine's word, never shown).
 
 **Running epic card** - The Carrier home's card for an epic that is running: its progress and one row for each agent working on it. A dashed card after the running ones stands for free room and names the next queued epic.
 _Avoid_: slot tile, agent list.
 
-**Sidebar group** - A section of the Carrier section's list in the app's sidebar that collects epics by state (Needs you, Running, Up next, Ready for test, Done, Cancelled) or, when asked, by repository. Every group collapses; Done and Cancelled start collapsed.
+**Sidebar group** - A section of the Carrier section's list in the app's sidebar that collects epics by state (Needs you, Ready for test, Working, Up next, Finished) or, when asked, by repository. Every group collapses; Finished starts collapsed.
 _Avoid_: category, folder.
 
-**Carrier home** - (The Fleet home on screen.) The page of the Carrier world, opened by selecting the Carrier section: what the Overview was (Your turn, the running epic cards, up next, the watched repositories) and the engine's controls (Check now, Pause, Stop). The Sessions world has its own, the Sessions home.
+**Carrier home** - (The Fleet home on screen.) The page of the Carrier world, opened by selecting the Carrier section: what the Overview was (Your turn, Ready for test, the running epic cards, up next, the watched repositories) and, first, the block of controls (Check now, Pause or Resume, Stop, Start), which it has in every state. The Sessions world has its own, the Sessions home.
 _Avoid_: Overview (its old name), dashboard.
 
 **Sessions home** - The page of the Sessions world, opened by selecting the Sessions row. An empty state ("No sessions yet") until user sessions exist. The Carrier world has its own, the Carrier home.
 
 **Archive page** - The page opened by the sidebar's Archive row, which stands on its own outside Sessions and shows the count of archived user sessions. An empty state until user sessions can be archived.
 
-**Carrier section** - The sidebar section for the automation, drawn like every other: an icon, the title Fleet, the engine's state (Running, Paused, Stopped or Problem, or Connecting in grey while it has not answered yet), the search and group-by actions, and its slots as bars at full width, grey while nothing runs. It shows no counters: the groups under it carry their own counts. Selected, it unfolds into the sidebar groups and the Carrier home shows in the centre. Only one of the Sessions, Carrier and Archive sections is open at a time.
+**Carrier section** - The sidebar section for the automation, drawn like every other: an icon, the title Fleet, the [Fleet badge](orchestration.md), a play or pause button, the search and group-by actions, and its slots as bars at full width, grey while nothing runs. It shows no counters: the groups under it carry their own counts. Selected, it unfolds into the sidebar groups and the Carrier home shows in the centre. Only one of the Sessions, Carrier and Archive sections is open at a time.
 _Avoid_: Carrier card (its old name, when it was a filled card with counters), status bar, footer, pill (the pill is the engine's state inside the section).
 
 **Sidebar section** - A destination of the sidebar that is drawn as an icon, a title and its actions, with no fill at rest and a light grey fill, never the system blue, only on that row when it is selected. Sessions, Carrier, Archive and Settings are sidebar sections; Sessions, Carrier and Archive unfold a list under the row that has no fill of its own, a search field under the row, and an empty state when there is nothing to list or nothing matches.
 _Avoid_: card, tab, panel.
 
-**Attention colours** - The two colours the macOS app uses for an epic that cannot go on alone: orange when a person's input is needed (the review limit was reached, the agent asks for help), red when something failed (retries exhausted, a timeout, failed authentication, a workspace problem, an invalid pull request). A kind the app does not know is orange, because a person has to act either way. Cancelled is neither: nothing is asked and nothing failed, so it is grey. Both colours still sit under the same "Needs you" group; only the colour tells which of the two it is.
+**Attention colours** - The two colours the macOS app uses for an epic that cannot go on alone: yellow when a person's input is needed (the review limit was reached, the agent asks for help), red when something failed (retries exhausted, a timeout, failed authentication, a workspace problem, an invalid pull request, a missing skill, an error of Fleet itself, a review without its verdicts). A kind the app does not know is yellow, because a person has to act either way. Cancelled is neither: nothing is asked and nothing failed, so it is grey. Both colours still sit under the same "Needs you" group; only the colour tells which of the two it is.
 _Avoid_: warning colour, error orange, problem state.
 
 **Settings group** - One part of the Settings sidebar, with a heading or without one. A divider splits the sidebar in two: the server's side above it (the Server tile alone, Remote Hosts alone, Work and Fleet) and this app's below (General to Keybindings with no heading, Workspace, Voice, System). Work and Fleet hold the pages of This Mac's server (the accounts of `providers.json`, the sessions' ages, the projects; and, in Fleet, what it watches, who works on an epic with the identity it reads GitHub as, and how it runs, with its logs). The Engine page is gone: what the app chooses about starting Fleet and the programs it runs is on the Server page. Below the divider are how the app looks and behaves, the chat, the sidebar and the terminal, dictation and calls with their audio, keeping the Mac awake, the permissions and About. A page belongs to one group.
@@ -107,7 +114,7 @@ See [onboarding](../macos/onboarding.md) and [0083](../adr/app/0083-the-first-ru
 _Avoid_: setup wizard (nothing is installed or required), welcome screen (that is its first step), tour.
 
 **File explorer** - The read-only panel to the right of a session's conversation that shows the folder the session works in: a tree, a preview of the open file, a Changes tab with its diff and a quick open. It opens from the Files button, which sits with the Terminal button, or from a file link, and it is drawn from what the session's host answers, so it works for a session of any host ([0091](../adr/app/0091-the-explorer-shows-only-the-sessions-folder-and-only-reads-it.md), [0093](../adr/app/0093-the-explorer-reads-through-read-only-requests-of-the-sessions-service-that-name-a-session-and-never-a-path-of-this-mac.md)).
-_Avoid_: file browser, Files view, Files panel (the Files changed tab is the epic's, a different thing).
+_Avoid_: file browser, Files view, Files panel.
 
 **Session root** - The folder the explorer reaches: the session's workspace, or its session worktree, on the host that owns the session. A path is inside the session or outside it, and only what is inside opens in the explorer.
 _Avoid_: project folder, base folder (that is the workspace's own folder as opposed to a worktree made from it), working directory.

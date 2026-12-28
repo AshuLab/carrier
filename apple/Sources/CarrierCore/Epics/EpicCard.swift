@@ -27,8 +27,8 @@ public struct EpicCard: Equatable {
     public var repo: String
 }
 
-public func epicCard(_ subject: EpicSubject, now: Int, bundle: Bundle? = nil, locale: Locale = .current) -> EpicCard {
-    let header = epicHeader(subject, bundle: bundle, locale: locale)
+public func epicCard(_ subject: EpicSubject, now: Int, off: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> EpicCard {
+    let header = epicHeader(subject, off: off, now: now, bundle: bundle, locale: locale)
     var steps: [EpicCard.Step] = []
     var facts: [EpicCard.Fact] = []
     var times: [String] = []
@@ -41,27 +41,31 @@ public func epicCard(_ subject: EpicSubject, now: Int, bundle: Bundle? = nil, lo
     case .queued(let epic, _):
         ago(.queued, epic.queuedAt)
     case .active(let epic):
-        steps = pipelineSteps(subject, bundle: bundle, locale: locale).dropFirst().enumerated().map { index, step in
+        let halted = off && (epic.status == .running || epic.isWaiting)
+        steps = cardSteps(subject, bundle: bundle, locale: locale).enumerated().map { index, step in
             // Ship, Review / Fix, then Ready
             let progress: Double? = switch index {
             case 0: epic.slices.flatMap { $0.total > 0 ? Double($0.done) / Double($0.total) : nil }
             case 1: epic.round.map { Double($0) / Double(max(epic.maxReviews, 1)) }
             default: nil
             }
-            return EpicCard.Step(name: step.name, state: step.state, progress: step.state == .done || step.state == .waiting ? nil : progress)
+            let state = halted && [.current, .input].contains(step.state) ? .waiting : step.state
+            return EpicCard.Step(name: step.name, state: state, progress: state == .done || state == .waiting ? nil : progress)
         }
-        facts.append(.init(label: say(Copy.epicsCardInThisStep), value: formatDuration(now - epic.stageSince)))
+        if halted == false { facts.append(.init(label: say(Copy.epicsCardInThisStep), value: formatDuration(now - epic.stageSince))) }
         if let round = roundLine(epic, bundle: bundle, locale: locale) { facts.append(.init(label: say(Copy.epicsCardReview), value: round)) }
         if let slices = epic.slices, slices.total > 0 {
             facts.append(.init(label: say(Copy.epicsDetailsLabelSlices), value: Copy.epicsCardClosed(done: slices.done, total: slices.total, bundle: bundle, locale: locale)))
         }
-        ago(.queued, epic.queuedAt)
-        ago(.started, epic.startedAt)
+        if halted == false {
+            ago(.queued, epic.queuedAt)
+            ago(.started, epic.startedAt)
+        }
     case .finished(let done):
-        steps = pipelineSteps(subject, bundle: bundle, locale: locale).dropFirst().map { EpicCard.Step(name: $0.name, state: $0.state, progress: nil) }
+        steps = cardSteps(subject, bundle: bundle, locale: locale)
         ago(.finished, done.finishedAt)
     case .ended(let epic):
-        steps = pipelineSteps(subject, bundle: bundle, locale: locale).dropFirst().map { EpicCard.Step(name: $0.name, state: $0.state, progress: nil) }
+        steps = cardSteps(subject, bundle: bundle, locale: locale)
         if epic.status == .cancelled, let reason = epic.cancelReason, reason.isEmpty == false { facts.append(.init(label: say(Copy.epicsCardReason), value: reason)) }
         ago(.finished, epic.finishedAt)
     }
@@ -69,6 +73,26 @@ public func epicCard(_ subject: EpicSubject, now: Int, bundle: Bundle? = nil, lo
     if case .active(let epic) = subject, let branch = epic.branch, branch.isEmpty == false { facts.append(.init(label: say(Copy.epicsDetailsLabelBranch), value: branch, kind: .branch)) }
 
     return EpicCard(title: header.title, name: header.repo.split(separator: "/").last.map(String.init) ?? header.repo, subtitle: header.subtitle, steps: steps, facts: facts, timeline: times.isEmpty ? nil : times.joined(separator: " · "), repo: header.repo)
+}
+
+/// Ship, Review / Fix and Ready, each with its state and no progress yet.
+private func cardSteps(_ subject: EpicSubject, bundle: Bundle?, locale: Locale) -> [EpicCard.Step] {
+    let names = [
+        Copy.epicsTimelineNoun(kind: .build, bundle: bundle, locale: locale), Copy.epicsStepReviewFix(bundle: bundle, locale: locale),
+        Copy.epicsStepReady(bundle: bundle, locale: locale),
+    ]
+    let states: [StepState]
+    switch subject {
+    case .queued: states = [.waiting, .waiting, .waiting]
+    case .finished: states = [.done, .done, .done]
+    // a cancelled epic shows it stopped at the first step: the card asks the engine nothing
+    case .ended(let epic): states = epic.status == .merged ? [.done, .done, .done] : [.cancelled, .waiting, .waiting]
+    case .active(let epic):
+        let at = epic.stage == .review || epic.stage == .fix ? 1 : 0
+        let stuck: StepState = Attention(kind: epic.needsHumanKind) == .error ? .error : .input
+        states = (0..<3).map { $0 < at ? .done : $0 == at ? (epic.status == .needsHuman ? stuck : .current) : .waiting }
+    }
+    return zip(names, states).map { EpicCard.Step(name: $0, state: $1, progress: nil) }
 }
 
 /// What the card of a row does when the pointer moves: it opens after a rest on the row, stays while the pointer is on the row or on the

@@ -5,8 +5,10 @@ import AppKit
 #endif
 
 extension Color {
-    /// What asks for the person's attention (approvals, questions): a dusty amber, less bright than the system orange.
+    /// What asks for the person's attention (approvals, questions, an epic that stopped): yellow, the same in every view.
     public static let attention = Color(Tokens.Attention.approval)
+    /// A mark over a fill of `attention`: white does not read over the yellow of a dark window.
+    public static let onAttention = Color(Tokens.Attention.ink)
 }
 
 extension EnvironmentValues {

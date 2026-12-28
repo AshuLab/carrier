@@ -6,15 +6,15 @@ import Testing
 
 @Test func anEpicThatNeedsYouIsAnOrangeDiscAndRedWhenSomethingFailed() {
     let asks = EpicMenuState.needsYou.glyphLook(attention: .input, bundle: english.bundle, locale: english.locale)
-    #expect(asks == StateGlyphLook(form: .disc, tint: .orange, mark: "!", shape: .needsAttention, label: "Needs attention"))
+    #expect(asks == StateGlyphLook(form: .disc, tint: .orange, mark: "!", shape: .needsAttention, label: "Needs you"))
     let failed = EpicMenuState.needsYou.glyphLook(attention: .error, bundle: english.bundle, locale: english.locale)
-    #expect(failed == StateGlyphLook(form: .disc, tint: .red, mark: "!", shape: .problem, label: "Needs attention"))
+    #expect(failed == StateGlyphLook(form: .disc, tint: .red, mark: "!", shape: .problem, label: "Needs you"))
     // a kind the app does not know is a person's input
     #expect(EpicMenuState.needsYou.glyphLook(bundle: english.bundle, locale: english.locale) == asks)
 }
 
-@Test func aReadyEpicIsABlueDiscAndADoneOrCancelledOneHasNoShape() {
-    #expect(EpicMenuState.ready.glyphLook(bundle: english.bundle, locale: english.locale) == StateGlyphLook(form: .disc, tint: .blue, mark: "✓", shape: .ready, label: "Ready for test"))
+@Test func aReadyEpicIsAGreenDiscAndADoneOrCancelledOneHasNoShape() {
+    #expect(EpicMenuState.ready.glyphLook(bundle: english.bundle, locale: english.locale) == StateGlyphLook(form: .disc, tint: .green, mark: "✓", shape: .ready, label: "Ready for test"))
     #expect(EpicMenuState.done.glyphLook(bundle: english.bundle, locale: english.locale) == StateGlyphLook(form: .disc, tint: .green, mark: "✓", shape: nil, label: "Done"))
     #expect(EpicMenuState.cancelled.glyphLook(bundle: english.bundle, locale: english.locale) == StateGlyphLook(form: .disc, tint: .gray, mark: "✕", shape: nil, label: "Cancelled"))
 }

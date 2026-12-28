@@ -9,6 +9,8 @@ public struct SessionsReply: Codable, Equatable {
         public var executionId: String
         public var stage: String
         public var role: String
+        /// The review slot: `reviewer`, an extra reviewer's key or `lead`; nil for the author and from an older engine.
+        public var reviewer: String?
         public var round: Int?
         public var agent: PanelSnapshot.Agent
         public var status: String
@@ -22,6 +24,8 @@ public struct SessionsReply: Codable, Equatable {
         public var failure: SessionFailure?
         /// The GitHub profile the session acted as; nil from an engine that does not send it (the app then reads it from the config).
         public var profile: String?
+        /// A review whose verdict was set aside because the pull request's head moved.
+        public var setAside: Bool?
     }
 
     /// Newest first.
@@ -140,6 +144,31 @@ public struct EpicReply: Codable, Equatable {
         public var reviewedSha: String?
         public var fixedSha: String?
         public var commits: [Commit]
+        /// The other reviewers of a round with several; nil with one, and from an older engine.
+        public var otherReviewers: [OtherReviewer]? = nil
+        /// The slot of `reviewer`; nil for the mandatory one, and from an older engine.
+        public var slot: String? = nil
+        /// The review sessions of the round; nil from an older engine.
+        public var executionIds: [String]? = nil
+    }
+
+    public struct OtherReviewer: Codable, Equatable {
+        public var slot: String
+        public var blockers: [Blocker]
+        public var observations: [Observation]? = nil
+    }
+
+    /// What a person answered to a stop (ADR 0116); `files` are names.
+    public struct Answer: Codable, Equatable {
+        public var at: Int
+        public var stage: String
+        public var round: Int?
+        public var slot: String?
+        public var text: String?
+        public var option: String?
+        public var files: [String]
+        /// `author`, `reviewer` or `more`; a string so a side added later does not break the reply.
+        public var side: String? = nil
     }
 
     public struct Slice: Codable, Equatable {
@@ -196,10 +225,20 @@ public struct EpicReply: Codable, Equatable {
         public var reviewDecision: String?
         /// nil when the pull request has no checks, which is not the same as pending.
         public var checks: Checks?
+        /// The names of the failing checks, among the first hundred. This and the rest are absent from an older engine, and until the next read after an update.
+        public var failing: [String]? = nil
+        /// How many files it changes.
+        public var files: Int? = nil
+        /// `open`, `closed` or `merged`.
+        public var state: String? = nil
+        /// When GitHub was asked.
+        public var readAt: Int? = nil
     }
 
     public var stages: [Stage]
     public var rounds: [Round]
+    /// Absent with none, and from an engine that predates answers.
+    public var answers: [Answer]? = nil
     public var slices: [Slice]
     /// True when the epic has more slices than the list holds (only the first hundred are read); absent from an older engine.
     public var slicesTruncated: Bool? = nil
@@ -213,6 +252,8 @@ public struct EpicReply: Codable, Equatable {
     public var unansweredObservations: PanelSnapshot.UnansweredObservations? = nil
     /// nil during ship.
     public var pr: PullRequest?
+    /// The lead reviewer the epic has; nil without one, and from an older engine.
+    public var lead: PanelSnapshot.Agent? = nil
 }
 
 extension EpicReply.Round {
@@ -229,6 +270,9 @@ extension EpicReply.Round {
         reviewedSha = try values.decodeIfPresent(String.self, forKey: .reviewedSha)
         fixedSha = try values.decodeIfPresent(String.self, forKey: .fixedSha)
         commits = try values.decode([EpicReply.Commit].self, forKey: .commits)
+        otherReviewers = try values.decodeIfPresent([EpicReply.OtherReviewer].self, forKey: .otherReviewers)
+        slot = try values.decodeIfPresent(String.self, forKey: .slot)
+        executionIds = try values.decodeIfPresent([String].self, forKey: .executionIds)
     }
 }
 

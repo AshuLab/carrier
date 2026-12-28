@@ -85,7 +85,7 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 
 @Test func theMenuLineAndHeadingReadInSpanish() throws {
     var snapshot = try decodeSnapshot(fixture())
-    snapshot.paused = false
+    (snapshot.paused, snapshot.stopping) = (false, nil)
     #expect(ConnectionState.stopped.menuLine(bundle: spanish.bundle, locale: spanish.locale) == "Fleet está detenido")
     #expect(ConnectionState.incompatible(update: nil).menuLine(bundle: spanish.bundle, locale: spanish.locale) == "Carrier es de una versión incompatible")
     #expect(ConnectionState.running(snapshot).menuLine(bundle: spanish.bundle, locale: spanish.locale) == "Fleet en marcha · \(snapshot.epics.count) epics · 2/3 slots")
@@ -97,7 +97,7 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 
 @Test func theMenuHeadingTellsWhenToLookAtIt() throws {
     var snapshot = try decodeSnapshot(fixture())
-    snapshot.paused = false
+    (snapshot.paused, snapshot.stopping) = (false, nil)
     snapshot.problem = nil
     snapshot.epics = snapshot.epics.map { var epic = $0; epic.status = .running; return epic }
     #expect(ConnectionState.stopped.menuStatus(bundle: english.bundle, locale: english.locale).tone == .stopped)

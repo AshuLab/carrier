@@ -126,3 +126,14 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
         #expect(runner.spawned.count == 1)
     }
 }
+
+@Test func aCancelledStartEndsTheProcessItSpawnedAndIsNoFailure() async throws {
+    let scratch = try Scratch()
+    let runner = FakeProcessRunner(spawns: [.init(exitCode: nil)])
+    let start = CarrierStart(launcher: launcher(runner, FakeSocket(open: false)))
+    let attempt = Task { await start.start(scratch.command(), configExists: true) }
+    while runner.spawned.isEmpty { try await Task.sleep(for: .milliseconds(1)) }
+    attempt.cancel()
+    #expect(await attempt.value == .notStarted)
+    #expect(runner.terminated == 1 && start.starting == false)
+}

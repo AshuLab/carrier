@@ -212,10 +212,21 @@ test('the triage prompt names the issue and the skill, and asks for no pull requ
       "stage": "triage",
       "summary": "<one or two sentences for the next agent of this epic: what you did and concluded>",
       "outcome": "needs_human",
-      "reason": "<why you could not triage the issue>"
+      "reason": "<why you could not triage the issue>",
+      "options": [
+        {
+          "title": "<a choice the person can pick>",
+          "detail": "<what picking it means>"
+        },
+        {
+          "title": "<another choice>"
+        }
+      ]
     }
     \`\`\`
-    Any route is a completed triage, the one that leaves the decision to a person included."
+    Any route is a completed triage, the one that leaves the decision to a person included.
+    A completed triage that leaves the decision to a person can carry "options" too.
+    "options" is optional: when the question has two to four clear answers, list them, each with a short title; leave the field out otherwise."
   `);
   expect(buildPrompt({ ...task('triage', {}, 'codex'), skills: resolveSkills({ ...solveSkills, triage: 'my-triage' }) })).toContain('Invoke $my-triage for issue #3');
 });
@@ -275,4 +286,35 @@ test('triage and refine say whose comments count, and refine that a reply settle
 
 test('a triage that ran before is told to route again from the replies, and that what it left is no reason to stop', () => {
   expect(buildPrompt(task('triage', { verifyStateFirst: true }))).toContain('This stage already ran on this issue. Before acting, verify what it left (comments, labels, branches, sub-issues) and the replies since, and go on from there: what it left is yours to finish, never to publish twice, and an epic branch or a sub-issue of its own is no reason to stop for a person. Its route labels may be gone: leave the route again, in a new comment and as a label.');
+});
+
+test.each(['triage', 'refine', 'ship', 'review', 'fix', 'lead'] as const)('the %s prompt carries the answer after the task and before the result contract; without one it is unchanged', (stage) => {
+  const plain = buildPrompt(task(stage));
+  const lines = buildPrompt(task(stage, { answer: { text: 'use B\nnot A', option: 'B', files: ['/e/answers/x/0/shot.png'] } })).split('\n');
+  const from = lines.findIndex((line) => line.startsWith('A person answered'));
+  const to = lines.findIndex((line) => line.startsWith('Before finishing, write exactly one JSON'));
+  expect(lines.slice(from + 1, from + 7)).toEqual(['The option they chose: B', 'Their words:', '> use B', '> not A', 'The files they attached (copies on this machine):', '- /e/answers/x/0/shot.png']);
+  expect([...lines.slice(0, from), ...lines.slice(to)].join('\n')).toBe(plain);
+  expect(lines.some((line) => line.startsWith('What they said is between them and you'))).toBe(true);
+  expect(plain).not.toContain('A person answered');
+  expect(plain).not.toContain('What they said is between them and you');
+  if (stage === 'triage') expect(lines.join('\n')).toContain('Write your route label again');
+});
+
+test.each([
+  ['fix', 'author', 'do not make the changes asked for on these points'],
+  ['fix', 'reviewer', 'make the changes it asked for on these points'],
+  ['fix', 'more', 'follow it on these points'],
+  ['review', 'author', 'do not ask for these changes again'],
+  ['review', 'reviewer', 'the author has to make these changes'],
+  ['review', 'more', 'check that it was followed on these points'],
+] as const)('a disagreement decided for %s reads by the role that gets it (%s)', (stage, side, words) => {
+  const prompt = buildPrompt(task(stage, { pr: { number: 50, headSha: 'abc' }, decisions: [{ side, of: 'lead', blockers: ['rename it'], text: 'why', option: 'O', files: ['/s/a.png'] }] }));
+  for (const part of [words, 'the lead reviewer', '- rename it', '> why', 'The option they chose: O', '- /s/a.png']) expect(prompt).toContain(part);
+});
+
+test.each([['fix', 'keep answering what is still open'], ['review', 'keep reviewing what is still open']] as const)('more reviews with no words decide nothing (%s)', (stage, words) => {
+  const prompt = buildPrompt(task(stage, { pr: { number: 50, headSha: 'abc' }, decisions: [{ side: 'more', of: 'reviewer', blockers: [], files: [] }] }));
+  expect(prompt).toContain(words);
+  expect(prompt).not.toContain('said what they want');
 });

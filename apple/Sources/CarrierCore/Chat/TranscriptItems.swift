@@ -230,6 +230,7 @@ public func transcriptBody(
     _ transcript: Transcript?, slices: [EpicReply.Slice] = [], running: Bool = false, now: Int = Int(Date().timeIntervalSince1970 * 1000),
     time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> TranscriptBody {
-    guard let transcript else { return .loading }
+    // one that could not be read and holds nothing is still unread
+    guard let transcript, transcript.unreadable == false || transcript.events.isEmpty == false || transcript.tail.isEmpty == false else { return .loading }
     return transcript.structured ? .items(transcript.flow(slices: slices, running: running, now: now, time: time, bundle: bundle, locale: locale)) : .tail(transcript.tail)
 }

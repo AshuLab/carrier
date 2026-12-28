@@ -31,6 +31,10 @@ export interface AgentTask extends AccountRuntime {
     round?: number;
     previousSummaries: string[];
     verifyStateFirst?: boolean;
+    /** What the person said when they resumed the epic at this stage (ADR 0116); `files` are absolute paths. */
+    answer?: { text?: string; option?: string; files: string[] };
+    /** Disagreements a person decided in this attempt, oldest first: for the author's fix, every review and the lead. */
+    decisions?: { side: 'author' | 'reviewer' | 'more'; of: 'reviewer' | 'lead'; blockers: string[]; text?: string; option?: string; files: string[] }[];
     /** The epic was an issue triage prepared: the prompt says which of its comments count. */
     triaged?: true;
     /** Fix turn: what the last review asked to change, with the reviewer of each when the epic has several. Review turn after the first: the reviewer's own blockers of the round before, to reuse their ids. */

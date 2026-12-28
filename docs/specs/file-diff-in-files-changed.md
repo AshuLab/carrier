@@ -1,6 +1,6 @@
 # A file in the Files changed tab opens to the fragment that was edited
 
-Status: implemented (v0.1.0)
+Status: implemented (v0.1.0); the tab was removed with [the epic timeline](fleet-timeline-and-answers.md), and the engine still answers `files` and `fileDiff`
 
 ## Problem
 

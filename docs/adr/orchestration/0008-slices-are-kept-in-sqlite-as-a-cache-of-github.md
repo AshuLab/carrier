@@ -35,3 +35,19 @@ The slices are no longer read only at each poll. The rule that live epics are re
 
 The engine may decide with what GitHub answered in the poll that is running, which is also what feeds these caches, and never with what the caches hold.
 That is how an epic that ended outside Carrier is found: the state of its final PR comes from the pull request read of that poll and whether the issue is still listed as open from its list of open epics, and GitHub is asked again only for what that poll did not bring (an epic missing from the list may only have lost its label, so it is asked about).
+
+## Amendment: when the pull request is read
+
+The final pull request's block and threads follow the slices: they are no longer read only at each poll.
+GitHub says when the pull request changes, through one `gh event listen` per live epic that has one: its state, its head, a conflict, a submitted review, a check suite that ended.
+A read also happens when a command of the agent that changes it ends (`git push`, `gh pr create`, `merge`, `ready`, `close`, `reopen`, `edit`, `comment`, `review`, and the `gh api` calls that answer or resolve a thread), when an agent's result is imported, and when a person opens the epic in the app or comes back to it (`refreshEpic`).
+Every one of them is only a signal to look, at most one read per epic every ten seconds, and the data still comes from the same query.
+A read that finds the pull request merged runs the check that ends the epic at once.
+One that finds it closed waits for the poll: a person closes and opens a pull request to run its checks again, and a cancelled epic loses its branches.
+Under a rate limit no read of these starts before the time GitHub gave.
+
+A shorter poll was the alternative: it spends GitHub's budget while nothing changes and is still late.
+`gh event listen` is a preview of `gh`, only for accounts GitHub has enabled and with a limited number of subscriptions for each account.
+Where it does not work the watch ends, the log says why once, it is tried again at the next poll, and the other signals and the poll still read the pull request.
+Each watch is a `gh` process of its own that ends after 50 minutes and is started again, so a Forge token never expires in it and one left behind by an engine that was killed goes away.
+What no event tells, a comment outside a review or a thread a person resolves on GitHub, is seen when they come back to the app or at the next poll.

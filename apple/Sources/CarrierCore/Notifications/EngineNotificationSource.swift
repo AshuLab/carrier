@@ -10,6 +10,8 @@ public final class EngineNotificationSource: NotificationSource {
     private var previous: PanelSnapshot?
     /// Until when a stop is the app's own (Stop in the menu, the start of the chat host); nil when none was asked for.
     private var expectedStopUntil: Date?
+    /// The person asked Carrier to keep running and no snapshot has said it does: a stop now is news.
+    private var keepRunningAsked = false
 
     public init(now: @escaping () -> Date = Date.init, bundle: Bundle? = nil, locale: Locale = .current) {
         self.now = now
@@ -20,14 +22,21 @@ public final class EngineNotificationSource: NotificationSource {
     /// The app is about to stop Carrier itself: the stop that follows is not a problem. It lapses after `seconds`, so a stop that never happens does
     /// not hide a crash later.
     public func expectStop(for seconds: TimeInterval = 30) {
+        keepRunningAsked = false
         expectedStopUntil = now().addingTimeInterval(seconds)
+    }
+
+    public func expectRunning() {
+        keepRunningAsked = true
+        expectedStopUntil = nil
     }
 
     public func observe(_ state: ConnectionState) -> Reading {
         guard case .running(let snapshot) = state else {
             var events: [AppNotification] = []
             if case .stopped = state, previous != nil {
-                let asked = expectedStopUntil.map { now() < $0 } ?? false
+                // a stop when finished was asked for, maybe hours ago and by another front-end
+                let asked = keepRunningAsked == false && (previous?.isStopping == true || expectedStopUntil.map { now() < $0 } == true)
                 expectedStopUntil = nil
                 if asked == false { events.append(stoppedNotification()) }
             }
@@ -36,6 +45,7 @@ public final class EngineNotificationSource: NotificationSource {
         }
         let events = events(from: previous, to: snapshot)
         previous = snapshot
+        if snapshot.isStopping == false { keepRunningAsked = false }
         return Reading(events: events, waiting: waiting(in: snapshot))
     }
 
@@ -44,10 +54,10 @@ public final class EngineNotificationSource: NotificationSource {
     /// not before. Each is said once, until it goes away and comes back. With no `previous` it only seeds.
     func events(from previous: PanelSnapshot?, to new: PanelSnapshot) -> [AppNotification] {
         guard let previous else { return [] }
-        let neededAPerson = Set(previous.epics.filter { $0.status == .needsHuman }.map { EpicKey(repo: $0.repo, issue: $0.issue) })
+        let neededAPerson = Set(previous.epics.filter(\.needsYou).map { EpicKey(repo: $0.repo, issue: $0.issue) })
         let wasReady = Set(previous.done.map { EpicKey(repo: $0.repo, issue: $0.issue) })
         var events = new.epics
-            .filter { $0.status == .needsHuman && neededAPerson.contains(EpicKey(repo: $0.repo, issue: $0.issue)) == false }
+            .filter { $0.needsYou && neededAPerson.contains(EpicKey(repo: $0.repo, issue: $0.issue)) == false }
             .map(needsYou)
         events += new.done.filter { wasReady.contains(EpicKey(repo: $0.repo, issue: $0.issue)) == false }.map(ready)
         if let text = new.problem, text != previous.problem {
@@ -62,14 +72,14 @@ public final class EngineNotificationSource: NotificationSource {
 
     /// What waits for a person in `snapshot`: the epics that need one, which a reminder repeats, and the ones ready for test, which are only counted.
     private func waiting(in snapshot: PanelSnapshot) -> [WaitingItem] {
-        snapshot.epics.filter { $0.status == .needsHuman }.map { WaitingItem(key: "epic \($0.repo)#\($0.issue)", notification: needsYou($0)) }
+        snapshot.epics.filter(\.needsYou).map { WaitingItem(key: "epic \($0.repo)#\($0.issue)", notification: needsYou($0)) }
             + snapshot.done.map { WaitingItem(key: "ready \($0.repo)#\($0.issue)", notification: ready($0)) }
     }
 
     private func needsYou(_ epic: PanelEpic) -> AppNotification {
         AppNotification(
             .epicNeedsYou, title: Copy.notificationEpicNeedsAttentionTitle(repo: epic.repo, issue: String(epic.issue), bundle: bundle, locale: locale),
-            body: epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.notificationEpicNeedsAttentionBody(bundle: bundle, locale: locale),
+            body: errorWords(epic, bundle: bundle, locale: locale) ?? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) ?? Copy.notificationEpicNeedsAttentionBody(bundle: bundle, locale: locale),
             subject: .epic(EpicRef(repo: epic.repo, issue: epic.issue)))
     }
 

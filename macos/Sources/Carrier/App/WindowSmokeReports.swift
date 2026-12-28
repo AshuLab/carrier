@@ -13,6 +13,10 @@ extension WindowController {
         if let (repo, issue) = first { model.shell.selection = .epic(repo: repo, issue: issue) }
     }
 
+    /// For `--fixture-epic`.
+    func selectEpic(repo: String, issue: Int) { model.shell.selection = .epic(repo: repo, issue: issue) }
+    func selectAgent(_ session: String, repo: String, issue: Int) { model.shell.selection = .agent(repo: repo, issue: issue, session: session) }
+
     /// For `--smoke-window`: selects the first session the sessions service lists, so its conversation is on screen.
     func selectFirstSession() {
         if let first = model.sessions.rows.first(where: { $0.archived == false }) { model.shell.selection = .session(first.key) }
@@ -28,6 +32,8 @@ extension WindowController {
 
     /// For `--smoke-window`: selects the Archive page.
     func selectArchive() { model.shell.selection = .archive }
+
+    func selectFleet() { model.shell.selection = .carrier }
 
     /// For `--smoke-window`, with the Archive selected: what the page lists and says, then the window's layout as it is with it on screen.
     var archiveStructure: String {
@@ -136,7 +142,7 @@ extension WindowController {
     }
 
     /// For `--smoke-window`: what the open window looks like, one line each: the minimum content size, where the two columns, the divider and the sidebar's button are
-    /// (`columnsReport`), the scroll pockets (the system's blur under a bar over a scroll view: the epic's pipeline makes one in the detail), where the window's buttons sit,
+    /// (`columnsReport`), the scroll pockets (the system's blur under a bar over a scroll view), where the window's buttons sit,
     /// how the transcript is laid out and the time to merge 5,000 events.
     var structure: String {
         guard let window else { return "no window" }
@@ -161,7 +167,7 @@ extension WindowController {
         lines.append("sidebar hosts: \(hosts.count), by \(sort.rawValue), pinned \(layout.pinned?.rows.count ?? 0), hidden \(layout.hidden.count), strips \(layout.notAnswering.map(\.name)), sections \(sections)")
         let home = sessionsPage(model.sessions.rows, by: sort, hosts: hosts)
         lines.append("sessions home: \(home.subtitle.isEmpty ? "no count" : home.subtitle), \(home.emptyState?.title() ?? "listed")")
-        lines.append("transcript: \(SessionSectionsView.layout)")
+        lines.append("transcript: \(EpicTimelineView.layout)")
         let events = longTranscriptEvents(rounds: 556)
         var transcript = Transcript()
         let start = Date()

@@ -1,4 +1,5 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { epicSlicesQuery, epicSlicesResponse, pullRequestOf, pullRequestQuery, pullRequestResponse, sliceOf, threadsOf } from './github-graphql.ts';
@@ -21,6 +22,9 @@ export interface GhGitHubOptions {
 }
 
 const PER_PAGE = 100;
+/** How long one listener lives: a Forge token lasts an hour, and one left behind by an engine that was killed ends by itself. */
+const WATCH_FOR = '50m';
+const watchedEvents = ['state.changed', 'head.changed', 'merge_conflict', 'review.submitted', 'check_suite.status.changed'].map((name) => `com.github.pull_request.${name}.v1`).join(',');
 const repoPattern = /^[\w.-]+\/[\w.-]+$/;
 
 // Forge reports every failure with exit 1, so credentials problems are told apart by their stderr.
@@ -104,16 +108,21 @@ export class GhGitHub implements GitHub {
     this.latestRateLimit = rateLimitOf(headers) ?? this.latestRateLimit;
   }
 
+  /** The program and the arguments before gh's own, for the profile in force. */
+  private command() {
+    const profile = this.options.profile();
+    const { executable } = this.options;
+    const [command, ...prefix] = profile.kind === 'forge' ? [executable ?? 'agent-forge', 'gh', profile.agent] : [executable ?? 'gh'];
+    return { command: command!, prefix, profileName: profile.kind === 'forge' ? profile.agent : 'gh' };
+  }
+
   /** One `gh api` call: argv separated, no shell. Returns the body of a 2xx answer, throws for anything else. */
   private async api(repo: string, args: string[]): Promise<string> {
     if (!repoPattern.test(repo)) throw new Error(`invalid repo "${repo}"`);
-    const profile = this.options.profile();
-    const { executable } = this.options;
+    const { command, prefix, profileName } = this.command();
     const timeout = this.options.timeoutMs();
-    const profileName = profile.kind === 'forge' ? profile.agent : 'gh';
-    const [command, ...prefix] = profile.kind === 'forge' ? [executable ?? 'agent-forge', 'gh', profile.agent] : [executable ?? 'gh'];
     try {
-      const { stdout } = await execFileAsync(command!, [...prefix, 'api', '-i', ...args], {
+      const { stdout } = await execFileAsync(command, [...prefix, 'api', '-i', ...args], {
         cwd: this.options.cwd(repo),
         timeout,
         maxBuffer: 64 * 1024 * 1024,
@@ -178,6 +187,56 @@ export class GhGitHub implements GitHub {
     const response = pullRequestResponse.parse(JSON.parse(body));
     // the state is not part of the block that is kept (it is a cache): it travels beside it, for whoever needs to know whether the PR ended
     return { pr: pullRequestOf(response), ...threadsOf(response), state: response.data.repository.pullRequest.state.toLowerCase() as PullRequestState };
+  }
+
+  watchPullRequest(repo: string, number: number, onChange: () => void, onEnd: (reason: string) => void) {
+    if (!repoPattern.test(repo)) throw new Error(`invalid repo "${repo}"`);
+    let stopped = false;
+    let stopChild = () => {};
+    const listen = () => {
+      const { command, prefix } = this.command();
+      const startedAt = Date.now();
+      const args = [...prefix, 'event', 'listen', '--follow', '--timeout', WATCH_FOR, '--resource', `https://github.com/${repo}/pull/${number}`, '--event', watchedEvents];
+      // its own process group: Forge runs gh as a child of its own, and both have to end
+      const child = spawn(command, args, { cwd: this.options.cwd(repo), detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      stopChild = () => {
+        try {
+          if (child.pid !== undefined) process.kill(-child.pid, 'SIGTERM');
+        } catch {
+          // it had already ended
+        }
+      };
+      let stderr = '';
+      const lines = createInterface({ input: child.stderr });
+      createInterface({ input: child.stdout }).on('line', () => stopped || onChange());
+      lines.on('line', (line) => {
+        if (stopped) return;
+        if (line.startsWith('Listening')) onChange();
+        else stderr = line;
+      });
+      let ended = false;
+      const end = (reason: string) => {
+        if (ended || stopped) return;
+        ended = true;
+        onEnd(redact(reason).slice(0, 300));
+      };
+      child.on('error', (error) => end(error.message));
+      child.on('close', (code) => {
+        if (stopped) return;
+        // 8 is its time limit: it goes on with a new token. One that comes at once is not that, and would spin.
+        if (code !== 8 || Date.now() - startedAt < 60_000) return end(stderr || `exit ${code}`);
+        try {
+          listen();
+        } catch (error) {
+          end((error as Error).message);
+        }
+      });
+    };
+    listen();
+    return () => {
+      stopped = true;
+      stopChild();
+    };
   }
 
   async getIssue(repo: string, issue: number) {

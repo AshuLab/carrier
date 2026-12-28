@@ -11,6 +11,8 @@ struct SidebarView: View {
     private let timeChanges = TimeFormatChanges()
     let snapshot: PanelSnapshot?
     let state: ConnectionState?
+    /// `snapshot` is the kept one of a stopped Fleet.
+    var epicsOff = false
     let sessions: Sessions
     let terminalStore: CarrierTerminalStore
     @Binding var selection: Selection
@@ -121,7 +123,7 @@ struct SidebarView: View {
                         SidebarSearchField(placeholder: Copy.sidebarSearchEpics(), text: $query, focus: $searchFocused, close: { searching = false })
                     }
                     let queried = query.trimmingCharacters(in: .whitespaces).isEmpty == false
-                    let groups = sidebarGroups(snapshot, by: groupBy, query: query)
+                    let groups = sidebarGroups(snapshot, by: groupBy, query: query, off: epicsOff)
                     switch SidebarListState(shown: groups.reduce(0) { $0 + $1.count }, of: epicCount, query: query) {
                     case .empty: EmptyStateView(state: .noEpics, size: .compact)
                     case .noMatch(let typed): EmptyStateView.noResults(query: typed, clear: { query = "" })
@@ -137,7 +139,7 @@ struct SidebarView: View {
                             HStack {
                                 Text(group.title)
                                 Spacer(minLength: 0)
-                                Text("\(group.count)").monospacedDigit()
+                                Text(group.countLabel()).monospacedDigit()
                                 Glyph(.chevronRight, size: 11).rotationEffect(.degrees(expanded ? 90 : 0))
                                     .opacity(queried ? 0 : 1)
                             }
@@ -150,8 +152,9 @@ struct SidebarView: View {
                         .accessibilityElement(children: .combine)
                         .accessibilityHint(expanded ? Copy.sidebarFoldGroup() : Copy.sidebarUnfoldGroup())
                         if expanded {
-                            ForEach(group.rows, id: \.selection) { row in
-                                SidebarRowView(row: row).selectableSidebarRow(selected: selection == row.selection) { selection = row.selection }
+                            // a row is its group's: with one id in both, the lazy stack draws an epic that changes group as it was in the old one
+                            ForEach(group.rows.map { (id: "\(group.id) \($0.repo)#\($0.issue)", row: $0) }, id: \.id) { _, row in
+                                SidebarRowView(row: row, off: epicsOff).selectableSidebarRow(selected: selection.page == row.selection) { selection = row.selection }
                             }
                         }
                     }

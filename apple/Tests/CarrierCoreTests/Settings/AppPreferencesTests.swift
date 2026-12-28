@@ -656,7 +656,6 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.sidebarOpen, "sidebar.open", "sessions", nil),
     optionalRow(Preference.sidebarSlotsTotal, "sidebar.slotsTotal", nil, sample: 3),
     row(Preference.sidebarWidth, "sidebar.width", 360, .sidebar),
-    optionalRow(Preference.inspectorTab, "inspector.tab", nil, sample: InspectorTab(rawValue: "review")!),
 ]
 
 private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "preferences-\(UUID().uuidString)")! }

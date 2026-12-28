@@ -30,6 +30,9 @@ function backAt(ranOut: RanOut) {
   return Math.max(...full.map((w) => w.resetsAt!));
 }
 
+/** Whether the probe said anything about the option's windows. */
+export const answered = (ranOut: RanOut) => (windowsOf(ranOut)?.length ?? 0) > 0;
+
 /** Whether a fresh read of an option's account shows its window back: it answered, it has windows and none is at 100%. Anything else is not back. */
 export function isBack(ranOut: RanOut) {
   const windows = windowsOf(ranOut);

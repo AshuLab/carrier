@@ -25,6 +25,11 @@ private func listed(_ carrier: PaletteCarrier, _ language: (bundle: Bundle, loca
     #expect(listed(.stopped).map(\.id).contains("carrier.startOrStop"))
 }
 
+@Test func whileStoppingThePaletteOffersKeepRunningAndStopNowOnly() {
+    #expect(listed(.stopping).prefix(2).map(\.title) == ["Keep running", "Stop now"])
+    #expect(listed(.stopping).filter { $0.id.hasPrefix("carrier.") }.count == 2)
+}
+
 @Test func pickingARowAsksTheAppForItsAction() {
     var asked: [PaletteAppAction] = []
     let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, app: { asked.append($0) })

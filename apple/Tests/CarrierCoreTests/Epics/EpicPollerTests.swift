@@ -13,17 +13,20 @@ private final class Rig {
     let poller: EpicPoller
     var seconds: TimeInterval = 0
     var updates: [EpicRef] = []
+    var arrivals = 0
 
-    init(capabilities: [String] = ["sessions", "events", "epic", "files"]) throws {
-        engine = FixtureEngine(capabilities: capabilities)
+    init(capabilities: [String] = ["sessions", "events", "epic"]) throws {
+        engine = FixtureEngine(capabilities: capabilities, replies: ["refreshEpic": "null"])
         client = try #require(ControlClient.connect(path: engine.path))
         _ = try client.hello()
         let box = UpdateBox()
         var clock: () -> Date = { Date() }
-        let poller = EpicPoller(now: { clock() }, onUpdate: { key, _ in box.append(key) })
+        var arrived: () -> Int = { 0 }
+        let poller = EpicPoller(now: { clock() }, arrivals: { arrived() }, onUpdate: { key, _ in box.append(key) })
         self.poller = poller
         self.box = box
         clock = { [unowned self] in Date(timeIntervalSince1970: self.seconds) }
+        arrived = { [unowned self] in self.arrivals }
     }
 
     private let box: UpdateBox
@@ -78,38 +81,10 @@ private final class UpdateBox {
     #expect(try rig.tick(at: 3.5) == ["events"])
 }
 
-@Test func theFilesWhenTheTabOpensThenEveryTenSecondsOnlyWhileTheEpicRuns() throws {
-    let rig = try Rig()
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true))
-    #expect(try rig.tick(at: 0) == ["epic", "sessions"])
-
-    // the tab is hidden: never, however long
-    #expect(try rig.tick(at: 12).contains("files") == false)
-
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true))
-    #expect(try rig.tick(at: 13).contains("files"))
-    #expect(try rig.tick(at: 22).contains("files") == false)
-    #expect(try rig.tick(at: 23).contains("files"))
-
-    // hide and show again: asked at once
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true))
-    #expect(try rig.tick(at: 24).contains("files") == false)
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true))
-    #expect(try rig.tick(at: 25).contains("files"))
-
-    // the epic stopped running: once when the tab opens, then no more
-    rig.poller.show(EpicFocus(epic: web, epicRunning: false, filesTabVisible: true))
-    #expect(try rig.tick(at: 60).contains("files") == false)
-    rig.poller.show(EpicFocus(epic: web, epicRunning: false))
-    rig.poller.show(EpicFocus(epic: web, epicRunning: false, filesTabVisible: true))
-    #expect(try rig.tick(at: 61).contains("files"))
-    #expect(try rig.tick(at: 100).contains("files") == false)
-}
-
 @Test func closingTheWindowStopsEverythingAndOpeningAgainStartsOver() throws {
     let rig = try Rig()
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, transcript: execution))
-    #expect(try rig.tick(at: 0).sorted() == ["epic", "events", "files", "sessions"])
+    rig.poller.show(EpicFocus(epic: web, epicRunning: true, transcript: execution))
+    #expect(try rig.tick(at: 0).sorted() == ["epic", "events", "sessions"])
 
     rig.poller.show(nil)
     #expect(try rig.tick(at: 1).isEmpty)
@@ -120,7 +95,7 @@ private final class UpdateBox {
 }
 
 @Test func aFailingRequestIsNotAskedAgainAndTheOthersGoOn() throws {
-    let engine = FixtureEngine(capabilities: ["sessions", "events", "epic", "files"], fail: ["sessions"])
+    let engine = FixtureEngine(capabilities: ["sessions", "events", "epic"], fail: ["sessions"])
     defer { engine.stop() }
     let client = try #require(ControlClient.connect(path: engine.path))
     _ = try client.hello()
@@ -167,15 +142,24 @@ private final class UpdateBox {
     #expect(Set(engine.requests.compactMap { $0["executionId"] as? String }) == Set(sessions))
 }
 
-@Test func aSessionTheEngineRefusesEndsWithAnEmptyTranscriptAndNotALoadingThatNeverEnds() throws {
-    let engine = FixtureEngine(capabilities: ["events"], replies: [:])
+@Test func aSessionThatCouldNotBeReadIsNotMarkedAsReadAndIsAskedAgain() throws {
+    let engine = FixtureEngine(capabilities: ["events"], fail: ["events"])
     defer { engine.stop() }
     let client = try #require(ControlClient.connect(path: engine.path))
     _ = try client.hello()
-    let poller = EpicPoller(onUpdate: { _, _ in })
+    var seconds: TimeInterval = 0
+    let poller = EpicPoller(now: { Date(timeIntervalSince1970: seconds) }, onUpdate: { _, _ in })
     poller.show(EpicFocus(epic: web, epicRunning: true, counting: [execution]))
     try poller.poll(client)
-    #expect(transcriptBody(poller.data[web]?.transcripts[execution]) != .loading)
+    #expect(engine.commands == ["events"])
+    #expect(transcriptBody(poller.data[web]?.transcripts[execution]) == .loading)
+    #expect(poller.data[web]?.transcripts[execution]?.unreadable == true)
+    seconds = 5
+    try poller.poll(client)
+    #expect(engine.commands == ["events"])
+    seconds = 10
+    try poller.poll(client)
+    #expect(engine.commands == ["events", "events"])
 }
 
 @Test func aSessionWithoutAParserHasItsTailReadWithItsEvents() throws {
@@ -191,166 +175,33 @@ private final class UpdateBox {
     #expect(transcriptBody(poller.data[web]?.transcripts[execution]) == .tail(["ran tests", "edited a.ts"]))
 }
 
-// MARK: fragments
-
-private let diffReply = #"{"rows":[{"sign":"@","text":"@@ -1 +1 @@"},{"sign":"+","text":"x"}],"truncated":false,"note":null}"#
-private let token = OpenFile(section: "slice-121", path: "src/token.ts")
-
-@Test func aFragmentIsAskedOnceWhenItsRowFirstOpensAndKeptWhenItClosesAndOpensAgain() throws {
-    let engine = FixtureEngine(capabilities: ["epic", "fileDiff"], replies: ["fileDiff": diffReply])
+@Test func aTailThatCannotBeReadIsNotASessionThatWasNotKept() throws {
+    let plain = #"{"events":[],"next":0,"running":false,"structured":false}"#
+    let engine = FixtureEngine(capabilities: ["events"], fail: ["tail"], replies: ["events": plain])
     defer { engine.stop() }
     let client = try #require(ControlClient.connect(path: engine.path))
     _ = try client.hello()
-    var now = Date(timeIntervalSince1970: 0)
-    let poller = EpicPoller(now: { now }, onUpdate: { _, _ in })
-
-    poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true))
+    let poller = EpicPoller(onUpdate: { _, _ in })
+    poller.show(EpicFocus(epic: web, epicRunning: true, counting: [execution]))
     try poller.poll(client)
-    #expect(engine.commands == ["epic"])
-
-    poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, openFiles: [token]))
-    now = Date(timeIntervalSince1970: 1)
-    try poller.poll(client)
-    #expect(engine.commands == ["epic", "fileDiff"])
-    #expect(engine.requests.last?["section"] as? String == "slice-121" && engine.requests.last?["path"] as? String == "src/token.ts")
-    let kept = poller.data[web]?.fragments[token]
-    #expect(kept == .rows([DiffRow(sign: .hunk, text: "@@ -1 +1 @@"), DiffRow(sign: .added, text: "x")], truncated: false))
-
-    // a merged slice does not change while it is read: closed, opened again, ten polls later, still the first reply
-    for second in 2...30 {
-        now = Date(timeIntervalSince1970: TimeInterval(second))
-        poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, openFiles: second % 2 == 0 ? [] : [token]))
-        try poller.poll(client)
-    }
-    #expect(engine.commands.filter { $0 == "fileDiff" }.count == 1)
-    #expect(poller.data[web]?.fragments[token] == kept)
+    #expect(poller.data[web]?.transcripts[execution]?.unreadable == true)
 }
 
-@Test func aFragmentThatFailsSaysSoAndTheRestGoesOn() throws {
-    let engine = FixtureEngine(capabilities: ["epic", "files", "fileDiff"], fail: ["fileDiff"])
-    defer { engine.stop() }
-    let client = try #require(ControlClient.connect(path: engine.path))
-    _ = try client.hello()
-    var now = Date(timeIntervalSince1970: 0)
-    let poller = EpicPoller(now: { now }, onUpdate: { _, _ in })
-    let other = OpenFile(section: "slice-121", path: "src/other.ts")
-
-    poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, openFiles: [token]))
-    try poller.poll(client)
-    #expect(engine.commands == ["epic", "files", "fileDiff"])
-    #expect(poller.data[web]?.fragments[token] == .failed)
-    #expect(poller.data[web]?.files != nil && poller.data[web]?.epic != nil)
-
-    // a refused file says nothing about the others: the next row is still asked
-    poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, openFiles: [token, other]))
-    now = Date(timeIntervalSince1970: 1)
-    try poller.poll(client)
-    #expect(engine.commands == ["epic", "files", "fileDiff", "fileDiff"])
-    #expect(engine.requests.last?["path"] as? String == "src/other.ts")
-}
-
-@Test func aFragmentThatFailedIsAskedAgainEveryTenSecondsWhileItsRowStaysOpen() throws {
-    let failing = FixtureEngine(capabilities: ["fileDiff"], fail: ["fileDiff"])
-    let working = FixtureEngine(capabilities: ["fileDiff"], replies: ["fileDiff": diffReply])
-    defer { [failing, working].forEach { $0.stop() } }
-    let (broken, good) = (try diffClient(failing), try diffClient(working))
-    var now = Date(timeIntervalSince1970: 0)
-    let poller = EpicPoller(now: { now }, onUpdate: { _, _ in })
-    poller.show(EpicFocus(epic: web, epicRunning: false, filesTabVisible: true, openFiles: [token]))
-
-    for second in 0...15 {
-        now = Date(timeIntervalSince1970: TimeInterval(second))
-        try poller.poll(broken)
-    }
-    #expect(failing.commands == ["fileDiff", "fileDiff"])
-    #expect(poller.data[web]?.fragments[token] == .failed)
-
-    // the failure was transient: the next ask fills the row, and it is then kept
-    now = Date(timeIntervalSince1970: 20)
-    try poller.poll(good)
-    #expect(working.commands == ["fileDiff"])
-    #expect(poller.data[web]?.fragments[token] == .rows([DiffRow(sign: .hunk, text: "@@ -1 +1 @@"), DiffRow(sign: .added, text: "x")], truncated: false))
-    now = Date(timeIntervalSince1970: 40)
-    try poller.poll(good)
-    #expect(working.commands == ["fileDiff"])
-}
-
-@Test func noFragmentIsAskedOfAnEngineWithoutFileDiff() throws {
-    let rig = try Rig(capabilities: ["epic"])
-    rig.poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, openFiles: [token]))
-    #expect(try rig.tick(at: 0) == ["epic"])
+@Test func anEpicIsReadFromGitHubWhenItOpensAndWhenThePersonComesBack() throws {
+    let rig = try Rig(capabilities: ["epic", "refreshEpic"])
+    rig.poller.show(EpicFocus(epic: web, epicRunning: true))
+    #expect(try rig.tick(at: 0) == ["refreshEpic", "epic"])
     #expect(try rig.tick(at: 1).isEmpty)
-    #expect(rig.poller.data[web]?.fragments.isEmpty != false)
+    #expect(try rig.tick(at: 4) == ["epic"])
+    // in sight without the keyboard the app asks every five or ten seconds: that is nobody coming back
+    #expect(try rig.tick(at: 10) == ["epic"])
+    #expect(try rig.tick(at: 20) == ["epic"])
+    rig.arrivals += 1
+    #expect(try rig.tick(at: 60) == ["refreshEpic", "epic"])
+    rig.poller.show(EpicFocus(epic: api, epicRunning: true))
+    #expect(try rig.tick(at: 61) == ["refreshEpic", "epic"])
+    rig.poller.show(nil)
+    #expect(try rig.tick(at: 62).isEmpty)
+    rig.poller.show(EpicFocus(epic: api, epicRunning: true))
+    #expect(try rig.tick(at: 63).contains("refreshEpic"))
 }
-
-private let laneToken = OpenFile(section: "lane-1", path: "src/auth/token.ts")
-private let otherReply = #"{"rows":[{"sign":"@","text":"@@ -1 +1,2 @@"},{"sign":"+","text":"x"},{"sign":"+","text":"y"}],"truncated":false,"note":null}"#
-
-/// Two engines that answer `fileDiff` differently, or fail it: the poller is handed whichever client a test wants for a poll.
-private func diffClient(_ engine: FixtureEngine) throws -> ControlClient {
-    let client = try #require(ControlClient.connect(path: engine.path))
-    _ = try client.hello()
-    return client
-}
-
-@Test func anOpenLaneRowIsAskedEveryTenSecondsWhileTheEpicRunsAndTheOldFragmentStaysUntilTheNewOne() throws {
-    let first = FixtureEngine(capabilities: ["fileDiff"], replies: ["fileDiff": diffReply])
-    let second = FixtureEngine(capabilities: ["fileDiff"], replies: ["fileDiff": otherReply])
-    let failing = FixtureEngine(capabilities: ["fileDiff"], fail: ["fileDiff"])
-    defer { [first, second, failing].forEach { $0.stop() } }
-    let (one, two, broken) = (try diffClient(first), try diffClient(second), try diffClient(failing))
-    var now = Date(timeIntervalSince1970: 0)
-    let box = UpdateBox()
-    let poller = EpicPoller(now: { now }, onUpdate: { key, _ in box.append(key) })
-    poller.show(EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, openFiles: [laneToken]))
-
-    // asked at once, then every ten seconds; an unchanged reply redraws nothing
-    for second in 0...25 {
-        now = Date(timeIntervalSince1970: TimeInterval(second))
-        try poller.poll(one)
-        #expect(poller.data[web]?.fragments[laneToken] != nil)
-    }
-    #expect(first.commands == ["fileDiff", "fileDiff", "fileDiff"])
-    #expect(box.all.count == 1)
-    let old = poller.data[web]?.fragments[laneToken]
-
-    // a failed refresh keeps the last fragment
-    now = Date(timeIntervalSince1970: 30)
-    try poller.poll(broken)
-    #expect(failing.commands == ["fileDiff"])
-    #expect(poller.data[web]?.fragments[laneToken] == old)
-
-    // the new fragment replaces the old one when it arrives, and not before
-    now = Date(timeIntervalSince1970: 35)
-    try poller.poll(two)
-    #expect(second.commands.isEmpty && poller.data[web]?.fragments[laneToken] == old)
-    now = Date(timeIntervalSince1970: 40)
-    try poller.poll(two)
-    #expect(poller.data[web]?.fragments[laneToken] == .rows([DiffRow(sign: .hunk, text: "@@ -1 +1,2 @@"), DiffRow(sign: .added, text: "x"), DiffRow(sign: .added, text: "y")], truncated: false))
-}
-
-@Test func anOpenLaneRowIsAskedOnceWhenTheEpicIsNotRunningAndNotAtAllOnceItIsClosed() throws {
-    let engine = FixtureEngine(capabilities: ["fileDiff"], replies: ["fileDiff": diffReply])
-    defer { engine.stop() }
-    let client = try diffClient(engine)
-    var now = Date(timeIntervalSince1970: 0)
-    let poller = EpicPoller(now: { now }, onUpdate: { _, _ in })
-    let tick = { (second: Int, focus: EpicFocus) in
-        now = Date(timeIntervalSince1970: TimeInterval(second))
-        poller.show(focus)
-        try poller.poll(client)
-    }
-
-    for second in stride(from: 0, through: 40, by: 5) { try tick(second, EpicFocus(epic: web, epicRunning: false, filesTabVisible: true, openFiles: [laneToken])) }
-    #expect(engine.commands == ["fileDiff"])
-
-    // running again, then the row closed (the tab closed too: the view hands no open rows then): no more asking
-    try tick(50, EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, openFiles: [laneToken]))
-    #expect(engine.commands.count == 2)
-    for second in stride(from: 55, through: 90, by: 5) { try tick(second, EpicFocus(epic: web, epicRunning: true, filesTabVisible: true)) }
-    #expect(engine.commands.count == 2)
-    // opened again while the epic runs: asked at once, the kept fragment on screen meanwhile
-    try tick(91, EpicFocus(epic: web, epicRunning: true, filesTabVisible: true, openFiles: [laneToken]))
-    #expect(engine.commands.count == 3)
-}
-

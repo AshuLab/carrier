@@ -27,45 +27,133 @@ private func snapshot(
 
 private func queued(_ repo: String, _ issue: Int) -> PanelSnapshot.QueuedEpic { .init(repo: repo, issue: issue, title: nil, queuedAt: nil) }
 
+private func groups(_ snapshot: PanelSnapshot, by: GroupBy = .status) -> [SidebarGroup] {
+    sidebarGroups(snapshot, by: by, bundle: english.bundle, locale: english.locale)
+}
+
+private func rows(_ epics: [PanelEpic], sessions: [PanelSnapshot.Session]? = nil) -> [SidebarRow] {
+    var all = snapshot(epics)
+    all.sessions = sessions
+    return groups(all).flatMap(\.rows)
+}
+
+private func session(_ issue: Int, _ harness: String) -> PanelSnapshot.Session {
+    .init(executionId: UUID().uuidString, repo: "a/b", issue: issue, stage: .review, round: 1, harness: harness, model: "m", startedAt: 0, last: nil)
+}
+
 @Test func eachStateHasItsGroupRowAndDetailLine() throws {
     let all = snapshot(
         [
             epic("acme/web", 1, stage: .ship, slices: .init(done: 3, total: 5)),
             epic("acme/web", 2, stage: .review, round: 2, slices: .init(done: 5, total: 5)),
-            epic("acme/api", 3, .needsHuman, kind: "review_limit"),
+            epic("acme/api", 3, .needsHuman, stage: .fix, round: 5, kind: "review_limit"),
         ],
         queue: [queued("acme/api", 4)],
-        done: [.init(repo: "acme/web", issue: 5, prNumber: 9, finishedAt: 5_000, executionId: nil)]
+        done: [.init(repo: "acme/web", issue: 2244, prNumber: 9, finishedAt: 5_000, executionId: nil, title: "Logo in the menu bar")]
     )
-    let groups = sidebarGroups(all, by: .status, bundle: english.bundle, locale: english.locale)
-    #expect(groups.map(\.title) == ["Needs attention", "Running", "Up next", "Ready for test"])
-    #expect(groups[0].rows.map(\.detail) == ["review limit reached"])
-    #expect(groups[1].rows.map(\.detail) == ["ship · 3/5 slices", "review · round 2/5"])
-    #expect(groups[2].rows.map(\.detail) == ["waiting for a slot"])
-    #expect(groups[3].rows.map(\.detail) == ["PR #9"])
-    #expect(groups[3].rows.map(\.age) == ["2m"] && groups[0].rows.map(\.age) == ["2m"])
-    let first = try #require(groups[0].rows.first)
-    #expect(first.name == "api" && first.issue == 3 && first.state == .needsYou && first.selection == .epic(repo: "acme/api", issue: 3))
+    let found = groups(all)
+    #expect(found.map(\.title) == ["Needs you", "Ready for test", "Working", "Up next"])
+    #expect(found.map { $0.countLabel(bundle: english.bundle, locale: english.locale) } == ["1", "1", "2 of 3", "1"])
+    #expect(found[0].rows.map(\.detail) == ["5 reviews, no agreement"] && found[0].rows.map(\.age) == ["You decide"])
+    #expect(found[0].rows[0].bar == SidebarBar(done: 1, stopped: true))
+    #expect(found[2].rows.map(\.detail) == ["Building · 3 of 5", "Reviewing · 2 of 5"])
+    #expect(found[2].rows.map(\.bar) == [SidebarBar(done: 0, current: true), SidebarBar(done: 1, current: true)])
+    #expect(found[3].rows.map(\.age) == ["1st"] && found[3].rows[0].bar == nil && found[3].rows[0].detail == "")
+    let ready = found[1].rows[0]
+    #expect(ready.title == "Logo in the menu bar" && ready.subtitle == "web · #2244" && ready.bar == SidebarBar(done: 4) && ready.age == "2m")
+    let first = try #require(found[0].rows.first)
+    #expect(first.subtitle == "api · #3" && first.state == .needsYou && first.selection == .epic(repo: "acme/api", issue: 3))
 }
 
-@Test func theKindOfInterventionIsSaidInWords() {
-    func line(_ kind: String?, _ reason: String? = nil) -> String {
-        sidebarGroups(snapshot([epic("a/b", 1, .needsHuman, kind: kind, reason: reason)]), by: .status, bundle: english.bundle, locale: english.locale)[0].rows[0].detail
+@Test func aStuckRowSaysWhatItWantsAndWhereItStoppedOrWhy() {
+    func said(_ kind: String?, stage: PanelEpic.Stage = .ship, round: Int? = nil, reason: String? = nil) -> [String] {
+        let row = rows([epic("a/b", 1, .needsHuman, stage: stage, round: round, kind: kind, reason: reason)])[0]
+        return [row.age, row.detail]
     }
-    #expect(line("timeout") == "timed out" && line("auth") == "authentication failed" && line("pr_invalid") == "pull request invalid")
-    #expect(line("reviewers_failed") == "a reviewer gave no verdict" && line("lead_limit") == "lead review limit reached")
-    #expect(line("something_new", "the engine's words") == "the engine's words")
-    #expect(line(nil) == "needs you")
+    #expect(said("agent_needs_human") == ["Asks you", "Build"])
+    #expect(said("agent_needs_human", stage: .review, round: 3) == ["Asks you", "Review 3"])
+    #expect(said("triage_human") == ["Asks you", "Triage"])
+    #expect(said("usage_limit") == ["No quota", "Build"])
+    #expect(said("lead_limit") == ["You decide", "Lead review limit reached"])
+    #expect(said("timeout") == ["Failed", "Timed out"])
+    #expect(said("something_new", reason: "the engine's words") == ["Needs you", "The engine's words"])
+    #expect(said(nil) == ["Needs you", "Needs you"])
 }
 
-@Test func aRunningEpicWithNoStageOrCountStillHasALine() {
-    let rows = sidebarGroups(snapshot([epic("a/b", 1, stage: nil), epic("a/b", 2, stage: .fix)]), by: .status, bundle: english.bundle, locale: english.locale)[1].rows
-    #expect(rows.map(\.detail) == ["starting", "fix"])
+@Test func aRunningRowNamesItsStepAndNeverTheEnginesStage() {
+    var refine = epic("a/b", 2)
+    refine.preparing = "refine"
+    var triage = epic("a/b", 3)
+    triage.preparing = "triage"
+    var lead = epic("a/b", 4, stage: .review, round: 2)
+    lead.lead = true
+    var fixing = epic("a/b", 5, stage: .fix, round: 2)
+    fixing.blockers = 2
+    let found = rows([epic("a/b", 1, stage: nil), refine, triage, lead, fixing, epic("a/b", 6, stage: .fix)])
+    #expect(found.map(\.detail) == ["Starting", "Refining", "Triaging", "Final review", "Fixing · 2 changes", "Fixing"])
+    #expect(found.map { $0.bar?.done } == [0, 0, 0, 2, 1, 1])
+    #expect(found.map(\.single) == [false, false, false, false, false, false])
+}
+
+@Test func aRowShowsTheProvidersOnItEachOnceAndSaysThemAloud() {
+    var agents = epic("a/b", 2, stage: .review)
+    agents.agents = .init(author: .init(harness: "claude", model: "m"), reviewer: .init(harness: "agy", model: "m"))
+    var asks = agents
+    asks.issue = 3
+    (asks.status, asks.stage) = (.needsHuman, .fix)
+    let found = rows([asks, epic("a/b", 1, stage: .review), agents, epic("a/b", 4)], sessions: [session(1, "codex"), session(1, "claude"), session(1, "codex"), session(4, "nobody")])
+    #expect(found.map(\.providers) == [["claude"], ["codex", "claude"], ["agy"], []])
+    #expect(found[1].spoken(bundle: english.bundle, locale: english.locale).contains("Codex Claude"))
+}
+
+@Test func theEngineSaysWhichRowsAreASingleIssueAtEveryStage() {
+    var one = epic("a/b", 1)
+    one.single = true
+    var all = snapshot(
+        [one, epic("a/b", 2)], queue: [.init(repo: "a/b", issue: 3, title: nil, queuedAt: nil, single: true), queued("a/b", 4)],
+        done: [.init(repo: "a/b", issue: 5, prNumber: 9, finishedAt: 5_000, executionId: nil, single: true)]
+    )
+    var merged = ended(6, .merged, at: 100_000)
+    merged.single = true
+    all.finished = [merged, ended(7, .merged, at: 90_000)]
+    let found = groups(all).flatMap(\.rows).sorted { $0.issue < $1.issue }
+    #expect(found.map(\.single) == [true, false, true, false, true, true, false])
+    #expect(found[0].spoken(bundle: english.bundle, locale: english.locale).contains("single issue, b · #1"))
+}
+
+@Test(arguments: [false, true]) func theBarNeverGoesBackThroughANormalLife(single: Bool) {
+    func at(_ stage: PanelEpic.Stage?, preparing: String? = nil, lead: Bool = false, leadFix: Bool = false) -> Int {
+        var one = epic("a/b", 1, stage: stage)
+        (one.preparing, one.lead, one.leadFix, one.single) = (preparing, lead, leadFix, single && preparing != "refine")
+        return rows([one])[0].bar!.done
+    }
+    var life = [at(.ship, preparing: "triage")]
+    if single == false { life.append(at(.ship, preparing: "refine")) }
+    life += [at(.ship), at(.review), at(.fix), at(.review), at(.review, lead: true), at(.fix, leadFix: true), at(.review, lead: true)]
+    life.append(groups(snapshot(done: [.init(repo: "a/b", issue: 1, prNumber: 9, finishedAt: 5_000, executionId: nil)])).flatMap(\.rows)[0].bar!.done)
+    #expect(life == (single ? [0, 1, 1, 1, 1, 2, 2, 2, 4] : [0, 0, 0, 1, 1, 1, 2, 2, 2, 4]))
+}
+
+@Test func aSearchSaysNoSlotCountAndAFoldOutlivesItsGroupsRename() throws {
+    var all = snapshot([epic("a/b", 1, title: "One"), epic("a/b", 2, title: "Two")], queue: [queued("a/b", 3)])
+    let found = sidebarGroups(all, by: .status, query: "one", bundle: english.bundle, locale: english.locale)
+    #expect(found.map { $0.countLabel(bundle: english.bundle, locale: english.locale) } == ["1"])
+    var collapse = SidebarCollapse()
+    collapse.toggle(try #require(groups(all).last), by: .status)
+    all.paused = true
+    let renamed = try #require(groups(all).last)
+    #expect(renamed.title == "Waits until you resume" && collapse.isCollapsed(renamed, by: .status))
+}
+
+@Test func aPausedFleetSaysWhatIsInLineWaits() {
+    var all = snapshot(queue: [queued("a/b", 1)])
+    all.paused = true
+    #expect(groups(all).map(\.title) == ["Waits until you resume"])
 }
 
 @Test func aRowLeadsWithItsTitleAndItsRepositoryIsItsIconNotAWord() {
     let all = snapshot([epic("acme/web", 4), epic("acme/web", 5, title: "Add login"), epic("acme/web", 6, title: "")])
-    let byStatus = sidebarGroups(all, by: .status, bundle: english.bundle, locale: english.locale)[1].rows
+    let byStatus = sidebarGroups(all, by: .status, bundle: english.bundle, locale: english.locale)[0].rows
     #expect(byStatus.map(\.title) == [nil, "Add login", nil])
     #expect(byStatus.map(\.name) == ["web", "web", "web"])
     #expect(byStatus.map(\.card.name) == ["web", "web", "web"])
@@ -93,11 +181,14 @@ func theSidebarsShownWidthKeepsTheDetailItsRoomAndStaysInItsRange(wanted: Double
         done: [.init(repo: "c/d", issue: 7, prNumber: 9, finishedAt: 5_000, executionId: nil)]
     )
     let byStatus = sidebarGroups(all, by: .status, bundle: english.bundle, locale: english.locale)
-    #expect(byStatus.map(\.title) == ["Needs attention", "Running", "Up next", "Ready for test"])
-    #expect(byStatus.map(\.count) == [1, 2, 1, 1])
+    #expect(byStatus.map(\.title) == ["Needs you", "Ready for test", "Working", "Up next"])
+    #expect(byStatus.map(\.count) == [1, 1, 2, 1])
     let byRepo = sidebarGroups(all, by: .repo, bundle: english.bundle, locale: english.locale)
     #expect(byRepo.map(\.title) == ["b", "d"])
     #expect(byRepo.map(\.count) == [3, 2])
+    // grouped by repository no header says an epic is ready, so its row does
+    let ready = byRepo.flatMap(\.rows).first { $0.issue == 7 }
+    #expect(ready?.detail == "Ready for test" && ready?.spoken(bundle: english.bundle, locale: english.locale).components(separatedBy: "Ready for test").count == 2)
 }
 
 @Test func theOpenSectionSurvivesARelaunchAndANonsenseValueGivesSessions() {
@@ -149,7 +240,7 @@ private func withFinished(_ finished: [PanelSnapshot.FinishedEpic], done: [Panel
 
 @Test func everyFinishedEpicIsListedWithNoCapInTheSnapshotsOrder() {
     let many = (1...40).map { ended($0, .merged, at: 1_000_000 - $0) }
-    let rows = sidebarGroups(withFinished(many), by: .status, bundle: english.bundle, locale: english.locale)[3].rows
+    let rows = sidebarGroups(withFinished(many), by: .status, bundle: english.bundle, locale: english.locale)[0].rows
     #expect(rows.map(\.issue) == Array(1...40))
 }
 
@@ -160,11 +251,12 @@ private func withFinished(_ finished: [PanelSnapshot.FinishedEpic], done: [Panel
         ended(9, .cancelled, at: 5_000),
     ])
     let groups = sidebarGroups(all, by: .status, bundle: english.bundle, locale: english.locale)
-    let done = groups[3].rows[0], cancelled = groups[4].rows
-    #expect((done.name, done.issue, done.detail, done.age, done.card.title) == ("web", 7, "merged", "2m", "Add login"))
+    #expect(groups.map(\.title) == ["Finished"] && groups[0].startsCollapsed)
+    let done = groups[0].rows[0], cancelled = Array(groups[0].rows.dropFirst())
+    #expect((done.name, done.issue, done.detail, done.age, done.card.title) == ("web", 7, "Merged", "2m", "Add login"))
     #expect((cancelled[0].detail, cancelled[0].age) == ("final PR closed without merge", "2m"))
     #expect(cancelled[0].card.facts == [.init(label: "Reason", value: "final PR closed without merge")])
-    #expect((cancelled[1].detail, cancelled[1].age, cancelled[1].card.title) == ("cancelled", "2m", "Epic #9"))
+    #expect((cancelled[1].detail, cancelled[1].age, cancelled[1].card.title) == ("Cancelled", "2m", "Epic #9"))
     #expect(cancelled[0].selection == .epic(repo: "acme/web", issue: 8))
 }
 

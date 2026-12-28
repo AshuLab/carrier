@@ -154,12 +154,12 @@ public final class RingHostView: UIView {
 public struct SpinningRing: UIViewRepresentable {
     var diameter: CGFloat = 16
     var lineWidth: CGFloat = 2.5
-    var color: UIColor = .systemGreen
+    var color: UIColor = .systemBlue
 
     public init(
         diameter: CGFloat = 16,
         lineWidth: CGFloat = 2.5,
-        color: UIColor = .systemGreen
+        color: UIColor = .systemBlue
     ) {
         self.diameter = diameter
         self.lineWidth = lineWidth

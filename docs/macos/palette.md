@@ -108,11 +108,11 @@ Opened with nothing typed it lists what was used last and a few suggested action
 
 ## Carrier controls and App actions
 
-- **The rows**: Pause intake (Resume intake while it is paused), Check GitHub now and Stop Carrier while Carrier runs, or Start Carrier while it does not; then Keep the Mac awake for one hour, Dictate now and Switch light and dark theme.
+- **The rows**: Pause intake (Resume intake while it is paused), Check GitHub now and Stop Carrier while Carrier runs, or Start Carrier while it does not, or Keep running and Stop now while it waits for its agents to stop; then Keep the Mac awake for one hour, Dictate now and Switch light and dark theme.
   The Carrier titles are the menu bar item's, so they follow the engine's state; Pause, Check and Stop are not listed while it is stopped, as the menu bar item hides them.
 - **Keys**: Pause, Check now and Start or stop show the key the person set in Settings > Keybindings, and none by default; the App actions have no key.
 - **Return runs what the menu bar item runs**: the palette closes first, then the same call the item makes.
-  Stop Carrier asks first when epics are running, as the menu does; Keep the Mac awake starts one hour of manual keep awake; Dictate now starts dictation into the message box.
+  Stop Carrier asks first when agents are working, as the menu does; Keep the Mac awake starts one hour of manual keep awake; Dictate now starts dictation into the message box.
 - **Switch light and dark theme** writes the Appearance preference Settings > Appearance reads: light becomes dark, dark becomes light, and System becomes the opposite of what the Mac shows now.
   The Appearance page shows the new choice without reopening it.
 - **In the code**: `carrierAppSource`, `PaletteCarrier`, `PaletteAppAction` and `flippedColorScheme` (`CarrierCore/Palette/PaletteCarrierApp.swift`); `PaletteInput.carrier` is read from `MenuControls.paletteState`, and `PaletteApp` (`Carrier/Features/Palette/PaletteApp.swift`) runs each action through `MenuControls`, `KeepAwakeController` and `GlobalDictationController`.

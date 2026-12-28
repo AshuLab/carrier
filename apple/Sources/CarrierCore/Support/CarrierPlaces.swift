@@ -69,6 +69,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     /// The image chosen as the window background, one copy at a time: `<random>.jpg`.
     public var backgrounds: String { app + "/backgrounds" }
     public var terminals: String { appState + "/terminals.json" }
+    /// The last snapshot of the engine, drawn while it is off (`SnapshotKeeper`).
+    public var fleetSnapshot: String { appState + "/fleet-snapshot.json" }
     /// The servers the person added and which one is active (ADR 0069); the tokens are in the Keychain, never here.
     public var servers: String { appState + "/servers.json" }
     public var dictations: String { appState + "/dictations.jsonl" }

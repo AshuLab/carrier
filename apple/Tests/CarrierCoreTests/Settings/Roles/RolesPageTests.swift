@@ -64,8 +64,8 @@ private func row(_ page: RolesPage, _ role: AgentRole) throws -> RoleRow { try #
 @Test func theRailSaysHowManyRoundsTheLeadHasWithTheAuthorThreeUnlessTheFileSaysOtherwise() throws {
     #expect(try page().leadRounds == 3)
     #expect(try page(full.replacingOccurrences(of: #""keep": 1,"#, with: #""limits": {"maxLeadRounds": 5},"#)).leadRounds == 5)
-    #expect(Copy.rolesRailPasses(rounds: 3, bundle: english.bundle, locale: english.locale) == "When every reviewer agrees · up to 3 rounds with the author")
-    #expect(Copy.rolesRailPasses(rounds: 1, bundle: english.bundle, locale: english.locale) == "When every reviewer agrees · up to 1 round with the author")
+    #expect(Copy.rolesRailPasses(rounds: 3, bundle: english.bundle, locale: english.locale) == "When every reviewer agrees · up to 3 reviews with the author")
+    #expect(Copy.rolesRailPasses(rounds: 1, bundle: english.bundle, locale: english.locale) == "When every reviewer agrees · up to 1 review with the author")
 }
 
 @Test func aRoleWithNoEffortShowsItWithoutOne() throws {

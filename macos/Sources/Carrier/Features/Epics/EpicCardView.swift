@@ -43,7 +43,7 @@ private struct StepBar: View {
         switch step.state {
         case .done: .green
         case .current: .blue
-        case .input: .orange
+        case .input: .attention
         case .error: .red
         case .waiting, .cancelled: .secondary
         }

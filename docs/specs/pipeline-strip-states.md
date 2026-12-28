@@ -1,6 +1,6 @@
 # The pipeline strip shows where an epic is, with no times
 
-Status: implemented (v0.1.0)
+Status: implemented (v0.1.0), superseded by [fleet-timeline-and-answers](fleet-timeline-and-answers.md)
 
 ## Problem
 

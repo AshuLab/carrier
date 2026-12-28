@@ -47,7 +47,7 @@ test('without a terminal it writes one plain line per state change, no ANSI', ()
   state.epics = [{ ...epic, stage: 'review', round: 1 }];
   vi.advanceTimersByTime(1000);
   expect(writes).toHaveLength(3);
-  expect(writes[2]).toContain('acme/web#12  review  round 1/5');
+  expect(writes[2]).toContain('acme/web#12  review  review 1/5');
   state.queue = [{ repo: 'acme/api', issue: 7 }];
   vi.advanceTimersByTime(1000);
   expect(writes).toHaveLength(4);

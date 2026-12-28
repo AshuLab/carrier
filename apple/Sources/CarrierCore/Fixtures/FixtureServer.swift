@@ -131,6 +131,7 @@ public final class FixtureServer {
     let data: [String: Data]
     let hello: Data
     var stopped = false
+    var engineStopped = false
     /// the skills `createSkill` wrote so far, which every list the engine answers then holds (`skillListReply`)
     var createdSkills: [(name: String, description: String)] = []
     let lock = NSLock()
@@ -152,15 +153,18 @@ public final class FixtureServer {
     """
 
     /// Accepted and answered with nothing, as the real engine would; the fixture has no one to pause or stop.
-    static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "dismissEpic", "reload"]
+    static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "waitForQuota", "refreshEpic", "stopWhenFinished", "keepRunning", "dismissEpic", "reload"]
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
     /// `longChatRounds`: how many rounds of seven events the sessions service's conversation has (500 are 3,500 events, 715 are 5,005).
     /// `longChatGrows`: one more event a second at its end, as a session that is being used.
     /// `longChatStreams`: a message of the agent being written at its end, a word ten times a second, which becomes an event when it is long.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
+    /// `timeline`: the snapshot holds one epic for each state of the epic timeline (`timeline-epics.json`), each with its own `sessions` and `epic` replies.
+    /// `stopping`: whether the snapshot says Fleet stops when its agents finish; nil leaves the golden one, which does.
+    /// `oldEngine`: an engine that predates answering, waiting for a quota and stopping when the agents finish: `snapshot-old-engine.json`, and none of the three is announced.
     /// `noEngineConfig`: Carrier is not set up on this host, so the home has no `engine.json` (`createEngineConfig` makes it) and, as there is nothing to run on, the engine is off.
-    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, longChatStreams: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = []) throws {
+    public init(fixtures: String, longTranscript: Bool = false, longChatRounds: Int = 500, longChatGrows: Bool = false, longChatStreams: Bool = false, engineRunning: Bool = true, noEngineConfig: Bool = false, thisMacSessions: [[String: Any]] = [], timeline: Bool = false, stopping: Bool? = nil, oldEngine: Bool = false) throws {
         let engineRunning = engineRunning && noEngineConfig == false
         self.engineRunning = engineRunning
         var data: [String: Data] = [:]
@@ -180,6 +184,14 @@ public final class FixtureServer {
         if longTranscript {
             let reply = EventsReply(events: longTranscriptEvents(rounds: 400), next: 3600, running: true, structured: true)
             data["events"] = try JSONEncoder().encode(reply)
+        }
+        if oldEngine { try Self.addOldEngine(fixtures, to: &data) }
+        if timeline {
+            do { try Self.addTimeline(fixtures + "/timeline-epics.json", to: &data) } catch { throw FixtureError.unreadable("\(fixtures)/timeline-epics.json") }
+        }
+        if let stopping, var snapshot = try JSONSerialization.jsonObject(with: data["snapshot"] ?? Data()) as? [String: Any] {
+            snapshot["stopping"] = stopping ? true : nil  // the golden one is, for the contract
+            data["snapshot"] = try JSONSerialization.data(withJSONObject: snapshot, options: .sortedKeys)
         }
         data["availableRepos"] = Data(Self.availableRepos.utf8)
         // each of the lists of `reply-skill-lists.json`, by name, for `listSkills`
@@ -241,8 +253,8 @@ public final class FixtureServer {
             longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: longChatRounds))) as? [[String: Any]]
         }
         self.data = data
-        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload"]
-        let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
+        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "resumeWithAnswer", "waitForQuota", "refreshEpic", "stopWhenFinished", "recoverEpic", "dismissEpic", "reload"]
+        let names = announced.filter { oldEngine == false || ["resumeWithAnswer", "waitForQuota", "refreshEpic", "stopWhenFinished"].contains($0) == false }.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
         sessionsHello = Data("{\"event\":\"hello\",\"protocol\":3,\"pid\":0,\"startedAt\":\(Int(Date().timeIntervalSince1970 - 2 * 86400) * 1000),\"version\":\"fixture\"}\n".utf8)
 

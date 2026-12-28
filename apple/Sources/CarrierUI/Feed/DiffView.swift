@@ -23,17 +23,15 @@ struct Console<Content: View>: View {
 
 /// An edit's lines on the console block, added in green and removed in red, the sign in a column of its own so a selection copies
 /// only the text; a hunk row is a quiet separator carrying git's range. A long diff is cut at `collapsedDiffRows`; the footer opens
-/// the rest. `cut` is a last line saying the engine cut the diff. Text and footer are inset 14, like the opened call.
+/// the rest. Text and footer are inset 14, like the opened call.
 public struct DiffView: View {
     let rows: [DiffRow]
     @Binding var showAll: Bool
-    var cut: String?
     var style: DiffStyle
 
-    public init(rows: [DiffRow], showAll: Binding<Bool>, cut: String? = nil, style: DiffStyle = .unified) {
+    public init(rows: [DiffRow], showAll: Binding<Bool>, style: DiffStyle = .unified) {
         self.rows = rows
         _showAll = showAll
-        self.cut = cut
         self.style = style
     }
 
@@ -62,10 +60,6 @@ public struct DiffView: View {
                 Button(showAll ? Copy.chatDiffShowLess() : Copy.chatDiffShowMore(count: shown.hidden)) { showAll.toggle() }
                     .buttonStyle(.carrier(.link))
                     .fingerTall()
-                    .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s1)
-            }
-            if let cut {
-                Text(cut).scaledFont(11).foregroundStyle(ConsoleColor.text.opacity(0.6))
                     .padding(.horizontal, Tokens.Space.s14).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s1)
             }
         }

@@ -13,6 +13,7 @@ private let utc = TimeFormat(style: .relative, hours: .h24, timeZone: TimeZone(i
 
 private func fixture(_ change: (inout PanelSnapshot) -> Void = { _ in }) throws -> PanelSnapshot {
     var snapshot = try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json")))
+    snapshot.stopping = nil  // the golden one is stopping
     change(&snapshot)
     return snapshot
 }
@@ -33,9 +34,9 @@ private func epic(
 
 @Test func theRunningCardsSayTheirRolesRoundsAndTheRoomInSpanish() throws {
     let section = runningSection(try fixture(), time: utc, bundle: b, locale: l)
-    #expect(section.cards[0].progressLine == "ronda 2/5" && section.cards[1].progressLine == "ship")
+    #expect(section.cards[0].progressLine == "revisión 2 de 5" && section.cards[1].progressLine == "construyendo")
     let reviewers = section.cards[0].agents
-    #expect(reviewers.map(\.role) == ["Revisor", "Revisor"] && reviewers.map(\.round) == ["ronda 2/5", "ronda 2/5"])
+    #expect(reviewers.map(\.role) == ["Revisor", "Revisor"] && reviewers.map(\.round) == ["revisión 2 de 5", "revisión 2 de 5"])
     #expect(reviewers.map(\.action) == ["Read src/auth/token.ts", "trabajando"] && reviewers[0].since == "desde 00:00")
     #expect(section.cards[1].agents.map(\.role) == ["Constructor"])
     #expect(runningSection(try fixture { $0.epics[1].stage = nil }, time: utc, bundle: b, locale: l).cards[1].progressLine == "iniciando")
@@ -65,10 +66,10 @@ private func epic(
     }
     let items = yourTurn(stopped, bundle: b, locale: l)
     #expect(items[0].title == "Carrier" && items[0].detail == "something is wrong")
-    #expect(items[1].detail.hasPrefix("Límite de revisiones alcanzado (5/5) · 1 bloqueante abierto · "))
-    #expect(items[2].detail.hasPrefix("El agente te necesita · 2 bloqueantes abiertos · "))
-    #expect(items[3].detail.hasPrefix("Listo para probar · PR #77 · "))
-    #expect(items[4].detail.hasPrefix("Listo para probar · "))
+    #expect(items[1].detail.hasPrefix("web #4 · Límite de revisiones alcanzado (5/5) · 1 bloqueante abierto · "))
+    #expect(items[2].detail.hasPrefix("web #5 · El agente te necesita · 2 bloqueantes abiertos · "))
+    #expect(items[3].detail.contains(" · Listo para probar · PR #77 · "))
+    #expect(items[4].detail.contains(" · Listo para probar · "))
 }
 
 // MARK: the menu bar and the header
@@ -83,7 +84,7 @@ private func epic(
         done: [.init(repo: "acme/web", issue: 4, prNumber: 9, finishedAt: nil, executionId: nil), .init(repo: "acme/web", issue: 6, prNumber: nil, finishedAt: nil, executionId: nil)]
     )
     let menu = try #require(epicMenu(all, showEpics: true, bundle: b, locale: l))
-    #expect(menu.items.map(\.detail) == ["requiere atención", "revisión · ronda 2/5", "iniciando"])
+    #expect(menu.items.map(\.detail) == ["te necesita", "revisando · 2 de 5", "iniciando"])
     #expect(menu.more == "… y 3 más")
     let rest = try #require(epicMenu(snapshot(queue: all.queue, done: all.done), showEpics: true, bundle: b, locale: l))
     #expect(rest.items.map(\.detail) == ["en espera", "listo para probar · PR #9", "listo para probar"] && rest.more == nil)
@@ -91,17 +92,10 @@ private func epic(
 
 @Test func thePipelineAndTheStateLabelsAreSpanish() throws {
     let snapshot = try fixture()
-    func names(_ subject: EpicSubject) -> [String] { pipelineSteps(subject, bundle: b, locale: l).map(\.name) }
-    #expect(names(.queued(snapshot.queue[0], position: 1)) == ["En cola", "Ship", "Revisión / Corrección", "Listo"])
-    let ended = pipelineSteps(.ended(snapshot.finished[1]), bundle: b, locale: l)
-    #expect(ended.compactMap(\.label) == ["cancelado"])
-    #expect(pipelineSteps(.active(snapshot.epics[2]), bundle: b, locale: l).compactMap(\.label) == ["límite de revisiones alcanzado"])
+    #expect(epicCard(.active(snapshot.epics[2]), now: 0, bundle: b, locale: l).steps.map(\.name) == ["Construcción", "Revisión / Arreglo", "Listo"])
     let states: [EpicMenuState] = [.needsYou, .running, .waiting, .ready, .done, .cancelled]
-    #expect(states.map { $0.label(bundle: b, locale: l) } == ["Requiere atención", "En marcha", "A continuación", "Listo para probar", "Hecho", "Cancelado"])
+    #expect(states.map { $0.label(bundle: b, locale: l) } == ["Te necesita", "En marcha", "En cola", "Listo para probar", "Hecho", "Cancelado"])
     #expect(EpicMenuState.ready.glyphLook(bundle: b, locale: l).label == "Listo para probar")
-    #expect(EpicTab.allCases.map { $0.title(bundle: b, locale: l) } == ["Salida del agente", "Archivos modificados"])
-    #expect(EpicTab.filesChanged.title(filesChanged: 3, bundle: b, locale: l) == "Archivos modificados · 3")
-    #expect(InspectorTab.allCases.map { $0.title(bundle: b, locale: l) } == ["Slices", "Revisión", "Detalles"])
 }
 
 // MARK: resume
@@ -168,29 +162,4 @@ private func transcript(_ events: [ExecEvent]) -> Transcript {
         event(1, "task", agent: "a", at: at1402), event(2, "task", agent: "a", at: at1402 + 60_000, status: "ok"), event(3, "task", agent: "a", at: at1402 + 300_000),
     ]).laneSections(running: true, time: utc, bundle: b, locale: l)[0]
     #expect(once.resumedLabel(bundle: b, locale: l) == "reanudado una vez")
-}
-
-@Test func theSlicesTabSaysItsTitlesAndRowsInSpanish() {
-    func slice(_ number: Int, _ state: String, blockedBy: [Int] = [], lane: Int? = nil, activity: String? = nil, closedAt: Int? = nil) -> EpicReply.Slice {
-        EpicReply.Slice(number: number, title: "S\(number)", state: state, blockedBy: blockedBy, prNumber: nil, closedAt: closedAt, readAt: 0, lane: lane, activity: activity)
-    }
-    let reply = EpicReply(
-        stages: [], rounds: [], slices: [slice(1, "closed"), slice(2, "closed", closedAt: 99_000), slice(3, "in_progress", lane: 2, activity: "Edit a.ts"), slice(4, "in_progress"),
-                                         slice(5, "open"), slice(6, "open", blockedBy: [3, 9])], worktrees: [], branch: nil, pr: nil
-    )
-    var snapshot = epic(12, stage: .ship, slices: .init(done: 2, total: 6))
-    snapshot.repo = "acme/web"
-    let model = slicesTabModel(.active(snapshot), reply: reply, now: 100_000, bundle: b, locale: l)
-    #expect(model.rows.map(\.detail)[0] == "fusionado" && model.rows.map(\.detail)[1].isEmpty == false)
-    #expect(Array(model.rows.map(\.detail)[2...]) == ["carril 2 · Edit a.ts", "trabajando", "listo para empezar", "después de #3 S3, #9"])
-    #expect(model.caption(bundle: b, locale: l) == "fusionados")
-    #expect(SliceGroup.allCases.map { $0.title(bundle: b, locale: l) } == ["Fusionados", "En curso", "Pendientes"])
-    let done = slicesTabModel(.active(snapshot), reply: EpicReply(stages: [], rounds: [], slices: [slice(1, "closed")], worktrees: [], branch: nil, pr: nil), now: 100_000, bundle: b, locale: l)
-    #expect(done.caption(bundle: b, locale: l) == "todos fusionados")
-    let counts = slicesTabModel(.active(snapshot), reply: nil, now: 100_000, bundle: b, locale: l).unavailable
-    #expect(counts?.title(bundle: b, locale: l) == "Lista de slices no disponible")
-    #expect(counts?.line(bundle: b, locale: l) == "Este Carrier solo comparte totales. El conteo de arriba se sigue actualizando.")
-    let unread = slicesTabModel(.active(snapshot), reply: EpicReply(stages: [], rounds: [], slices: [], worktrees: [], branch: nil, pr: nil), now: 100_000, bundle: b, locale: l).unavailable
-    #expect(unread?.title(bundle: b, locale: l) == "Leyendo los slices")
-    #expect(unread?.line(bundle: b, locale: l) == "Fleet aún no los ha leído de GitHub. Aparecen después de su próxima comprobación.")
 }

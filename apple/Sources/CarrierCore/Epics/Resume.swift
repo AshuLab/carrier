@@ -15,14 +15,16 @@ public struct ResumeCard: Equatable {
     public var sheet: [String]
     /// False for an engine that cannot be asked: the card still gives the reason and the words.
     public var showsButton: Bool
+    /// The engine's own reason, under the words of an error or a quota stop: it names the skill, the profile or what failed.
+    public var detail: String?
 
-    public init(title: String, words: String, attention: Attention, sheet: [String], showsButton: Bool) {
-        (self.title, self.words, self.attention, self.sheet, self.showsButton) = (title, words, attention, sheet, showsButton)
+    public init(title: String, words: String, attention: Attention, sheet: [String], showsButton: Bool, detail: String? = nil) {
+        (self.title, self.words, self.attention, self.sheet, self.showsButton, self.detail) = (title, words, attention, sheet, showsButton, detail)
     }
 }
 
 /// nil unless the epic is stopped in needs-human. `canResume`: the engine's hello lists `resumeEpic`.
-public func resumeCard(_ epic: PanelEpic, canResume: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> ResumeCard? {
+public func resumeCard(_ epic: PanelEpic, canResume: Bool, stopping: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) -> ResumeCard? {
     guard epic.status == .needsHuman else { return nil }
     let line = interventionLine(epic, bundle: bundle, locale: locale)
     let attention = Attention(kind: epic.needsHumanKind)
@@ -30,19 +32,43 @@ public func resumeCard(_ epic: PanelEpic, canResume: Bool, bundle: Bundle? = nil
     switch epic.needsHumanKind {
     case "review_limit": words = Copy.epicsResumeWordsReviewLimit(count: epic.maxReviews, bundle: bundle, locale: locale)
     case "agent_needs_human": words = Copy.epicsResumeWordsAgentNeedsHuman(bundle: bundle, locale: locale)
-    case "retries_exhausted", "timeout", "auth", "workspace", "pr_invalid": words = Copy.epicsResumeWordsFixCause(bundle: bundle, locale: locale)
-    default: words = Copy.epicsResumeWordsOther(bundle: bundle, locale: locale)
+    case "triage_human": words = Copy.epicsResumeWordsTriageHuman(bundle: bundle, locale: locale)
+    default: words = errorWords(epic, bundle: bundle, locale: locale) ?? Copy.epicsResumeWordsOther(bundle: bundle, locale: locale)
     }
     return ResumeCard(
-        title: line.prefix(1).uppercased() + line.dropFirst(), words: words, attention: attention,
+        title: sentenceCased(line), words: stopping ? words + " " + Copy.fleetStoppingResume(bundle: bundle, locale: locale) : words, attention: attention,
         sheet: [
             Copy.epicsResumeSheetLabel(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetStart(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetRounds(bundle: bundle, locale: locale),
             Copy.epicsResumeSheetStops(bundle: bundle, locale: locale),
         ],
-        showsButton: canResume
+        showsButton: canResume && stopping == false, detail: attention == .error || epic.needsHumanKind == "usage_limit" ? epic.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil
     )
+}
+
+/// The cause of an error and how to fix it, in plain words; nil for a stop that is not one.
+func errorWords(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> String? {
+    switch epic.needsHumanKind {
+    case "retries_exhausted": Copy.epicsErrorRetriesExhausted(bundle: bundle, locale: locale)
+    case "timeout": Copy.epicsErrorTimeout(bundle: bundle, locale: locale)
+    case "auth": Copy.epicsErrorAuth(which: refused(epic), bundle: bundle, locale: locale)
+    case "workspace": Copy.epicsErrorWorkspace(bundle: bundle, locale: locale)
+    case "pr_invalid": Copy.epicsErrorPrInvalid(bundle: bundle, locale: locale)
+    case "skill_missing": Copy.epicsErrorSkillMissing(bundle: bundle, locale: locale)
+    case "engine_error": Copy.epicsErrorEngine(bundle: bundle, locale: locale)
+    case "reviewers_failed": Copy.epicsErrorReviewersFailed(bundle: bundle, locale: locale)
+    default: nil
+    }
+}
+
+// with no detail no GitHub token could be made, so no agent ran; with one, the agent's tool refused its account
+private func refused(_ epic: PanelEpic) -> Copy.EpicsErrorAuth {
+    switch epic.needsHumanCode {
+    case "epic.stop.authProfileRemoved": .identity
+    case "epic.stop.auth": if case .string(let detail)? = epic.needsHumanParams?["detail"], detail.isEmpty == false { .account } else { .identity }
+    default: .other
+    }
 }
 
 /// The reasons the engine gives for refusing `resumeEpic`, by the code of its refusal.
@@ -51,6 +77,7 @@ public enum ResumeRefusal: String, CaseIterable {
     case notStopped = "resume.notStopped"
     case githubUnavailable = "github.unavailable"
     case didNotRestart = "resume.didNotRestart"
+    case stopping = "resume.stopping"
 
     func words(bundle: Bundle?, locale: Locale) -> String {
         switch self {
@@ -58,6 +85,7 @@ public enum ResumeRefusal: String, CaseIterable {
         case .notStopped: Copy.epicsResumeRefusedNotStopped(bundle: bundle, locale: locale)
         case .githubUnavailable: Copy.epicsResumeRefusedGithub(bundle: bundle, locale: locale)
         case .didNotRestart: Copy.epicsResumeRefusedNotRestarted(bundle: bundle, locale: locale)
+        case .stopping: Copy.fleetStoppingRefused(bundle: bundle, locale: locale)
         }
     }
 }
@@ -71,20 +99,24 @@ public enum ResumeResult: Equatable {
     case stopped
     /// an engine that does not list `resumeEpic`
     case unsupported
+    /// an answer was sent and no reply came: whether the engine took it is not known
+    case unanswered
 }
 
 /// Asks the engine at `socketPath`. Blocks (the engine answers when the epic has started, up to thirty seconds): call it off the
 /// main thread.
-public func resumeEpic(socketPath: String, repo: String, issue: Int) -> ResumeResult {
+public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: EpicAnswer? = nil, move: QuotaMove? = nil) -> ResumeResult {
     guard let client = ControlClient.connect(path: socketPath, timeout: 45) else { return .stopped }
     defer { client.close() }
+    var asked = false
     do {
         _ = try client.hello()
-        return try client.resumeEpic(repo: repo, issue: issue) ? .resumed : .unsupported
+        asked = true
+        return try client.resumeEpic(repo: repo, issue: issue, answer: answer, move: move) ? .resumed : .unsupported
     } catch ControlError.remote(let reason) {
         return .refused(reason)
     } catch {
-        return .stopped
+        return asked && answer != nil ? .unanswered : .stopped
     }
 }
 
@@ -92,10 +124,13 @@ public func resumeEpic(socketPath: String, repo: String, issue: Int) -> ResumeRe
 public func resumeFailureWords(_ result: ResumeResult, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     switch result {
     case .resumed: nil
+    // the engine's words for a file say it all
+    case .refused(let refusal) where refusal.has("resume.answerFileRefused") || refusal.has("resume.answerFileTooLarge"): refusal.shown(bundle: bundle, locale: locale)
     case .refused(let refusal):
         refusal.code.flatMap(ResumeRefusal.init(rawValue:))?.words(bundle: bundle, locale: locale)
             ?? Copy.epicsResumeFailed(reason: refusal.shown(bundle: bundle, locale: locale), bundle: bundle, locale: locale)
     case .stopped: Copy.epicsResumeStopped(bundle: bundle, locale: locale)
+    case .unanswered: Copy.epicsAnswerChecking(bundle: bundle, locale: locale)
     case .unsupported: Copy.epicsResumeUnsupported(bundle: bundle, locale: locale)
     }
 }

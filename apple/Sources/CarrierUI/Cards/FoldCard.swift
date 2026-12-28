@@ -32,6 +32,7 @@ public struct FoldCard<Content: View>: View {
     private var trailing: AnyView?
     private var footer: AnyView?
     private var action: AnyView?
+    private var opensHint: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(iOS)
@@ -92,6 +93,8 @@ public struct FoldCard<Content: View>: View {
     /// Under the content, inside the card, and there while the card is folded: a notice, a reason in red, Try again.
     public func foldFooter<V: View>(@ViewBuilder _ view: () -> V) -> Self { var copy = self; copy.footer = AnyView(view()); return copy }
     /// At the right of the line, beside the button that folds and not inside it: a button of its own (Cancel, the arrow that opens the session).
+    /// A card that never unfolds, whose line opens something else: `hint` says what, and there is no Folded value.
+    public func foldOpens(_ hint: String) -> Self { var copy = self; copy.opensHint = hint; return copy }
     public func foldAction<V: View>(@ViewBuilder _ view: () -> V) -> Self { var copy = self; copy.action = AnyView(view()); return copy }
 
     private var lead: FoldStatus {
@@ -107,7 +110,8 @@ public struct FoldCard<Content: View>: View {
                     .buttonStyle(.plain)
                     .accessibilityRemoveTraits(foldable ? [] : .isButton)
                     .accessibilityLabel(label)
-                    .accessibilityValue(foldable ? (open ? Copy.chatReachOpened() : Copy.chatReachFolded()) : "")
+                    .accessibilityValue(foldable && opensHint == nil ? (open ? Copy.chatReachOpened() : Copy.chatReachFolded()) : "")
+                    .accessibilityHint(opensHint ?? "")
                 if let action { action }
             }
             Unfold(open: open) {

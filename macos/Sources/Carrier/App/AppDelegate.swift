@@ -138,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if CommandLine.arguments.contains("--smoke-window") {
             WindowController.shared.open()
-            // with a Carrier to ask (a fixture, say) an epic's view is shown, so its pipeline's scroll pocket is in the report
+            // with a Carrier to ask (a fixture, say) an epic's view is shown, so it is in the report
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { WindowController.shared.selectFirstEpic() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                 print(WindowController.shared.structure)
@@ -168,9 +168,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             WindowController.shared.open()
             Signposts.launch.endInterval("open window", opening)
         }
+        // Fleet's states that need no click: the engine goes off under the app, and a start under way or failed with nothing started
+        let stopsEngine = fixtureServer != nil && CommandLine.arguments.contains("--fixture-stop-engine")
+        if stopsEngine {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.fixtureServer?.stopEngine() }
+        }
+        // after the stop: a running engine clears a failed start
+        if fixtureServer != nil, let state = Self.argument("--fixture-start") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (stopsEngine ? 10 : 0)) { StartController.shared.showForFixture(state) }
+        }
+        if fixtureServer != nil, CommandLine.arguments.contains("--fixture-stop-choice") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MenuControls.shared.stopCarrier() }
+        }
         // to measure a session's opening with nobody to click: once the list is there, the first conversation is selected
         if CommandLine.arguments.contains("--fixture-open-session") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { WindowController.shared.selectFirstConversation(titled: Self.argument("--fixture-open-session")) }
+        }
+        if fixtureServer != nil, CommandLine.arguments.contains("--fixture-fleet") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { WindowController.shared.selectFleet() }
+        }
+        // to look at a state of the epic timeline with nobody to click: the epic of `timeline-epics.json` with this issue is selected
+        if let issue = Self.argument("--fixture-epic").flatMap(Int.init) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { WindowController.shared.selectEpic(repo: "acme/web", issue: issue) }
+            // and then, over it, the session of one of its agents
+            if let agent = Self.argument("--fixture-agent") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { WindowController.shared.selectAgent(FixtureServer.timelineExecutionId(agent), repo: "acme/web", issue: issue) }
+            }
         }
         // the reports belong to the real app: a fixture, a self-test and a smoke run leave none
         if Self.fixturesPath() == nil, Self.selfTestPath() == nil, CommandLine.arguments.contains("--smoke-window") == false {
@@ -196,6 +219,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // the main actor runs the loop: each state is applied on the main queue, which also runs while the menu is open
         Task { @MainActor in
             for await state in states {
+                FleetModel.shared.hear(state)
+                StartController.shared.heard(state)
                 IconController.shared?.show(state)
                 KeepAwakeController.shared.epics(working: IconState(state).working)
                 line.title = state.menuLine()

@@ -17,30 +17,18 @@ private func epic(
 private let queuedEpic = PanelSnapshot.QueuedEpic(repo: "acme/web", issue: 12, title: nil, queuedAt: nil)
 private let doneEpic = PanelSnapshot.DoneEpic(repo: "acme/web", issue: 12, prNumber: 50, finishedAt: 1_000_000, executionId: nil)
 
-private func line(_ steps: [PipelineStep]) -> [String] {
-    steps.map { step in
+private func line(_ subject: EpicSubject) -> [String] {
+    epicCard(subject, now: 0, bundle: english.bundle, locale: english.locale).steps.map { step in
         let state = ["done": "d", "current": "c", "waiting": "w", "input": "i", "error": "e", "cancelled": "x"][String(describing: step.state)]!
-        return "\(step.name):\(state)\(step.label.map { ":" + $0 } ?? "")"
+        return "\(step.name):\(state)"
     }
 }
 
-private func reply(stages: [EpicReply.Stage], rounds: Int = 0) -> EpicReply {
-    let round = EpicReply.Round(
-        round: 1, reviewer: .init(harness: "codex", model: "gpt-5", provider: nil), verdict: "approved", blockers: [], reviewMs: nil,
-        fixMs: nil, reviewedSha: nil, fixedSha: nil, commits: []
-    )
-    return EpicReply(stages: stages, rounds: Array(repeating: round, count: rounds), slices: [], worktrees: [], branch: nil, pr: nil)
-}
-
-@Test func failuresAreErrorsWithTheSidebarsWords() {
-    let words = [
-        "retries_exhausted": "retries exhausted", "timeout": "timed out", "auth": "authentication failed", "workspace": "workspace problem",
-        "pr_invalid": "pull request invalid",
-    ]
-    for (kind, text) in words {
-        #expect(line(pipelineSteps(.active(epic(.needsHuman, stage: .ship, kind: kind)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Ship:e:\(text)", "Review / Fix:w", "Ready:w"])
+@Test func theCardsStepsAreRedOnAFailureAndOrangeOnAQuestion() {
+    for kind in ["retries_exhausted", "timeout", "auth", "workspace", "pr_invalid"] {
+        #expect(line(.active(epic(.needsHuman, stage: .ship, kind: kind))) == ["Build:e", "Review / Fix:w", "Ready:w"])
     }
-    #expect(line(pipelineSteps(.active(epic(.needsHuman, stage: .review, kind: "timeout")), bundle: english.bundle, locale: english.locale))[2] == "Review / Fix:e:timed out")
+    #expect(line(.active(epic(.needsHuman, stage: .review, kind: "review_limit"))) == ["Build:d", "Review / Fix:i", "Ready:w"])
 }
 
 @Test func attentionIsInputUnlessTheKindIsAFailure() {
@@ -60,15 +48,6 @@ private func reply(stages: [EpicReply.Stage], rounds: Int = 0) -> EpicReply {
 }
 
 // MARK: header
-
-// MARK: tabs
-
-@Test func theTabsListAgentOutputAndFilesChangedWithACountOnlyAboveZero() {
-    #expect(EpicTab.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Agent output", "Files changed"])
-    #expect(EpicTab.agentOutput.title(filesChanged: 7, bundle: english.bundle, locale: english.locale) == "Agent output")
-    #expect(EpicTab.filesChanged.title(filesChanged: 0, bundle: english.bundle, locale: english.locale) == "Files changed")
-    #expect(EpicTab.filesChanged.title(filesChanged: 3, bundle: english.bundle, locale: english.locale) == "Files changed · 3")
-}
 
 // MARK: finished epics
 
@@ -97,13 +76,14 @@ private func ended(_ status: PanelSnapshot.FinishedEpic.Status, reason: String? 
     #expect(epicHeader(.ended(ended(.cancelled)), bundle: english.bundle, locale: english.locale).status == "Cancelled")
 }
 
-@Test func aMergedEpicIsDoneEverywhereAndACancelledOneStopsWhereItHadNotGot() {
-    #expect(line(pipelineSteps(.ended(ended(.merged)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Ship:d", "Review / Fix:d", "Ready:d"])
-    // without the reply only the queue is known to have been passed
-    #expect(line(pipelineSteps(.ended(ended(.cancelled)), bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Ship:x:cancelled", "Review / Fix:w", "Ready:w"])
-    let shipped = reply(stages: [.init(stage: "queued", startedAt: 0, endedAt: 60_000), .init(stage: "ship", startedAt: 60_000, endedAt: 360_000)])
-    #expect(line(pipelineSteps(.ended(ended(.cancelled)), reply: shipped, bundle: english.bundle, locale: english.locale)) == ["Queued:d", "Ship:d", "Review / Fix:x:cancelled", "Ready:w"])
-    let reviewed = reply(stages: shipped.stages, rounds: 2)
-    #expect(line(pipelineSteps(.ended(ended(.cancelled)), reply: reviewed, bundle: english.bundle, locale: english.locale))[3] == "Ready:x:cancelled")
+@Test func aMergedEpicIsDoneEverywhereAndACancelledOneStopsAtTheFirstStep() {
+    #expect(line(.ended(ended(.merged))) == ["Build:d", "Review / Fix:d", "Ready:d"])
+    #expect(line(.ended(ended(.cancelled))) == ["Build:x", "Review / Fix:w", "Ready:w"])
 }
 
+@Test func theHeaderSaysAnIssueFleetTookAlone() {
+    var alone = epic()
+    #expect(epicHeader(.active(alone), bundle: english.bundle, locale: english.locale).single == false)
+    alone.single = true
+    #expect(epicHeader(.active(alone), bundle: english.bundle, locale: english.locale).single)
+}

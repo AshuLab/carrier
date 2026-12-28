@@ -39,7 +39,7 @@ test('a running epic waiting to retry says in how long, and at the next check on
 
 test('slices show next to the round when GitHub reports some, and nothing when it sends none or the epic has no sub-issues', () => {
   const line = (slices: PanelEpic['slices']) => renderPanel(snapshot({ epics: [epic({ round: 2, slices })] }))[1];
-  expect(line({ done: 3, total: 5 })).toContain('round 2/5  slices 3/5  blockers 0');
+  expect(line({ done: 3, total: 5 })).toContain('review 2/5  slices 3/5  blockers 0');
   expect(line(null)).not.toContain('slices');
   expect(line({ done: 0, total: 0 })).not.toContain('slices');
 });
@@ -76,8 +76,8 @@ test.each(['triage', 'refine'] as const)('an issue in %s is a line with that sta
 
 test('an epic in the stage lead is a line with the stage lead, not review', () => {
   const line = renderPanel(snapshot({ epics: [epic({ stage: 'review', lead: true, round: 2 })] }))[1];
-  expect(line).toContain('acme/web#12  lead  round 2/5');
-  expect(line).not.toContain('review');
+  expect(line).toContain('acme/web#12  lead  review 2/5');
+  expect(line).not.toContain('  review  ');
 });
 
 test('epic in review with blockers, round, PR link and no output yet', () => {
@@ -89,7 +89,7 @@ test('epic in review with blockers, round, PR link and no output yet', () => {
   );
   expect(lines.join('\n')).toMatchInlineSnapshot(`
     "carrier  slots 1/1  queue 0
-    acme/web#12  review  round 2/5  blockers 3  in stage 2h 03m  no activity
+    acme/web#12  review  review 2/5  blockers 3  in stage 2h 03m  no activity
       issue https://github.com/acme/web/issues/12  PR https://github.com/acme/web/pull/40"
   `);
 });
@@ -122,11 +122,16 @@ test('an epic with several reviewers says how many gave a verdict out of how man
   const reviewers = { given: 1, of: 3, none: [{ slot: 'seguridad-api' as const, why: 'cannot verify\x1b[2J the migration' }, { slot: 'usabilidad' as const, why: 'ran out of usage' }] };
   const lines = renderPanel(snapshot({ epics: [epic({ stage: 'fix', round: 1, reviewers })] }));
   expect(lines.slice(1)).toEqual([
-    expect.stringContaining('acme/web#12  fix  round 1/5'),
+    expect.stringContaining('acme/web#12  fix  review 1/5'),
     '  issue https://github.com/acme/web/issues/12',
     '  reviewers: 1 of 3 gave a verdict',
     '    seguridad-api: cannot verify [2J the migration',
     '    usabilidad: ran out of usage',
   ]);
   expect(renderPanel(snapshot({ epics: [epic({ stage: 'fix', round: 1 })] })).join('\n')).not.toContain('reviewers');
+});
+
+test('a stop waiting for the agents is said, and absent otherwise', () => {
+  expect(renderPanel(snapshot({ stopping: true }))[0]).toContain('stopping when the agents finish');
+  expect(renderPanel(snapshot())[0]).not.toContain('stopping');
 });

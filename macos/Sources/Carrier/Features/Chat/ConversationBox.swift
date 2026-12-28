@@ -29,7 +29,7 @@ struct ConversationBox: View {
             // whether it is a provider run is known from the first reply: until then neither the message box nor the note is drawn (the feed waits for it too)
             if model.loaded {
                 if let parent = model.parentId {
-                    ReadOnlyNote(words: Copy.chatRunReadOnly(), backToChat: { backToParent(parent) }, backTitle: Copy.chatSubagentBackToChat())
+                    ReadOnlyNote(words: Copy.chatRunReadOnly(), back: (Copy.chatSubagentBackToChat(), { backToParent(parent) }))
                 } else {
                     composer
                 }

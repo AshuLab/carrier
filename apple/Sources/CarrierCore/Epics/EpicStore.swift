@@ -2,20 +2,17 @@ import Foundation
 import Observation
 
 /// What the epic view reads: the latest replies per epic (set on the main thread, from the poller's updates) and what the user
-/// folded. The poller is run by `EngineLink` on the epic view's connection, at each pace while the window is open.
+/// opened. The poller is run by `EngineLink` on the epic view's connection, at each pace while the window is open.
 @Observable public final class EpicStore {
     public internal(set) var data: [EpicRef: EpicData] = [:]
-    public var folds = SessionFolds()
     /// Whether the engine's hello lists `resumeEpic`.
     public internal(set) var canResume = false
+    /// Whether the engine's hello lists `resumeWithAnswer`.
+    public internal(set) var canAnswer = false
+    /// What the engine's hello says it can be asked about a quota stop.
+    public internal(set) var quota = QuotaCan()
     /// Whether the engine's hello lists `reload`: the settings pages then say Carrier applies a save to the next epic.
     public internal(set) var canReload = false
-    /// Whether the engine's hello lists `fileDiff`: without it the file rows do not open.
-    public internal(set) var canOpenFiles = false
-    /// The file rows opened in each epic's Files changed tab.
-    public var openFiles: [EpicRef: Set<OpenFile>] = [:]
-    /// Whether the Files changed tab is the one on screen: the open rows are asked for their fragments only then.
-    public var filesTabShown = false
     /// The epics whose Resume was confirmed and has not ended: kept here and not in the card's view, which is rebuilt when another
     /// epic is selected. An answered request ends it at once when it was refused; when it succeeded, the snapshot ending the stuck
     /// state does (`settleResuming`).
@@ -32,7 +29,8 @@ import Observation
             onCapabilities: { [weak self] capabilities in
                 DispatchQueue.main.async {
                     self?.canResume = capabilities.contains(.resumeEpic)
-                    self?.canOpenFiles = capabilities.contains(.fileDiff)
+                    self?.canAnswer = capabilities.contains(.resumeWithAnswer)
+                    self?.quota = QuotaCan(wait: capabilities.contains(.waitForQuota), stage: capabilities.contains(.resumeFromStage), otherReviewers: capabilities.contains(.resumeReviewerOptions))
                     self?.canReload = capabilities.contains(.reload)
                 }
             },
@@ -52,6 +50,12 @@ import Observation
             resumedAt[epic] = now
             return
         }
+        resuming.remove(epic)
+        resumeRefusals[epic] = refusal
+    }
+
+    /// The answer to a wait: it does not restart the epic, so nothing is left in flight whatever it says.
+    public func answeredWait(_ epic: EpicRef, refusal: String?) {
         resuming.remove(epic)
         resumeRefusals[epic] = refusal
     }

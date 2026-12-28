@@ -284,3 +284,30 @@ describe('readPullRequest', () => {
     await expect(github.readPullRequest(repo, 1)).rejects.toThrow();
   });
 });
+
+describe('watchPullRequest', () => {
+  const heard = () => {
+    const seen = { changes: 0, ends: [] as string[] };
+    return { seen, onChange: () => void seen.changes++, onEnd: (reason: string) => void seen.ends.push(reason) };
+  };
+
+  test('each event and the start of the listening are a change; an end says why, once', async () => {
+    const { github, calls } = setup([{ match: 'event listen', stderr: 'Listening for events.\nthe stream broke\n', stdout: '{"id":"1"}\n{"id":"2"}\n', exit: 1 }]);
+    const { seen, onChange, onEnd } = heard();
+    github.watchPullRequest(repo, 7, onChange, onEnd);
+    await expect.poll(() => seen.ends).toEqual(['the stream broke']);
+    expect(seen.changes).toBe(3);
+    expect(calls()[0]!.args.slice(0, 5)).toEqual(['gh', 'bot', 'event', 'listen', '--follow']);
+    expect(calls()[0]!.args).toContain(`https://github.com/${repo}/pull/7`);
+  });
+
+  test('a stopped watch ends its process and says nothing more', async () => {
+    const { github, calls } = setup([{ match: 'event listen', stdout: '{"id":"1"}\n', sleepMs: 1500 }]);
+    const { seen, onChange, onEnd } = heard();
+    const stop = github.watchPullRequest(repo, 7, onChange, onEnd);
+    await expect.poll(() => { try { return calls().length; } catch { return 0; } }).toBe(1);
+    stop();
+    await new Promise((resolve) => setTimeout(resolve, 1800));
+    expect(seen).toEqual({ changes: 0, ends: [] });
+  });
+});

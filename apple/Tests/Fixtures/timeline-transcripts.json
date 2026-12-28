@@ -1,0 +1,285 @@
+{
+ "ship": [
+  {
+   "id": 1,
+   "at": 1799990001000,
+   "kind": "say",
+   "text": "I will read how the history is stored, then add the list."
+  },
+  {
+   "id": 2,
+   "at": 1799990002000,
+   "kind": "tool_start",
+   "callId": "a",
+   "tool": "Read",
+   "arg": "ios/App/History.swift"
+  },
+  {
+   "id": 3,
+   "at": 1799990003000,
+   "kind": "tool_end",
+   "callId": "a",
+   "tool": "Read",
+   "status": "ok",
+   "durationMs": 900,
+   "summary": "212 lines"
+  },
+  {
+   "id": 4,
+   "at": 1799990004000,
+   "kind": "tool_start",
+   "callId": "b",
+   "tool": "Edit",
+   "arg": "ios/App/History.swift"
+  },
+  {
+   "id": 5,
+   "at": 1799990005000,
+   "kind": "tool_end",
+   "callId": "b",
+   "tool": "Edit",
+   "status": "ok",
+   "durationMs": 900,
+   "diff": [
+    {
+     "sign": " ",
+     "text": "struct History {"
+    },
+    {
+     "sign": "-",
+     "text": "    var calls = []"
+    },
+    {
+     "sign": "+",
+     "text": "    var calls: [Call] = []"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "at": 1799990006000,
+   "kind": "tool_start",
+   "callId": "c",
+   "tool": "Bash",
+   "arg": "pnpm test"
+  },
+  {
+   "id": 7,
+   "at": 1799990007000,
+   "kind": "tool_end",
+   "callId": "c",
+   "tool": "Bash",
+   "status": "ok",
+   "durationMs": 900,
+   "output": [
+    "42 passed"
+   ]
+  },
+  {
+   "id": 8,
+   "at": 1799990008000,
+   "kind": "say",
+   "text": "The list is in and its tests pass. The pull request is open."
+  }
+ ],
+ "fix": [
+  {
+   "id": 1,
+   "at": 1799990001000,
+   "kind": "say",
+   "text": "The reviewer is right about the empty list. Fixing both."
+  },
+  {
+   "id": 2,
+   "at": 1799990002000,
+   "kind": "tool_start",
+   "callId": "d",
+   "tool": "Edit",
+   "arg": "ios/App/HistoryView.swift"
+  },
+  {
+   "id": 3,
+   "at": 1799990003000,
+   "kind": "tool_end",
+   "callId": "d",
+   "tool": "Edit",
+   "status": "ok",
+   "durationMs": 900,
+   "diff": [
+    {
+     "sign": "+",
+     "text": "if calls.isEmpty { EmptyHistory() }"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "at": 1799990004000,
+   "kind": "tool_start",
+   "callId": "e",
+   "tool": "Bash",
+   "arg": "pnpm test"
+  },
+  {
+   "id": 5,
+   "at": 1799990005000,
+   "kind": "tool_end",
+   "callId": "e",
+   "tool": "Bash",
+   "status": "ok",
+   "durationMs": 900,
+   "output": [
+    "44 passed"
+   ]
+  },
+  {
+   "id": 6,
+   "at": 1799990006000,
+   "kind": "say",
+   "text": "Both changes are pushed."
+  }
+ ],
+ "review": [
+  {
+   "id": 1,
+   "at": 1799990001000,
+   "kind": "say",
+   "text": "Reading the diff against the ticket."
+  },
+  {
+   "id": 2,
+   "at": 1799990002000,
+   "kind": "tool_start",
+   "callId": "f",
+   "tool": "Grep",
+   "arg": "History"
+  },
+  {
+   "id": 3,
+   "at": 1799990003000,
+   "kind": "tool_end",
+   "callId": "f",
+   "tool": "Grep",
+   "status": "ok",
+   "durationMs": 1200,
+   "summary": "14 files"
+  },
+  {
+   "id": 4,
+   "at": 1799990004000,
+   "kind": "tool_start",
+   "callId": "g",
+   "tool": "Read",
+   "arg": "ios/App/HistoryView.swift"
+  },
+  {
+   "id": 5,
+   "at": 1799990005000,
+   "kind": "tool_end",
+   "callId": "g",
+   "tool": "Read",
+   "status": "ok",
+   "durationMs": 900,
+   "summary": "96 lines"
+  },
+  {
+   "id": 6,
+   "at": 1799990006000,
+   "kind": "say",
+   "text": "Two things to change before this can go on."
+  }
+ ],
+ "lead": [
+  {
+   "id": 1,
+   "at": 1799990001000,
+   "kind": "say",
+   "text": "Looking at the whole pull request."
+  },
+  {
+   "id": 2,
+   "at": 1799990002000,
+   "kind": "tool_start",
+   "callId": "h",
+   "tool": "Read",
+   "arg": "ios/App/HistoryView.swift"
+  },
+  {
+   "id": 3,
+   "at": 1799990003000,
+   "kind": "tool_end",
+   "callId": "h",
+   "tool": "Read",
+   "status": "ok",
+   "durationMs": 900,
+   "summary": "96 lines"
+  }
+ ],
+ "triage": [
+  {
+   "id": 1,
+   "at": 1799990001000,
+   "kind": "say",
+   "text": "One screen and its store: a contained change."
+  },
+  {
+   "id": 2,
+   "at": 1799990002000,
+   "kind": "tool_start",
+   "callId": "i",
+   "tool": "Grep",
+   "arg": "call history"
+  },
+  {
+   "id": 3,
+   "at": 1799990003000,
+   "kind": "tool_end",
+   "callId": "i",
+   "tool": "Grep",
+   "status": "ok",
+   "durationMs": 900,
+   "summary": "3 files"
+  }
+ ],
+ "refine": [
+  {
+   "id": 1,
+   "at": 1799990001000,
+   "kind": "say",
+   "text": "Settling what the ticket leaves open."
+  },
+  {
+   "id": 2,
+   "at": 1799990002000,
+   "kind": "tool_start",
+   "callId": "j",
+   "tool": "Read",
+   "arg": "docs/calls.md"
+  },
+  {
+   "id": 3,
+   "at": 1799990003000,
+   "kind": "tool_end",
+   "callId": "j",
+   "tool": "Read",
+   "status": "ok",
+   "durationMs": 900,
+   "summary": "58 lines"
+  }
+ ],
+ "t48": [],
+ "t53": [
+  {
+   "id": 1,
+   "at": 1799990001000,
+   "kind": "say",
+   "text": "Installing the dependencies."
+  },
+  {
+   "id": 2,
+   "at": 1799990002000,
+   "kind": "error",
+   "text": "The command timed out after 30 minutes."
+  }
+ ]
+}

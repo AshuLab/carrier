@@ -25,6 +25,10 @@ export type PanelEpic = {
   stage: 'ship' | 'review' | 'fix' | null;
   /** The issue is being triaged or refined, before it is an epic, which `stage` reports as `ship` because the app's stage is a strict enum; absent otherwise. */
   preparing?: 'triage' | 'refine';
+  /** It came in through triage and was not judged to need shaping, so it is built without tickets; absent otherwise. */
+  single?: true;
+  /** The author is fixing what the lead reviewer asked for, which `stage` reports as `fix` like any other; absent otherwise. */
+  leadFix?: true;
   /** The epic is in the stage `lead`, which `stage` reports as `review` because the app's stage is a strict enum; absent otherwise. */
   lead?: true;
   /** Review round, null until the final PR is validated. */
@@ -44,6 +48,8 @@ export type PanelEpic = {
   /** The text code of the reason and its parameters; absent when the epic has none, and on a reason stored before the codes, which has its words only. */
   needsHumanCode?: string;
   needsHumanParams?: TextParams;
+  /** The choices the agent offered with its question; only on an epic that waits for a person. */
+  needsHumanOptions?: { title: string; detail?: string }[];
   /** Slices closed out of the total as GitHub reports them; null until the first read or when GitHub sends none. */
   slices: { done: number; total: number } | null;
   /** The latest execution of the epic: where its agent's output is. */
@@ -52,6 +58,10 @@ export type PanelEpic = {
   options?: EpicOptions;
   /** Only an epic with several reviewers that has a decided round has it: the latest one's count. */
   reviewers?: PanelReviewers;
+  /** The two sides of an epic stopped on the review limit or the lead's: the reviewer's open blockers (another reviewer's carry its name) and the author's last summary. `more`, on the review limit only, is how many more reviews a decision grants: the live `limits.maxReviews`, not the epic's own cap. */
+  positions?: { reviewer: { slot: Slot; name?: string; blockers: string[] }; author: { summary: string } | null; more?: number };
+  /** ms since epoch: when the provider says the quota of an epic stopped on it comes back, scheduled or not; absent when unknown. */
+  quotaBackAt?: number;
   /** ms since epoch: when an epic stopped on its quota resumes by itself; absent when it does not. */
   resumeAt?: number;
   /** ms since epoch: when the retry of a running epic's `api_error` starts; absent when none waits. */
@@ -62,7 +72,7 @@ export type PanelSnapshot = {
   now: number;
   slots: { busy: number; total: number };
   /** Queued epics, oldest first. */
-  queue: { repo: string; issue: number; title?: string | null }[];
+  queue: { repo: string; issue: number; title?: string | null; single?: true }[];
   epics: PanelEpic[];
   /** When this carrier process started (ms since epoch). */
   startedAt: number;
@@ -74,17 +84,20 @@ export type PanelSnapshot = {
   problem: string | null;
   /** Intake is paused by the person at the terminal. */
   paused: boolean;
+  /** Carrier stops when the agents that are working finish, and launches nothing more; absent otherwise. */
+  stopping?: true;
   /** The labels by role as the engine runs on them now; absent from an engine that does not send it (then they are the defaults). */
   labels?: Labels;
   /** Each watched repo's last check; absent from an engine that does not send it (the control snapshot always has it). */
   watched?: { repo: string; ok: boolean; error: string | null }[];
   /** The epics that ended ready for test, most recent first. */
-  done: { repo: string; issue: number; title: string | null; labels: string[]; prNumber: number | null; finishedAt: number | null; executionId: string | null; unansweredObservations?: UnansweredObservations; reviewers?: PanelReviewers; reviewedSha?: string; approvedSha?: string; leadApproval?: boolean }[];
+  done: { single?: true; repo: string; issue: number; title: string | null; labels: string[]; prNumber: number | null; finishedAt: number | null; executionId: string | null; unansweredObservations?: UnansweredObservations; reviewers?: PanelReviewers; reviewedSha?: string; approvedSha?: string; leadApproval?: boolean }[];
   /** The merged and cancelled epics inside the finished window, newest first; absent from an engine that does not send it (the control snapshot always has it). */
   finished?: PanelFinished[];
 };
 
 export type PanelFinished = {
+  single?: true;
   repo: string; issue: number; title: string | null; labels: string[]; prNumber: number | null; finishedAt: number;
   status: 'merged' | 'cancelled';
   /** null when merged. */

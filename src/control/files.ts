@@ -196,7 +196,7 @@ async function cardsOf(db: Db, clonePath: (repo: string) => string | undefined, 
     const parsed = JSON.parse(result) as CallerResult;
     if (run.stage === 'review') reviewed = parsed.outcome === 'needs_human' ? null : parsed.pr.headSha;
     else if (parsed.outcome === 'completed' && reviewed !== null && (executionId === undefined || executionId === run.executionId)) {
-      rounds.unshift({ id: run.executionId, kind: 'session', title: `Fix, round ${run.round ?? '?'}`, cwd: workspace, range: [reviewed, parsed.pr.headSha], guard: [] });
+      rounds.unshift({ id: run.executionId, kind: 'session', title: `Fix, review ${run.round ?? '?'}`, cwd: workspace, range: [reviewed, parsed.pr.headSha], guard: [] });
     }
   }
 

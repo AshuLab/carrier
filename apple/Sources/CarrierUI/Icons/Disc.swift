@@ -18,7 +18,7 @@ public struct Disc: View {
             Glyph(symbol, size: size).foregroundStyle(color)
         } else {
             Circle().fill(color).frame(width: size, height: size)
-                .overlay { Text(mark).scaledFont(size * 0.55, weight: .heavy).foregroundStyle(.white) }
+                .overlay { Text(mark).scaledFont(size * 0.55, weight: .heavy).foregroundStyle(color == .attention ? Color.onAttention : .white) }
         }
     }
 }

@@ -26,7 +26,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [new-session](macos/new-session.md): Sessions: a new session as a plan, its workspace, worktree and preparation.
 - [chat](macos/chat.md): Chat: the conversation, changing the agent, and the context and limits beside the microphone.
 - [files](macos/files.md): Files: the panel beside a conversation that shows the folder the session works in.
-- [epics](macos/epics.md): Epics: the resume card, the pipeline, slices and findings, and the Agent output.
+- [epics](macos/epics.md): Epics: the timeline, answering an agent, the resume card, slices and findings, and the Agent output.
 - [fleet](macos/fleet.md): Fleet: where it stands (the badge), the setup wizard that makes `engine.json`, what Settings shows with no file, and the old-host and already-exists cases.
 - [projects](macos/projects.md): Projects: the Projects page, a new project, a folder chosen for a session and a project's defaults.
 - [terminal](macos/terminal.md): Terminal: the terminal of the app, Carrier's own.
@@ -121,12 +121,13 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [macos-app-github-links](specs/macos-app-github-links.md): slices and review threads link to GitHub. Implemented (v0.1.0).
 - [subagent-cards](specs/subagent-cards.md): the Agent output tab tells each slice of a ship session apart. Implemented (v0.1.0), superseded in part by agent-output-quiet-log.
 - [finished-epics-in-view](specs/finished-epics-in-view.md): merged and cancelled epics stay in view. Implemented (v0.1.0).
-- [earlier-sessions](specs/earlier-sessions.md): open the sessions the Agent output tab folded away. Superseded, the tab now lists every session.
-- [pipeline-strip-states](specs/pipeline-strip-states.md): the pipeline strip shows where an epic is, with no times. Implemented (v0.1.0).
+- [earlier-sessions](specs/earlier-sessions.md): open the sessions the Agent output tab folded away. Superseded by fleet-timeline-and-answers.
+- [pipeline-strip-states](specs/pipeline-strip-states.md): the pipeline strip shows where an epic is, with no times. Implemented (v0.1.0), superseded by fleet-timeline-and-answers.
 - [resume-a-stopped-epic](specs/resume-a-stopped-epic.md): a stopped epic can be resumed from the app. Implemented (v0.1.0).
-- [slices-tab-all-slices](specs/slices-tab-all-slices.md): the Slices tab shows every slice, up to date. Implemented (v0.1.0).
+- [slices-tab-all-slices](specs/slices-tab-all-slices.md): the Slices tab shows every slice, up to date. Implemented (v0.1.0); the tab gave way to an epic's right panel.
 - [agent-output-quiet-log](specs/agent-output-quiet-log.md): the Agent output tab reads as one quiet, ordered log. Implemented (v0.1.0).
-- [file-diff-in-files-changed](specs/file-diff-in-files-changed.md): a changed file opens to the edited fragment. Implemented (v0.1.0).
+- [file-diff-in-files-changed](specs/file-diff-in-files-changed.md): a changed file opens to the edited fragment. Implemented (v0.1.0); its tab was removed by fleet-timeline-and-answers.
+- [fleet-timeline-and-answers](specs/fleet-timeline-and-answers.md): each epic is one timeline, and a stopped epic is answered from the app. Implemented (unreleased).
 
 ### macOS app: sessions
 

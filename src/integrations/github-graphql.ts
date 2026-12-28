@@ -10,6 +10,8 @@ export const SLICE_LIMIT = 100;
 
 /** Review threads read per pull request; more than this and the reply says it is partial. */
 export const THREAD_LIMIT = 100;
+/** Checks read by name per pull request; the counts are of all of them. */
+const CHECK_LIMIT = 100;
 /** Longest first line of a thread's opening comment that is kept. */
 const FIRST_LINE_MAX = 160;
 
@@ -48,6 +50,11 @@ export const epicSlicesResponse = z.object({
 
 const checkCountsByState = z.array(z.object({ state: z.string(), count: z.int().nonnegative() }));
 
+const checkContext = z.discriminatedUnion('__typename', [
+  z.object({ __typename: z.literal('CheckRun'), name: z.string(), conclusion: z.string().nullable() }),
+  z.object({ __typename: z.literal('StatusContext'), context: z.string(), state: z.string() }),
+]);
+
 /** Null when the commit has no checks at all: that is "no checks", never "pending". */
 const statusCheckRollup = z
   .object({
@@ -57,6 +64,8 @@ const statusCheckRollup = z
       statusContextCount: z.int().nonnegative(),
       checkRunCountsByState: checkCountsByState,
       statusContextCountsByState: checkCountsByState,
+      // Added after the spike: absent in the recorded answers, so it defaults to no names.
+      nodes: z.array(checkContext).default([]),
     }),
   })
   .nullable();
@@ -95,43 +104,6 @@ export const pullRequestResponse = z.object({
         lastCommit: z.object({ nodes: z.array(z.object({ commit: z.object({ statusCheckRollup }) })) }),
         // Added after the spike: absent in the recorded answers, so it defaults to no threads.
         reviewThreads: z.object({ pageInfo: z.object({ hasNextPage: z.boolean() }), nodes: z.array(reviewThread) }).default({ pageInfo: { hasNextPage: false }, nodes: [] }),
-      }),
-    }),
-  }),
-});
-
-const checkContext = z.discriminatedUnion('__typename', [
-  z.object({ __typename: z.literal('CheckRun'), name: z.string(), status: z.string(), conclusion: z.string().nullable() }),
-  z.object({ __typename: z.literal('StatusContext'), context: z.string(), state: z.string() }),
-]);
-
-export const failingCheckResponse = z.object({
-  data: z.object({
-    rateLimit,
-    repository: z.object({
-      pullRequest: z.object({
-        number: z.int().positive(),
-        state: z.enum(['OPEN', 'CLOSED', 'MERGED']),
-        mergeStateStatus: z.string(),
-        lastCommit: z.object({
-          nodes: z.array(
-            z.object({
-              commit: z.object({
-                statusCheckRollup: z
-                  .object({
-                    state: z.string(),
-                    contexts: z.object({
-                      checkRunCount: z.int().nonnegative(),
-                      statusContextCount: z.int().nonnegative(),
-                      pageInfo: z.object({ hasNextPage: z.boolean() }),
-                      nodes: z.array(checkContext),
-                    }),
-                  })
-                  .nullable(),
-              }),
-            }),
-          ),
-        }),
       }),
     }),
   }),
@@ -188,8 +160,9 @@ export const pullRequestQuery = `query($owner: String!, $name: String!, $number:
       mergeable mergeStateStatus reviewDecision
       additions deletions changedFiles commits { totalCount }
       lastCommit: commits(last: 1) { nodes { commit { statusCheckRollup { state
-        contexts(first: 1) { checkRunCount statusContextCount
-          checkRunCountsByState { state count } statusContextCountsByState { state count } } } } } }
+        contexts(first: ${CHECK_LIMIT}) { checkRunCount statusContextCount
+          checkRunCountsByState { state count } statusContextCountsByState { state count }
+          nodes { __typename ... on CheckRun { name conclusion } ... on StatusContext { context state } } } } } } }
       reviewThreads(first: ${THREAD_LIMIT}) { totalCount pageInfo { hasNextPage }
         nodes { id isResolved isOutdated path line
           comments(first: 1) { totalCount nodes { url body author { login __typename } } } } }
@@ -211,7 +184,8 @@ export function pullRequestOf(response: z.infer<typeof pullRequestResponse>): Pu
       checks[failingStates.has(state) ? 'failing' : passingStates.has(state) ? 'passing' : 'pending'] += count;
     }
   }
-  return { number: pr.number, url: pr.url, draft: pr.isDraft, mergeState: pr.mergeStateStatus, reviewDecision: pr.reviewDecision, checks };
+  const failing = (rollup?.contexts.nodes ?? []).flatMap((c) => (c.__typename === 'CheckRun' ? (failingStates.has(c.conclusion ?? '') ? [c.name] : []) : failingStates.has(c.state) ? [c.context] : []));
+  return { number: pr.number, url: pr.url, draft: pr.isDraft, mergeState: pr.mergeStateStatus, reviewDecision: pr.reviewDecision, checks, failing: [...new Set(failing)], files: pr.changedFiles };
 }
 
 /** The first line of the opening comment is redacted before it is cut, so a token is never left half there. */

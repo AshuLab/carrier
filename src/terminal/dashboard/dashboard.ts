@@ -48,7 +48,7 @@ export function fit(line: string, columns: number): string {
 
 /** What an epic that went to ready for test with observations nobody answered says: how many and why, short enough to show whole at 50 columns. */
 export const unansweredLine = ({ count, reason }: UnansweredObservations) =>
-  `${count} unanswered observation${count === 1 ? '' : 's'}: ${reason === 'already_taken' ? 'pass already taken' : 'last round'}`;
+  `${count} unanswered observation${count === 1 ? '' : 's'}: ${reason === 'already_taken' ? 'pass already taken' : 'last review'}`;
 
 /** How many reviewers of the latest round gave a verdict out of how many were configured: "1 of 3 gave a verdict". */
 export const reviewersLine = ({ given, of }: Pick<PanelReviewers, 'given' | 'of'>) => `${given} of ${of} gave a verdict`;
@@ -129,6 +129,7 @@ export function renderDashboard(s: PanelSnapshot, { columns = 80, rows: rowsGive
   ].filter(Boolean) as string[];
   if (summary.length > 0) add(`   ${summary.join(paint(' · ', 'dim'))}`);
   if (s.problem) add(`   ${paint(`▲ ${printable(s.problem)}`, 'yellow')}`);
+  if (s.stopping) add(`   ${paint('▲ STOPPING: Carrier stops when the agents that are working finish', 'yellow')}`);
   if (s.paused) add(`   ${paint('▲ PAUSED: new epics wait in the queue (p to unpause)', 'yellow')}`);
   add();
   const dots = Array.from({ length: s.slots.total }, (_, i) => (i < s.slots.busy ? paint('●', 'green') : paint('○', 'dim'))).join('');
@@ -244,7 +245,7 @@ export function renderDashboard(s: PanelSnapshot, { columns = 80, rows: rowsGive
     const bar = chosen ? paint('▌', 'bold', 'cyan') : paint('┃', 'dim');
     const stage = e.stage === null ? paint('starting', 'dim') : paint(`[${activeOf(e)}]`, 'bold', 'cyan');
     const chain = e.stage === null ? paint('starting', 'dim') : chainOf(e).map((st) => (st === activeOf(e) ? paint(`[${st}]`, 'bold', 'cyan') : paint(st, 'dim'))).join(paint(' ▸ ', 'dim'));
-    const dots = (gap: string) => (e.round === null ? '' : ` · round ${Array.from({ length: e.maxReviews }, (_, i) => (i < e.round! ? '●' : '○')).join(gap)}`);
+    const dots = (gap: string) => (e.round === null ? '' : ` · review ${Array.from({ length: e.maxReviews }, (_, i) => (i < e.round! ? '●' : '○')).join(gap)}`);
     const round = dots(' ');
     const blockers = e.blockers > 0 ? paint(` · blockers ${e.blockers}`, 'yellow') : '';
     const slices = e.slices && e.slices.total > 0 ? ` · slices ${e.slices.done}/${e.slices.total}` : '';

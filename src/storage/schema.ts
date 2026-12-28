@@ -1,5 +1,5 @@
 import type { EffectiveRepoConfig } from '../config/resolve.ts';
-import type { PullRequestBlock } from '../orchestration/github.ts';
+import type { StoredPullRequest } from '../orchestration/github.ts';
 import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const needsHumanKinds = ['review_limit', 'agent_needs_human', 'retries_exhausted', 'timeout', 'auth', 'workspace', 'pr_invalid', 'usage_limit', 'engine_error', 'skill_missing', 'reviewers_failed', 'lead_limit', 'triage_human'] as const;
@@ -33,7 +33,7 @@ export const epics = sqliteTable(
     round: integer(), // review round, from 1 once the final PR is validated
     prNumber: integer(),
     prHeadSha: text(),
-    pr: text({ mode: 'json' }).$type<PullRequestBlock>(), // what GitHub said about the PR the last time the poll asked: a cache, never read to decide anything
+    pr: text({ mode: 'json' }).$type<StoredPullRequest>(), // what GitHub said about the PR the last time the poll asked: a cache, never read to decide anything
     reviewedSha: text(), // head the reviewers agreed on, set when the epic goes to the lead reviewer or becomes ready_for_test
     leadRound: integer(), // the number of the lead reviewer's review in this attempt; null until the lead runs
     approvedSha: text(), // head the lead reviewer approved, set when it completes; null without a lead
@@ -43,6 +43,7 @@ export const epics = sqliteTable(
     needsHumanKind: text({ enum: needsHumanKinds }), // what kind of stop the reason is; set together with it
     needsHumanCode: text(), // the text code of the reason and its parameters, set together with it; null on a stop from before the codes, which has its words only
     needsHumanParams: text({ mode: 'json' }).$type<Record<string, string | number>>(),
+    needsHumanOptions: text({ mode: 'json' }).$type<{ title: string; detail?: string }[]>(), // the choices the agent offered with its question; set together with the stop
     title: text(), // the issue's title and labels as the poll last read them
     labels: text({ mode: 'json' }).$type<string[]>(),
     branch: text(), // the final PR's branch, set when ship is validated
@@ -62,6 +63,10 @@ export const epics = sqliteTable(
     roundLimit: integer(),
     // ms since epoch: when the provider says the window an epic stopped on (`usage_limit`) comes back, with `limits.autoResume` on; cleared by any change of status. Null: no wake-up.
     resumeAt: integer(),
+    // ms since epoch: when the provider says that window comes back, asked at every `usage_limit` stop; null when it does not say.
+    quotaBackAt: integer(),
+    // A person asked for this wait (`waitForQuota`): it wakes with `limits.autoResume` off and past the limit of automatic resumes. Read only while `resumeAt` is set.
+    waitAsked: integer({ mode: 'boolean' }).notNull().default(false),
     // Automatic resumes in a row (ADR 0049): back to 0 when one of the epic's executions ends with anything but `usage_limit`; the stop after the third stays in needs-human.
     autoResumes: integer().notNull().default(0),
     // Reviews made again in a row because the pull request's head moved while one ran (ADR 0047): back to 0 when a review completes on its own head or the epic starts a new attempt; a third move stops it in `pr_invalid`.

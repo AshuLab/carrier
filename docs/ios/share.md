@@ -18,6 +18,12 @@ It is never a file, it does not leave the device, and it is written again when a
 With the lock on, the sheet asks for Face ID or the passcode each time, before it reads or draws a session.
 After an update the app has to be opened once, or the sheet says there is no host.
 
+## What it adds to the app
+
+The app and the extension link one dynamic framework, `CarrierKit` (`apple/Package.swift`: `CarrierCore` and `CarrierUI`), which the app carries, so the extension is under 200 KB.
+Xcode copies the package's resources in the extension too: its last build phase takes that copy out, and `carrierResources` reads the app's from an extension.
+Linking the packages on their own again, in either target, brings back a second copy of the code (an archive of 76 MB against 47).
+
 ## Checks
 
 `CarrierCoreTests/Share` runs the list and the sending against the fixture hosts.

@@ -55,7 +55,7 @@ Then, from the repository root, with `CARRIER_IOS_TEAM_ID` set and only when the
 
 ```bash
 xcodebuild -project ios/Carrier.xcodeproj -scheme Carrier -configuration Release -destination "platform=iOS,id=<udid>" \
-  -derivedDataPath ios/.build -allowProvisioningUpdates DEVELOPMENT_TEAM="$CARRIER_IOS_TEAM_ID" \
+  -derivedDataPath ios/.build -allowProvisioningUpdates DEPLOYMENT_POSTPROCESSING=YES DEVELOPMENT_TEAM="$CARRIER_IOS_TEAM_ID" \
   MARKETING_VERSION="$(node -p 'require("./package.json").version')" CURRENT_PROJECT_VERSION="$(date +%y%m%d%H%M)" build
 xcrun devicectl device install app --device <udid> ios/.build/Build/Products/Release-iphoneos/Carrier.app
 ```

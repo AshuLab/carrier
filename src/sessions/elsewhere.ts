@@ -16,7 +16,7 @@ const CREATE_BOUND_MS = 20_000;
 const created = z.object({ sessionId: z.string().min(1).max(100), title: z.string().max(1000) });
 const listed = z.object({ sessions: z.array(z.object({ id: z.string().max(100), state: z.string().max(100), preparation: z.string().max(100).nullable() })) });
 
-export type CreateElsewhere = { task: string; account: string; model?: string; effort?: string; project?: string; requestId?: string; wake?: boolean };
+export type CreateElsewhere = { task: string; account: string; model?: string; effort?: string; project?: string; repository?: string; requestId?: string; wake?: boolean };
 
 /** The sessions this server's sessions created on other hosts: the creation, the row kept for each, and their share of the creator's limit (ADR 0120). */
 export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }: {
@@ -107,7 +107,7 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
       return running;
     },
 
-    async createOnce(creatorId: string, host: AllowedHost, { requestId, wake, task, account, model, effort, project }: CreateElsewhere & { requestId: string }): Promise<{ sessionId: string; host: string }> {
+    async createOnce(creatorId: string, host: AllowedHost, { requestId, wake, task, account, model, effort, project, repository }: CreateElsewhere & { requestId: string }): Promise<{ sessionId: string; host: string }> {
       const seen = db.select({ sessionId: createdElsewhere.sessionId }).from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.serverId, host.serverId), eq(createdElsewhere.requestId, requestId))).get();
       if (seen !== undefined) return { sessionId: seen.sessionId, host: host.name };
       guard(creatorId);
@@ -124,7 +124,7 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
               const origin = { serverId: ownId(), sessionId: creatorId };
               asked = true;
               try {
-                return await ask('createSession', created, { task, account, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }), ...(project !== undefined && { project }), origin, requestId });
+                return await ask('createSession', created, { task, account, ...(model !== undefined && { model }), ...(effort !== undefined && { effort }), ...(project !== undefined && { project }), ...(repository !== undefined && { repository }), origin, requestId });
               } catch (error) {
                 if (error instanceof RequestRefused === false) throw error;
                 const reason = error.message.slice(0, 4000);

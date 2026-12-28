@@ -14,7 +14,7 @@ import { createOtherHosts } from './other-hosts.ts';
 import { RequestRefused } from './remote-host.ts';
 import { ChatRefused, textCode } from './runner.ts';
 import { chatCaps } from './transcript.ts';
-import { chatEvents, chatTurns, sessions as schemaSessions } from './schema.ts';
+import { chatEvents, chatTurns, createdElsewhere as schemaCreatedElsewhere, sessions as schemaSessions } from './schema.ts';
 import { capabilities } from './mcp/capabilities.ts';
 import { McpSessionRegistry, startMcpServer } from './mcp.ts';
 import { mcpTools } from './mcp/tools.ts';
@@ -6397,8 +6397,31 @@ describe('a session on another host', () => {
     expect(broken.count()).toBe(0);
   });
 
+  test.each(['https://github.com/Acme/Project.git', 'ssh://git@github.com/acme/project'])('with no project it is the registered one of the same repository, written as %s', async (url) => {
+    const { git, project, create, row } = far();
+    git.repos.get(project)!.origin = url;
+    const { sessionId } = await create({ project: undefined, repository: 'acme/project' });
+    await vi.waitFor(() => expect(row(sessionId)).toMatchObject({ workspaceKind: 'worktree', worktreeBase: project }));
+  });
+
+  test('none or several of the repository create nothing and say which with the projects, a fork is another, and a named project wins', async () => {
+    const { git, project, create, count, row } = far();
+    const app = `App (${project})`;
+    await expect(create({ project: undefined, repository: 'someone/project' })).rejects.toMatchObject({ code: 'session.fromHost.repositoryNone', message: `That host has no registered project of the repository "someone/project"; name one of its projects: ${app}` });
+    const copy = join(dir, 'copy');
+    mkdirSync(join(copy, '.git'), { recursive: true });
+    const second = realpathSync(copy);
+    git.repos.set(second, { ...git.repos.get(project)! });
+    writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: project, name: 'App', origin: 'added' }, { path: second, origin: 'added', hidden: true }, { path: join(dir, 'gone'), origin: 'added' }] }));
+    // only those of the repository are named, a hidden one too
+    await expect(create({ project: undefined, repository: 'acme/project' })).rejects.toMatchObject({ code: 'session.fromHost.repositorySeveral', message: `That host has several registered projects of the repository "acme/project"; name one of them: ${app}, copy (${second})` });
+    expect(count()).toBe(0);
+    const { sessionId } = await create({ repository: 'someone/else' });
+    await vi.waitFor(() => expect(row(sessionId).worktreeBase).toBe(project));
+  });
+
   /** A creator here whose server may use `Mini`, a fake that takes sessions and dedups them by `requestId` as a host does. */
-  function near({ allowed = [{ serverId: miniId, name: 'Mini', address: 'ws://mini' }] } = {}) {
+  function near({ allowed = [{ serverId: miniId, name: 'Mini', address: 'ws://mini' }], git = new FakeGit() } = {}) {
     const mini = Object.assign(new FakeRemoteHost(), { serverId: miniId });
     const made = new Map<unknown, { sessionId: string; title: string }>();
     const states = new Map<string, string>();
@@ -6412,7 +6435,7 @@ describe('a session on another host', () => {
     };
     const clock = new FakeClock();
     const hosts = () => createOtherHosts({ clock, allowed: () => allowed, connect: mini.connect, name: 'box' });
-    const start = () => delegation({ otherHosts: hosts(), serverId: () => origin.serverId });
+    const start = () => delegation({ git, otherHosts: hosts(), serverId: () => origin.serverId });
     const s = start();
     const asked = async (from = s) => {
       const me = await from.parent();
@@ -6437,6 +6460,36 @@ describe('a session on another host', () => {
     expect(sent()).toHaveLength(2);
     expect(mini.connections).toBe(0);
     expect(s.sessions.mcpView.listSessions(me)).toEqual([]);
+  });
+
+  test('with no project sends the repository of the session, or of the folder its worktree was cut from, and nothing else of its origin', async () => {
+    const git = new FakeGit();
+    const { s, asked, create, sent } = near({ git });
+    const me = await asked();
+    const own = realpathSync(work);
+    const origins: [string | undefined, string | undefined][] = [
+      ['https://x-access-token:secret@github.com/Acme/Project.git', 'acme/project'],
+      ['git@github.com:acme/project.git', 'acme/project'],
+      ['https://user:secret@gitlab.example/acme/project.git', undefined],
+      ['https://github.com/acme/project?token=secret', undefined],
+      [undefined, undefined],
+    ];
+    for (const [url, repository] of origins) {
+      git.repos.set(own, { head: 'main', branches: ['main'], ...(url !== undefined && { origin: url }) });
+      await create(me, { wake: false });
+      expect(sent().at(-1)!.repository, url).toBe(repository);
+      expect(JSON.stringify(sent().at(-1)), url).not.toContain('secret');
+      s.db.delete(schemaCreatedElsewhere).run(); // none of them holds a place
+    }
+    git.repos.set(own, { head: 'main', branches: ['main'], origin: 'git@github.com:acme/project.git' });
+    await create(me, { project: 'App' });
+    expect(sent().at(-1)).not.toHaveProperty('repository');
+    s.db.update(schemaSessions).set({ worktreeBase: own, folder: join(dir, 'gone') }).where(eq(schemaSessions.id, me)).run();
+    await create(me);
+    expect(sent().at(-1)!.repository).toBe('acme/project');
+    s.db.update(schemaSessions).set({ scratch: true }).where(eq(schemaSessions.id, me)).run();
+    await create(me);
+    expect(sent().at(-1)).not.toHaveProperty('repository');
   });
 
   test('a cut between the request and its reply is retried with the same requestId; cut twice, the refusal says how to get the session', async () => {

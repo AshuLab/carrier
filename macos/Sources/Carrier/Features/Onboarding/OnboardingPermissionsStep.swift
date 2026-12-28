@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Step 4: the permissions macOS asks the person for. Those of Carrier (the microphone, Accessibility, notifications) do what Settings > Permissions does, and those of the agents
+/// The last step: the permissions macOS asks the person for. Those of Carrier (the microphone, Accessibility, notifications) do what Settings > Permissions does, and those of the agents
 /// Carrier starts (Full Disk Access, Screen & System Audio Recording) only open their pane of System Settings. All optional; what macOS says is read when the step opens, after a
 /// button and each time Carrier comes back to the front.
 struct OnboardingPermissionsStep: View {
@@ -38,7 +38,7 @@ struct OnboardingPermissionsStep: View {
                 }
             }
             .padding(.top, Tokens.Space.s16).onboardingRise(2)
-            OnboardingNav(back: back, next: next).padding(.top, Tokens.Space.s22).onboardingRise(3)
+            OnboardingNav(title: Copy.onboardingStart(), back: back, next: next).padding(.top, Tokens.Space.s22).onboardingRise(3)
         }
         .buttonStyle(CarrierButtonStyle())
         .task { status.refresh() }

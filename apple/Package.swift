@@ -11,7 +11,7 @@ let package = Package(
         .library(name: "CarrierUI", targets: ["CarrierUI"]),
     ],
     targets: [
-        .target(name: "CarrierCore", resources: [.copy("Resources/FileIcons"), .copy("Resources/CatppuccinIcons"), .copy("Resources/SymbolsIcons"), .copy("Resources/CharmedIcons"), .copy("Resources/ProviderIcons"), .copy("Resources/TablerIcons"), .copy("Resources/LucideIcons"), .copy("Resources/Brand"), .copy("Resources/BackgroundPresets"), .process("Resources/Localizable.xcstrings")]),
+        .target(name: "CarrierCore", resources: [.copy("Resources/FileIcons"), .copy("Resources/CatppuccinIcons"), .copy("Resources/SymbolsIcons"), .copy("Resources/CharmedIcons"), .copy("Resources/ProviderIcons"), .copy("Resources/TablerIcons"), .copy("Resources/LucideIcons"), .copy("Resources/Brand"), .copy("Resources/BackgroundPresets"), .copy("Resources/agent-installs.json"), .process("Resources/Localizable.xcstrings")]),
         .target(name: "CarrierUI", dependencies: ["CarrierCore"], exclude: ["COMPONENTS.md"]),
         .testTarget(name: "CarrierCoreTests", dependencies: ["CarrierCore"]),
         .testTarget(name: "CarrierUITests", dependencies: ["CarrierUI", "CarrierCore"]),

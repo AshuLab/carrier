@@ -6573,8 +6573,8 @@ export function chatPermissionDontAsk(locale: string): string {
 
 export function chatPermissionFree(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Does everything without asking, commands too. It still brings you its questions and its plans.";
-    case 'es': return "Hace todo sin preguntar, también comandos. Sus preguntas y sus planes te llegan igual.";
+    case 'en': return "Does everything without asking, also outside the project. It still brings you its questions and its plans.";
+    case 'es': return "Hace todo sin preguntarte, también fuera del proyecto. Sus preguntas y sus planes te llegan igual.";
   }
 }
 
@@ -32193,15 +32193,127 @@ export function attachFolderOnlyThisMac(locale: string, args: { host: string }):
 
 export function onboardingWelcomeTitle(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Get Started with Carrier";
-    case 'es': return "Primeros pasos con Carrier";
+    case 'en': return "Welcome to Carrier";
+    case 'es': return "Te damos la bienvenida a Carrier";
   }
 }
 
 export function onboardingWelcomeLead(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Choose how Carrier looks, check your agents, and set up permissions.";
-    case 'es': return "Elige cómo se ve Carrier, comprueba tus agentes y configura los permisos.";
+    case 'en': return "One app to work with the agents you already have.";
+    case 'es': return "Una sola app para trabajar con los agentes que ya tienes.";
+  }
+}
+
+export function onboardingAgentsTitle(locale: string, args: { which: 'looking' | 'choose' | 'signIn' | 'install' | 'noAnswer' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "looking": "Looking for your agents", "choose": "Choose the agent to start with", "signIn": "Sign in to your agent", "install": "Install an agent", "noAnswer": "Your agents could not be read" })[args.which];
+    case 'es': return ({ "looking": "Buscando tus agentes", "choose": "Elige con qué agente empezar", "signIn": "Falta iniciar sesión", "install": "Instala un agente", "noAnswer": "No se pudieron leer tus agentes" })[args.which];
+  }
+}
+
+export function onboardingAgentsLead(locale: string, args: { which: 'looking' | 'choose' | 'one' | 'signIn' | 'install' | 'noAnswer' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "looking": "This takes a moment.", "choose": "The others stay available too.", "one": "You can add others whenever you like.", "signIn": "Do it in Terminal and come back. Carrier checks by itself.", "install": "One is enough. When you come back, Carrier finds it.", "noAnswer": "The server does not answer. You can go on and choose one later." })[args.which];
+    case 'es': return ({ "looking": "Tarda un momento.", "choose": "Los demás también quedan disponibles.", "one": "Puedes añadir otros cuando quieras.", "signIn": "Hazlo en Terminal y vuelve. Carrier lo comprueba solo.", "install": "Con uno basta. Cuando vuelvas, Carrier lo encuentra.", "noAnswer": "El servidor no responde. Puedes seguir y elegir uno después." })[args.which];
+  }
+}
+
+export function onboardingAgentsReady(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Ready";
+    case 'es': return "Listos";
+  }
+}
+
+export function onboardingAgentsSignIn(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Not signed in";
+    case 'es': return "Falta iniciar sesión";
+  }
+}
+
+export function onboardingAgentsOthers(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "More agents";
+    case 'es': return "Más agentes";
+  }
+}
+
+export function onboardingAgentsMore(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "See " + formatNumber(locale, args.count) + " more agents";
+    case 'es': return "Ver " + formatNumber(locale, args.count) + " agentes más";
+  }
+}
+
+export function onboardingAgentsFind(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Find an agent";
+    case 'es': return "Buscar un agente";
+  }
+}
+
+export function onboardingAgentsSkip(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Go on without an agent";
+    case 'es': return "Seguir sin agente";
+  }
+}
+
+export function onboardingLocalGroup(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Models on this machine";
+    case 'es': return "Modelos en esta máquina";
+  }
+}
+
+export function onboardingLocalDetail(locale: string, args: { agents: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "For " + args.agents;
+    case 'es': return "Para " + args.agents;
+  }
+}
+
+export function onboardingGitGroup(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "git is missing";
+    case 'es': return "Falta git";
+  }
+}
+
+export function onboardingAccessTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "How much can the agent do?";
+    case 'es': return "¿Cuánto puede hacer el agente?";
+  }
+}
+
+export function onboardingAccessLead(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "For new sessions, with any agent. You can change it in each one.";
+    case 'es': return "Vale para las sesiones nuevas, con cualquier agente. Puedes cambiarlo en cada una.";
+  }
+}
+
+export function onboardingAccessRecommended(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Recommended";
+    case 'es': return "Recomendado";
+  }
+}
+
+export function onboardingAccessNote(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Some agents also follow their own settings.";
+    case 'es': return "Algunos agentes también siguen su propia configuración.";
+  }
+}
+
+export function onboardingNotSaved(locale: string, args: { reason: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.reason + " You can go on and choose it later in Settings › Sessions.";
+    case 'es': return args.reason + " Puedes seguir y elegirlo después en Ajustes › Sesiones.";
   }
 }
 
@@ -32261,31 +32373,10 @@ export function onboardingAccent(locale: string): string {
   }
 }
 
-export function onboardingToolsTitle(locale: string): string {
+export function onboardingToolName(locale: string, args: { which: 'git' | 'gh' }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Agents & programs";
-    case 'es': return "Agentes y programas";
-  }
-}
-
-export function onboardingToolsLead(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Carrier uses what you already have installed: git and one agent are needed to start a session.";
-    case 'es': return "Carrier usa lo que ya tienes instalado: para iniciar una sesión hacen falta git y un agente.";
-  }
-}
-
-export function onboardingAgentsGroup(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Agents · one is enough";
-    case 'es': return "Agentes · con uno basta";
-  }
-}
-
-export function onboardingToolName(locale: string, args: { which: 'claude' | 'codex' | 'agy' | 'git' | 'gh' }): string {
-  switch (languageOf(locale)) {
-    case 'en': return ({ "claude": "Claude", "codex": "Codex", "agy": "Antigravity", "git": "git", "gh": "GitHub CLI" })[args.which];
-    case 'es': return ({ "claude": "Claude", "codex": "Codex", "agy": "Antigravity", "git": "git", "gh": "GitHub CLI" })[args.which];
+    case 'en': return ({ "git": "git", "gh": "GitHub CLI" })[args.which];
+    case 'es': return ({ "git": "git", "gh": "GitHub CLI" })[args.which];
   }
 }
 
@@ -32293,13 +32384,6 @@ export function onboardingToolState(locale: string, args: { which: 'ready' | 'si
   switch (languageOf(locale)) {
     case 'en': return ({ "ready": "Ready", "signedOut": "Not signed in", "missing": "Not installed", "serverUnavailable": "Server not answering" })[args.which];
     case 'es': return ({ "ready": "Listo", "signedOut": "Sin sesión iniciada", "missing": "No instalado", "serverUnavailable": "El servidor no responde" })[args.which];
-  }
-}
-
-export function onboardingDetailNotFound(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Not found.";
-    case 'es': return "No encontrado.";
   }
 }
 
@@ -32342,13 +32426,6 @@ export function onboardingDetailGhOptional(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Optional. For pull requests.";
     case 'es': return "Opcional. Para pull requests.";
-  }
-}
-
-export function onboardingMissingName(locale: string, args: { which: 'git' | 'agent' }): string {
-  switch (languageOf(locale)) {
-    case 'en': return ({ "git": "git", "agent": "an agent" })[args.which];
-    case 'es': return ({ "git": "git", "agent": "un agente" })[args.which];
   }
 }
 
@@ -32426,118 +32503,6 @@ export function permissionsScreenRecordingDetail(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Lets your agents take screenshots and see the screen";
     case 'es': return "Deja que tus agentes hagan capturas y vean la pantalla";
-  }
-}
-
-export function onboardingDoneTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "You're all set";
-    case 'es': return "Todo listo";
-  }
-}
-
-export function onboardingAlmostTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Almost there";
-    case 'es': return "Casi listo";
-  }
-}
-
-export function onboardingDoneLead(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Here is how it fits together.";
-    case 'es': return "Así encaja todo.";
-  }
-}
-
-export function onboardingAlmostLead(locale: string, args: { names: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Install " + args.names + " to start a session. Reopen this guide from the menu.";
-    case 'es': return "Instala " + args.names + " para iniciar una sesión. Vuelve a abrir esta guía desde el menú.";
-  }
-}
-
-export function onboardingDiagramAppTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Carrier app";
-    case 'es': return "App de Carrier";
-  }
-}
-
-export function onboardingDiagramAppDetail(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Your window.";
-    case 'es': return "Tu ventana.";
-  }
-}
-
-export function onboardingDiagramServerTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Server on this Mac";
-    case 'es': return "Servidor en este Mac";
-  }
-}
-
-export function onboardingDiagramServerDetail(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Runs your sessions.";
-    case 'es': return "Ejecuta tus sesiones.";
-  }
-}
-
-export function onboardingDiagramRemoteTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Server on another machine";
-    case 'es': return "Servidor en otra máquina";
-  }
-}
-
-export function onboardingDiagramRemoteDetail(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Optional.";
-    case 'es': return "Opcional.";
-  }
-}
-
-export function onboardingDiagramAgentsTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Agents";
-    case 'es': return "Agentes";
-  }
-}
-
-export function onboardingDiagramAgentsDetail(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "On each server.";
-    case 'es': return "En cada servidor.";
-  }
-}
-
-export function onboardingOutlivesTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Sessions outlive the app.";
-    case 'es': return "Las sesiones sobreviven a la app.";
-  }
-}
-
-export function onboardingOutlivesDetail(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Close it and the server keeps them going.";
-    case 'es': return "Ciérrala y el servidor las mantiene en marcha.";
-  }
-}
-
-export function onboardingMoreServersTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Add more servers later.";
-    case 'es': return "Añade más servidores después.";
-  }
-}
-
-export function onboardingMoreServersDetail(locale: string, args: { page: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Settings (⌘,) → " + args.page + ".";
-    case 'es': return "Ajustes (⌘,) → " + args.page + ".";
   }
 }
 

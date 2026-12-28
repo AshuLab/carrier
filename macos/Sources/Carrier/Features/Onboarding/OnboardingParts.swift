@@ -3,20 +3,12 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The app's icon, the way About draws it; with `badge`, the green check at its corner of the last step.
+/// The app's icon, the way About draws it.
 struct OnboardingIcon: View {
     let size: CGFloat
-    var badge = false
 
     var body: some View {
         Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: size, height: size).accessibilityHidden(true)
-            .overlay(alignment: .bottomTrailing) {
-                if badge {
-                    Disc(color: .green, mark: "✓", symbol: .check, size: 28)
-                        .background { Circle().fill(Color.themeWindow).padding(-Tokens.Space.s3) }
-                        .offset(x: 8, y: 4)
-                }
-            }
     }
 }
 
@@ -40,8 +32,10 @@ struct OnboardingHeading: View {
     }
 }
 
-/// The two buttons that end steps 2 to 4: Back, a round one, and Continue, which Return presses while this is the step on screen.
+/// The two buttons that end every step after the first: Back, a round one, and Continue (or the step's own word), which Return presses while this is the step on screen.
 struct OnboardingNav: View {
+    var title = Copy.onboardingContinue()
+    var blocked = false
     let back: () -> Void
     let next: () -> Void
 
@@ -49,12 +43,12 @@ struct OnboardingNav: View {
         HStack(spacing: Tokens.Space.s10) {
             IconButton(icon: .arrowLeft, name: Copy.onboardingBack(), size: .large, action: back)
                 .background(Circle().fill(Color.primary.opacity(0.07)))
-            OnboardingMainButton(title: Copy.onboardingContinue(), icon: .arrowRight, action: next)
+            OnboardingMainButton(title: title, icon: .arrowRight, action: next).disabled(blocked)
         }
     }
 }
 
-/// The one accent button of a step: Continue and Start using Carrier. Return presses it while its step is the one on screen.
+/// The one accent button of a step. Return presses it while its step is the one on screen.
 struct OnboardingMainButton: View {
     let title: String
     var icon: AppIcon?

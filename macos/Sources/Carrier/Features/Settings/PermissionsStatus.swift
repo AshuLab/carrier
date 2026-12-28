@@ -3,7 +3,7 @@ import CarrierCore
 import SwiftUI
 
 /// What macOS says now about the three permissions Carrier asks for (the Permissions page, its badge in the sidebar and the notices on Dictation and Notifications read it), and about the
-/// two that are for the agents (the onboarding's step 4); those two are never in `attention`.
+/// two that are for the agents (the permissions step of the onboarding); those two are never in `attention`.
 /// It is asked again each time Carrier comes back to the front, since the person allows them in System Settings.
 @MainActor final class PermissionsStatus: ObservableObject {
     static let shared = PermissionsStatus()

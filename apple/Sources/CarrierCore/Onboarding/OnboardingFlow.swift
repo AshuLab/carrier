@@ -2,7 +2,7 @@ import Foundation
 
 /// The five steps of the first-run flow, in the order the person sees them.
 public enum OnboardingStep: Int, CaseIterable, Sendable {
-    case welcome, look, tools, permissions, done
+    case welcome, agents, access, look, permissions
 
     public static var first: OnboardingStep { allCases[0] }
     public static var last: OnboardingStep { allCases[allCases.count - 1] }
@@ -55,36 +55,4 @@ public struct OnboardingProgress: Equatable, Sendable {
         direction = .back
         return true
     }
-}
-
-/// What Carrier cannot start a session without: git, and at least one agent.
-public enum OnboardingMissing: Sendable { case git, agent }
-
-/// What is missing for a session to start, in the order the step lists it (git, an agent), from whether each is ready.
-/// Empty means all set; the GitHub CLI is optional and is not asked.
-public func onboardingMissing(gitReady: Bool, agentReady: Bool) -> [OnboardingMissing] {
-    var missing: [OnboardingMissing] = []
-    if gitReady == false { missing.append(.git) }
-    if agentReady == false { missing.append(.agent) }
-    return missing
-}
-
-/// The title of the last step: "You're all set", or "Almost there" while something is missing.
-public func onboardingDoneTitle(missing: [OnboardingMissing], bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    missing.isEmpty
-        ? Copy.onboardingDoneTitle(bundle: bundle, locale: locale)
-        : Copy.onboardingAlmostTitle(bundle: bundle, locale: locale)
-}
-
-/// The line under that title: how it fits together, or what to install, named in the language's own list ("git and an agent").
-public func onboardingDoneLead(missing: [OnboardingMissing], bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    guard missing.isEmpty == false else { return Copy.onboardingDoneLead(bundle: bundle, locale: locale) }
-    let names = missing.map { item in
-        let which: Copy.OnboardingMissingName = switch item {
-        case .git: .git
-        case .agent: .agent
-        }
-        return Copy.onboardingMissingName(which: which, bundle: bundle, locale: locale)
-    }
-    return Copy.onboardingAlmostLead(names: names.formatted(.list(type: .and).locale(locale)), bundle: bundle, locale: locale)
 }

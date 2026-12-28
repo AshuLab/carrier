@@ -1,3 +1,4 @@
+import installs from '../../../../../apple/Sources/CarrierCore/Resources/agent-installs.json';
 import { accountHarnessNames, configDirVariable, harnessLabel, plainAcpAgents, type AccountHarness } from '../../../../../src/harnesses/names.ts';
 import type { SessionsReplies } from '../../../connection/protocol.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
@@ -8,6 +9,8 @@ export type Harness = Account['harness'];
 const variables: Partial<Record<Harness, string>> = configDirVariable;
 /** Every agent the service knows. `variable` is what the folder of its sign-in is called in its environment; most have none. */
 export const harnesses = Object.fromEntries(accountHarnessNames.map((id) => [id, { name: harnessLabel[id], variable: variables[id] }])) as Record<Harness, { name: string; variable?: string }>;
+/** How its maker says it is installed. Carrier shows it and never runs it. */
+export const installOf = (harness: Harness): { command?: string; page: string } | undefined => (installs as Partial<Record<Harness, { command?: string; page: string }>>)[harness];
 const loginOf = (harness: AccountHarness): string | undefined => (harness in plainAcpAgents ? (plainAcpAgents as Record<string, { login?: string }>)[harness]!.login : undefined);
 /** Whether Carrier knows how it is updated; the ones known only by their command are listed when they are on the machine. */
 export const knowsUpdate = (harness: Harness) => harness in plainAcpAgents === false;

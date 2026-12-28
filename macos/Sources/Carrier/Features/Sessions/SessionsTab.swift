@@ -267,8 +267,8 @@ struct SessionsTabView: View {
     }
 
     private static func words(_ error: Error, unreadable: Bool = false) -> String {
-        if case ControlError.remote(let refusal) = error { return refusal.shown() }
-        return unreadable ? Copy.sessionsSettingsUnreadable(error: error.localizedDescription) : Copy.sessionsSettingsSaveFailed(error: error.localizedDescription)
+        if case ControlError.remote = error { return sessionsSaveProblem(error) }
+        return unreadable ? Copy.sessionsSettingsUnreadable(error: error.localizedDescription) : sessionsSaveProblem(error)
     }
 }
 

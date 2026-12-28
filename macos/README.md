@@ -191,7 +191,7 @@ The generators are in `apple/Tests/CarrierCoreTests/Dictation/LargeFixtures.swif
 How the app looks is in [ui](../docs/ui.md); what it does, area by area, is in `docs/macos/` (listed in [the docs index](../docs/README.md)); where each area lives in the code is in [AGENTS.md](AGENTS.md).
 
 - [The app shell](../docs/macos/app-shell.md): the Dock and menu bar app, the window, the sidebar and its shortcuts, and file icons.
-- [First-run onboarding](../docs/macos/onboarding.md): the five-step flow of a clean install, what it checks and how to reopen it.
+- [First-run onboarding](../docs/macos/onboarding.md): the five-step flow of a clean install, what it checks and saves and how to reopen it.
 - [Starting Carrier and the sessions service](../docs/macos/lifecycle.md): Start Carrier, the sessions service, version checks and replacement.
 - [Settings](../docs/macos/settings.md): the sheet and its rail, with a page per group: [App](../docs/macos/settings-app.md), [Chat](../docs/macos/settings.md#sessions-page), [Carrier](../docs/macos/settings-carrier.md) and [Servers](../docs/macos/settings-servers.md).
 - [Sessions](../docs/macos/sessions.md): the Sessions home and the Archive.

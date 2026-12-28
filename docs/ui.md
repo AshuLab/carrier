@@ -901,7 +901,7 @@ Secondary and tertiary text have no stronger token for use over a picture: the l
 
 Five steps in a column of 600 pt, centered in the window under the transparent title bar (`Carrier/Features/Onboarding/`); it replaces the sidebar and the page, so it has no header and no toolbar.
 Its surface is the theme's window color, solid.
-It is made of the pieces above and draws three of its own, each used by this flow alone: `OnboardingSchemeCards` (the color scheme as three small windows: Auto, Light, Dark), `OnboardingThemeStrip` (`ThemeTile`s in one row, because the three rows of `ThemeGallery` do not leave room for the rest of the step) and the diagram of the last step.
+It is made of the pieces above and draws two of its own, each used by this flow alone: `OnboardingSchemeCards` (the color scheme as three small windows: Auto, Light, Dark) and `OnboardingThemeStrip` (`ThemeTile`s in one row, because the three rows of `ThemeGallery` do not leave room for the rest of the step).
 The rest are small parts of its own layout (the heading, the 30 pt icon tile of a row, Back with Continue, the command field and the permission row), also not for use elsewhere.
 
 - **One accent button per step**: Continue, or Start using Carrier on the last; Back is a round `IconButton`, and Skip for now is a `.ghost` button on the first step only.
@@ -911,12 +911,15 @@ The rest are small parts of its own layout (the heading, the 30 pt icon tile of 
   A move that arrives while another is sliding does nothing.
 - **The column scrolls only when the window is too short for it**; the step is otherwise centered, so no step moves the window's content around.
 - **A state is a word in a `Badge`** (Ready green, Not signed in orange, Not installed grey, a spinner while it is being looked at), never the color alone.
-- **A command is a field with Copy and Open in Terminal**: the field is a 24 pt box with a quiet fill and monospaced text cut in the middle, with the whole command as its tip; the command is one of the fixed lines of `onboardingToolCommand`, never a value a probe returned.
+- **An agent is a row that is chosen whole** (`OnboardingAgentLine`): its mark in the tile, its name and version, and the radio mark at its right; a row that is not chosen has its button or its command there.
+  A list longer than its step scrolls inside its card, so the main button stays in sight.
+- **An access is a `FleetChoiceCard`** in one column, the recommended one with a green `Badge` beside its title; none is marked until the person chooses.
+- **A command is a field with Copy**, and Open in Terminal only when it signs in: the field is a 24 pt box with a quiet fill and monospaced text cut in the middle, with the whole command as its tip; an install line is one of the fixed ones (`agentInstall`, `onboardingToolCommand`), never a value a probe returned.
 
 ## Fleet's setup
 
 While there is no `engine.json`, the page of Fleet (the sidebar's section) is a wizard of four steps with Me and five with Bots (`Carrier/Features/Fleet/`), made of the first-run flow's parts: the same slide (`OnboardingStepMotion`) and rise (`onboardingRise`), `OnboardingStage` in a column of 520 pt under the page's own header, `OnboardingHeading` (with `tip`, the ⓘ of its line) and `OnboardingMainButton`.
-It draws three of its own, used by it alone: `FleetStepFrame` (icon, heading, content and footer), `FleetNav` and `FleetChoiceCard` (the radio card of Me and Bots).
+It draws three of its own: `FleetStepFrame` (icon, heading, content and footer), `FleetNav` and `FleetChoiceCard` (the radio card of Me and Bots, and of the access in the first run).
 Its rows are `SettingsGroup` and `SettingsTabRow` with `ChoicePopUp`, the Lead reviewer's switch and `InfoTip`.
 
 - **The footer is Back, one main button and "Step n of N"**: Continue and Finish setup are one button of 132 pt, so the word changing moves nothing; Back leaves its room when there is nothing to go back to, and the ⓘ of Finish has the same room on the other side.

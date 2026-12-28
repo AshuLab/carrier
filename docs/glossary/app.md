@@ -108,7 +108,7 @@ _Avoid_: init (that is `carrier init`, the terminal's way to the same file), onb
 **Fleet mode** - The first choice of Fleet setup, Me or Bots: how Fleet appears on GitHub. Me posts every role under the person's own `gh` login, so a review can only comment, since GitHub does not let an account approve its own pull request; Bots posts the Author and the Reviewer (and the Lead reviewer, when there is one) as separate Agent Forge bots, so a review can approve. The mode is not saved: the file holds only the identity of each role, and the mode is what the setup asked to get there.
 _Avoid_: profile type, account type.
 
-**Onboarding** - The first-run flow: five steps (welcome, look, agents and programs, system permissions, all set) that replace the window's sidebar and page until the person finishes or skips, and that they can open again from the Carrier menu or Settings › About.
+**Onboarding** - The first-run flow: five steps (welcome, agent, access, look, system permissions) that replace the window's sidebar and page until the person finishes or skips, and that they can open again from the Carrier menu or Settings › About.
 Skipping and finishing both mean the person has seen it, so it does not open by itself again; an install that was used before it existed is marked as seen without showing it.
 See [onboarding](../macos/onboarding.md) and [0083](../adr/app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md).
 _Avoid_: setup wizard (nothing is installed or required), welcome screen (that is its first step), tour.

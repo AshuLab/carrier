@@ -19222,6 +19222,85 @@ public enum Copy {
         String(localized: "onboardingWelcomeLead", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public enum OnboardingAgentsTitle: Sendable { case looking; case choose; case signIn; case install; case noAnswer }
+    public static func onboardingAgentsTitle(which: OnboardingAgentsTitle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .looking: return String(localized: "onboardingAgentsTitle.looking", bundle: bundle ?? carrierResources, locale: locale)
+        case .choose: return String(localized: "onboardingAgentsTitle.choose", bundle: bundle ?? carrierResources, locale: locale)
+        case .signIn: return String(localized: "onboardingAgentsTitle.signIn", bundle: bundle ?? carrierResources, locale: locale)
+        case .install: return String(localized: "onboardingAgentsTitle.install", bundle: bundle ?? carrierResources, locale: locale)
+        case .noAnswer: return String(localized: "onboardingAgentsTitle.noAnswer", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum OnboardingAgentsLead: Sendable { case looking; case choose; case one; case signIn; case install; case noAnswer }
+    public static func onboardingAgentsLead(which: OnboardingAgentsLead, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .looking: return String(localized: "onboardingAgentsLead.looking", bundle: bundle ?? carrierResources, locale: locale)
+        case .choose: return String(localized: "onboardingAgentsLead.choose", bundle: bundle ?? carrierResources, locale: locale)
+        case .one: return String(localized: "onboardingAgentsLead.one", bundle: bundle ?? carrierResources, locale: locale)
+        case .signIn: return String(localized: "onboardingAgentsLead.signIn", bundle: bundle ?? carrierResources, locale: locale)
+        case .install: return String(localized: "onboardingAgentsLead.install", bundle: bundle ?? carrierResources, locale: locale)
+        case .noAnswer: return String(localized: "onboardingAgentsLead.noAnswer", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func onboardingAgentsReady(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAgentsReady", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAgentsSignIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAgentsSignIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAgentsOthers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAgentsOthers", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAgentsMore(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAgentsMore \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAgentsFind(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAgentsFind", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAgentsSkip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAgentsSkip", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingLocalGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingLocalGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingLocalDetail(agents: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingLocalDetail \(agents)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingGitGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingGitGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAccessTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAccessTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAccessLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAccessLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAccessRecommended(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAccessRecommended", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingAccessNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingAccessNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func onboardingNotSaved(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "onboardingNotSaved \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func onboardingContinue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "onboardingContinue", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -19254,24 +19333,9 @@ public enum Copy {
         String(localized: "onboardingAccent", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func onboardingToolsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingToolsTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingToolsLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingToolsLead", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingAgentsGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingAgentsGroup", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public enum OnboardingToolName: Sendable { case claude; case codex; case agy; case git; case gh }
+    public enum OnboardingToolName: Sendable { case git; case gh }
     public static func onboardingToolName(which: OnboardingToolName, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
-        case .claude: return String(localized: "onboardingToolName.claude", bundle: bundle ?? carrierResources, locale: locale)
-        case .codex: return String(localized: "onboardingToolName.codex", bundle: bundle ?? carrierResources, locale: locale)
-        case .agy: return String(localized: "onboardingToolName.agy", bundle: bundle ?? carrierResources, locale: locale)
         case .git: return String(localized: "onboardingToolName.git", bundle: bundle ?? carrierResources, locale: locale)
         case .gh: return String(localized: "onboardingToolName.gh", bundle: bundle ?? carrierResources, locale: locale)
         }
@@ -19285,10 +19349,6 @@ public enum Copy {
         case .missing: return String(localized: "onboardingToolState.missing", bundle: bundle ?? carrierResources, locale: locale)
         case .serverUnavailable: return String(localized: "onboardingToolState.serverUnavailable", bundle: bundle ?? carrierResources, locale: locale)
         }
-    }
-
-    public static func onboardingDetailNotFound(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDetailNotFound", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func onboardingDetailNotSignedIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19313,14 +19373,6 @@ public enum Copy {
 
     public static func onboardingDetailGhOptional(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "onboardingDetailGhOptional", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public enum OnboardingMissingName: Sendable { case git; case agent }
-    public static func onboardingMissingName(which: OnboardingMissingName, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch which {
-        case .git: return String(localized: "onboardingMissingName.git", bundle: bundle ?? carrierResources, locale: locale)
-        case .agent: return String(localized: "onboardingMissingName.agent", bundle: bundle ?? carrierResources, locale: locale)
-        }
     }
 
     public static func onboardingCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19372,70 +19424,6 @@ public enum Copy {
 
     public static func permissionsScreenRecordingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "permissionsScreenRecordingDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDoneTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingAlmostTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingAlmostTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDoneLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDoneLead", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingAlmostLead(names: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingAlmostLead \(names)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDiagramAppTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDiagramAppTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDiagramAppDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDiagramAppDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDiagramServerTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDiagramServerTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDiagramServerDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDiagramServerDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDiagramRemoteTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDiagramRemoteTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDiagramRemoteDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDiagramRemoteDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDiagramAgentsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDiagramAgentsTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingDiagramAgentsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingDiagramAgentsDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingOutlivesTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingOutlivesTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingOutlivesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingOutlivesDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingMoreServersTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingMoreServersTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func onboardingMoreServersDetail(page: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "onboardingMoreServersDetail \(page)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func onboardingStart(bundle: Bundle? = nil, locale: Locale = .current) -> String {

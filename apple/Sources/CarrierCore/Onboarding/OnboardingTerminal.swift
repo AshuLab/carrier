@@ -1,6 +1,6 @@
 import Foundation
 
-// The "Open in Terminal" of step 3: a one-use script that runs the fixed command of a row (`onboardingToolCommand`, never a value a probe returned) in Terminal, so the person
+// The "Open in Terminal" of a program that is not signed in: a one-use script that runs the fixed command of a row (`onboardingToolCommand`, never a value a probe returned) in Terminal, so the person
 // sees what it does and types a password there if it asks for one. The file and the opener are Continue in Terminal's (`openScript`); no AppleScript, so no Automation permission.
 
 /// The script of a command: it removes itself first, then runs the command in an interactive login shell (the person's own `PATH`).

@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Carrier installs nothing.
 - Free, an access step for every agent: it does the work without asking, and still brings you its questions and its plans.
 - Chat on a model of LM Studio or Ollama with Claude, Codex or OpenCode: choose it in the message box, under On this machine, when the session starts.
+- The first run asks two things: the agent to start with, of all the ones on your machine, and how much it can do, with Free recommended.
+  It adds the agents it finds, shows how to sign in or install the others, and ends on a new session.
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
   Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
   Settings opens over what you look at, and closes with Esc.

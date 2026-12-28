@@ -12103,13 +12103,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Does everything without asking, commands too. It still brings you its questions and its plans."
+            "value": "Does everything without asking, also outside the project. It still brings you its questions and its plans."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hace todo sin preguntar, también comandos. Sus preguntas y sus planes te llegan igual."
+            "value": "Hace todo sin preguntarte, también fuera del proyecto. Sus preguntas y sus planes te llegan igual."
           }
         }
       }
@@ -49115,53 +49115,359 @@
         }
       }
     },
-    "onboardingAgentsGroup": {
+    "onboardingAccessLead": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agents · one is enough"
+            "value": "For new sessions, with any agent. You can change it in each one."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agentes · con uno basta"
+            "value": "Vale para las sesiones nuevas, con cualquier agente. Puedes cambiarlo en cada una."
           }
         }
       }
     },
-    "onboardingAlmostLead %@": {
+    "onboardingAccessNote": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install %1$@ to start a session. Reopen this guide from the menu."
+            "value": "Some agents also follow their own settings."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala %1$@ para iniciar una sesión. Vuelve a abrir esta guía desde el menú."
+            "value": "Algunos agentes también siguen su propia configuración."
           }
         }
       }
     },
-    "onboardingAlmostTitle": {
+    "onboardingAccessRecommended": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Almost there"
+            "value": "Recommended"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Casi listo"
+            "value": "Recomendado"
+          }
+        }
+      }
+    },
+    "onboardingAccessTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much can the agent do?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cuánto puede hacer el agente?"
+          }
+        }
+      }
+    },
+    "onboardingAgentsFind": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find an agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar un agente"
+          }
+        }
+      }
+    },
+    "onboardingAgentsLead.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The others stay available too."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los demás también quedan disponibles."
+          }
+        }
+      }
+    },
+    "onboardingAgentsLead.install": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One is enough. When you come back, Carrier finds it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con uno basta. Cuando vuelvas, Carrier lo encuentra."
+          }
+        }
+      }
+    },
+    "onboardingAgentsLead.looking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This takes a moment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarda un momento."
+          }
+        }
+      }
+    },
+    "onboardingAgentsLead.noAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server does not answer. You can go on and choose one later."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no responde. Puedes seguir y elegir uno después."
+          }
+        }
+      }
+    },
+    "onboardingAgentsLead.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add others whenever you like."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes añadir otros cuando quieras."
+          }
+        }
+      }
+    },
+    "onboardingAgentsLead.signIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do it in Terminal and come back. Carrier checks by itself."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hazlo en Terminal y vuelve. Carrier lo comprueba solo."
+          }
+        }
+      }
+    },
+    "onboardingAgentsMore %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See %1$lld more agents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver %1$lld agentes más"
+          }
+        }
+      }
+    },
+    "onboardingAgentsOthers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More agents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más agentes"
+          }
+        }
+      }
+    },
+    "onboardingAgentsReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listos"
+          }
+        }
+      }
+    },
+    "onboardingAgentsSignIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta iniciar sesión"
+          }
+        }
+      }
+    },
+    "onboardingAgentsSkip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go on without an agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir sin agente"
+          }
+        }
+      }
+    },
+    "onboardingAgentsTitle.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the agent to start with"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige con qué agente empezar"
+          }
+        }
+      }
+    },
+    "onboardingAgentsTitle.install": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install an agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instala un agente"
+          }
+        }
+      }
+    },
+    "onboardingAgentsTitle.looking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for your agents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando tus agentes"
+          }
+        }
+      }
+    },
+    "onboardingAgentsTitle.noAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your agents could not be read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer tus agentes"
+          }
+        }
+      }
+    },
+    "onboardingAgentsTitle.signIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to your agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta iniciar sesión"
           }
         }
       }
@@ -49251,23 +49557,6 @@
         }
       }
     },
-    "onboardingDetailNotFound": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not found."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No encontrado."
-          }
-        }
-      }
-    },
     "onboardingDetailNotSignedIn": {
       "extractionState": "manual",
       "localizations": {
@@ -49336,172 +49625,53 @@
         }
       }
     },
-    "onboardingDiagramAgentsDetail": {
+    "onboardingGitGroup": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On each server."
+            "value": "git is missing"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En cada servidor."
+            "value": "Falta git"
           }
         }
       }
     },
-    "onboardingDiagramAgentsTitle": {
+    "onboardingLocalDetail %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agents"
+            "value": "For %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agentes"
+            "value": "Para %1$@"
           }
         }
       }
     },
-    "onboardingDiagramAppDetail": {
+    "onboardingLocalGroup": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your window."
+            "value": "Models on this machine"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu ventana."
-          }
-        }
-      }
-    },
-    "onboardingDiagramAppTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier app"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App de Carrier"
-          }
-        }
-      }
-    },
-    "onboardingDiagramRemoteDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optional."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opcional."
-          }
-        }
-      }
-    },
-    "onboardingDiagramRemoteTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server on another machine"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servidor en otra máquina"
-          }
-        }
-      }
-    },
-    "onboardingDiagramServerDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runs your sessions."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ejecuta tus sesiones."
-          }
-        }
-      }
-    },
-    "onboardingDiagramServerTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server on this Mac"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Servidor en este Mac"
-          }
-        }
-      }
-    },
-    "onboardingDoneLead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Here is how it fits together."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Así encaja todo."
-          }
-        }
-      }
-    },
-    "onboardingDoneTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're all set"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todo listo"
+            "value": "Modelos en esta máquina"
           }
         }
       }
@@ -49540,70 +49710,19 @@
         }
       }
     },
-    "onboardingMissingName.agent": {
+    "onboardingNotSaved %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "an agent"
+            "value": "%1$@ You can go on and choose it later in Settings › Sessions."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "un agente"
-          }
-        }
-      }
-    },
-    "onboardingMissingName.git": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "git"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "git"
-          }
-        }
-      }
-    },
-    "onboardingMoreServersDetail %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings (⌘,) → %1$@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustes (⌘,) → %1$@."
-          }
-        }
-      }
-    },
-    "onboardingMoreServersTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add more servers later."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añade más servidores después."
+            "value": "%1$@ Puedes seguir y elegirlo después en Ajustes › Sesiones."
           }
         }
       }
@@ -49621,40 +49740,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir en Terminal"
-          }
-        }
-      }
-    },
-    "onboardingOutlivesDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close it and the server keeps them going."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ciérrala y el servidor las mantiene en marcha."
-          }
-        }
-      }
-    },
-    "onboardingOutlivesTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessions outlive the app."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las sesiones sobreviven a la app."
           }
         }
       }
@@ -49897,57 +49982,6 @@
         }
       }
     },
-    "onboardingToolName.agy": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Antigravity"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Antigravity"
-          }
-        }
-      }
-    },
-    "onboardingToolName.claude": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude"
-          }
-        }
-      }
-    },
-    "onboardingToolName.codex": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Codex"
-          }
-        }
-      }
-    },
     "onboardingToolName.gh": {
       "extractionState": "manual",
       "localizations": {
@@ -50050,53 +50084,19 @@
         }
       }
     },
-    "onboardingToolsLead": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier uses what you already have installed: git and one agent are needed to start a session."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier usa lo que ya tienes instalado: para iniciar una sesión hacen falta git y un agente."
-          }
-        }
-      }
-    },
-    "onboardingToolsTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agents & programs"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agentes y programas"
-          }
-        }
-      }
-    },
     "onboardingWelcomeLead": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose how Carrier looks, check your agents, and set up permissions."
+            "value": "One app to work with the agents you already have."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige cómo se ve Carrier, comprueba tus agentes y configura los permisos."
+            "value": "Una sola app para trabajar con los agentes que ya tienes."
           }
         }
       }
@@ -50107,13 +50107,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get Started with Carrier"
+            "value": "Welcome to Carrier"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primeros pasos con Carrier"
+            "value": "Te damos la bienvenida a Carrier"
           }
         }
       }

@@ -15,6 +15,7 @@ import { useProblem } from '../fleet/FleetSettings.tsx';
 import { useScreenTitle } from '../screen-title.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { accountName, accountPath, commandOf, harnesses, knowsUpdate, stateWords, usesWords, type Account, type Harness } from './account-words.ts';
+import { InstallGroup } from './InstallGroup.tsx';
 import { UsageMeters } from './UsageMeters.tsx';
 
 const locale = navigator.language;
@@ -30,14 +31,14 @@ export function ProviderScreen({ settings, open, where, harness, value, quotas, 
   const problem = useProblem(settings);
   const isMissing = accounts.length === 0 ? unadded === undefined : accounts.every(({ found }) => found === false);
   useScreenTitle(tool, accounts.length > 0 ? copy.providersAccountCount(locale, { count: accounts.length }) : copy.providersStatus(locale, { which: isMissing ? 'missing' : 'foundNotAdded' }));
-  if (isMissing) return <><RowGroup><EmptyState className="min-h-64" icon={<DownloadIcon />} title={copy.providersNotInstalled(locale, { tool })} line={copy.providersNotFoundHere(locale)} /></RowGroup>{again}</>;
+  if (isMissing) return <><RowGroup><EmptyState className="min-h-64" icon={<DownloadIcon />} title={copy.providersNotInstalled(locale, { tool })} line={copy.providersNotFoundHere(locale)} /></RowGroup><InstallGroup harness={harness} />{again}</>;
   const program = accounts.find(({ found }) => found);
   return (
     <>
       {accounts.length === 0 ? (
         <RowGroup>
           <Row title={copy.providersFoundHere(locale, { tool })} detail={copy.providersNotAddedYet(locale)} problem={problem(`add ${harness}`)}>
-            <Button size="sm" variant="secondary" disabled={saving.includes(`add ${harness}`)} onClick={() => void settings.change(`add ${harness}`, 'addAccount', { account: { name: harness, harness } })}>{copy.providersAdd(locale)}</Button>
+            <Button size="sm" variant="secondary" disabled={saving.includes(`add ${harness}`)} onClick={() => void settings.change(`add ${harness}`, 'setAccounts', { accounts: [{ name: harness, harness }] })}>{copy.providersAdd(locale)}</Button>
           </Row>
         </RowGroup>
       ) : (

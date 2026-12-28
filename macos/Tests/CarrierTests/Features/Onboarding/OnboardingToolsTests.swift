@@ -50,15 +50,13 @@ private func hostReply(accounts: [(String, Bool, String, String?)]) throws -> Ho
 
 private func claudeReady() throws -> HostProviders { try hostReply(accounts: [("claude", true, "ready", "2.1.337")]) }
 
-@MainActor private func status(_ tools: OnboardingTools, _ id: OnboardingToolID) -> OnboardingToolStatus { tools.rows.first { $0.id == id }!.status }
+@MainActor private func status(_ tools: OnboardingTools, _ id: OnboardingToolID) -> OnboardingToolStatus { tools.programs.first { $0.id == id }!.status }
 
 @MainActor @Test func theRowsAreCheckingUntilTheProbesAnswer() throws {
     let tools = OnboardingTools(probes: FakeProbes(providers: try claudeReady()), log: { _ in })
-    #expect(tools.rows.map(\.id) == OnboardingToolID.allCases)
-    #expect(tools.rows.allSatisfy { $0.status == .checking })
-    #expect(tools.canStartSession == false)
-    #expect(tools.agents.map(\.id) == [.claude, .codex, .agy])
-    #expect(tools.programs.map(\.id) == [.git, .gh])
+    #expect(tools.programs.map(\.id) == OnboardingToolID.allCases)
+    #expect(tools.programs.allSatisfy { $0.status == .checking })
+    #expect(tools.agents.situation == .looking)
 }
 
 @MainActor @Test func aServerThatCannotStartIsSaidAndLoggedAndIsNotNotInstalled() async throws {
@@ -67,11 +65,10 @@ private func claudeReady() throws -> HostProviders { try hostReply(accounts: [("
     var logged: [String] = []
     let tools = OnboardingTools(probes: probes, log: { logged.append($0) })
     await tools.refreshAndWait()
-    #expect(tools.agents.allSatisfy { $0.status == .serverUnavailable })
+    #expect(tools.agents.situation == .noAnswer)
     #expect(probes.asked == 0)
     #expect(logged.count == 1)
     #expect(status(tools, .git).isReadyForTest)
-    #expect(tools.canStartSession == false)
 }
 
 @MainActor @Test func aServerThatRefusesTheRequestIsLoggedAndSaidTheSameWay() async throws {
@@ -81,7 +78,7 @@ private func claudeReady() throws -> HostProviders { try hostReply(accounts: [("
     var logged: [String] = []
     let tools = OnboardingTools(probes: probes, log: { logged.append($0) })
     await tools.refreshAndWait()
-    #expect(tools.agents.allSatisfy { $0.status == .serverUnavailable })
+    #expect(tools.agents.situation == .noAnswer)
     #expect(logged.count == 1)
 }
 

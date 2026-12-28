@@ -1,6 +1,6 @@
 import Foundation
 
-// The two permissions of step 4 that are for the agents Carrier starts and not for Carrier itself: Full Disk Access and Screen & System Audio Recording.
+// The two permissions of the first-run flow that are for the agents Carrier starts and not for Carrier itself: Full Disk Access and Screen & System Audio Recording.
 // They never count as attention (`permissionsNeedingAttention` does not know them): nothing in Carrier stops working without them.
 
 /// What the app can tell of a permission that macOS gives no direct answer for.

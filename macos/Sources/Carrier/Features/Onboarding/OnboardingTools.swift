@@ -3,19 +3,18 @@ import CarrierCore
 import Foundation
 import Observation
 
-/// What step 3 of the first-run flow shows: the five rows of `onboardingToolRows`, answered as each probe comes back and never all at once (git answers before the server does).
-/// The agents are asked of This Mac's server (the Providers page's request), which is started in the background when it does not run; with it unavailable they say so, which is not "not
-/// installed". It asks again on `refresh()` (the Check again button) and each time Carrier comes to the front, since the person installs and signs in somewhere else.
+/// What the first-run flow and Settings > Server know of this Mac: the agents, asked of This Mac's server (the Providers page's request), which is started in the background when it does not run,
+/// and `git` and `gh`. Each is answered as its probe comes back. It asks again on `refresh()` (the Check again button) and each time Carrier comes to the front, since the person installs and signs in somewhere else.
 @MainActor @Observable final class OnboardingTools {
-    /// The five rows, in `OnboardingToolID.allCases` order; every one is `.checking` until its probe answers.
-    private(set) var rows: [OnboardingToolRow]
+    private(set) var agents = OnboardingAgents(.checking)
+    /// `git` and `gh`, each `.checking` until its probe answers.
+    private(set) var programs = OnboardingToolID.allCases.map { onboardingToolRow($0, .checking) }
     /// A look is running; the rows keep their last answer meanwhile, so nothing flickers when Carrier comes to the front.
     private(set) var isChecking = false
 
     @ObservationIgnored private let probes: OnboardingToolProbes
     @ObservationIgnored private let includeAgents: Bool
     @ObservationIgnored private let log: (String) -> Void
-    @ObservationIgnored private var facts = OnboardingToolFacts()
     /// The look that counts: one that is not the last has its answers dropped, since a newer one is on its way.
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var look: Task<Void, Never>?
@@ -28,13 +27,7 @@ import Observation
         self.probes = probes
         self.includeAgents = includeAgents
         self.log = log
-        rows = onboardingToolRows(facts)
     }
-
-    /// git and at least one agent ready.
-    var canStartSession: Bool { onboardingCanStartSession(rows) }
-    var agents: [OnboardingToolRow] { rows.filter { $0.id.isAgent } }
-    var programs: [OnboardingToolRow] { rows.filter { $0.id.isAgent == false } }
 
     /// Whether it is watching for Carrier coming to the front.
     var isWatching: Bool { observer != nil }
@@ -79,11 +72,11 @@ import Observation
             if includeAgents { group.addTask { await self.askAgents(mine) } }
             group.addTask {
                 let git = await self.probes.git()
-                await self.settle(mine) { $0.git = git }
+                await self.settle(mine, .git, git)
             }
             group.addTask {
                 let gh = await self.probes.gh()
-                await self.settle(mine) { $0.gh = gh }
+                await self.settle(mine, .gh, gh)
             }
         }
         if mine == generation { isChecking = false }
@@ -94,21 +87,23 @@ import Observation
         guard mine == generation else { return }
         guard started else {
             log("onboarding: the sessions service did not start, so the agents are not known")
-            return settle(mine) { $0.agents = .unavailable }
+            return settle(mine, .unavailable)
         }
         do {
             let reply = try await probes.providers()
-            settle(mine) { $0.agents = .reply(reply) }
+            settle(mine, .reply(reply))
         } catch {
             // a server that is not there and one that answers badly are the same to the person: the agents are not known
             log("onboarding: could not read the agents from the sessions service: \(error)")
-            settle(mine) { $0.agents = .unavailable }
+            settle(mine, .unavailable)
         }
     }
 
-    private func settle(_ mine: Int, _ change: (inout OnboardingToolFacts) -> Void) {
-        guard mine == generation else { return }
-        change(&facts)
-        rows = onboardingToolRows(facts)
+    private func settle(_ mine: Int, _ answer: OnboardingAgentsAnswer) {
+        if mine == generation { agents = OnboardingAgents(answer) }
+    }
+
+    private func settle(_ mine: Int, _ id: OnboardingToolID, _ answer: OnboardingProgramAnswer) {
+        if mine == generation { programs = programs.map { $0.id == id ? onboardingToolRow(id, answer) : $0 } }
     }
 }

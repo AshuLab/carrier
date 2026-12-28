@@ -1,11 +1,12 @@
 #!/bin/bash
 # Runs one step of .github/workflows/release.yml on this Mac, with the environment its job gives it, so the release by hand and the workflow cannot differ.
-#   step.sh <job> "<step name>"     ARCH=arm64|x86_64 for the job `app`, TARGET=darwin-arm64|darwin-x64|... for the job `server`
+#   step.sh <job> "<step name>"     ARCH=arm64|x86_64 for the jobs `app` and `desktop`, TARGET=darwin-arm64|darwin-x64|... for the job `server`
 # Secrets come from the caller's environment. A step's `if:` is not looked at: calling it is the decision.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 RUN="$(ruby -ryaml -e '
-  job = YAML.load_file(".github/workflows/release.yml")["jobs"][ARGV[0]] or abort "step: no job #{ARGV[0]}"
+  text = File.read(".github/workflows/release.yml")
+  job = (YAML.respond_to?(:unsafe_load) ? YAML.unsafe_load(text) : YAML.load(text))["jobs"][ARGV[0]] or abort "step: no job #{ARGV[0]}"
   step = job["steps"].find { |s| s["name"] == ARGV[1] } or abort "step: no step \"#{ARGV[1]}\" in #{ARGV[0]}"
   print step["run"] || abort("step: \"#{ARGV[1]}\" is an action, not commands")
 ' "${1:?usage: step.sh <job> \"<step name>\"}" "${2:?usage: step.sh <job> \"<step name>\"}")"
@@ -22,7 +23,9 @@ export VERSION
 touch "$GITHUB_ENV"
 while IFS= read -r LINE; do export "${LINE?}"; done < "$GITHUB_ENV"
 
-if [ "$1" = app ]; then
+if [ "$1" = app ] || [ "$1" = desktop ]; then
+  export IMAGE=Carrier
+  [ "$1" = app ] || IMAGE=Carrier-Desktop
   case "${ARCH:-}" in
     arm64) export ARCH SUFFIX="" CARRIER_ARCH="" CARRIER_BUN=bun ;;
     x86_64) export ARCH SUFFIX=-intel CARRIER_ARCH=x86_64 CARRIER_BUN="arch -x86_64 bun" ;;

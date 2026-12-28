@@ -14,9 +14,9 @@ on:
       - 'macos/sign-app.sh'
       - 'macos/Carrier.entitlements'
       - 'scripts/build-desktop-mac.sh'
-      - 'desktop/mac.entitlements'
-      - 'desktop/electron-builder.ts'
-      - 'desktop/package.json'
+      - 'scripts/check-desktop-mac.sh'
+      - 'desktop/**'
+      - '!desktop/**/*.md'
       - 'scripts/build-engine-aot.sh'
       - '.bun-version'
       - 'macos/update-key.pub'
@@ -74,7 +74,7 @@ jobs:
       - name: Desktop app
         run: |
           scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch arm64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
-          CARRIER_IT_DESKTOP=1 CARRIER_IT_DESKTOP_APP="$PWD/desktop/release/Carrier Desktop.app/Contents/MacOS/Carrier" pnpm exec vitest run --config vitest.integration.config.ts desktop
+          scripts/check-desktop-mac.sh
 
   x86_64:
     name: Bundle (x86_64)
@@ -114,5 +114,5 @@ jobs:
       # The desktop app of a release, with the engine of the bundle above: its disk image, and the packed app hidden over a throwaway Carrier folder. It runs under Rosetta.
       - name: Desktop app
         run: |
-          scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch x64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
-          CARRIER_IT_DESKTOP=1 CARRIER_IT_DESKTOP_APP="$PWD/desktop/release/Carrier Desktop.app/Contents/MacOS/Carrier" pnpm exec vitest run --config vitest.integration.config.ts desktop
+          scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch x86_64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
+          scripts/check-desktop-mac.sh

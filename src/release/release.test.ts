@@ -27,7 +27,7 @@ const jobs = Object.fromEntries(
             .split(/\n {6}- /)
             .slice(1)
             .map((step) => ({
-              name: /^(?:uses: .*\n\s+)?name: (.*)$/m.exec(step)?.[1] ?? '',
+              name: /^(?:(?:uses: .*|&\S+)\n\s+)?name: (.*)$/m.exec(step)?.[1] ?? '',
               guarded: step.includes("if: env.DRY_RUN != 'true'"),
               text: step,
             })),
@@ -47,11 +47,14 @@ describe('release.yml', () => {
       'release: Push the formula and the cask to the tap',
       'release: Attach the appcasts',
       'release: Publish the release',
+      'desktop-release: Attach the desktop app',
     ]);
   });
 
-  it('waits for every other job before the draft, the tap and the feed', () => {
-    expect(release?.needs.toSorted()).toEqual(Object.keys(jobs).filter((job) => job !== 'release').toSorted());
+  it('waits for every other job before the draft, the tap and the feed, but for the desktop app, which comes last and holds nothing back', () => {
+    const desktop = ['desktop', 'desktop-release'];
+    expect(release?.needs.toSorted()).toEqual(Object.keys(jobs).filter((job) => job !== 'release' && desktop.includes(job) === false).toSorted());
+    expect(jobs['desktop-release']?.needs.toSorted()).toEqual(['desktop', 'pack', 'release']);
   });
 
   it('holds npm back for the engine checks, and not for the app or the formula', () => {
@@ -141,6 +144,13 @@ describe('release.yml, the two architectures', () => {
     expect(names.indexOf('Delete the signing keychain')).toBeGreaterThan(names.indexOf('Check the appcast'));
   });
 
+  it('signs, tries and notarizes the desktop app in this order, and deletes the keychain', () => {
+    const steps = (jobs['desktop']?.steps ?? []).map((step) => step.name || step.text.trim().split('\n')[0]);
+    const order = ['*version', 'Compile the engine', '*certificate', 'Desktop app', 'Try the desktop app', '*notarize', '*checksum', "Check the desktop app's disk image", '*keychain'];
+    expect(steps.filter((step) => order.includes(step!))).toEqual(order);
+    expect(workflow).toMatch(/^ {6}IMAGE: Carrier-Desktop$/m);
+  });
+
   it('keeps signing ad hoc, loudly, when there is no certificate secret, so a fork and a dry run still work', () => {
     const imported = text('Import the signing certificate');
     expect(imported).toContain('if [ -z "$MACOS_CERTIFICATE_P12" ]');
@@ -153,11 +163,8 @@ describe('release.yml, the two architectures', () => {
   it('notarizes the disk image with the API key, staples it, and only then makes the checksum and the Sparkle signature', () => {
     const names = (app?.steps ?? []).map((step) => step.name);
     const notarize = text('Notarize and staple');
-    const both = 'for image in Carrier Carrier-Desktop; do';
-    expect(notarize).toContain(both);
-    expect(notarize).toContain('./macos/notarize.sh "out/$image-$VERSION$SUFFIX.dmg"');
-    expect(names.indexOf('Desktop app'), 'made with the signed engine of the app').toBeGreaterThan(names.indexOf('Sign the app'));
-    expect(names.indexOf('Desktop app')).toBeLessThan(names.indexOf('Notarize and staple'));
+    expect(workflow).toMatch(/^ {6}IMAGE: Carrier$/m);
+    expect(notarize).toContain('./macos/notarize.sh "out/$IMAGE-$VERSION$SUFFIX.dmg"');
     expect(notarize).toContain('CARRIER_NOTARY_KEY_PATH');
     expect(notarize).toContain('trap \'rm -f "$KEY_PATH"\' EXIT');
     expect(notarize).not.toMatch(/--password|--apple-id/);
@@ -167,8 +174,7 @@ describe('release.yml, the two architectures', () => {
     expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Check the disk image'));
     expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Sign the disk image'));
     expect(text('Disk image'), 'the checksum is not made before the stapling').not.toContain('shasum');
-    expect(text('Checksum')).toContain(both);
-    expect(text('Checksum')).toContain('shasum -a 256 "$image-$VERSION$SUFFIX.dmg"');
+    expect(text('Checksum')).toContain('shasum -a 256 "$IMAGE-$VERSION$SUFFIX.dmg"');
     // the Sparkle signature is over the file as it is published, so it is made on the stapled disk image and last
     expect(names.indexOf('Checksum')).toBeLessThan(names.indexOf('Sign the disk image'));
     expect(text('Sign the disk image')).toContain('"out/Carrier-$VERSION$SUFFIX.dmg"');

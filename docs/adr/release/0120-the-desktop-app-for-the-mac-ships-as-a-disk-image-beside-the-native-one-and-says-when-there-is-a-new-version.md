@@ -12,14 +12,15 @@ The native one needs macOS 26, and this one opens from macOS 13.
 ## Decision
 
 **Each release has its disk image, for Apple Silicon and for Intel**: `Carrier-Desktop-X.Y.Z.dmg` and `Carrier-Desktop-X.Y.Z-intel.dmg`.
-The job that makes the native app makes it too, with the same engine inside, and signs and notarizes it with the same scripts.
+A job of its own makes them, with an engine inside, and signs and notarizes them with the scripts of the native app.
 
 **It is Carrier, in a file named `Carrier Desktop.app`**.
 Two `Carrier.app` cannot be in the Applications folder, and dragging one there would replace the other.
 Open, its menu and its windows say Carrier.
 
 **It asks the hardened runtime for the microphone and for compiling JavaScript**, and for nothing else.
-Electron's ways to run another program's script as the app are turned off: that script would have what the person let the app do.
+Electron's switches to run another program's script in the place of the app are turned off, since that script would have what the person let the app do.
+It is no wall against a program that already runs as the person: Chromium's debugging port still opens, and the app's own tests use it.
 
 **It says that there is a new version and downloads it in the browser**, and the person puts it in place.
 
@@ -30,6 +31,5 @@ Electron's ways to run another program's script as the app are turned off: that 
 
 ## Consequences
 
-- A release waits for this app too: when it cannot be built, signed or opened, nothing is published.
-- The notary service is asked twice for each architecture, one after the other.
+- A release does not wait for this app: when it cannot be built, signed or opened, the rest is published and the app is attached later.
 - Both apps can be open at once over the same Carrier folder.

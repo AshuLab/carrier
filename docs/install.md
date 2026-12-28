@@ -13,7 +13,7 @@
 
 **The desktop app.** `Carrier-Desktop-X.Y.Z.dmg` (Apple Silicon) and `Carrier-Desktop-X.Y.Z-intel.dmg` (Intel), of the same release, are Carrier in an Electron window, without the terminals, for a Mac on macOS 13 or later.
 It goes to the Applications folder as Carrier Desktop, beside the app above if you have it, and carries its own engine too.
-To update it, download the new image when it tells you and drag it again.
+To update it, download the new image when it tells you, quit it and drag the new one over the old one.
 
 **A headless server.** `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` of the same release (`darwin` or `linux`, `arm64` or `x64`) is the same engine without the app, as one executable. Extract it and run `bin/carrier server`; it needs no Node.js ([the server](server.md)).
 

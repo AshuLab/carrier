@@ -63,8 +63,8 @@ It opens no window (`CARRIER_DESKTOP_HIDDEN=1`) and plays no sound.
 For a Mac, on a Mac, with the engine that `macos/build-app.sh` left inside the native app or one of `build-engine-aot.sh` ([ADR 0120](../docs/adr/release/0120-the-desktop-app-for-the-mac-ships-as-a-disk-image-beside-the-native-one-and-says-when-there-is-a-new-version.md)):
 
 ```bash
-scripts/build-desktop-mac.sh --engine /tmp/carrier-engine --arch arm64 --out /tmp/Carrier-Desktop.dmg   # or x64
-CARRIER_IT_DESKTOP=1 CARRIER_IT_DESKTOP_APP="$PWD/desktop/release/Carrier Desktop.app/Contents/MacOS/Carrier" pnpm exec vitest run --config vitest.integration.config.ts desktop
+scripts/build-desktop-mac.sh --engine /tmp/carrier-engine --arch arm64 --out /tmp/Carrier-Desktop.dmg   # or x86_64
+scripts/check-desktop-mac.sh
 ```
 
 The release makes it too; what it may ask of macOS is in `mac.entitlements`.

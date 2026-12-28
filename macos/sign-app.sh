@@ -19,7 +19,11 @@ fail() {
 APP="${1%/}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ENTITLEMENTS="$HERE/Carrier.entitlements"
-[ ! -d "$APP/Contents/Frameworks/Electron Framework.framework" ] || ENTITLEMENTS="$HERE/../desktop/mac.entitlements"
+HELPERS=()
+if [ -d "$APP/Contents/Frameworks/Electron Framework.framework" ]; then
+  ENTITLEMENTS="$HERE/../desktop/mac.entitlements"
+  HELPERS=("$APP"/Contents/Frameworks/Carrier\ Helper*.app)
+fi
 
 # Allowlists: the identity and the keychain reach codesign.
 IDENTITY="${CARRIER_SIGN_IDENTITY:--}"
@@ -75,7 +79,7 @@ while IFS= read -r binary; do
   [ -n "$binary" ] || continue
   case "$binary" in "$SPARKLE"/*|"$CONTENTS/MacOS/Carrier") continue ;; esac
   case "$binary" in
-    "$CONTENTS"/Frameworks/*.app/*) continue ;; # an Electron helper is signed whole, in step 3
+    "$CONTENTS"/Frameworks/Carrier\ Helper*.app/*) [ "${#HELPERS[@]}" = 0 ] || continue ;; # an Electron helper is signed whole, in step 3
     *.framework/*) continue ;; # a framework is signed whole, in step 3, once its files are
   esac
   sign "$binary"
@@ -107,8 +111,7 @@ if [ -d "$CONTENTS/Frameworks" ]; then
 fi
 
 # Electron's helpers, after the frameworks they load.
-for helper in "$CONTENTS"/Frameworks/*.app; do
-  [ -d "$helper" ] || continue
+for helper in ${HELPERS[@]+"${HELPERS[@]}"}; do
   [ "$REAL" = false ] || EXTRA=(--entitlements "$ENTITLEMENTS")
   sign "$helper"
   EXTRA=()
@@ -117,10 +120,11 @@ done
 # A bundle this script does not know the order of is a failure, not a guess.
 while IFS= read -r bundle; do
   [ -n "$bundle" ] || continue
+  for helper in ${HELPERS[@]+"${HELPERS[@]}"}; do [ "$bundle" != "$helper" ] || continue 2; done
   fail "nested bundle $bundle is not one sign-app.sh knows how to order: teach it first"
 done < <(find "$CONTENTS" -type d \( -name '*.app' -o -name '*.xpc' -o -name '*.appex' -o -name '*.bundle' -o -name '*.plugin' -o -name '*.framework' \) \
   -not -path "$SPARKLE" -not -path "$SPARKLE/*" -not -path "$CONTENTS/Frameworks/*.framework" -not -path "$CONTENTS/Frameworks/*.framework/*" \
-  -not -path "$CONTENTS/Frameworks/*.app" -not -path "$CONTENTS/Resources/*")
+  -not -path "$CONTENTS/Resources/*")
 
 # 4. The app, last: it seals everything above as it is.
 if [ "$REAL" = true ]; then

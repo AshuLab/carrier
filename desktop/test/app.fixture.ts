@@ -9,7 +9,11 @@ const packed = process.env.CARRIER_IT_DESKTOP_APP;
 /** The app of this clone, or the packed one the variable names. */
 const [program, args] = packed === undefined ? [createRequire(import.meta.url)('electron') as unknown as string, [folder]] : [packed, []];
 
-const until = async <Value>(look: () => Value | undefined | Promise<Value | undefined>, what: string, most = 20_000): Promise<Value> => {
+/** A packed app is opened for the first time: macOS checks it, and Rosetta translates the Intel one. */
+const MOST_MS = packed === undefined ? 20_000 : 90_000;
+export const testMs = 3 * MOST_MS;
+
+const until = async <Value>(look: () => Value | undefined | Promise<Value | undefined>, what: string, most = MOST_MS): Promise<Value> => {
   for (const end = Date.now() + most; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 100))) {
     const seen = await Promise.resolve().then(look).catch(() => undefined);
     if (seen) return seen;

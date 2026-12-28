@@ -1,7 +1,7 @@
 # web/src/core
 
 The state and the rules of [the page](../../AGENTS.md), with no React and no browser API, a folder for each part of the app.
-`message/` and `chat/` are in [the guide of the chat](chat/AGENTS.md), and `fleet/` in [its own](fleet/AGENTS.md).
+`message/`, `chat/` and `fleet/` have guides of their own ([message](message/AGENTS.md), [chat](chat/AGENTS.md), [fleet](fleet/AGENTS.md)).
 
 - `base/`: what the rest is made of; `memory.ts` is the browser's storage, and `remember` keeps there what can be lost.
   `store.ts` is a value with listeners, and reads that run one at a time.

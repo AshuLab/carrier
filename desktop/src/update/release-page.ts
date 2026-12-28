@@ -8,7 +8,7 @@ const latest = z.object({ tag_name: z.string().regex(/^v\d+\.\d+\.\d+$/), publis
 
 const isNewer = (one: string, other: string) => one.localeCompare(other, 'en', { numeric: true }) > 0;
 /** The disk image of a release, by the name `.github/workflows/release.yml` gives it. */
-const imageOf = (version: string, arch: string) => `Carrier-Desktop-${version}${arch === 'x64' ? '-intel' : ''}.dmg`;
+export const imageOf = (version: string, arch: string) => `Carrier-Desktop-${version}${arch === 'x64' ? '-intel' : ''}.dmg`;
 
 type Parts = { version: string; arch: string; open: (address: string) => void; changed: () => void; log: (words: string) => void; get?: typeof fetch };
 

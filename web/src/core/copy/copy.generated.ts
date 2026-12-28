@@ -2987,6 +2987,20 @@ export function updatesAvailable(locale: string, args: { version: string }): str
   }
 }
 
+export function updatesAvailableByHand(locale: string, args: { version: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Carrier " + args.version + " is available. Download it, quit Carrier and drag the new one to Applications";
+    case 'es': return "Carrier " + args.version + " está disponible. Descárgala, cierra Carrier y arrastra la nueva a Aplicaciones";
+  }
+}
+
+export function updatesHeld(locale: string, args: { version: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Carrier " + args.version + " is out and waits for your delay";
+    case 'es': return "Carrier " + args.version + " ya salió y espera el plazo que elegiste";
+  }
+}
+
 export function updatesDownloading(locale: string, args: { version: string; percent: number }): string {
   switch (languageOf(locale)) {
     case 'en': return "Downloading Carrier " + args.version + ", " + formatNumber(locale, args.percent) + "%";
@@ -3019,6 +3033,13 @@ export function updatesActionUpdate(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Update";
     case 'es': return "Actualizar";
+  }
+}
+
+export function updatesActionDownload(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Download";
+    case 'es': return "Descargar";
   }
 }
 

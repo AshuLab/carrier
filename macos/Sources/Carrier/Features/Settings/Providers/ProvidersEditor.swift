@@ -152,7 +152,7 @@ struct AccountEditor: View {
                     draft.effort = ""
                 }))
             }
-            if harness != "agy", harness != "copilot" {
+            if ["agy", "copilot", "qwen"].contains(harness) == false {
                 field(Copy.providersDefaultEffort(), "effort", Copy.providersDefaultEffortDetail()) {
                     defaultMenu(Copy.providersDefaultEffort(), tuning?.efforts ?? [], value: $draft.effort)
                 }

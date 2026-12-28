@@ -14,7 +14,7 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [macos-app](macos-app.md): slice progress, finding Node, notifications, stop and the control socket for the first macOS app (2026-10-19).
 - [claude-subagent-attribution](claude-subagent-attribution.md): tying a Claude subagent message to a lane and a slice (2026-10-19).
 - [antigravity-stream](antigravity-stream.md): Antigravity's `stream-json` event shapes (2026-10-21).
-- [acp-agents](acp-agents.md): OpenCode and Copilot over the Agent Client Protocol, and what differs between them (2026-12-28).
+- [acp-agents](acp-agents.md): OpenCode, Copilot, Kilo, Goose and Qwen over the Agent Client Protocol, what differs between them, and the ones left out (2026-12-28).
 - [antigravity-chat](antigravity-chat.md): what `agy acp` answers for a chat, and how T3 Code uses it (2026-12-09).
 - [codex-exec-stream](codex-exec-stream.md): Codex's `exec --json` event shapes (2026-10-21).
 - [interactive-resume](interactive-resume.md): resuming interactively a session the engine started headless (2026-10-21).

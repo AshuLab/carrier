@@ -7,6 +7,9 @@ const refusedFlags: Record<AccountHarness, readonly string[]> = {
   agy: [],
   opencode: [],
   copilot: ['--acp', '-p', '--prompt', '--resume', '--continue', '--allow-all', '--yolo', '--allow-all-tools', '--allow-all-paths', '--allow-all-urls', '--assisted-approval'],
+  kilo: ['--auto'],
+  goose: [],
+  qwen: ['--acp', '-p', '--prompt', '--resume', '--continue', '--approval-mode', '--yolo', '-y', '--system-prompt', '--append-system-prompt', '--openai-api-key'],
 };
 const refusedCodexKeys = ['model_provider', 'carrier_marker', 'model_auto_compact_token_limit'];
 

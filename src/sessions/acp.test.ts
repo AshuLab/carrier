@@ -4,7 +4,7 @@ import { acpAgents, acpChatRunner, type AcpDeps } from './acp.ts';
 import type { LineTransport } from './group.ts';
 import type { ChatEvent } from './runner.ts';
 
-// The adapter against a script that says what OpenCode 2.6.7 and Copilot CLI 1.0.129 said (docs/research/acp-agents.md): only the transport is faked.
+// The adapter against a script that says what OpenCode 2.6.7 and Copilot CLI 1.0.129 said, and what Kilo 7.8.32, Goose 1.64.0 and Qwen Code 0.33.1 said to a scripted model (docs/research/acp-agents.md): only the transport is faked.
 
 type Wire = Record<string, any>;
 type Harness = keyof typeof acpAgents;
@@ -13,6 +13,9 @@ const select = (id: string, category: string, currentValue: string, values: stri
 const configs: Record<Harness, Wire[]> = {
   opencode: [select('model', 'model', 'opencode/a', ['opencode/a', 'lmstudio/b']), select('effort', 'thought_level', 'default', ['max', 'low', 'default']), select('mode', 'mode', 'build', ['build', 'plan'])],
   copilot: [select('mode', 'mode', `${COPILOT_MODE}agent`, ['agent', 'plan', 'autopilot'].map((m) => COPILOT_MODE + m)), select('allow_all', 'permissions', 'off', ['off', 'auto', 'on'])],
+  kilo: [select('model', 'model', 'kilo/a', ['kilo/a']), select('mode', 'mode', 'code', ['code', 'ask', 'plan'])],
+  goose: [select('mode', 'mode', 'approve', ['auto', 'approve', 'smart_approve']), select('model', 'model', 'a', ['a'])],
+  qwen: [select('mode', 'mode', 'default', ['plan', 'default', 'auto-edit', 'auto', 'yolo'])],
 };
 
 /** `turn` plays each prompt: it says updates and answers with what it returns; `undefined` leaves the turn open. */
@@ -40,7 +43,7 @@ function play(harness: Harness, turn: (say: (update: Wire) => void, ask: (params
       if (m.id === undefined || m.method === undefined) return;
       queueMicrotask(() => {
         const result = answerTo(m);
-        if (result instanceof Error) tell({ id: m.id, error: { code: (result as Error & { code?: number }).code, message: result.message } });
+        if (result instanceof Error) tell({ id: m.id, error: { ...result, message: result.message } });
         else if (result !== undefined) tell({ id: m.id, result });
       });
     },
@@ -230,4 +233,71 @@ test('a probe deletes the conversation it opened when the agent can', async () =
     await (await script.open({ probe: true })).conversation.close();
     expect(script.written.some((m) => m.method === 'session/delete' && m.params.sessionId === 's-1')).toBe(deletes);
   }
+});
+
+test('Kilo, Goose and Qwen start asking, each with the instructions where it reads them', async () => {
+  const start = async (harness: Harness, env: NodeJS.ProcessEnv = {}) => {
+    const script = play(harness);
+    const { conversation } = await script.open({ instructions: 'Be brief', env });
+    expect(conversation.options.find((o) => o.id === 'permissionMode')?.current).toBe('default');
+    return script.spawned[0]!;
+  };
+  const kilo = JSON.parse((await start('kilo')).env.KILO_CONFIG_CONTENT!) as { permission: unknown; instructions: string[] };
+  expect(kilo.permission).toEqual({ edit: 'ask', bash: 'ask' });
+  expect(readFileSync(kilo.instructions[0]!, 'utf8')).toContain('Be brief');
+  const goose = (await start('goose')).env;
+  expect(goose.GOOSE_MODE).toBe('approve');
+  const names = JSON.parse(goose.CONTEXT_FILE_NAMES!) as string[];
+  expect(names.slice(0, 2)).toEqual(['.goosehints', 'AGENTS.md']);
+  expect(readFileSync(names[2]!, 'utf8')).toContain('Be brief');
+  expect(JSON.parse((await start('goose', { CONTEXT_FILE_NAMES: '["MINE.md"]' })).env.CONTEXT_FILE_NAMES!)).toEqual(['MINE.md', expect.stringContaining('carrier.instructions.md')]);
+  expect((await start('qwen')).args).toEqual(['--acp', '--approval-mode', 'default', '--append-system-prompt', 'Be brief']);
+});
+
+test('each names the tools of the sessions MCP its own way, and they run unasked under the name of the app', async () => {
+  const meta = { goose: { goose: { toolCall: { toolName: 'carrier-sessions__session_read' } } }, qwen: { toolName: 'mcp__carrier-sessions__session_read' } };
+  const calls: [Harness, Wire, Wire][] = [
+    ['kilo', { title: 'carrier-sessions_session_read', kind: 'other', status: 'pending' }, {}],
+    ['goose', { title: 'carrier-sessions: session read', _meta: meta.goose }, { title: 'carrier-sessions: session read', kind: 'other' }],
+    ['qwen', { title: 'ToolCall', kind: 'other', status: 'pending', _meta: { toolName: 'tool_call' } }, { title: '{}', kind: 'other', _meta: meta.qwen }],
+  ];
+  for (const [harness, announced, asked] of calls) {
+    const script = play(harness, (say, ask) => {
+      say({ sessionUpdate: 'tool_call', toolCallId: 'c1', rawInput: {}, ...announced });
+      ask({ toolCall: { toolCallId: 'c1', rawInput: {}, ...asked }, options: [{ optionId: 'once', kind: 'allow_once', name: 'Allow' }] });
+      return undefined;
+    });
+    const { conversation, events } = await script.open({ mcp });
+    conversation.send('go');
+    await expect.poll(() => script.written.find((m) => m.id === 99 && m.result)).toMatchObject({ result: { outcome: { optionId: 'once' } } });
+    expect(events).toEqual([{ kind: 'tool_start', callId: 'c1', tool: 'mcp__carrier-sessions__session_read' }]);
+  }
+});
+
+test('Goose says no kind and names its choices by theirs: a command is still a command that asks', async () => {
+  const script = play('goose', (say, ask) => {
+    const call = { toolCallId: 'c1', title: 'shell · ls', rawInput: { command: 'ls' } };
+    say({ sessionUpdate: 'tool_call', ...call, _meta: { goose: { toolCall: { toolName: 'shell', extensionName: 'developer' } } } });
+    ask({ toolCall: { ...call, kind: 'other' }, options: [{ optionId: 'allow_once', kind: 'allow_once', name: 'allow_once' }] });
+    return undefined;
+  });
+  const { conversation, events } = await script.open({ mcp });
+  conversation.send('go');
+  await expect.poll(() => events.at(-1)).toEqual({ kind: 'approval', approvalId: '99', tool: 'Bash', arg: 'ls', choices: [{ id: 'allow_once', label: 'Allow once', allow: true }] });
+});
+
+test('Goose with no provider is told apart from a failure, and the detail of an error is said', async () => {
+  const unset = Object.assign(failure(-32603, 'Internal error'), { data: 'Configuration value not found: GOOSE_PROVIDER' });
+  await expect(play('goose', undefined, { 'session/new': () => unset }).open()).rejects.toMatchObject({ code: 'agent.notLoggedIn', message: expect.stringContaining('goose configure') });
+  const { conversation, events, ended } = await play('qwen', () => Object.assign(failure(-32603, 'Internal error'), { data: { details: '401 bad key' } })).open();
+  conversation.send('go');
+  await ended();
+  expect(events[0]).toEqual({ kind: 'error', text: 'Qwen did not run the turn: Internal error: 401 bad key' });
+});
+
+test('only Copilot’s notices are left out: an answer of Qwen has no message id either', async () => {
+  const { conversation, events, ended } = await play('qwen', (say) => (say({ sessionUpdate: 'agent_message_chunk', content: { text: 'Warning: mind the gap' } }), { stopReason: 'end_turn' })).open();
+  conversation.send('go');
+  await ended();
+  expect(events).toContainEqual({ kind: 'assistant', text: 'Warning: mind the gap' });
 });

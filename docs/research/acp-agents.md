@@ -1,7 +1,7 @@
-# OpenCode and Copilot over the Agent Client Protocol
+# Agents over the Agent Client Protocol
 
 > Research of 2026-12-28, for [ADR 0117](../adr/sessions/0117-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md).
-> Each agent was driven over stdio with a script: a turn that runs a command and edits a file, a cancel, a tool of an HTTP MCP server, instructions of the host, and a resume in a new process.
+> OpenCode and Copilot were driven over stdio with a script: a turn that runs a command and edits a file, a cancel, a tool of an HTTP MCP server, instructions of the host, and a resume in a new process.
 > Versions: OpenCode 1.16.2 and 2.6.7 (`opencode acp`), Copilot CLI 1.0.129 (`copilot --acp`).
 
 ## What both do
@@ -30,7 +30,35 @@
   Its other commands (`opencode session delete`) start a background server that stays, so a probe deletes its conversation with `session/delete` of the protocol.
 - Copilot has no command that says whether it is logged in, and no `session/delete`, so its account shows no state and a probe leaves an empty conversation in its history.
 
+## Kilo, Goose and Qwen
+
+> Same day, with a home folder of their own and no account: the agents are the real ones, and the model was a local server that spoke the OpenAI API and answered from a script (a command, an edit, a tool of the MCP server, a refused key).
+> What a real model does with them was not tried.
+
+| | Kilo 7.8.32 | Goose 1.64.0 | Qwen Code 0.33.1 |
+|---|---|---|---|
+| Command | `kilo acp` | `goose acp` | `qwen --acp` |
+| Resume | `session/resume` | `session/load`, replays the conversation | `session/resume` |
+| Asks before acting | no, unless its config says so, as OpenCode | no, unless `GOOSE_MODE=approve` | through a classifier (`auto`), unless `--approval-mode default` |
+| Modes | `code`, `plan`, `ask`, `debug`, `orchestrator` | `auto` (never asks), `approve`, `smart_approve` | `plan`, `default`, `auto-edit`, `auto`, `yolo` |
+| Instructions of the host | `instructions` of `KILO_CONFIG_CONTENT` | a file in `CONTEXT_FILE_NAMES`, which replaces its default list | `--append-system-prompt` |
+| A call | with no input, which comes next | whole, with no kind; its tool is in `_meta.goose.toolCall` | with no input, which comes next |
+| MCP tools | `<server>_<tool>` | `<server>__<tool>` in `_meta` | behind its own `tool_search` and `tool_call`; the request says the tool in `_meta.toolName` |
+| Usage of a turn | that turn | that turn | only in `_meta` of the chunks, not read |
+| With nothing set up | opens | `-32603` with `GOOSE_PROVIDER` in `data` | `-32000` |
+
+- A cancel ended the running command in the three, and closing them left no process.
+- Goose reads `GOOSE_MOIM_MESSAGE_FILE` too, but repeats it in every message of the conversation.
+- Goose asks an MCP server for `server/discover` first, and drops the server when the answer is not the one of MCP 2026-07-28.
+  The sessions MCP speaks older versions, so it now says the method is unknown, and Goose, Claude Code 2.1.358 and Antigravity 1.6.4 go on with `initialize`; Codex 0.180.0 never asks.
+- Qwen's answers have no `messageId`, as Copilot's notices.
+
+## Looked at and left out
+
+- Kimi 2.11.1 (`kimi acp`) did a turn, an approval, an MCP tool and a resume, but takes no instructions: `--agent-file` is not an option of `acp`, the instructions of an MCP server are not shown to its model, and its other places are files of the person.
+- Cursor (`cursor-agent acp`), Grok (`grok agent stdio`) and Droid (`droid exec --output-format acp-daemon`) answer `initialize` and open no session without an account.
+
 ## Not tried
 
 - The errors each sends when its quota runs out.
-- Any other agent of the registry (`https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json`): Cursor (`cursor-agent acp`), Grok (`grok agent stdio`), Gemini (`gemini --acp`), Kimi, Qwen and Droid are there with the arguments they take.
+- The rest of the registry (`https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json`), Gemini (`gemini --acp`) among them.

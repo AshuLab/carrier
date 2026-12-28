@@ -19,43 +19,55 @@ const SILENT_LIMIT_MS = 15 * 60_000;
 const LEVEL_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 type Wire = Record<string, any>;
+/** The host's instructions: `file` holds `text` and is in `folder`, as an instructions file of GitHub Copilot. */
+type Handed = { folder: string; file: string; text: string };
 /** One step of the composer's access scale, by Carrier's name, and the agent's own settings that make it. */
 type AcpMode = { id: 'plan' | 'default' | 'auto'; label: string; set: Record<string, string> };
 
 export type AcpAgent = {
   harness: ChatHarnessName;
-  /** What makes the binary speak the protocol. */
-  args: string[];
+  /** What makes the binary speak the protocol, and hands over the host's instructions where only an argument does. */
+  args: (instructions: Handed | undefined) => string[];
   /** The command that signs in. */
   login: string;
   modes: AcpMode[];
-  /** The environment that hands over the host's instructions: `file` is in `folder`, as an instructions file of GitHub Copilot. */
-  env: (instructions: { folder: string; file: string } | undefined, env: NodeJS.ProcessEnv) => Record<string, string>;
+  /** The environment that hands over the host's instructions and makes the agent ask. */
+  env: (instructions: Handed | undefined, env: NodeJS.ProcessEnv) => Record<string, string>;
   /** Whether a call is announced before its input is known, which comes with its first update. */
   lateInput: boolean;
   /** Whether a turn's reply counts that turn; a total of the whole conversation is left out. */
   turnUsage: boolean;
   /** Whether its title is one it wrote, and not the first message again. */
   titles: boolean;
+  /** Whether it puts notices of its own in the answer, with no message id. */
+  notices: boolean;
+  /** The name of a call's tool, for an agent that says it apart from the kind and the title. */
+  tool?: (wire: Wire) => string | undefined;
+  /** The error of a session that has no provider to run on, for an agent that does not answer with the protocol's code. */
+  notSetUp?: RegExp;
 };
 
 const COPILOT_MODE = 'https://agentclientprotocol.com/protocol/session-modes#';
 
+// left alone OpenCode and Kilo, which is made from it, edit and run commands unasked, which is not what the app says of `default`
+const openCodeConfig = (instructions: Handed | undefined) => JSON.stringify({ permission: { edit: 'ask', bash: 'ask' }, ...(instructions && { instructions: [instructions.file] }) });
+const GOOSE_TOOLS: Record<string, string> = { shell: 'Bash', write: 'Edit', edit: 'Edit' };
+
 export const acpAgents: Record<ChatHarnessName, AcpAgent> = {
   opencode: {
     harness: 'opencode',
-    args: ['acp'],
+    args: () => ['acp'],
     login: 'opencode auth login',
     modes: [{ id: 'plan', label: 'Plan', set: { mode: 'plan' } }, { id: 'default', label: 'Build', set: { mode: 'build' } }],
-    // left alone OpenCode edits and runs commands unasked, which is not what the app says of `default`
-    env: (instructions) => ({ OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { edit: 'ask', bash: 'ask' }, ...(instructions && { instructions: [instructions.file] }) }) }),
+    env: (instructions) => ({ OPENCODE_CONFIG_CONTENT: openCodeConfig(instructions) }),
     lateInput: true,
     turnUsage: true,
     titles: true,
+    notices: false,
   },
   copilot: {
     harness: 'copilot',
-    args: ['--acp'],
+    args: () => ['--acp'],
     login: 'copilot login',
     modes: [
       { id: 'plan', label: 'Plan', set: { mode: `${COPILOT_MODE}plan`, allow_all: 'off' } },
@@ -66,8 +78,59 @@ export const acpAgents: Record<ChatHarnessName, AcpAgent> = {
     lateInput: false,
     turnUsage: false,
     titles: false,
+    notices: true,
+  },
+  kilo: {
+    harness: 'kilo',
+    args: () => ['acp'],
+    login: 'kilo auth login',
+    modes: [{ id: 'plan', label: 'Plan', set: { mode: 'plan' } }, { id: 'default', label: 'Code', set: { mode: 'code' } }],
+    env: (instructions) => ({ KILO_CONFIG_CONTENT: openCodeConfig(instructions) }),
+    lateInput: true,
+    turnUsage: true,
+    titles: true,
+    notices: false,
+  },
+  goose: {
+    harness: 'goose',
+    args: () => ['acp'],
+    login: 'goose configure',
+    modes: [{ id: 'default', label: 'Approve', set: { mode: 'approve' } }, { id: 'auto', label: 'Smart approve', set: { mode: 'smart_approve' } }],
+    // left alone it does everything unasked; the variable replaces its list of instruction files, whose default is the first two
+    env: (instructions, env) => ({ GOOSE_MODE: 'approve', ...(instructions && { CONTEXT_FILE_NAMES: JSON.stringify([...namesIn(env.CONTEXT_FILE_NAMES), instructions.file]) }) }),
+    lateInput: false,
+    turnUsage: true,
+    titles: true,
+    notices: false,
+    tool: (wire) => {
+      const name = text(wire._meta?.goose?.toolCall?.toolName);
+      return name === undefined ? undefined : (GOOSE_TOOLS[name] ?? name);
+    },
+    notSetUp: /GOOSE_PROVIDER|GOOSE_MODEL/,
+  },
+  qwen: {
+    harness: 'qwen',
+    args: (instructions) => ['--acp', '--approval-mode', 'default', ...(instructions ? ['--append-system-prompt', instructions.text] : [])],
+    login: 'qwen',
+    modes: [{ id: 'plan', label: 'Plan', set: { mode: 'plan' } }, { id: 'default', label: 'Default', set: { mode: 'default' } }, { id: 'auto', label: 'Auto', set: { mode: 'auto' } }],
+    env: () => ({}),
+    lateInput: true,
+    turnUsage: false,
+    titles: true,
+    notices: false,
+    // an MCP tool is announced as its own `ToolCall`, and the request says which one it is
+    tool: (wire) => (/^mcp__/.test(wire._meta?.toolName) ? wire._meta.toolName : undefined),
   },
 };
+
+/** The person's own list of Goose's instruction files, else Goose's default. */
+function namesIn(value: string | undefined): string[] {
+  try {
+    const names = JSON.parse(value ?? '') as unknown;
+    if (Array.isArray(names)) return names.map(String);
+  } catch {}
+  return ['.goosehints', 'AGENTS.md'];
+}
 
 export type AcpDeps = {
   resolve: (harness: ChatHarnessName, command: string | undefined, env: NodeJS.ProcessEnv) => string;
@@ -117,6 +180,8 @@ const byLevel = (a: Wire, b: Wire) => LEVEL_ORDER.indexOf(String(a.value)) - LEV
 
 /** The app's name for each kind of call of the protocol, so a transcript reads the same on every provider. */
 const KIND_NAMES: Record<string, string> = { execute: 'Bash', edit: 'Edit', read: 'Read', search: 'Grep', fetch: 'WebFetch' };
+/** Goose names its choices by their kind. */
+const CHOICES: Record<string, string> = { allow_once: 'Allow once', allow_always: 'Always allow', reject_once: 'Reject', reject_always: 'Always reject' };
 const ARG_KEYS = ['command', 'pattern', 'query', 'url', 'filePath', 'file_path', 'path'];
 
 function argOf(call: Wire) {
@@ -171,9 +236,13 @@ class AcpConversation implements ChatConversation {
   }
 
   async start({ folder, resume, options: chosen = {}, launch = {}, env, mcp, instructions }: { folder: string; resume?: string; options?: Record<string, string>; launch?: ChatLaunch; env: NodeJS.ProcessEnv; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
-    const agentEnv = { ...env, ...this.agent.env(instructions === undefined ? undefined : this.write(instructions), env) };
-    for (const tool of mcp?.tools ?? []) this.ownTools.set(`${mcp!.serverName}-${tool}`, `mcp__${mcp!.serverName}__${tool}`);
-    this.transport = this.deps.spawn(this.binary, { cwd: folder, env: agentEnv, args: [...this.agent.args, ...(launch.launchArgs ?? [])] });
+    const handed = instructions === undefined ? undefined : this.write(instructions);
+    const agentEnv = { ...env, ...this.agent.env(handed, env) };
+    for (const tool of mcp?.tools ?? []) {
+      const name = `mcp__${mcp!.serverName}__${tool}`;
+      for (const as of [name, ...['-', '_', '__'].map((between) => `${mcp!.serverName}${between}${tool}`)]) this.ownTools.set(as, name);
+    }
+    this.transport = this.deps.spawn(this.binary, { cwd: folder, env: agentEnv, args: [...this.agent.args(handed), ...(launch.launchArgs ?? [])] });
     this.transport.onLine((line) => this.receive(line));
     this.transport.onExit(() => this.ended());
     const limit = this.deps.startLimitMs ?? START_LIMIT_MS;
@@ -187,7 +256,7 @@ class AcpConversation implements ChatConversation {
     try {
       session = await this.within(limit, resume === undefined ? this.request('session/new', params) : this.request(resumes, { sessionId: resume, ...params }));
     } catch (error) {
-      if ((error as { code?: unknown }).code === -32000) throw new ChatRefused('agent.notLoggedIn', `${this.label} is not logged in; run "${this.agent.login}" once to log in`, { agent: this.label });
+      if ((error as { code?: unknown }).code === -32000 || this.agent.notSetUp?.test((error as Error).message)) throw new ChatRefused('agent.notLoggedIn', `${this.label} is not logged in; run "${this.agent.login}" once to log in`, { agent: this.label });
       throw error;
     }
     this.nativeId = resume ?? text(session?.sessionId);
@@ -210,7 +279,7 @@ class AcpConversation implements ChatConversation {
     mkdirSync(join(this.folder, '.github', 'instructions'), { recursive: true });
     const file = join(this.folder, '.github', 'instructions', 'carrier.instructions.md');
     writeFileSync(file, `---\napplyTo: "**"\n---\n${instructions}\n`, { mode: 0o600 });
-    return { folder: this.folder, file };
+    return { folder: this.folder, file, text: instructions };
   }
 
   get process() {
@@ -438,7 +507,7 @@ class AcpConversation implements ChatConversation {
         const call = this.waiting.get(m.id);
         this.waiting.delete(m.id);
         if (m.error === undefined) call?.resolve(m.result);
-        else call?.reject(Object.assign(new Error(String(m.error?.message)), { code: m.error?.code }));
+        else call?.reject(Object.assign(new Error([m.error?.message, text(m.error?.data) ?? text(m.error?.data?.details)].filter(Boolean).join(': ')), { code: m.error?.code }));
       }
     } catch (error) {
       log.error('a message of an agent could not be handled', error, { harness: this.agent.harness });
@@ -461,7 +530,7 @@ class AcpConversation implements ChatConversation {
     const choices = offered
       // a child is not offered what lasts: it would raise what it may do
       .filter((o) => !(o.kind === 'allow_always' && this.child))
-      .map((o): ChatChoice => ({ id: String(o.optionId), label: String(o.name ?? o.optionId), allow: o.kind === 'allow_once' || o.kind === 'allow_always' }));
+      .map((o): ChatChoice => ({ id: String(o.optionId), label: CHOICES[o.name] ?? String(o.name ?? o.optionId), allow: o.kind === 'allow_once' || o.kind === 'allow_always' }));
     if (choices.length === 0) return this.respond(requestId, { outcome: { outcome: 'cancelled' } });
     const approvalId = String(requestId);
     this.pending.set(approvalId, { requestId, choices, callId });
@@ -470,7 +539,7 @@ class AcpConversation implements ChatConversation {
 
   /** Only a call the agent did not say the kind of can be one of the sessions MCP: the title of a command is what it runs. */
   private toolOf(wire: Wire) {
-    const name = text(wire.name) ?? text(wire.title) ?? 'tool';
+    const name = this.agent.tool?.(wire) ?? text(wire.name) ?? text(wire.title) ?? 'tool';
     return KIND_NAMES[String(wire.kind)] ?? this.ownTools.get(name) ?? name;
   }
 
@@ -478,6 +547,7 @@ class AcpConversation implements ChatConversation {
   private begin(callId: string, call: Call): ChatEvent[] {
     if (call.started) return [];
     call.started = true;
+    if (this.agent.tool?.(call.wire) !== undefined) call.tool = this.toolOf(call.wire);
     const arg = argOf(call.wire);
     return [{ kind: 'tool_start', callId, tool: call.tool, ...(arg !== undefined && { arg }) }];
   }
@@ -515,8 +585,7 @@ class AcpConversation implements ChatConversation {
     switch (update.sessionUpdate) {
       case 'agent_message_chunk': {
         const chunk = text(update.content?.text);
-        // Copilot puts its own notices in the answer: they have no message id
-        if (chunk === undefined || (update.messageId === undefined && /^(Warning|Info): /.test(chunk))) return;
+        if (chunk === undefined || (this.agent.notices && update.messageId === undefined && /^(Warning|Info): /.test(chunk))) return;
         this.said = true;
         this.answer_ += chunk;
         return this.emit({ kind: 'delta', text: chunk });

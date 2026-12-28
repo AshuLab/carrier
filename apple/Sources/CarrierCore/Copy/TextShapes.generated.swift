@@ -20,8 +20,8 @@ agent.modelsUnlisted||=agent:s model:s
 agent.noRunner||=harness:s
 agent.none||=
 agent.notFound||=agent:s
-agent.notInstalled|agent|Claude=|Codex=|OpenCode=|Copilot=|other=
-agent.notLoggedIn|agent|Claude=|Codex=|OpenCode=|Copilot=|other=
+agent.notInstalled|agent|Claude=|Codex=|OpenCode=|Copilot=|Kilo=|Goose=|Qwen=|other=
+agent.notLoggedIn|agent|Claude=|Codex=|OpenCode=|Copilot=|Kilo=|Goose=|Qwen=|other=
 agent.option.unknown||=option:s
 agent.option.valueUnknown||=value:s option:s
 agent.resumeFailed||=agent:s

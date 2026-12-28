@@ -250,8 +250,6 @@ export async function startMcpServer(deps: { registry: McpSessionRegistry; sessi
         const asked = params?.protocolVersion;
         return reply({ protocolVersion: typeof asked === 'string' && protocolVersions.includes(asked) ? asked : protocolVersions[0], capabilities, serverInfo });
       }
-      case 'server/discover':
-        return reply({ supportedVersions: protocolVersions, capabilities, serverInfo });
       case 'ping':
         return reply({});
       case 'tools/list':

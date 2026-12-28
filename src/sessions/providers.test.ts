@@ -66,7 +66,7 @@ test('a harness found with no account is unadded, and the servers say what answe
 
 test('a harness only a chat runs is offered when it is found, also with no providers.json', async () => {
   const reply = await providers({ resolveBinary: (name) => `/opt/bin/${name}` })();
-  expect(reply.unadded.map(({ harness }) => harness)).toEqual(['opencode', 'copilot']);
+  expect(reply.unadded.map(({ harness }) => harness)).toEqual(['opencode', 'copilot', 'kilo', 'goose', 'qwen']);
 });
 
 test('without a providers.json the accounts are the default ones', async () => {

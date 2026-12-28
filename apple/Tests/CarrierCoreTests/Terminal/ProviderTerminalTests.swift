@@ -54,7 +54,7 @@ private func scratch() throws -> String {
     let bin = directory + "/bin dir"
     try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: true)
     let body = "#!/bin/sh\nprintf '%s\\n' \"$0\" \"$CLAUDE_CONFIG_DIR\" \"$CODEX_HOME\" \"$@\" > \"$RAN\"\n"
-    for name in ["claude", "codex", "agy", "opencode", "copilot"] {
+    for name in ["claude", "codex", "agy", "opencode", "copilot", "kilo", "goose", "qwen"] {
         try body.write(toFile: bin + "/" + name, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin + "/" + name)
     }
@@ -64,7 +64,11 @@ private func scratch() throws -> String {
         (.signIn, "agy", nil, nil, [bin + "/agy", "", ""]),
         (.signIn, "opencode", nil, nil, [bin + "/opencode", "", "", "auth", "login"]),
         (.signIn, "copilot", nil, nil, [bin + "/copilot", "", "", "login"]),
+        (.signIn, "kilo", nil, nil, [bin + "/kilo", "", "", "auth", "login"]),
+        (.signIn, "goose", nil, nil, [bin + "/goose", "", "", "configure"]),
+        (.signIn, "qwen", nil, nil, [bin + "/qwen", "", ""]),
         (.update, "claude", nil, nil, [bin + "/claude", "", "", "update"]),
+        (.update, "kilo", nil, nil, [bin + "/kilo", "", "", "upgrade"]),
         (.update, "opencode", nil, nil, [bin + "/opencode", "", "", "upgrade"]),
         // the account's own binary, by absolute path, with a quote and spaces in it
         (.signIn, "claude", folder, bin + "/claude", [bin + "/claude", folder, "", "/login"]),

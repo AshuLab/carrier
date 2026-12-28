@@ -202,7 +202,8 @@ test('initialize, server/discover, ping and unknown methods', async () => {
   const init = await rpc(token, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'x', version: '1' } });
   expect(init.result).toMatchObject({ protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'carrier-sessions' } });
   expect((await rpc(token, 'initialize', { protocolVersion: '1999-01-01' })).result.protocolVersion).toBe('2025-06-18');
-  expect((await rpc(token, 'server/discover')).result).toMatchObject({ supportedVersions: expect.arrayContaining(['2025-06-18']), serverInfo: { name: 'carrier-sessions' } });
+  // of a version this server does not speak: a client that hears it is unknown goes on with `initialize`
+  expect((await rpc(token, 'server/discover')).error?.code).toBe(-32601);
   expect((await rpc(token, 'ping')).result).toEqual({});
   expect((await rpc(token, 'resources/list')).error?.code).toBe(-32601);
 });

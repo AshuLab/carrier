@@ -64,7 +64,7 @@ export const realMachine: Machine = {
     ),
   login: async (harness, configDir, command) => {
     if (harness === 'agy') return agyLogin({ startAgy }, { command });
-    // OpenCode answers with no login (its free models, a local server); Copilot has no command that says it, and a session says it when it opens
+    // OpenCode answers with no login (its free models, a local server); the others have no command that says it, and a session says it when it opens
     if (isChatHarness(harness)) return harness === 'opencode' ? 'in' : 'unknown';
     return (await cliLoggedIn(harness, configDir, undefined, command)) ? 'in' : 'out';
   },

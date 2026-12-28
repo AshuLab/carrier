@@ -5,9 +5,9 @@ import { describe, expect, onTestFinished, test } from 'vitest';
 import { acpAgents, acpChatRunner } from './acp.ts';
 import type { ChatEvent } from './runner.ts';
 
-// The real OpenCode and Copilot CLI, through the user's own binary and login, in a temporary folder: a turn that asks before a command, and a resume that remembers it.
+// The real CLI of each agent of the table, through the user's own binary and login, in a temporary folder: a turn that asks before a command, and a resume that remembers it.
 // Each spends a few short turns of its account and leaves a conversation in the agent's own history. It only runs when this is set explicitly:
-//   CARRIER_IT_ACP_CHAT=opencode,copilot   (optional: CARRIER_IT_ACP_OPENCODE / CARRIER_IT_ACP_COPILOT=<path to the binary>, else the one on the path; CARRIER_IT_ACP_MODEL=<model of OpenCode>)
+//   CARRIER_IT_ACP_CHAT=opencode,copilot,kilo,goose,qwen   (optional: CARRIER_IT_ACP_OPENCODE, _COPILOT, _KILO, _GOOSE or _QWEN=<path to the binary>, else the one on the path; CARRIER_IT_ACP_MODEL=<model of OpenCode>)
 const asked = (process.env.CARRIER_IT_ACP_CHAT ?? '').split(',');
 
 describe.concurrent.each(Object.values(acpAgents))('$harness against the real CLI', (agent) => {

@@ -83882,13 +83882,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code, Codex, Antigravity, OpenCode and Copilot, with their accounts"
+            "value": "Claude Code, Codex, Antigravity, OpenCode, Copilot and more, with their accounts"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code, Codex, Antigravity, OpenCode y Copilot, con sus cuentas"
+            "value": "Claude Code, Codex, Antigravity, OpenCode, Copilot y más, con sus cuentas"
           }
         }
       }
@@ -101066,6 +101066,40 @@
         }
       }
     },
+    "text.agent.notInstalled.Goose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goose is not installed: there is no \"goose\" on the path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goose no está instalado: no hay ningún \"goose\" en el path"
+          }
+        }
+      }
+    },
+    "text.agent.notInstalled.Kilo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilo is not installed: there is no \"kilo\" on the path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilo no está instalado: no hay ningún \"kilo\" en el path"
+          }
+        }
+      }
+    },
     "text.agent.notInstalled.OpenCode": {
       "extractionState": "manual",
       "localizations": {
@@ -101079,6 +101113,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "OpenCode no está instalado: no hay ningún \"opencode\" en el path"
+          }
+        }
+      }
+    },
+    "text.agent.notInstalled.Qwen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen is not installed: there is no \"qwen\" on the path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen no está instalado: no hay ningún \"qwen\" en el path"
           }
         }
       }
@@ -101151,6 +101202,40 @@
         }
       }
     },
+    "text.agent.notLoggedIn.Goose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goose has no provider set up; run \"goose configure\" once to choose one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goose no tiene un proveedor configurado; ejecuta \"goose configure\" una vez para elegirlo"
+          }
+        }
+      }
+    },
+    "text.agent.notLoggedIn.Kilo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilo is not logged in; run \"kilo auth login\" once to log in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilo no ha iniciado sesión; ejecuta \"kilo auth login\" una vez para iniciarla"
+          }
+        }
+      }
+    },
     "text.agent.notLoggedIn.OpenCode": {
       "extractionState": "manual",
       "localizations": {
@@ -101164,6 +101249,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "OpenCode no ha iniciado sesión; ejecuta \"opencode auth login\" una vez para iniciarla"
+          }
+        }
+      }
+    },
+    "text.agent.notLoggedIn.Qwen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen is not logged in; run \"qwen\" once to log in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qwen no ha iniciado sesión; ejecuta \"qwen\" una vez para iniciarla"
           }
         }
       }

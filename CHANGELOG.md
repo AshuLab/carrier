@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- Chat with OpenCode and GitHub Copilot, with the CLI and login you already have.
+- Chat with OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code, with the CLI and login you already have.
   Settings › Providers offers to add them when it finds them.
   Fleet still runs on Claude Code, Codex and Antigravity only.
 

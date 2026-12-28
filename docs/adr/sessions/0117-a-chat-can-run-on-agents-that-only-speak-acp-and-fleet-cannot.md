@@ -12,14 +12,16 @@ Fleet needs more of an agent than a chat does: a headless run, its skills, its u
 ## Decision
 
 One adapter (`src/sessions/acp.ts`) drives any agent that speaks the protocol as it is written, and what differs between two of them is an entry of a table.
-OpenCode and GitHub Copilot are the first two.
+OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code are the first five.
 
 An account of `providers.json` can name them, and only a chat runs it: the config of Fleet is loaded without those accounts, so a role that names one is refused.
 
 An agent enters the table after a real turn, an approval, a resume and the sessions MCP were tried with it, never from its documentation alone.
+The agent is always the real one; for Kilo, Goose and Qwen the model behind it was a script on this machine that answered what each try needed.
+It also needs a place for the instructions of the host, which carry the handoff of a session that changes agent: Kimi has none over the protocol, so it is not in the table.
 
 The composer's access says what the agent does.
-OpenCode asks for nothing unless it is told to, so Carrier starts it asking before it edits or runs a command.
+OpenCode, Kilo and Goose ask for nothing unless they are told to, so Carrier starts each agent asking before it edits or runs a command.
 
 ## Alternatives considered
 

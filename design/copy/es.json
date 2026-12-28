@@ -718,7 +718,7 @@
   "text.session.fromHost.accountNotFound": "En ese host no se encuentra el programa de la cuenta \"{account}\"; las cuentas que sí lo tienen: {accounts}",
   "text.session.fromHost.accountUnknown": "En ese host no hay una cuenta llamada \"{account}\"; tiene: {accounts}",
   "text.session.fromHost.defaultsUnread": "No se pueden comprobar los permisos que ese host tiene para las sesiones nuevas de \"{account}\", porque no se pudieron listar sus opciones",
-  "text.session.fromHost.noBranch": "El proyecto \"{project}\" no tiene una rama desde la cual crear un worktree",
+  "text.session.fromHost.noBranch": "El proyecto \"{project}\" no tiene una rama desde la cual crear un worktree, o git no puede leerlo",
   "text.session.fromHost.projectMissing": "Sin proyecto no se crea nada: indica uno de los proyectos de ese host: {projects}",
   "text.session.fromHost.projectUnknown": "Ese host no tiene un proyecto registrado con el nombre o la carpeta \"{project}\"; tiene: {projects}",
   "text.session.gone": "Esta sesión ya no existe",

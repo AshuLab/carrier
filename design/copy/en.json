@@ -718,7 +718,7 @@
   "text.session.fromHost.accountNotFound": "The program of the account \"{account}\" is not found on that host; the accounts whose program is there: {accounts}",
   "text.session.fromHost.accountUnknown": "There is no account named \"{account}\" on that host; it has: {accounts}",
   "text.session.fromHost.defaultsUnread": "The permissions that host has for new sessions of \"{account}\" cannot be checked, because its options could not be listed",
-  "text.session.fromHost.noBranch": "The project \"{project}\" has no branch to cut a worktree from",
+  "text.session.fromHost.noBranch": "The project \"{project}\" has no branch to cut a worktree from, or git cannot read it",
   "text.session.fromHost.projectMissing": "With no project nothing is created: name one of the projects of that host: {projects}",
   "text.session.fromHost.projectUnknown": "That host has no registered project named or located at \"{project}\"; it has: {projects}",
   "text.session.gone": "This session no longer exists",

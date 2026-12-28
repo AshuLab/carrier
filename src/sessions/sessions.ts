@@ -2266,10 +2266,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const repository = inRepository(folder) ? await inspectFolder(git, folder) : undefined;
     const branch = repository?.defaultBranch ?? repository?.branch ?? undefined;
     // never in the project's own folder: a repository with nothing to cut a worktree from takes no session
-    if (repository?.git === true && branch === undefined) throw new ChatRefused('session.fromHost.noBranch', `The project "${project}" has no branch to cut a worktree from`, { project: project! });
-    // what the app gives a new session the person opens: the project's own defaults when they are of this account, else the host's
+    // `repository` and not `repository.git`: git answers that a folder it rejects (another owner) is no repository
+    if (repository !== undefined && branch === undefined) throw new ChatRefused('session.fromHost.noBranch', `The project "${project}" has no branch to cut a worktree from, or git cannot read it`, { project: project! });
+    // what the app gives a new session the person opens (`startForNewSession`): a project that names an agent gives its model and reasoning to that account, and its access to any
     const general = ages().newSession;
-    const start = defaults?.agent === account ? { agent: account, model: defaults.model, effort: defaults.effort, access: { ...general?.access, ...defaults.access } } : general;
+    const start = defaults?.agent === undefined ? general : { agent: defaults.agent, model: defaults.model, effort: defaults.effort, access: { ...general?.access, ...defaults.access } };
     // permissions that cannot be checked are not dropped in silence: the session could then do more than the person set
     if (Object.keys(start?.access ?? {}).length > 0) {
       await offerOf({ agent: account }).catch((error) => {

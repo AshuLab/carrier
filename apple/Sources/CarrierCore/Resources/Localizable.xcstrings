@@ -106256,13 +106256,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The project \"%1$@\" has no branch to cut a worktree from"
+            "value": "The project \"%1$@\" has no branch to cut a worktree from, or git cannot read it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El proyecto \"%1$@\" no tiene una rama desde la cual crear un worktree"
+            "value": "El proyecto \"%1$@\" no tiene una rama desde la cual crear un worktree, o git no puede leerlo"
           }
         }
       }

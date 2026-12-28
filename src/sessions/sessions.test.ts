@@ -6348,6 +6348,19 @@ describe('a session on another host', () => {
     expect(count()).toBe(0);
   });
 
+  test('a project that names another agent still gives its permissions, and neither it nor the host gives its model', async () => {
+    const { create, openedWith } = far({ ages: newSession({ agent: 'plain', model: 'opus', access: { permissionMode: 'auto' } }) }, { defaults: { agent: 'careful', model: 'sonnet', access: { permissionMode: 'plan' } } });
+    await create();
+    expect(await openedWith()).toEqual({ permissionMode: 'plan' });
+  });
+
+  test('a repository that git rejects takes no session, so none works in the project\'s own folder', async () => {
+    const { git, project, create, count } = far();
+    git.repos.delete(project); // what `rev-parse` answers for another owner's repository: the same 128 as for none
+    await expect(create()).rejects.toMatchObject({ code: 'session.fromHost.noBranch', message: 'The project "App" has no branch to cut a worktree from, or git cannot read it' });
+    expect(count()).toBe(0);
+  });
+
   test('an account with no permission levels, a repository with no branch, and permissions that cannot be checked each create nothing', async () => {
     const offScale = far();
     await expect(offScale.create({ account: 'anti' })).rejects.toMatchObject({ code: 'session.drive.targetOffScale' });
@@ -6423,6 +6436,15 @@ describe('a session on another host', () => {
     expect(kept()).toHaveLength(1);
     expect(await create(me, { requestId: 'r2' })).toEqual({ sessionId: 'far-2', host: 'Mini' });
     expect(made.size).toBe(2);
+  });
+
+  test('the same requestId called twice at once takes one place and answers one session', async () => {
+    const { asked, create, sent, rows: kept } = near();
+    const me = await asked();
+    for (let n = 0; n < 3; n++) await create(me);
+    expect(await Promise.all([create(me, { requestId: 'r4' }), create(me, { requestId: 'r4' })])).toEqual([{ sessionId: 'far-4', host: 'Mini' }, { sessionId: 'far-4', host: 'Mini' }]);
+    expect(sent()).toHaveLength(4);
+    expect(kept()).toHaveLength(4);
   });
 
   test('only a turn the person started creates there, not a voice call, and a host that is down, of another version or that refuses creates nothing, in words', async () => {

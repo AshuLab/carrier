@@ -32,6 +32,8 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
 }) {
   /** The creations waiting for their reply, by creator: each holds a place. */
   const inFlight = new Map<string, number>();
+  /** Those same creations by creator, host and `requestId`: a call repeated while one runs gets its answer and takes no second place. */
+  const creating = new Map<string, Promise<{ sessionId: string; host: string }>>();
   const openRows = (creatorId: string) => db.select().from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.working, true))).all();
   const places = (creatorId: string) => workingHere(creatorId) + openRows(creatorId).length + (inFlight.get(creatorId) ?? 0);
 
@@ -95,7 +97,17 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
       db.delete(createdElsewhere).where(eq(createdElsewhere.creatorSessionId, creatorId)).run();
     },
 
-    async create(creatorId: string, host: AllowedHost, { requestId = randomUUID(), wake, task, account, model, effort, project }: CreateElsewhere): Promise<{ sessionId: string; host: string }> {
+    create(creatorId: string, host: AllowedHost, { requestId = randomUUID(), ...args }: CreateElsewhere): Promise<{ sessionId: string; host: string }> {
+      const key = JSON.stringify([creatorId, host.serverId, requestId]);
+      let running = creating.get(key);
+      if (running === undefined) {
+        running = this.createOnce(creatorId, host, { ...args, requestId }).finally(() => creating.delete(key));
+        creating.set(key, running);
+      }
+      return running;
+    },
+
+    async createOnce(creatorId: string, host: AllowedHost, { requestId, wake, task, account, model, effort, project }: CreateElsewhere & { requestId: string }): Promise<{ sessionId: string; host: string }> {
       const seen = db.select({ sessionId: createdElsewhere.sessionId }).from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.serverId, host.serverId), eq(createdElsewhere.requestId, requestId))).get();
       if (seen !== undefined) return { sessionId: seen.sessionId, host: host.name };
       guard(creatorId);

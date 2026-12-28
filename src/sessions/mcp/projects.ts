@@ -7,7 +7,7 @@ import { defineTool } from '../mcp.ts';
 import { refusal } from '../project-edits.ts';
 import { ChatRefused } from '../runner.ts';
 import { inRepository } from '../snapshot.ts';
-import { hostInput, ownHostOnly } from './host.ts';
+import { hostInput } from './host.ts';
 
 const folderOf = (entry: ProjectEntry) => expandHome(entry.path);
 const nameOf = (entry: ProjectEntry) => entry.name ?? basename(folderOf(entry));
@@ -33,18 +33,28 @@ export function resolveProject(project: string): string {
   return folder;
 }
 
+const remoteProjects = z.object({ projects: z.array(z.object({ path: z.string().max(4096), name: z.string().max(4096).optional(), tags: z.array(z.string().max(4096)).max(1000).optional(), hidden: z.boolean().optional(), status: z.enum(['ok', 'notFound']), isGit: z.boolean() })).max(5000) });
+
 /** The projects registered on this host, read from `projects.json` at each call (ADR 0104): what a project is named, where it is, its tags, whether it is a repository and whether its folder is still there. A hidden one is left out. */
 export const projectList = defineTool({
   name: 'project_list',
   description:
     'Lists the projects registered on this host, each with its name, folder, tags, repository (whether the folder is a git repository) and folderPresent (false when the folder no longer exists). ' +
-    'A project the person tucked away is not listed. host is optional and takes only this session\'s own host.',
+    'A project the person tucked away is not listed. host is optional: an allowed host of host_list (its name, or its id when two share it) lists that host\'s projects.',
   access: 'readsAsSession',
   // the list is for `session_create`'s `project`: where that is not offered (a provider run, a mode that does not delegate) the list is not either
   delegation: true,
   input: z.strictObject({ host: hostInput }),
   handler: ({ host }, { sessions }) => {
-    ownHostOnly(host, sessions.host);
+    const other = sessions.hosts.find(host);
+    if (other !== undefined) {
+      return sessions.hosts.ask(other, async (ask) => ({
+        projects: (await ask('listProjects', remoteProjects)).projects
+          .filter((entry) => entry.hidden !== true)
+          // the folder stays as that host wrote it: `~` is its home, not this one's
+          .map(({ path, name, tags = [], isGit, status }) => ({ name: name ?? basename(path), folder: path, tags, repository: isGit, folderPresent: status === 'ok' })),
+      }));
+    }
     const file = readProjectsFile();
     if (file.ok === false) throw refusal(file.errors[0]!);
     return {

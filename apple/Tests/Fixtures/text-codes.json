@@ -422,6 +422,23 @@
   "github.unreachable": {
     "params": {}
   },
+  "host.ambiguous": {
+    "params": {
+      "host": "example",
+      "ids": "example"
+    }
+  },
+  "host.ambiguousWithOwn": {
+    "params": {
+      "host": "example",
+      "ids": "example"
+    }
+  },
+  "host.badReply": {
+    "params": {
+      "host": "example"
+    }
+  },
   "host.blocked": {
     "params": {}
   },
@@ -434,16 +451,35 @@
   "host.itself": {
     "params": {}
   },
+  "host.listUnavailable": {
+    "params": {}
+  },
   "host.listUnreadable": {
     "params": {
       "path": "example"
     }
   },
+  "host.notAllowed": {
+    "params": {
+      "host": "example"
+    }
+  },
   "host.otherServer": {
     "params": {}
   },
+  "host.refused": {
+    "params": {
+      "host": "example",
+      "reason": "example"
+    }
+  },
   "host.token": {
     "params": {}
+  },
+  "host.tokenRenewed": {
+    "params": {
+      "host": "example"
+    }
   },
   "host.unanswered": {
     "params": {}

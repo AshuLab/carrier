@@ -1,7 +1,7 @@
 import { accessSync, constants, existsSync, lstatSync, readdirSync, realpathSync, rmSync, statSync, unlinkSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
-import { hostname, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, count, desc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
@@ -20,6 +20,7 @@ import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
 import { childOptions, CODEX_DELEGATION_FLOOR, createdOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
 import type { ChildReport, McpSessionRegistry, SessionReport } from './mcp.ts';
+import { createOtherHosts, type OtherHosts } from './other-hosts.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
 import { type ActionWhen, type ForkPlan, newProjectKind, type Plan, type PlanRequest, scratchKind, type Step, type StepEvent } from './plan.ts';
@@ -225,6 +226,8 @@ export type LiveSessionsDeps = {
   onLiveChange: () => void;
   /** What writes a session's title (ADR 0038); a host that is given none refuses the request in words. */
   textGenerator?: TextGenerator;
+  /** The other hosts the agents can ask (ADR 0120); left out, there is none. */
+  otherHosts?: OtherHosts;
   /** The sessions MCP: the registry that issues each conversation's token and the URL of the endpoint, which is undefined when the host could not start it. Without this a host has no MCP and says nothing of it. */
   mcp?: { registry: McpSessionRegistry; url: () => string | undefined; /** Every tool of the sessions MCP, by name, which the adapters are told when a conversation opens. */ tools: string[] };
 };
@@ -256,7 +259,7 @@ export function binaryFound(command: string): boolean {
 }
 
 /** The sessions of the sessions service: what the socket's requests do, over `sessions.db` and the runners. */
-export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, modelsTimeoutMs = MODELS_LIMIT_MS }: LiveSessionsDeps) {
+export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, modelsTimeoutMs = MODELS_LIMIT_MS, otherHosts = createOtherHosts({ clock }) }: LiveSessionsDeps) {
   const data = createSessionData({ db, git, pulls, clock, changed: (sessionId) => rowChanged(sessionId) });
   const listed = () => (typeof agents === 'function' ? agents() : agents);
   const providers = createProviders({ clock, machine, binaryFound });
@@ -2466,7 +2469,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         const page = await keepPage(sessionId, row(sessionId).folder, source);
         store(sessionId, { kind: 'page', page, title });
       },
-      host: hostname(),
+      host: otherHosts.name,
+      hosts: otherHosts,
       live: (sessionId: string) => lives.has(sessionId),
       snapshot: (sessionId: string) => {
         const { id, agent, harness, folder, options: stored } = row(sessionId);

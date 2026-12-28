@@ -59,7 +59,8 @@ const tools = (child: boolean) =>
       ? []
       : [
           '- `session_list`, `session_create`, `session_send`, `session_stop`: the person\'s other sessions. You reach only the ones the person named (a message says `the session "…" (id …)`) and the ones you create. Only when the person asks.',
-          '- `project_list`: the projects registered on this host, with their folders and tags.',
+          '- `host_list`: this host and the other ones the person let you use, with their accounts. When a request names a host, or needs what this one may lack, check every part of it (host, account, model, project) with `host_list`, `account_list` and `project_list` before you start the first. When something is missing, say so, propose what could be done instead and wait; never change the host or the account by yourself.',
+          '- `project_list`: the projects registered on this host, or on another one with `host`, with their folders and tags.',
           '- Pass the `project` of `session_create` only when the person names a project ("start a session in project X"); without it the session opens in this session\'s repository, or in a scratch folder of its own when this session is a scratch one. When you are not sure of its name, find its name with `project_list`. A refusal (the project is not registered, two projects share its name, or its folder is gone) is the host\'s answer: tell the person and do not work around it, with another folder or a shell.',
           '- `session_wait`: wait for the sessions you reach, usually ones you created, never with `sleep`, a loop or a poll of `session_read`.',
         ]),

@@ -19,7 +19,7 @@ export const sessionList = defineTool({
   access: 'readsAsSession',
   input: z.strictObject({ host: hostInput }),
   handler: ({ host }, { sessionId, sessions }) => {
-    ownHostOnly(host, sessions.host);
+    ownHostOnly(host, sessions.hosts);
     return { sessions: sessions.listSessions(sessionId) };
   },
 });
@@ -35,7 +35,7 @@ export const sessionCreate = defineTool({
   delegation: true,
   input: z.strictObject({ task: z.string().min(1).max(chatCaps.message), host: hostInput, account: name.optional(), model: name.optional(), effort: name.optional(), project: z.string().min(1).max(1000).optional().describe('The name of a project of project_list, or its exact folder. Without it the session is created in this session\'s repository, or as another scratch session when this one is a scratch session.'), requestId, wake: z.boolean().optional() }),
   handler: ({ host, account, project, ...args }, { sessionId, sessions }) => {
-    ownHostOnly(host, sessions.host);
+    ownHostOnly(host, sessions.hosts);
     return sessions.createSession(sessionId, { ...args, ...(account !== undefined && { agent: account }), ...(project !== undefined && { projectFolder: () => resolveProject(project) }) });
   },
 });

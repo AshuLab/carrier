@@ -46,7 +46,9 @@ export function requestTable({ write, timeoutMs, noAnswer }: { write: (line: str
       if (entry === undefined) return;
       if (message.ok === true) return entry.resolve(message.data);
       const params = typeof message.params === 'object' && message.params !== null ? (message.params as TextParams) : {};
-      entry.reject(new RequestRefused(String(message.error), typeof message.code === 'string' ? message.code : undefined, params));
+      // only text is taken: the reply may be another host's, and turning an object into words can throw
+      const words = typeof message.error === 'string' ? message.error : 'refused with no reason';
+      entry.reject(new RequestRefused(words, typeof message.code === 'string' ? message.code : undefined, params));
     },
     drop() {
       dropped = true;

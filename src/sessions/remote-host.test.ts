@@ -149,6 +149,23 @@ test('a request with no reply in its time is rejected', async () => {
   await expect(host.request('list')).rejects.toMatchObject({ reason: 'unreachable' });
 });
 
+test('nothing another host says throws in the listener: a null, a notice of another shape, words that are no text', async () => {
+  const notice = { event: 'changed', topic: 'sessions', rev: 1 };
+  const said = [null, 7, { event: 'changed' }, { event: 'changed', topic: 'session', sessionId: {} }, notice, { id: 1, ok: false, error: { toString: 1, valueOf: 1 } }];
+  mkdirSync(join(root, 'sessions', 'state'), { recursive: true });
+  await listening(
+    createServer((socket) => {
+      socket.write(`${JSON.stringify({ event: 'hello', protocol: protocolVersion })}\n`);
+      socket.once('data', () => socket.write(said.map((line) => `${JSON.stringify(line)}\n`).join('')));
+    }),
+    sessionsSocket(),
+  );
+  const notices: ChangeNotice[] = [];
+  const host = await connected((await gateway()).address, { requestTimeoutMs: 2000 }, (heard) => notices.push(heard));
+  await expect(host.request('list')).rejects.toMatchObject({ message: 'refused with no reason' });
+  expect(notices).toEqual([notice]);
+});
+
 test('another protocol version is incompatible, whether the server or its sessions service says it', async () => {
   const other = await listening(createHttpServer((_request, response) => response.end(JSON.stringify({ protocol: protocolVersion + 1, serverId, version: '1.0.0' }))));
   await failsWith('incompatible', `ws://127.0.0.1:${other.port}`);

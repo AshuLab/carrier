@@ -213,6 +213,17 @@ A file that cannot be read or is not that shape refuses the three with `host.lis
 Inside the service, `createAllowedHosts` (`allowed-hosts.ts`) also gives `read()`, the hosts with their tokens, and `onChange`.
 The golden is `apple/Tests/Fixtures/chat-allowed-hosts.json`.
 
+#### Asking an allowed host
+
+The sessions MCP's `host_list`, and `account_list` and `project_list` with a `host`, ask the other host its `offers`, `agentOptions` and `listProjects` (`other-hosts.ts`).
+Each call opens a connection, checks the server id, and closes it when the answer is in.
+A host has 10 s to connect and answer, and `host_list` asks them all at once.
+With models, each account's probe has its own connection and 30 s, all at once, because a host answers one connection's requests one at a time.
+While the list cannot be read, this host still answers, `host_list` says so in `problem`, and naming another is refused with `host.listUnavailable`, without the file's path.
+Every reply is checked against the shape the tool reads, and no answer holds an address or a token.
+`host` is a name or a server id: this host's own answers as when it is left out, a name two hosts share is refused with their ids (`host.ambiguous`, `host.ambiguousWithOwn`), and one that is not allowed with `host.notAllowed`.
+`session_list` and `session_create` take this host only.
+
 ### Projects notices
 
 The host says when its projects change, as it says its offers ([ADR 0081](../adr/server/0081-a-host-says-when-its-projects-change.md)).

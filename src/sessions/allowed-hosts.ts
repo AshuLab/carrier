@@ -13,7 +13,7 @@ const file = z.strictObject({ hosts: z.array(host) });
 /** A host this server may use (ADR 0120). Its token never leaves the sessions service. */
 export type AllowedHost = z.infer<typeof host>;
 
-const refusals: Record<UnreachableReason, () => ChatRefused> = {
+export const unreachableRefusals: Record<UnreachableReason, () => ChatRefused> = {
   unreachable: () => new ChatRefused('host.unreachable', 'That host does not answer at this address'),
   token: () => new ChatRefused('host.token', 'That host refused the token'),
   blocked: () => new ChatRefused('host.blocked', 'That host has blocked this server'),
@@ -22,6 +22,7 @@ const refusals: Record<UnreachableReason, () => ChatRefused> = {
   incompatible: () => new ChatRefused('host.incompatible', 'That host runs a version of Carrier that does not fit this one; update both'),
 };
 
+export const otherServer = () => new ChatRefused('host.otherServer', 'That address answers as another server');
 const itself = () => new ChatRefused('host.itself', 'That host is this server itself');
 
 /**
@@ -74,12 +75,12 @@ export function createAllowedHosts({ folder, connect }: { folder: string; connec
         trying.set(attempt, serverId);
         const connection = await connect({ address, token }).catch((error: unknown) => {
           trying.delete(attempt);
-          throw error instanceof HostUnreachable ? refusals[error.reason]() : error;
+          throw error instanceof HostUnreachable ? unreachableRefusals[error.reason]() : error;
         });
         connection.close();
         const wanted = trying.delete(attempt);
         if (connection.serverId === own) throw itself();
-        if (connection.serverId !== serverId) throw new ChatRefused('host.otherServer', 'That address answers as another server');
+        if (connection.serverId !== serverId) throw otherServer();
         if (wanted) write([...read().filter((kept) => kept.serverId !== serverId), { serverId, name, address, token }]);
         return listed();
       },

@@ -9,6 +9,7 @@ import { McpSessionRegistry, startMcpServer } from './mcp.ts';
 import { capabilities } from './mcp/capabilities.ts';
 import { providerRunStart } from './mcp/provider-run.ts';
 import type { ChatConversation, ChatEvent } from './runner.ts';
+import { createOtherHosts } from './other-hosts.ts';
 
 // The real Claude, through the user's own `claude` binary and login, in a temporary folder: two turns in one
 // conversation, the second referring to the first, show that the context is kept; the model and the permission mode are
@@ -130,7 +131,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
     const server = await startMcpServer({
       registry,
       tools: [capabilities],
-      sessions: { host: 'it', exists: () => true, showPage: async () => {}, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
+      sessions: { host: 'it', hosts: createOtherHosts({ clock: realClock }), exists: () => true, showPage: async () => {}, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
     });
     const token = registry.issue({ sessionId: 's1', invocationId: 'i1' });
     const argvs: string[] = [];
@@ -163,7 +164,7 @@ describe.skipIf(!enabled)('the Claude chat adapter against the real Claude', () 
       const server = await startMcpServer({
         registry,
         tools: [capabilities, providerRunStart],
-        sessions: { host: 'it', exists: () => true, showPage: async () => {}, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (_id: string, args: unknown) => (started.push(args), { childId: `child-${started.length}` }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
+        sessions: { host: 'it', hosts: createOtherHosts({ clock: realClock }), exists: () => true, showPage: async () => {}, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (_id: string, args: unknown) => (started.push(args), { childId: `child-${started.length}` }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
       });
       const token = registry.issue({ sessionId: 's1', invocationId: 'i1', capabilities: ['read', 'act'] });
       const own = await claudeChatRunner().open({ folder, command: process.env.CARRIER_IT_CLAUDE_COMMAND, options: { model: 'haiku', permissionMode }, env: process.env, mcp: { serverName: 'carrier-sessions', url: server.url, token, tools: ['capabilities', 'provider_run_start'] } });

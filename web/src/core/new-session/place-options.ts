@@ -1,8 +1,8 @@
-import type { SessionsReplies } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
-import type { CatalogState } from '../host/catalog.ts';
-import type { HostConnection } from '../host/host.ts';
-import { store } from '../base/store.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
+import type { CatalogState } from '../../../../src/client/host/catalog.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { store } from '../../../../src/client/base/store.ts';
 
 // What there is to choose from when the person says where to work, besides the projects of the catalog: GitHub's repositories, the folders of the host and a new project.
 

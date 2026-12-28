@@ -1,5 +1,5 @@
-import type { MachineReplies } from '../../../connection/protocol.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import type { MachineReplies } from '../../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 type Icon = NonNullable<MachineReplies['listHosts']['hosts'][number]['icon']>;

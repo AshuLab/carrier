@@ -7,9 +7,9 @@ import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item'
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
-import type { ModelStatus } from '../../connection/protocol.ts';
-import type { AudioModels, ModelUse } from '../../core/audio/models.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import type { ModelStatus } from '../../../../src/client/connection/protocol.ts';
+import type { AudioModels, ModelUse } from '../../../../src/client/audio/models.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { useResource } from '../useResource.ts';
 import { languageName, megabytes } from './model-words.ts';
 

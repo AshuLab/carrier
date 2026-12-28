@@ -1,5 +1,5 @@
-import { store } from '../core/base/store.ts';
-import type { PreferencesStore } from '../core/preferences/preferences.ts';
+import { store } from '../../../src/client/base/store.ts';
+import type { PreferencesStore } from '../../../src/client/preferences/preferences.ts';
 import { accentOf, lookVariables, sizeVariables, type Scheme } from '../core/preferences/themes.ts';
 
 /** Puts the page in what the person chose: light or dark, or as the system is, the theme, the accent and the sizes. It gives which of the two it is in. */

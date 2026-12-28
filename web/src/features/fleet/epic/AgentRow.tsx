@@ -2,7 +2,7 @@ import { ChevronRightIcon, FileIcon } from '@/components/icons';
 import { FoldCard } from '@/components/FoldCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { stepIcons } from '../../chat/CallStep.tsx';
 import { durationWords } from '../../chat/figures.ts';
 import { AgentIdentity } from './AgentIdentity.tsx';

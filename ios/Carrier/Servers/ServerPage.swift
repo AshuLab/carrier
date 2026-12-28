@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A host's page: who it is and how it stands, then what it is doing now, its accounts' limits and the doors to its sessions, projects, usage and network. The top bar edits it and starts a session on it.
+/// A host's page: who it is and how it stands, then what it is doing now, its accounts' limits and the doors to its sessions, projects, usage and network. The top bar calls it, edits it and starts a session on it.
 /// One that does not answer says what to check; one that wants a token or an update shows that card. Color is kept for what needs the person.
 struct ServerPage: View {
     let connection: HostConnection
@@ -61,12 +61,13 @@ struct ServerPage: View {
         .titleOnScroll(record.name)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { shell.call(record) } label: { Image(systemName: "phone") }.accessibilityLabel(Copy.callsStart()).disabled(answers == false)
                 Button { editing = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel(Copy.phoneEditHost())
                 Button { shell.newSession(connection.id) } label: { Image(systemName: "square.and.pencil") }.accessibilityLabel(Copy.phoneNewSessionTitle()).disabled(answers == false)
             }
         }
         .sheet(isPresented: $editing) {
-            EditHostSheet(record: record, needsToken: standing == .needsToken, openIcon: servers.fixtureMode && servers.script.open == .icon, removed: removed).themed()
+            EditHostSheet(record: record, needsToken: standing == .needsToken, openIcon: servers.fixtureMode && servers.script.open == .icon, openCalls: servers.fixtureMode && servers.script.open == .calls, removed: removed).themed()
         }
         .task(id: connection.reach) { await checks.look(connection) }
         .task(id: answers) {
@@ -86,7 +87,7 @@ struct ServerPage: View {
             await projects.refresh()
             await projects.followNotices()
         }
-        .task { if servers.fixtureMode, servers.script.open == .edit || servers.script.open == .icon { editing = true } }
+        .task { if servers.fixtureMode, let open = servers.script.open, [.edit, .icon, .calls].contains(open) { editing = true } }
     }
 
     private func header(_ record: ServerRecord, _ standing: ServerStanding, now: Date) -> some View {

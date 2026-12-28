@@ -1,4 +1,4 @@
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { stillMissing, type SetupDraft, type SetupRole } from '../../../core/fleet/setup/draft.ts';
 import { isSameIdentity, type SetupFacts } from '../../../core/fleet/setup/facts.ts';
 import type { SetupOutcome } from '../../../core/fleet/setup/setup.ts';

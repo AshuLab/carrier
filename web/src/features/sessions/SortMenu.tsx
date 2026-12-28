@@ -2,7 +2,7 @@ import { ListFilterIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { filterChoices, filterCount, isFiltering, noFilter, type SessionFilter } from '../../core/sessions/filter.ts';
 import type { SessionSort } from '../../core/sessions/groups.ts';
 import type { ListHost } from '../../core/sessions/lists.ts';

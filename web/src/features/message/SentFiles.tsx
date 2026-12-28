@@ -4,10 +4,10 @@ import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import type { SessionsReplies } from '../../connection/protocol.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { LinkAction } from '../../core/files/links.ts';
-import type { HostConnection } from '../../core/host/host.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 import { readSent, type SentFile } from '../../core/message/sent.ts';
 
 const locale = navigator.language;

@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type DragEvent } from 'react';
-import * as copy from '../core/copy/copy.generated.ts';
-import type { Attachments } from '../core/message/attachments.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
+import type { Attachments } from '../../../src/client/message/attachments.ts';
 import { dropped, localFile, pasted, type Given } from '../platform/local-file.ts';
 
 /** The ways a file gets into a message box. `otherHost` is the name of the host when it is not this machine, whose folders it cannot read; `noFolders` says why no folder goes in this box. */

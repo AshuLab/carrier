@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { PlusIcon } from '@/components/icons';
 import { SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarMenu } from '@/components/ui/sidebar';
 import { beginInProject } from '../../core/app/from-session.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { AllSessionsState } from '../../core/app/all-sessions.ts';
 import type { SessionGroup } from '../../core/sessions/groups.ts';
 import { keyOf, type SessionRow } from '../../core/sessions/rows.ts';

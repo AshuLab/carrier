@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { accountUsage, NEAR, type Meter } from '../../core/usage/quotas.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
 import { useNow } from '@/hooks/use-now';

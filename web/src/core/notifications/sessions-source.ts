@@ -1,5 +1,5 @@
-import type { ListedSession } from '../sessions/sessions.ts';
-import { pendingWork } from '../sessions/activity.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
+import { pendingWork } from '../../../../src/client/sessions/activity.ts';
 import { isSnoozed } from '../sessions/snooze.ts';
 import type { Notice, Reading, SessionRef, Waiting } from './notices.ts';
 

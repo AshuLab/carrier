@@ -1,5 +1,5 @@
 import { remember } from '../base/memory.ts';
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 
 const SETTINGS = 'carrier.settings';
 const MOST = 50;

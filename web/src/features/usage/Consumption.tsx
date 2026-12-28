@@ -5,7 +5,7 @@ import { CoinIcon, HashIcon } from '@/components/icons';
 import { RowGroup, SectionLabel } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
 import { SearchField } from '@/components/SearchField';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { tokenMix, usageRecords, type Metric } from '../../core/usage/figures.ts';
 import { isFiltering, type UsageFilter, type UsageState, type UsageStore } from '../../core/usage/usage.ts';
 import { tokenWords } from '../chat/figures.ts';

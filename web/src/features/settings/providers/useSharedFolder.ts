@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { LOCAL } from '../../../core/app/hosts.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { accountWithFolder } from '../../../core/settings/shared-folder.ts';
 import { useResource } from '../../useResource.ts';
 import type { SettingsProps } from '../settings-props.ts';

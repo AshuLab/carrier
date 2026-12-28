@@ -10,7 +10,7 @@ import { SearchField } from '@/components/SearchField';
 import { Segmented } from '@/components/Segmented';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { dictationHistory, type DictationEntry } from '../../core/dictation/history.ts';
 import type { RecordingPlayer } from '../../core/dictation/recording.ts';
 import { clockWords } from '../../core/preferences/time.ts';

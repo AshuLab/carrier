@@ -1,8 +1,8 @@
-import type { NewSessionDraftPlan, PlanRequest } from '../../connection/protocol.ts';
-import { attachedAt, splitMessage } from '../message/attachments.ts';
-import { quoted, unquoted } from '../message/composing.ts';
+import type { NewSessionDraftPlan, PlanRequest } from '../../../../src/client/connection/protocol.ts';
+import { attachedAt, splitMessage } from '../../../../src/client/message/attachments.ts';
+import { quoted, unquoted } from '../../../../src/client/message/composing.ts';
 import { draftOf, draftReference, referenceOf } from '../message/drafts.ts';
-import type { NewSessionDraft } from '../sessions/sessions.ts';
+import type { NewSessionDraft } from '../../../../src/client/sessions/sessions.ts';
 import type { AgentChoice } from './agent.ts';
 import type { PlaceChoice } from './place.ts';
 import { found, unwritten, written, type Draft } from './state.ts';

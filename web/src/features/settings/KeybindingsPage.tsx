@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { comboWords } from '../../core/preferences/global-keys.ts';
 import { comboOf, shortcutTable, type ShortcutCommand } from '../../core/preferences/shortcuts.ts';
 import { commandNames } from '../shell/command-names.ts';

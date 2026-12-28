@@ -1,4 +1,4 @@
-import type { SessionsRequest } from '../../connection/protocol.ts';
+import type { SessionsRequest } from '../../../../src/client/connection/protocol.ts';
 
 type Override = Omit<Extract<SessionsRequest, { cmd: 'usageOverride' }>, 'id' | 'cmd'>;
 export type PriceField = 'aliasTo' | 'inputPerMillionUsd' | 'cachedInputPerMillionUsd' | 'cacheWritePerMillionUsd' | 'outputPerMillionUsd';

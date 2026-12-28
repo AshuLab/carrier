@@ -1,4 +1,4 @@
-import type { Speaker } from '../core/audio/devices.ts';
+import type { Speaker } from '../../../src/client/audio/devices.ts';
 import { voiceMeter } from './voice-meter.ts';
 
 const DUCKED = 0.5;

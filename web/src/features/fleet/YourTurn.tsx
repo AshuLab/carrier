@@ -3,7 +3,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { epicName, type EpicActions } from '../../core/fleet/epics/actions.ts';
 import type { EpicAnswers } from '../../core/fleet/epics/answers.ts';
 import { yourTurn } from '../../core/fleet/epics/groups.ts';

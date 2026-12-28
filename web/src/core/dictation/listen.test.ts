@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
-import { fakeAudio, fakeDevices, model } from '../audio/fake.ts';
-import { settled } from '../base/fake.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { fakeAudio, fakeDevices, model } from '../../../../src/client/audio/fake.ts';
+import { settled } from '../../../../src/client/base/fake.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { speechRecognizer } from './listen.ts';
 
 function listening() {

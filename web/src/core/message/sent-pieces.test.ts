@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { ChatCommand, Reference } from '../../connection/protocol.ts';
+import type { ChatCommand, Reference } from '../../../../src/client/connection/protocol.ts';
 import { sentPieces } from './sent-pieces.ts';
 
 const clear = { id: '1', name: 'clear', kind: 'command', description: '' } as ChatCommand;

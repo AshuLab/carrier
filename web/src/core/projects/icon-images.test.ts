@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { fakeService, settled } from '../base/fake.ts';
-import { hostConnection } from '../host/host.ts';
+import { fakeService, settled } from '../../../../src/client/base/fake.ts';
+import { hostConnection } from '../../../../src/client/host/host.ts';
 import { projectImages } from './icon-images.ts';
 
 test('the picture of a project is asked for once, and again only when it is another or did not come', async () => {

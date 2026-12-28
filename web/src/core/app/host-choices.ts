@@ -1,4 +1,4 @@
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { LOCAL, type Host } from './hosts.ts';
 
 export type HostChoice = 'notify.mutedHosts' | 'sidebar.foldedHosts' | 'sidebar.hiddenHosts';

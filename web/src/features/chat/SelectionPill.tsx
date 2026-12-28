@@ -3,7 +3,7 @@ import { CopyIcon, EllipsisIcon, MessageSquarePlusIcon, ReplyIcon } from '@/comp
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { SAID } from './go-to-quote.ts';
 
 const locale = navigator.language;

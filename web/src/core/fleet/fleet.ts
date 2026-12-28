@@ -1,9 +1,9 @@
-import type { EngineRequest } from '../../connection/protocol.ts';
-import type { OpenTransport } from '../../connection/transport.ts';
-import { serviceLink } from '../base/link.ts';
+import type { EngineRequest } from '../../../../src/client/connection/protocol.ts';
+import type { OpenTransport } from '../../../../src/client/connection/transport.ts';
+import { serviceLink } from '../../../../src/client/base/link.ts';
 import { resource } from '../base/resource.ts';
 import type { Memory } from '../base/memory.ts';
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import { keptSnapshot, type Shown } from './kept.ts';
 
 /** How often Fleet is read while the page is looked at, and while it is not: it does not say when something changes. */

@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const [WIDTH, HEIGHT, PITCH, FADE, REACH] = [18, 76, 8, 16, 12];
 const ROOM_FOR_WORDS = 100;

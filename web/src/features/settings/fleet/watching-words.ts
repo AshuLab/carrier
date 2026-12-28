@@ -1,5 +1,5 @@
 import type { Tone } from '@/components/Dot';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { epicRows } from '../../../core/fleet/epics/rows.ts';
 import { spokenAge } from '../../../core/preferences/time.ts';
 

@@ -1,5 +1,5 @@
 import { Figure, Figures } from '@/components/Bars';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { usageFigures, type Metric } from '../../core/usage/figures.ts';
 import type { UsageState } from '../../core/usage/usage.ts';
 import { tokenWords } from '../chat/figures.ts';

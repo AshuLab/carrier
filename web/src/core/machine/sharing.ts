@@ -1,8 +1,8 @@
 import type { AskMachine } from '../../connection/machine.ts';
-import type { MachineReplies, Sharing } from '../../connection/protocol.ts';
+import type { MachineReplies, Sharing } from '../../../../src/client/connection/protocol.ts';
 import { resource } from '../base/resource.ts';
-import { saver } from '../base/saver.ts';
-import { store } from '../base/store.ts';
+import { saver } from '../../../../src/client/base/saver.ts';
+import { store } from '../../../../src/client/base/store.ts';
 
 /** How often it is read while it is on screen: nothing says when a device comes or goes. */
 export const SHARING_MS = 5000;

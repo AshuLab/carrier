@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { FleetConfig } from '../../settings/roles.ts';
-import { Refused } from '../../../connection/service.ts';
+import { Refused } from '../../../../../src/client/connection/service.ts';
 import { canStartFleet, fleetStanding, fleetWork } from '../standing.ts';
 import type { Snapshot } from '../epics/rows.ts';
 import { canOnlyComment, creationOf, firstDraft, reconciled, stillMissing } from './draft.ts';

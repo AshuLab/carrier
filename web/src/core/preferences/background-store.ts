@@ -1,6 +1,6 @@
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import { presetIn, type Legibility, type Preset } from './background.ts';
-import type { PreferencesStore } from './preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import type { Scheme } from './themes.ts';
 
 /** Why a picture was not taken; `reason` is what the browser said when it could not keep it. */

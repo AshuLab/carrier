@@ -6,7 +6,7 @@ import { Slots } from '@/components/Slots';
 import { webAddress } from '@/components/WebLink';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { EpicPanel as Panel, PanelRow } from './panel-words.ts';
 
 const locale = navigator.language;

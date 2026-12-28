@@ -1,4 +1,4 @@
-import type { ListedProject } from '../../connection/protocol.ts';
+import type { ListedProject } from '../../../../src/client/connection/protocol.ts';
 import type { FleetWork } from '../fleet/standing.ts';
 import type { SettingsPage } from '../preferences/capabilities.ts';
 import type { ShortcutCommand } from '../preferences/shortcuts.ts';

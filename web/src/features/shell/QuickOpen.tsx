@@ -2,7 +2,7 @@ import { FileMark } from '@/components/FileMark';
 import { SearchIcon } from '@/components/icons';
 import { useMemo, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { FileExplorer } from '../../core/files/explorer.ts';
 import { fileSearch } from '../../core/files/search.ts';
 import { nameOf } from '../../core/files/tree.ts';

@@ -6,7 +6,7 @@ import Foundation
 
 /// The services of a server a front-end can reach, named as the remote connection names them in its paths (`/engine`, `/sessions`).
 public enum ServiceName: String, CaseIterable, Sendable {
-    case engine, sessions
+    case engine, sessions, call
 }
 
 /// One way to carry JSON messages to a service. A message is one JSON object, without the newline that frames it on a socket.

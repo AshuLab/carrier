@@ -1,6 +1,6 @@
-import type { ListedProject } from '../../connection/protocol.ts';
-import { store } from '../base/store.ts';
-import type { HostConnection } from '../host/host.ts';
+import type { ListedProject } from '../../../../src/client/connection/protocol.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 
 type Named = Pick<ListedProject, 'path' | 'icon'>;
 // a new picture has another name, so what is kept is never old

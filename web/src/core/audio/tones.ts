@@ -1,5 +1,5 @@
-import type { Speaker } from './devices.ts';
-import type { AudioChoice } from './choices.ts';
+import type { Speaker } from '../../../../src/client/audio/devices.ts';
+import type { AudioChoice } from '../../../../src/client/audio/choices.ts';
 
 export type ToneName = 'Tink' | 'Pop' | 'Glass';
 const TONE_RATE = 48_000;

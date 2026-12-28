@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { CheckIcon, ChevronRightIcon, SquareIcon, TriangleAlertIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { Timer } from './Timer.tsx';
 
 const locale = navigator.language;

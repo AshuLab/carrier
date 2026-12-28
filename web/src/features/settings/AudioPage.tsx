@@ -4,8 +4,8 @@ import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import type { AudioSide, AudioUse } from '../../core/audio/devices.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import type { AudioSide, AudioUse } from '../../../../src/client/audio/devices.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { SwitchRow, usePreferences } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';
 

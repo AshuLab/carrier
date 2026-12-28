@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { SearchField } from '@/components/SearchField';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { NewSessionStore } from '../../core/new-session/new-session.ts';
 import { toClone, type NewSessionState } from '../../core/new-session/state.ts';
 import { branchRows, refOf, type BranchRow } from '../../core/projects/branches.ts';

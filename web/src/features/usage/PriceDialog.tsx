@@ -5,7 +5,7 @@ import { Segmented } from '@/components/Segmented';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { checkPrice, type PriceDraft, type PriceField, type PriceProblem } from '../../core/usage/price.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
 

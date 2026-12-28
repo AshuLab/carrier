@@ -1,4 +1,4 @@
-import type { SessionsReplies } from '../../connection/protocol.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
 import { identityKey, identityOfProfile } from './identities.ts';
 
 // Who does each part of Fleet's work, for every repository or as one changes it, and what is missing for it to work.

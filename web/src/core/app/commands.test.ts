@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import type { SessionRow } from '../sessions/rows.ts';
 import { appCommands } from './commands.ts';
 import { navigation } from './navigation.ts';

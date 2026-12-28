@@ -1,5 +1,5 @@
-import { Refused } from '../../connection/service.ts';
-import { oneAtATime, store } from './store.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
+import { oneAtATime, store } from '../../../../src/client/base/store.ts';
 
 /** Something a service answers whole. What was read stays when a later read is refused, and `refused` says why. */
 export type ResourceState<Value> = { value?: Value; refused?: Refused };

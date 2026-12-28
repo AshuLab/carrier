@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { Capsule } from '@/components/Capsule';
 import { Button } from '@/components/ui/button';
 import type { Navigation } from '../../core/app/navigation.ts';
-import { callLog, callsBeside, callTitle, type CallEntry } from '../../core/call/log.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { ListedSession } from '../../core/sessions/sessions.ts';
+import { callLog, callsBeside, callTitle, type CallEntry } from '../../../../src/client/call/log.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
 
 const locale = navigator.language;

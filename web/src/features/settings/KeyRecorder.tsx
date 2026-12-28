@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import { useState } from 'react';
 import { XIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { comboWords } from '../../core/preferences/global-keys.ts';
 import type { KeyPress } from '../../core/preferences/shortcuts.ts';
 

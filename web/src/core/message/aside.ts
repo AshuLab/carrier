@@ -1,7 +1,7 @@
-import type { Reference } from '../../connection/protocol.ts';
-import { store } from '../base/store.ts';
-import type { AttachedFile, Attachments, LocalFile } from './attachments.ts';
-import { quoted, referencesIn } from './composing.ts';
+import type { Reference } from '../../../../src/client/connection/protocol.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { AttachedFile, Attachments, LocalFile } from '../../../../src/client/message/attachments.ts';
+import { quoted, referencesIn } from '../../../../src/client/message/composing.ts';
 
 /** A message put aside to write another; `origin` is where it was written, as the person knows it. */
 export type AsideMessage = { id: string; text: string; references: Reference[]; files: string[]; origin: string; at: number };

@@ -1,6 +1,6 @@
-import { Disconnected } from '../../connection/service.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
-import type { HostConnection } from '../host/host.ts';
+import { Disconnected } from '../../../../src/client/connection/service.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 
 /** Whether a connection of this page starts the sessions service of this machine: as the person last asked in it, or as they chose in Settings. */
 export function serverSwitch(preferences: PreferencesStore, connection: () => HostConnection) {

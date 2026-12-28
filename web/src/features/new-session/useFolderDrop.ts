@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from 'react';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { dropped } from '../../platform/local-file.ts';
 
 /** Takes the folders that are dropped. Only the desktop app says where one is, and only this machine's host can read it: with `otherHost`, its name, none is taken. */

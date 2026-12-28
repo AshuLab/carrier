@@ -2,7 +2,7 @@ import { ArchiveIcon, ClockIcon, PinIcon, PinOffIcon, Trash2Icon, Undo2Icon } fr
 import type { ComponentProps, ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { snoozeOffers } from '../../core/sessions/snooze.ts';
 import { blockWords, offerTime, snoozeWords } from './session-words.ts';

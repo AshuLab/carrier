@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, ArrowRightIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import * as copy from '../core/copy/copy.generated.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 type Props = {

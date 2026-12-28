@@ -1,4 +1,4 @@
-import type { ExecEvent } from '../../../connection/protocol.ts';
+import type { ExecEvent } from '../../../../../src/client/connection/protocol.ts';
 import { toolKind } from '../../chat/feed/calls.ts';
 import type { Call } from '../../chat/feed/rows.ts';
 import type { EpicDetail } from './history.ts';

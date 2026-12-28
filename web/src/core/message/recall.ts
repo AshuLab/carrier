@@ -1,4 +1,4 @@
-import { splitMessage, uploading, type AttachedFile } from './attachments.ts';
+import { splitMessage, uploading, type AttachedFile } from '../../../../src/client/message/attachments.ts';
 
 type Content = { text: string; files: AttachedFile[] };
 type Box = {

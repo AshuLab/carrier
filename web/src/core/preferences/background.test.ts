@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest';
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import { backgroundLook, legibilityOf, MEASURED, presetIn, presetsOf } from './background.ts';
 import { backgroundStore, PictureRefused, type Pictures } from './background-store.ts';
-import { preferencesStore } from './preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import type { Scheme } from './themes.ts';
 
 const points = (side: number, colorAt: (at: number) => number) => Array.from({ length: side ** 2 * 4 }, (_, at) => colorAt(Math.floor(at / 4)));

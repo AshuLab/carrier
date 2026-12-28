@@ -1,5 +1,5 @@
 import type { SessionRow } from './rows.ts';
-import type { ListedSession } from './sessions.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 
 /** Rows of sessions that do not exist, to see how the real ones will look: one that was seen, one that ended and one that waits. */
 export function sampleRows(hostId: string, [seen, ended, waits]: [string, string, string], now: number): SessionRow[] {

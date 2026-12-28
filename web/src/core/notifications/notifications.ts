@@ -1,7 +1,7 @@
 import type { Fleet } from '../fleet/fleet.ts';
 import { chosenHosts } from '../app/host-choices.ts';
 import { shownHosts, type Hosts } from '../app/hosts.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { fleetSource } from './fleet-source.ts';
 import { noticeHub } from './hub.ts';
 import type { Notice } from './notices.ts';

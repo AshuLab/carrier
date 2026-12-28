@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 const HOUR = 60 * 60_000;

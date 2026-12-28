@@ -1,4 +1,4 @@
-import type { EngineReplies } from '../../connection/protocol.ts';
+import type { EngineReplies } from '../../../../src/client/connection/protocol.ts';
 import { isResting } from '../fleet/epics/rows.ts';
 import type { Notice, Reading } from './notices.ts';
 

@@ -1,5 +1,5 @@
-import type { TextParams } from '../../connection/protocol.ts';
-import type { PreferenceName, Preferences } from '../preferences/preferences.ts';
+import type { TextParams } from '../../../../src/client/connection/protocol.ts';
+import type { PreferenceName, Preferences } from '../../../../src/client/preferences/preferences.ts';
 
 // What the person is told, when they are not looking: something to do, or to know to do the next thing (docs/macos/notifications.md). A notice says what happened, never words.
 

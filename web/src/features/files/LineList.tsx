@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { useEffect, useId } from 'react';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { clicked, moved, type Lines, type Match } from '../../core/files/lines.ts';
 
 type Props = { rows: string[]; lines?: Lines; pick(lines: Lines | undefined): void; /** Where the words that are looked for are. */ match?: Match; cut: boolean };

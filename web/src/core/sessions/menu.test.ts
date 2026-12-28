@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { sessionMenu, type SessionMenuItem } from './menu.ts';
 import { sessionRows } from './rows.ts';
-import type { ListedSession } from './sessions.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 
 const now = new Date(2026, 11, 23, 12).getTime();
 const projects = [{ path: '~/api', name: 'The API' }] as never;

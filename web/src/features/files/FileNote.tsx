@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FileMark } from '@/components/FileMark';
 import { EmptyState } from '@/components/EmptyState';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { ExplorerState } from '../../core/files/explorer.ts';
 import { sizeWords } from './sizes.ts';
 import { nameOf } from '../../core/files/tree.ts';

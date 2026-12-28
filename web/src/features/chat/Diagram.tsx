@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { CodeBlockLine } from '@/components/ui/code-block';
 import { usePageLook } from '@/hooks/use-page-look';
 import { drawDiagram, type Picture } from '@/lib/diagram';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { Code } from './Code.tsx';
 import { LargeDiagram } from './LargeDiagram.tsx';
 

@@ -1,4 +1,4 @@
-import { fold } from './fold.ts';
+import { fold } from '../../../../src/client/base/fold.ts';
 
 /** A text in pieces, with the ones that are what was looked for marked. */
 export function marked(text: string, words: string): { text: string; isFound: boolean }[] {

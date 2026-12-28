@@ -3,7 +3,7 @@ import { FileMark } from '@/components/FileMark';
 import { ChevronRightIcon } from '@/components/icons';
 import { useEffect, useRef } from 'react';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { FileExplorer } from '../../core/files/explorer.ts';
 import type { TreeRow } from '../../core/files/tree.ts';
 import { copyPath } from './copy-path.ts';

@@ -1,6 +1,6 @@
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { cleanupOf } from '../../../core/projects/project-refs.ts';
 import { finishedWords, reportWords } from './ref-words.ts';
 import type { useProjectRefs } from './useProjectRefs.tsx';

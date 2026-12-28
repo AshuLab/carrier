@@ -1,4 +1,4 @@
-import { voiceBands } from '../core/audio/bands.ts';
+import { voiceBands } from '../../../src/client/audio/bands.ts';
 
 /** An `AnalyserNode` says a full tone some 13 dB lower than it is. */
 const OFFSET = 13.5;

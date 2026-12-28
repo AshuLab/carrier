@@ -1,4 +1,4 @@
-import type { Sharing } from '../../connection/protocol.ts';
+import type { Sharing } from '../../../../src/client/connection/protocol.ts';
 
 // Who uses this machine and what it uses, where each is drawn and which way its lines go, as in the Mac app (docs/macos/settings-server.md).
 // It says only what this machine knows: never what the others do among themselves.

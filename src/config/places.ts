@@ -116,6 +116,13 @@ export type AudioPlaces = {
   models: string;
 };
 
+/** Where the call service, which holds the calls of phones, keeps its socket, its lock, its log and what was chosen for those calls. */
+export function callPlacesOf(folder = carrierHome()) {
+  const dir = join(folder, 'call');
+  const state = join(dir, 'state');
+  return { dir, state, socket: join(state, 'call.sock'), logs: join(dir, 'logs'), settings: join(dir, 'settings.json') };
+}
+
 export function audioPlacesOf(folder = carrierHome()): AudioPlaces {
   const dir = join(folder, 'audio');
   const state = join(dir, 'state');

@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
-import { HEARD_RATE, type Microphone } from '../core/audio/devices.ts';
+import { HEARD_RATE, type Microphone } from '../../../src/client/audio/devices.ts';
 import { resampler } from '../core/audio/resample.ts';
-import * as copy from '../core/copy/copy.generated.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 import { voiceMeter } from './voice-meter.ts';
 // a file of its own: the page's policy loads no script from a `data:` or `blob:` address
 import worklet from './capture.worklet.js?url&no-inline';

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import type { ChatOption, WorkspaceInfo } from '../../connection/protocol.ts';
-import { chooseAll, choose, shownOptions } from '../message/agent-options.ts';
+import type { ChatOption, WorkspaceInfo } from '../../../../src/client/connection/protocol.ts';
+import { chooseAll, choose, shownOptions } from '../../../../src/client/message/agent-options.ts';
 import { keptPick, startPoint, startWarning, worktreeClash } from './workspace.ts';
 
 const info: WorkspaceInfo = {

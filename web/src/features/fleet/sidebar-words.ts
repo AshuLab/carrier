@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { EpicGroup } from '../../core/fleet/epics/groups.ts';
 import { activeOf, attentionOf, type ActiveEpic, type EpicRow, type Snapshot } from '../../core/fleet/epics/rows.ts';
 import { timeWords } from '../../core/preferences/time.ts';

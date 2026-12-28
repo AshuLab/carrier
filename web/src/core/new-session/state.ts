@@ -1,8 +1,8 @@
-import type { ChatCommand, ChatOption, NewSessionDraftPlan, Reference, WorkspaceInfo } from '../../connection/protocol.ts';
-import type { Catalog, CatalogState } from '../host/catalog.ts';
-import type { HostConnection } from '../host/host.ts';
-import type { Chosen } from '../message/agent-options.ts';
-import type { AttachedFile } from '../message/attachments.ts';
+import type { ChatCommand, ChatOption, NewSessionDraftPlan, Reference, WorkspaceInfo } from '../../../../src/client/connection/protocol.ts';
+import type { Catalog, CatalogState } from '../../../../src/client/host/catalog.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import type { Chosen } from '../../../../src/client/message/agent-options.ts';
+import type { AttachedFile } from '../../../../src/client/message/attachments.ts';
 import { startPoint, type Side } from '../projects/workspace.ts';
 
 /** Where the session will work. Choosing one makes nothing: the host clones, makes and cuts when the first message is sent. */

@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { NEAR, type AccountUsage } from '../../core/usage/quotas.ts';
 import type { UsageState } from '../../core/usage/usage.ts';
 

@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { PickLine } from '@/components/PickLine';
 import { SearchField } from '@/components/SearchField';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 /** With more models than this they are searched. */

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
 import type { SidebarSectionName } from '../../core/app/sidebar-section.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { archiveList, counts, snoozedPage } from '../../core/sessions/lists.ts';
 import { sortWords } from './session-words.ts';
 import { SidebarGroups } from './SidebarGroups.tsx';

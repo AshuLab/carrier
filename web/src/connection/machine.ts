@@ -1,4 +1,4 @@
-import type { MachineReplies, MachineRequest } from './protocol.ts';
+import type { MachineReplies, MachineRequest } from '../../../src/client/connection/protocol.ts';
 
 type FieldsOf<Command extends MachineRequest['cmd']> = Omit<Extract<MachineRequest, { cmd: Command }>, 'cmd'>;
 

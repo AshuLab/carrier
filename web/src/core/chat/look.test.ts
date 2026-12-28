@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { preferencesStore, type Preferences } from '../preferences/preferences.ts';
+import { preferencesStore, type Preferences } from '../../../../src/client/preferences/preferences.ts';
 import type { FeedRow } from './feed/rows.ts';
 import { callStartsOpen, footerParts, hasMessageBox, returnSends, runStartsOpen, shownRows } from './look.ts';
 

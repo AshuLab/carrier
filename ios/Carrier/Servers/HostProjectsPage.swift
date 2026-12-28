@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The projects of one host, pushed from its page: the Projects tab's rows, each opening its project's page.
+/// The projects of one host, pushed from its page: the Projects tab's rows, each opening its project's page, or what to do when it has none.
 struct HostProjectsPage: View {
     let host: String
     let list: SessionsList
@@ -12,11 +12,13 @@ struct HostProjectsPage: View {
         let section = picker.sections.first { $0.id == host }
         let counts = projectCounts(section.map { [$0] } ?? [], sessions: list.allRows)
         ThemedList {
-            Section {
-                if let note = section?.note {
-                    Text(note).scaledFont(14).foregroundStyle(.secondary)
+            if let section {
+                if section.answers == false {
+                    Section { EmptyStateView(icon: .warning, title: section.status, line: Copy.phoneHostCheckLine()).frame(maxWidth: .infinity) }.listRowBackground(Color.clear)
+                } else if section.hasNone {
+                    Section { HostProjectRows(section: section, counts: counts) }.listRowBackground(Color.clear)
                 } else {
-                    ForEach(section?.projects ?? []) { ProjectRowView(project: $0, sessions: counts[$0.id] ?? 0) }
+                    Section { HostProjectRows(section: section, counts: counts) }
                 }
             }
         }

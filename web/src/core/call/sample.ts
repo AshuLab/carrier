@@ -1,10 +1,10 @@
-import type { AudioClient } from '../audio/client.ts';
-import { audioChoice } from '../audio/choices.ts';
-import type { Speaker } from '../audio/devices.ts';
-import { decodeSound } from '../audio/pcm.ts';
-import { store } from '../base/store.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
-import { callPhrases, type CallLanguage } from './language.ts';
+import type { AudioClient } from '../../../../src/client/audio/client.ts';
+import { audioChoice } from '../../../../src/client/audio/choices.ts';
+import type { Speaker } from '../../../../src/client/audio/devices.ts';
+import { decodeSound } from '../../../../src/client/audio/pcm.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
+import { callPhrases, type CallLanguage } from '../../../../src/client/call/language.ts';
 
 type SampleState = { /** The voice that sounds, or that is being made. */ voice?: string; isSounding: boolean; problem?: Error };
 type Asked = { model: string; voice: { id: string; name: string }; language: CallLanguage };

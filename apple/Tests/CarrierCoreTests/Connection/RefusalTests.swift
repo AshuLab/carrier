@@ -38,7 +38,8 @@ let appRefusals: [Refusal] = [
     // a literal that starts as one of the golden codes does (`github.`) is one, unless it is a host name or an icon
     let families = Set(golden.map { String($0.split(separator: ".")[0]) })
     let notCodes: Set = ["github.com", "folder.badge.plus", "folder.badge.gearshape"]
-    for (file, codes) in try literals(in: "") {
+    // the names of the preferences (`call.voice`) are not codes
+    for (file, codes) in try literals(in: "") where file != "Preferences.generated.swift" {
         for code in codes where code.hasPrefix("app.") == false && notCodes.contains(code) == false && families.contains(String(code.split(separator: ".")[0])) {
             #expect(golden.contains(code), "\(code) in \(file) is not in text-codes.json")
         }

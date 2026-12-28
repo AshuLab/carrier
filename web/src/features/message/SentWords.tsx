@@ -3,7 +3,7 @@ import { chipLook } from '@/components/chip-look';
 import { CommandIcon, MessageSquareIcon, SparklesIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { ChatCommand, Reference } from '../../connection/protocol.ts';
+import type { ChatCommand, Reference } from '../../../../src/client/connection/protocol.ts';
 import type { AgentAccount } from '../../core/host/accounts.ts';
 import { sentPieces, type SentPiece } from '../../core/message/sent-pieces.ts';
 import { looks } from './SuggestionMark.tsx';

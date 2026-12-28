@@ -1,7 +1,7 @@
-import { store } from '../base/store.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
-import { audioChoice } from './choices.ts';
-import type { AudioUse, Microphone, Speaker } from './devices.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
+import { audioChoice } from '../../../../src/client/audio/choices.ts';
+import type { AudioUse, Microphone, Speaker } from '../../../../src/client/audio/devices.ts';
 import { playTone } from './tones.ts';
 
 /** How loud a piece is, from 0 to 1: from under the hiss of a quiet room to a voice at the microphone (the Mac app's `normalizedLevel`). */

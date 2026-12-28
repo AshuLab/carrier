@@ -1,5 +1,5 @@
 import { RowGroup } from '@/components/Rows';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { diffWords } from '../files/diff-words.ts';
 import { messageWidths } from '../../core/chat/look.ts';
 import { ConversationPreview } from './ConversationPreview.tsx';

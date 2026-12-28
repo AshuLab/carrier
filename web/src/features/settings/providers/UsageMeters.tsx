@@ -1,6 +1,6 @@
 import { Meter, MeterWords } from '@/components/Meter';
 import { Badge } from '@/components/ui/badge';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { accountUsage } from '../../../core/usage/quotas.ts';
 import { resetWords } from '../../usage/usage-words.ts';
 

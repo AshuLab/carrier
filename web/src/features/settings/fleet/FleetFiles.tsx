@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { FileTextIcon, FolderIcon } from '@/components/icons';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import type { MachineReplies } from '../../../connection/protocol.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import type { MachineReplies } from '../../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { SettingsProps } from '../settings-props.ts';
 
 const locale = navigator.language;

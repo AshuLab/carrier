@@ -1,12 +1,12 @@
 import { useId, useState, type KeyboardEvent } from 'react';
-import type { ChatCommand, Reference } from '../../connection/protocol.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { CatalogState } from '../../core/host/catalog.ts';
-import { agentMatches, commandMatches, putWord, sessionMatches, tokenFor, wordAt } from '../../core/message/composing.ts';
+import type { ChatCommand, Reference } from '../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { CatalogState } from '../../../../src/client/host/catalog.ts';
+import { agentMatches, commandMatches, putWord, sessionMatches, tokenFor, wordAt } from '../../../../src/client/message/composing.ts';
 import { spokenAge } from '../../core/preferences/time.ts';
-import { activityOf } from '../../core/sessions/activity.ts';
+import { activityOf } from '../../../../src/client/sessions/activity.ts';
 import { baseOf } from '../../core/sessions/rows.ts';
-import type { ListedSession } from '../../core/sessions/sessions.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 import { titleOf } from '../sessions/session-words.ts';
 
 const MOST = 20;

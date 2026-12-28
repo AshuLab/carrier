@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { fakeService } from '../base/fake.ts';
-import { hostConnection } from '../host/host.ts';
-import { conversationStore } from './conversation.ts';
+import { fakeService } from '../../../../src/client/base/fake.ts';
+import { hostConnection } from '../../../../src/client/host/host.ts';
+import { conversationStore } from '../../../../src/client/chat/conversation.ts';
 import { endedWork, withEnded } from './ended-work.ts';
 
 const event = (id: number, kind = 'process') => ({ id, at: id, kind });

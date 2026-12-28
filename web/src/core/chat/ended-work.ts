@@ -1,7 +1,7 @@
-import type { TranscriptEvent } from '../../connection/protocol.ts';
-import type { HostConnection } from '../host/host.ts';
-import { store } from '../base/store.ts';
-import type { ConversationStore } from './conversation.ts';
+import type { TranscriptEvent } from '../../../../src/client/connection/protocol.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { ConversationStore } from '../../../../src/client/chat/conversation.ts';
 
 type State = { /** The processes and subagents of the whole session, read once. */ events: TranscriptEvent[]; /** What Clear hid, by the call of a subagent and the task of a process. */ cleared: string[] };
 

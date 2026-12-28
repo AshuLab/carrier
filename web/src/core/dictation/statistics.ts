@@ -1,4 +1,4 @@
-import type { MachineReplies } from '../../connection/protocol.ts';
+import type { MachineReplies } from '../../../../src/client/connection/protocol.ts';
 
 // The figures of what was dictated, from its counters, which are of a day and an hour of the person's.
 

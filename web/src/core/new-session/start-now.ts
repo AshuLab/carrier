@@ -1,5 +1,5 @@
-import type { Catalog } from '../host/catalog.ts';
-import type { HostConnection } from '../host/host.ts';
+import type { Catalog } from '../../../../src/client/host/catalog.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 import { newSessionStore } from './new-session.ts';
 
 /** Starts a session in a project with a first message and what the project has as its own, as the command palette does. What is being written elsewhere is left alone. */

@@ -1,4 +1,4 @@
-import type { CopyFacts, CopyFiles } from '../core/base/copies.ts';
+import type { CopyFacts, CopyFiles } from '../../../src/client/base/copies.ts';
 import { settled } from './settled.ts';
 
 const [TEXTS, FACTS] = ['texts', 'facts'];

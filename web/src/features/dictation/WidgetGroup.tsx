@@ -3,7 +3,7 @@ import { MicIcon } from '@/components/icons';
 import { Row, RowGroup } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { comboWords, globalComboOf } from '../../core/preferences/global-keys.ts';
 import { WidgetBox, WidgetSurface } from '../floating/WidgetBox.tsx';
 import { Preview } from '../settings/Preview.tsx';

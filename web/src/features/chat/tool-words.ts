@@ -1,5 +1,5 @@
 import type { ChipColor } from '@/components/KindChip';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { broughtBy, changeOf, sessionCall, stepKind, type SessionAction, type StepKind } from '../../core/chat/call-steps.ts';
 import type { Call, Row, Thought } from '../../core/chat/feed/rows.ts';
 

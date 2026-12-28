@@ -4,7 +4,7 @@ import { Problem } from '@/components/Notice';
 import { RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import type { Navigation } from '../../core/app/navigation.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { providerUsage } from '../../core/usage/quotas.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';

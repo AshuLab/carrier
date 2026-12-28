@@ -6,7 +6,7 @@ import { InfoTip } from '@/components/InfoTip';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { canOnlyComment } from '../../../core/fleet/setup/draft.ts';
 import { identitiesOf, isSameIdentity } from '../../../core/fleet/setup/facts.ts';
 import type { Identity } from '../../../core/settings/identities.ts';

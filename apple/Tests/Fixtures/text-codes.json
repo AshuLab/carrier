@@ -159,6 +159,12 @@
   "attachment.writeFailed": {
     "params": {}
   },
+  "call.noSessions": {
+    "params": {}
+  },
+  "call.taken": {
+    "params": {}
+  },
   "config.invalid": {
     "params": {}
   },

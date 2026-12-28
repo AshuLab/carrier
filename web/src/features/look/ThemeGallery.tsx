@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ComponentProps 
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { themes, type Theme } from '../../core/preferences/themes.ts';
 import { useScheme } from './LookChoices.tsx';
 import { themeNames } from './look-words.ts';

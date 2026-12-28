@@ -1,5 +1,5 @@
-import { store } from '../base/store.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { decideAwake, endOf, holds, lengthOf, type AwakeDecision, type ByHand, type Power } from './rules.ts';
 import { endedWords, waitingWords } from './words.ts';
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { AskMachine } from '../../connection/machine.ts';
-import { settled } from '../base/fake.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { settled } from '../../../../src/client/base/fake.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { dictation } from './dictation.ts';
 import { dictationHistory, type DictationEntry } from './history.ts';
 import { ANSWER_MS, dictationSession, QUICK_MS, type Dictated, type DictationField, type Listen } from './session.ts';

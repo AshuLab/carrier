@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 /** Where a group shows how its choices look, at its end or before its rows. */
 export const Preview = ({ children }: { children: ReactNode }) => (

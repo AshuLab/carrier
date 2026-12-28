@@ -1,6 +1,6 @@
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { clockWords } from '../preferences/time.ts';
-import type { Preferences } from '../preferences/preferences.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 
 const numbers = (version: string) => (/^v?\d+(\.\d+)*$/.test(version) ? version.replace('v', '').split('.').map(Number) : undefined);
 /** How the version of the server stands against this app's: over zero when it is newer. None when one of them cannot be read. */

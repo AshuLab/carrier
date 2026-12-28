@@ -1,4 +1,4 @@
-import type { SessionSummary, TranscriptEvent } from '../../../connection/protocol.ts';
+import type { SessionSummary, TranscriptEvent } from '../../../../../src/client/connection/protocol.ts';
 import type { Of } from './rows.ts';
 
 export type PreparationStep = Pick<Of<'step'>, 'step' | 'status' | 'action' | 'when' | 'detail' | 'code' | 'params' | 'at'>;

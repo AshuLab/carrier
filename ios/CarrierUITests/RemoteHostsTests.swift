@@ -44,6 +44,52 @@ import XCTest
         XCTAssertLessThan(element("build-box").frame.minY, element("Mac Studio").frame.minY)
     }
 
+    /// What is chosen for the calls, inside Edit host, is the host's: it is there after the page closes, with nothing to save.
+    func testAHostsCallsAreChosenOnItsPage() {
+        launch(["--fixture-open", "calls", "--fixture-server", "Mac Studio"])
+        let provider = app.buttons["Provider, Claude Work"]
+        XCTAssertTrue(provider.waitForExistence(timeout: 20))
+        keep("calls")
+        provider.tap()
+        app.buttons["Codex"].tap()
+        keep("provider")
+        app.navigationBars["Provider"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Provider, Codex"].waitForExistence(timeout: 5))
+        app.buttons["Voice, Sarah"].tap()
+        let voice = app.buttons["James, Deep, serious"]
+        XCTAssertTrue(app.buttons["Sarah, Low, mellow"].waitForExistence(timeout: 5))
+        XCTAssertTrue(scrolled(to: voice))
+        voice.tap()
+        XCTAssertTrue(voice.isSelected)
+        app.buttons["Listen to James"].tap()
+        keep("voices")
+        app.navigationBars["Voice"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Voice, James"].waitForExistence(timeout: 5))
+        app.navigationBars["Calls"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Calls"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        app.buttons["Calls"].tap()
+        XCTAssertTrue(app.buttons["Voice, James"].waitForExistence(timeout: 10))
+    }
+
+    func testAHostWithNoProjectsSaysHowToAddOne() {
+        launch(["--fixture-open", "projects", "--fixture-server", "Mac Studio", "--fixture-no-projects"])
+        XCTAssertTrue(app.staticTexts["No projects on this host yet"].waitForExistence(timeout: 20))
+        keep("no projects")
+        app.buttons["New project"].tap()
+        XCTAssertTrue(app.navigationBars["New project"].waitForExistence(timeout: 5))
+        launch(["--fixture-tab", "projects", "--fixture-no-projects"])
+        XCTAssertTrue(app.staticTexts["No projects on this host yet"].firstMatch.waitForExistence(timeout: 20))
+        keep("no projects, tab")
+    }
+
+    private func keep(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.6)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        (shot.name, shot.lifetime) = (name, .keepAlways)
+        add(shot)
+    }
+
     func testAHostsPageHasItsGroupsAndItsBar() {
         launch(["--fixture-open", "server", "--fixture-server", "Mac Studio"])
         XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 20))

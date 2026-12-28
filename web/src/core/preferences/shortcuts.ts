@@ -1,5 +1,5 @@
 import type { Platform } from './capabilities.ts';
-import type { PreferencesStore } from './preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 // The shortcuts as one table, the actions and the keys of the Mac app's (`Shell/Shortcuts.swift`). `mod` is ⌘ on a Mac and Ctrl elsewhere.
 

@@ -1,9 +1,9 @@
-import type { EngineRequest } from '../../../connection/protocol.ts';
-import { Disconnected, Refused } from '../../../connection/service.ts';
+import type { EngineRequest } from '../../../../../src/client/connection/protocol.ts';
+import { Disconnected, Refused } from '../../../../../src/client/connection/service.ts';
 import { remember, type Memory } from '../../base/memory.ts';
-import { store } from '../../base/store.ts';
-import type { HostConnection } from '../../host/host.ts';
-import { attachments, uploading, type AttachedFile } from '../../message/attachments.ts';
+import { store } from '../../../../../src/client/base/store.ts';
+import type { HostConnection } from '../../../../../src/client/host/host.ts';
+import { attachments, uploading, type AttachedFile } from '../../../../../src/client/message/attachments.ts';
 import type { Fleet } from '../fleet.ts';
 import { epicName } from './actions.ts';
 import type { EpicDetail } from './history.ts';

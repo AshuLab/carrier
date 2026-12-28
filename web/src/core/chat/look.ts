@@ -1,5 +1,5 @@
-import type { Preferences } from '../preferences/preferences.ts';
-import type { ListedSession } from '../sessions/sessions.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 import type { Call, FeedRow, Row } from './feed/rows.ts';
 
 // What the person chose on the Chat page of Settings, for what a conversation shows; how it is drawn is the page's.

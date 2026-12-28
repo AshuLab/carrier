@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RefreshCwIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { SettingsProps } from '../settings-props.ts';
 
 /** Asks GitHub now, for every repository Fleet watches. */

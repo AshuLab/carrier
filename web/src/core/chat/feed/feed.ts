@@ -1,4 +1,4 @@
-import type { EventsReply, TranscriptEvent } from '../../../connection/protocol.ts';
+import type { EventsReply, TranscriptEvent } from '../../../../../src/client/connection/protocol.ts';
 import { applyInside, applyTask, callOf, field, finish, stopCalls, subagentOf } from './calls.ts';
 import { endNotices, handOverTools, quietTools, readingsOf } from './handed.ts';
 import type { Call, FeedRow, Of, Row, Subagent, Thought, TurnSummary } from './rows.ts';

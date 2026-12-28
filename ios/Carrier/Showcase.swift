@@ -9,10 +9,14 @@ struct Showcase: View {
     @State private var open = true
     @State private var opened: Set<String> = []
 
+    private static let picture = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 600)).image { UIColor.systemTeal.setFill(); $0.fill(CGRect(x: 0, y: 0, width: 300, height: 600)) }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s16) {
                 Text("Carrier").scaledFont(28, weight: .semibold)
+                // the share sheet of another app, from here: the fake servers answer only while this app is in front
+                ShareLink("Share a picture", item: Image(uiImage: Self.picture), preview: SharePreview("Picture"))
                 section("Theme") {
                     ThemeTile(theme: AppPreferences().theme, scheme: scheme == .dark ? .dark : .light)
                         .frame(maxWidth: 320)

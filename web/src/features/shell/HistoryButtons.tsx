@@ -3,7 +3,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons';
 import { Capsule } from '@/components/Capsule';
 import { Button } from '@/components/ui/button';
 import type { Navigation } from '../../core/app/navigation.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 

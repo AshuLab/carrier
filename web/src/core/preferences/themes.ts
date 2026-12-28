@@ -1,6 +1,6 @@
 import tokens from '../../../../design/tokens.json' with { type: 'json' };
 import palettes from './theme-palettes.json' with { type: 'json' };
-import type { Preferences } from './preferences.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.generated.ts';
 
 export type Theme = Preferences['appearance.theme'];
 export type Scheme = 'light' | 'dark';

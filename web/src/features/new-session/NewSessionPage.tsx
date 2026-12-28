@@ -1,12 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Host, Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import { sendSteps } from '../../core/new-session/send-steps.ts';
 import { canSend } from '../../core/new-session/state.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { ContextRing } from '../chat/ContextRing.tsx';
 import { AgentMenu } from '../message/AgentMenu.tsx';
 import { MessageFrame } from '../message/MessageFrame.tsx';

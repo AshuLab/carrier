@@ -1,5 +1,5 @@
-import type { SessionsReplies } from '../../connection/protocol.ts';
-import { store } from '../base/store.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import type { FileReadings } from './readings.ts';
 
 export type FileLink = SessionsReplies['sessionLinks']['links'][number];

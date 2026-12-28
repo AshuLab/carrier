@@ -5,7 +5,7 @@ import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { NumberField } from '@/components/NumberField';
 import { Row, RowGroup } from '@/components/Rows';
 import { LOCAL } from '../../core/app/hosts.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { useResource } from '../useResource.ts';
 import { Instructions } from './Instructions.tsx';
 import { agentChoices } from './agent-choices.tsx';

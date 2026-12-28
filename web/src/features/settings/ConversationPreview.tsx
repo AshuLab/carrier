@@ -3,7 +3,7 @@ import type { FileExplorer } from '../../core/files/explorer.ts';
 import type { FileLinks } from '../../core/files/links.ts';
 import { messageWidths } from '../../core/chat/look.ts';
 import { sampleSummary, sampleWork } from '../../core/chat/samples.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { AgentMessage } from '../chat/AgentMessage.tsx';
 import { gaps } from '../chat/Feed.tsx';
 import { PersonMessage } from '../chat/PersonMessage.tsx';

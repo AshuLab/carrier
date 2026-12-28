@@ -7,6 +7,8 @@ public enum AudioCatalog {
         public let id: String
         public let name: String
         public let female: Bool
+        /// What it is like, as the core names it.
+        public let trait: String
     }
 
     private static let european: Set<String> = [
@@ -29,7 +31,18 @@ public enum AudioCatalog {
     public static let speakingBytes: Int64 = 145_295_768
     public static let speakingLicence = "OpenRAIL-M"
     public static let speakingCard = URL(string: "https://huggingface.co/Supertone/supertonic-3")!
-    public static let voices: [Voice] = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"].map { Voice(id: $0.lowercased(), name: $0, female: $0.hasPrefix("F")) }
+    public static let voices = [
+        Voice(id: "f1", name: "Sarah", female: true, trait: "mellow"),
+        Voice(id: "f2", name: "Lily", female: true, trait: "playful"),
+        Voice(id: "f3", name: "Jessica", female: true, trait: "announcer"),
+        Voice(id: "f4", name: "Olivia", female: true, trait: "confident"),
+        Voice(id: "f5", name: "Emily", female: true, trait: "gentle"),
+        Voice(id: "m1", name: "Alex", female: false, trait: "dynamic"),
+        Voice(id: "m2", name: "James", female: false, trait: "deep"),
+        Voice(id: "m3", name: "Robert", female: false, trait: "polished"),
+        Voice(id: "m4", name: "Sam", female: false, trait: "youthful"),
+        Voice(id: "m5", name: "Daniel", female: false, trait: "gentle"),
+    ]
 
     /// The name the core knows a model of the app's list by.
     public static func coreID(_ model: SpeechModel) -> String { String(model.id.dropFirst("carrier.".count)) }

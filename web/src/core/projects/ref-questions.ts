@@ -1,4 +1,4 @@
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { losesWork, removalOf, removalsOf, type CheckedRef, type Removal } from './project-refs.ts';
 
 // What is asked before a branch or a worktree goes: what is lost, what stays, and one answer for each way to do it (the Mac app's `ProjectRefQuestions.swift`).

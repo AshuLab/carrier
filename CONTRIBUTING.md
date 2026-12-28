@@ -103,6 +103,8 @@ carrier/
 │   │   └── dashboard/  #   the panel: renderers (dashboard, plain), keys and their state, agent-output tail, each epic's stage history
 │   ├── status/         # what Carrier is doing right now, read from SQLite (the view any front-end draws)
 │   ├── control/        # the control socket: snapshot, pause/resume, check, stop, sessions, events, epic, files, fileDiff, availableRepos (a page at a time), resumeEpic, reload
+│   ├── call/           # the calls of phones: the service that holds them
+│   ├── client/         # what the web page and that service share as clients of the services
 │   ├── connection/     # how a front-end reaches a service: the Unix socket, `carrier server` and `carrier web`
 │   ├── machine/        # what `carrier web` does on its machine for its page
 │   ├── doctor/         # the checks of `carrier doctor` and the remedy for each failure

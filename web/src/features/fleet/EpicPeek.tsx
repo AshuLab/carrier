@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Facts, type Fact } from '@/components/Facts';
 import { PeekCard } from '@/components/PeekCard';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { pipeline } from '../../core/fleet/epics/pipeline.ts';
 import { activeOf, type EpicRow } from '../../core/fleet/epics/rows.ts';
 import { spanWords } from '../span-words.ts';

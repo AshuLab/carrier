@@ -6,7 +6,7 @@ import { epicReadings } from '../../../core/fleet/epics/readings.ts';
 import { activeOf, type EpicRow } from '../../../core/fleet/epics/rows.ts';
 import type { Fleet } from '../../../core/fleet/fleet.ts';
 import type { Shown } from '../../../core/fleet/kept.ts';
-import type { Preferences } from '../../../core/preferences/preferences.ts';
+import type { Preferences } from '../../../../../src/client/preferences/preferences.ts';
 import type { FleetConfig } from '../../../core/settings/roles.ts';
 import { useResource } from '../../useResource.ts';
 import type { Times } from '../time-words.ts';

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { preferenceShapes } from './preferences.generated.ts';
+import { preferenceShapes } from '../../../../src/client/preferences/preferences.generated.ts';
 import palettes from './theme-palettes.json' with { type: 'json' };
 import { accentOf, inkOn, lookVariables, themes, tileColors } from './themes.ts';
 

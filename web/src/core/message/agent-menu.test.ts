@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { ChatOption } from '../../connection/protocol.ts';
+import type { ChatOption } from '../../../../src/client/connection/protocol.ts';
 import { agentMenu, riskOf } from './agent-menu.ts';
 
 const option = (id: string, current: string, ...values: string[]): ChatOption => ({ id, label: id, current, values: values.map((value) => ({ id: value, label: value })) });

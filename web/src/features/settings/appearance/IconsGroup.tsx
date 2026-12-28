@@ -1,8 +1,8 @@
 import { FileMark } from '@/components/FileMark';
 import { BellIcon, CopyIcon, FolderIcon, MicIcon, LockIcon, RefreshCwIcon, SearchIcon, SettingsIcon, TerminalIcon, Trash2Icon } from '@/components/icons';
 import { RowGroup } from '@/components/Rows';
-import * as copy from '../../../core/copy/copy.generated.ts';
-import type { PreferencesStore } from '../../../core/preferences/preferences.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../../src/client/preferences/preferences.ts';
 import { choicesOf, SelectRow, SliderRow } from '../preference-rows.tsx';
 import { Preview } from '../Preview.tsx';
 

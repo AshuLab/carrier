@@ -1,6 +1,6 @@
 import type { Fleet } from '../fleet/fleet.ts';
 import type { Host } from '../app/hosts.ts';
-import { pendingWork } from '../sessions/activity.ts';
+import { pendingWork } from '../../../../src/client/sessions/activity.ts';
 
 /** Tells whether something works on this machine: its epics and its sessions, never another host's. One that does not answer has no work going on now. */
 export function watchWork({ connection, sessions }: Pick<Host, 'connection' | 'sessions'>, fleet: Pick<Fleet, 'state' | 'subscribe' | 'snapshot'>, tell: (working: boolean) => void): void {

@@ -147,3 +147,17 @@ test('a file that cannot be read is an error that quotes nothing of it, and is n
     expect(readFileSync(kept(), 'utf8')).toBe(text);
   }
 });
+
+test('a host that is removed while it is being tried is not kept when it answers', async () => {
+  let answer!: () => void;
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  const fake = new FakeRemoteHost();
+  const { requests, read } = createAllowedHosts({ folder: root, connect: async (target) => (await answered, { ...(await fake.connect(target)), serverId: otherId }) });
+  const allowing = requests.allowHost({ name: 'Studio', address: 'ws://127.0.0.1:1', serverId: otherId, token });
+  requests.removeAllowedHost({ serverId: otherId });
+  answer();
+  expect(await allowing).toEqual({ hosts: [] });
+  expect(read()).toEqual([]);
+  await requests.allowHost({ name: 'Studio', address: 'ws://127.0.0.1:1', serverId: otherId, token });
+  expect(read()).toHaveLength(1);
+});

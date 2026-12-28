@@ -31,6 +31,8 @@ const itself = () => new ChatRefused('host.itself', 'That host is this server it
 export function createAllowedHosts({ folder, connect }: { folder: string; connect: ConnectHost }) {
   const path = sessionsPlacesOf(folder).allowedHosts;
   const listeners = new Set<() => void>();
+  /** The hosts being tried now, by try: one the person removes meanwhile is not kept when it answers. */
+  const trying = new Map<symbol, string>();
 
   const read = (): AllowedHost[] => {
     try {
@@ -68,16 +70,21 @@ export function createAllowedHosts({ folder, connect }: { folder: string; connec
       async allowHost({ name, address, serverId, token }: AllowedHost) {
         const own = readServerId(serverIdPathOf(folder));
         if (serverId === own) throw itself();
+        const attempt = Symbol();
+        trying.set(attempt, serverId);
         const connection = await connect({ address, token }).catch((error: unknown) => {
+          trying.delete(attempt);
           throw error instanceof HostUnreachable ? refusals[error.reason]() : error;
         });
         connection.close();
+        const wanted = trying.delete(attempt);
         if (connection.serverId === own) throw itself();
         if (connection.serverId !== serverId) throw new ChatRefused('host.otherServer', 'That address answers as another server');
-        write([...read().filter((kept) => kept.serverId !== serverId), { serverId, name, address, token }]);
+        if (wanted) write([...read().filter((kept) => kept.serverId !== serverId), { serverId, name, address, token }]);
         return listed();
       },
       removeAllowedHost({ serverId }: { serverId: string }) {
+        for (const [attempt, tried] of trying) if (tried === serverId) trying.delete(attempt);
         const hosts = read();
         const left = hosts.filter((kept) => kept.serverId !== serverId);
         if (left.length < hosts.length) write(left);

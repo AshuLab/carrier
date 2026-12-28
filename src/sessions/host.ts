@@ -5,6 +5,8 @@ import { installFileLogging } from '../logging/logger.ts';
 import { realClock, type Clock } from '../orchestration/clock.ts';
 import { acquireLock } from '../storage/lock.ts';
 import { chatAgentsOf } from './account.ts';
+import { createAllowedHosts } from './allowed-hosts.ts';
+import { type ConnectHost, hostConnector } from './remote-host.ts';
 import { createAttachmentUploads } from './attachment-uploads.ts';
 import { sweepPending } from './attachments.ts';
 import { agyChatRunner } from './agy.ts';
@@ -54,6 +56,8 @@ export interface SessionsHostDeps {
   runners: LiveSessionsDeps['runners'];
   env: NodeJS.ProcessEnv;
   git: Git;
+  /** How the service reaches another host. */
+  connectHost: ConnectHost;
   /** What runs a project's actions. */
   shell: Shell;
   /** How many bytes a folder takes, for the projects' sizes. */
@@ -82,7 +86,7 @@ const realGithub = ({ githubCallTimeoutSeconds }: SessionsSettings): GithubRepos
   branches: (repo) => ghBranches(repo, githubCallTimeoutSeconds * 1000),
 });
 
-const realDeps = (settings: SessionsSettings): SessionsHostDeps => ({ installLogging: installFileLogging, clock: realClock, exit: process.exit, signals: true, runners: { claude: claudeChatRunner(), codex: codexChatRunner(), agy: agyChatRunner() }, env: process.env, git: retryingOnLock(realGit), shell: realShell, measure: measureWithDu, token: ghToken, github: realGithub(settings), pulls: ghPullRequests(settings.githubCallTimeoutSeconds * 1000), binaryFound, machine: realMachine, processes: realProcesses, startMcp: startMcpServer, usage: { ports: realUsagePorts, history: realHistoryPorts }, textGenerator: realTextGenerator() });
+const realDeps = (settings: SessionsSettings): SessionsHostDeps => ({ installLogging: installFileLogging, clock: realClock, exit: process.exit, signals: true, runners: { claude: claudeChatRunner(), codex: codexChatRunner(), agy: agyChatRunner() }, env: process.env, git: retryingOnLock(realGit), connectHost: hostConnector(), shell: realShell, measure: measureWithDu, token: ghToken, github: realGithub(settings), pulls: ghPullRequests(settings.githubCallTimeoutSeconds * 1000), binaryFound, machine: realMachine, processes: realProcesses, startMcp: startMcpServer, usage: { ports: realUsagePorts, history: realHistoryPorts }, textGenerator: realTextGenerator() });
 
 /**
  * Runs the sessions service from the Carrier folder alone (`CARRIER_HOME`, else `~/.carrier`): its own lock, database and socket under
@@ -116,6 +120,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
     return ages;
   };
   const usage = createUsage({ ports: { ...deps.usage.ports, clock: deps.clock }, history: deps.usage.history, db, folder: carrierHome(), agents: () => chatAgentsOf(settings.agents), env: deps.env });
+  const allowedHosts = createAllowedHosts({ folder: carrierHome(), connect: deps.connectHost });
   const disk = createDisk({ db, clock: deps.clock, git: deps.git, measure: deps.measure });
   const projects = createProjects({ git: deps.git, token: deps.token, github: deps.github, clock: deps.clock, onCloneChange: () => idle?.recheck(), onProjectsChange: () => sessions.changes.projectsChanged() });
   // the last value read, not the file: a conversation names its session several times a second (`list` and the clock pass read the file)
@@ -192,7 +197,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
       joined: () => void idle?.joined(),
       left: () => void idle?.left(),
     };
-    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, uploads: createAttachmentUploads(), controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => {
+    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, uploads: createAttachmentUploads(), controls: { ...sessions, ...usage, ...allowedHosts.requests, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => {
         sessions.changes.offersChanged();
         engineConfigWritten();
       }), ...engineRequests(carrierHome(), undefined, engineConfigWritten), ...skillRequests(carrierHome(), undefined, undefined, engineConfigWritten), ...notifyingEdits }, stop, clients })).close;

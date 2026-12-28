@@ -162,6 +162,10 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('agents') }),
   // the `offers` request: the agents and the accounts of the host with the revision of both, which launches no agent (ADR 0079)
   z.strictObject({ id, cmd: z.literal('offers') }),
+  // the other hosts this server may use (ADR 0120, `allowed-hosts.ts`); a token comes in with `allowHost` and no reply carries it
+  z.strictObject({ id, cmd: z.literal('allowedHosts') }),
+  z.strictObject({ id, cmd: z.literal('allowHost'), name: z.string().min(1).max(200), address: z.string().min(1).max(2000), serverId: z.guid(), token: z.string().min(1).max(500).optional() }),
+  z.strictObject({ id, cmd: z.literal('removeAllowedHost'), serverId: z.guid() }),
   // the `harnessModels` request: the models of a harness as a role names them, listed by its own CLI on the host (ADR 0079, ADR 0084)
   z.strictObject({ id, cmd: z.literal('harnessModels'), harness: z.enum(harnessModelsHarnesses) }),
   z.strictObject({ id, cmd: z.literal('list'), archived: z.boolean().optional() }),
@@ -287,6 +291,11 @@ export type ChatControls = {
   agents(): unknown;
   /** The agents as `agents` answers them, the accounts with the name and look each has, and the revision of both (`OffersReply`); launches no agent, and is refused as `agents` is for a `providers.json` that does not match. */
   offers(): unknown;
+  /** Each answers `{ hosts: [{ serverId, name, address, hasToken }] }`, the list as it is after the request; refused with `host.listUnreadable` when the file cannot be read. */
+  allowedHosts(): unknown;
+  /** Keeps a host once it answers as `serverId` (a second time replaces it); refused with `host.itself`, `host.otherServer` or the `host.*` code of why it cannot be reached, and nothing is kept. */
+  allowHost(args: Args<'allowHost'>): Promise<unknown>;
+  removeAllowedHost(args: Args<'removeAllowedHost'>): unknown;
   /** The models of a harness as a role names them, from its own CLI run on the host (`HarnessModelsReply`), kept for the revision of the offers; refused with a code when it cannot (`models.noAccount`, `models.failed`, `models.timedOut`). */
   harnessModels(args: Args<'harnessModels'>): Promise<unknown>;
   list(args: Args<'list'>): unknown;
@@ -456,6 +465,12 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.agents();
     case 'offers':
       return controls.offers();
+    case 'allowedHosts':
+      return controls.allowedHosts();
+    case 'allowHost':
+      return controls.allowHost({ name: request.name, address: request.address, serverId: request.serverId, token: request.token });
+    case 'removeAllowedHost':
+      return controls.removeAllowedHost({ serverId: request.serverId });
     case 'harnessModels':
       return controls.harnessModels({ harness: request.harness });
     case 'list':

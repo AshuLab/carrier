@@ -8,6 +8,7 @@
       "scratch": true,
       "keepBackground": true,
       "steer": true,
+      "allowedHosts": true,
       "agents": [
         { "name": "claude", "harness": "claude", "account": "claude", "model": "claude-sonnet-5-5", "found": true },
         { "name": "work", "harness": "claude", "account": "claude-work", "found": true },

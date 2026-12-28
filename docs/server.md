@@ -69,6 +69,13 @@ If you lost a device, remove it from Tailscale too: whoever was connected had fu
 - `carrier server logs` prints the last 50 lines of `server.log` as time, level and message; `-n 200` for more and `-f` to follow it.
 - Settings › Server shows the state, how long it has been up (and an ⓘ with the process, version, address, id and log), the Startup switch and, once sharing is on, Tailscale, the server code (the QR and its link, with an Include token switch that is off), SSH and the token.
 
+## Other hosts a server may use
+
+A server can keep the address, id and token of another host, so that its agents can use it ([ADR 0120](adr/server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+It keeps a host only after it reached it, and lists it without the token ([the requests](specs/sessions-service.md#allowed-hosts)).
+The file is `sessions/state/allowed-hosts.json` of the Carrier folder, readable by your user only.
+Whoever controls this server also reaches the hosts in it, and an agent with a shell can read it, as it can read `server.token`.
+
 ## A server with no screen
 
 On a Mac or a Linux box that nobody uses at the keyboard (a build machine), you need one file: `carrier-server-<version>-<platform>-<arch>.tar.gz` from [the release](https://github.com/AshuLab/carrier/releases/latest), with `<platform>` `darwin` or `linux` and `<arch>` `arm64` or `x64`.

@@ -74,6 +74,9 @@ extension SessionsHost {
     func dismissClone(_ repo: String) async throws -> [ProjectClone] { throw NotFaked(request: "dismissClone") }
     func newProject(_ name: String, into parent: String?) async throws -> String { throw NotFaked(request: "newProject") }
     func hostInfo() async throws -> HostInfo { throw NotFaked(request: "hostInfo") }
+    func allowedHosts() async throws -> [AllowedHost]? { throw NotFaked(request: "allowedHosts") }
+    func allowHost(name: String, address: String, serverId: String, token: String?) async throws -> [AllowedHost]? { throw NotFaked(request: "allowHost") }
+    func removeAllowedHost(_ serverId: String) async throws -> [AllowedHost]? { throw NotFaked(request: "removeAllowedHost") }
     func listProjects() async throws -> [HostProject] { throw NotFaked(request: "listProjects") }
     func listDirectory(_ path: String) async throws -> DirectoryListing { throw NotFaked(request: "listDirectory") }
     func uploadAttachment(_ file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> HostAttachment { throw NotFaked(request: "beginAttachment") }

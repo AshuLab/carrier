@@ -71,6 +71,8 @@ export type SessionsPlaces = {
   dir: string;
   /** `sessions.db`, `sessions.sock` and the lock. */
   state: string;
+  /** `<state>/allowed-hosts.json`: the other hosts this server may use, their tokens included, readable by the user only (ADR 0120). */
+  allowedHosts: string;
   /** `<state>/sessions.sock`. */
   socket: string;
   logs: string;
@@ -91,5 +93,5 @@ export type SessionsPlaces = {
 export function sessionsPlacesOf(folder = carrierHome()): SessionsPlaces {
   const dir = join(folder, 'sessions');
   const state = join(dir, 'state');
-  return { dir, state, socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), scratch: join(dir, 'scratch'), calls: join(dir, 'calls'), pending: join(dir, 'pending'), data: join(dir, 'data'), icons: join(dir, 'project-icons') };
+  return { dir, state, allowedHosts: join(state, 'allowed-hosts.json'), socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), scratch: join(dir, 'scratch'), calls: join(dir, 'calls'), pending: join(dir, 'pending'), data: join(dir, 'data'), icons: join(dir, 'project-icons') };
 }

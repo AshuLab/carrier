@@ -422,6 +422,35 @@
   "github.unreachable": {
     "params": {}
   },
+  "host.blocked": {
+    "params": {}
+  },
+  "host.down": {
+    "params": {}
+  },
+  "host.incompatible": {
+    "params": {}
+  },
+  "host.itself": {
+    "params": {}
+  },
+  "host.listUnreadable": {
+    "params": {
+      "path": "example"
+    }
+  },
+  "host.otherServer": {
+    "params": {}
+  },
+  "host.token": {
+    "params": {}
+  },
+  "host.unanswered": {
+    "params": {}
+  },
+  "host.unreachable": {
+    "params": {}
+  },
   "models.failed": {
     "params": {
       "harness": "example"

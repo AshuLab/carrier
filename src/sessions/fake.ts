@@ -2,6 +2,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FakeClock } from '../orchestration/fake.ts';
 import type { Git, GitResult } from './git.ts';
+import { HostUnreachable, RequestRefused, type ConnectHost, type HostTarget, type UnreachableReason } from './remote-host.ts';
+import type { ChangeNotice } from './changes.ts';
 import type { Shell, ShellResult } from './shell.ts';
 import { createProjects, type GithubRepos } from './projects.ts';
 import { noGeneratorChosen, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
@@ -361,5 +363,60 @@ export class FakeShell implements Shell {
     if (this.pending !== undefined) await Promise.race([this.pending, new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }))]);
     if (signal.aborted) return { ok: false, code: null, aborted: true, output: '' };
     return this.results.get(command) ?? { ok: true };
+  }
+}
+
+/** Another host, as a test drives it: what it answers and refuses, a drop and a notice. `connect` is its `ConnectHost`. */
+export class FakeRemoteHost {
+  serverId = '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d';
+  version = '9.9.9';
+  /** While set, every connection fails with it. */
+  unreachable: UnreachableReason | undefined;
+  /** By command: the `data` of the reply, or a promise of it; throwing a `RequestRefused` refuses, and a command not here is refused as an unknown one. */
+  answers: Record<string, (fields: Record<string, unknown>) => unknown> = {};
+  /** What each connection was asked for with, and every request. */
+  targets: HostTarget[] = [];
+  requests: { cmd: string; fields: Record<string, unknown> }[] = [];
+  private open = new Map<() => void, ((notice: ChangeNotice) => void) | undefined>();
+
+  /** Connections not closed yet. */
+  get connections() {
+    return this.open.size;
+  }
+
+  connect: ConnectHost = async (target, notice) => {
+    this.targets.push(target);
+    if (this.unreachable !== undefined) throw new HostUnreachable(this.unreachable);
+    let end!: () => void;
+    const closed = new Promise<void>((resolve) => (end = resolve));
+    const close = () => {
+      this.open.delete(close);
+      end();
+    };
+    this.open.set(close, notice);
+    return {
+      serverId: this.serverId,
+      version: this.version,
+      closed,
+      close,
+      request: async (cmd, fields = {}) => {
+        if (this.open.has(close) === false) throw new HostUnreachable('unreachable');
+        this.requests.push({ cmd, fields });
+        const answer = this.answers[cmd];
+        if (answer === undefined) throw new RequestRefused('invalid request', 'request.invalid');
+        const data = await Promise.race([answer(fields), closed]);
+        if (this.open.has(close) === false) throw new HostUnreachable('unreachable');
+        return data;
+      },
+    };
+  };
+
+  notice(notice: ChangeNotice) {
+    for (const listener of this.open.values()) listener?.(notice);
+  }
+
+  /** The connections end as when the network goes. */
+  drop() {
+    for (const close of [...this.open.keys()]) close();
   }
 }

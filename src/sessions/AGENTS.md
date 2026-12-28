@@ -1,6 +1,6 @@
 # src/sessions
 
-The sessions service ([ADR 0013](../../docs/adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md)), a process of its own that holds user sessions and shares no state with the engine.
+The sessions service ([ADR 0013](../../docs/adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md)), its own process, holds user sessions and shares no state with the engine.
 It starts from the Carrier folder alone (ADR 0016), reads `providers.json` at each request through `account.ts` (ADR 0020), and writes `engine.json` and skills (`engine-requests.ts`, `skill-requests.ts`).
 It keeps its state in `<folder>/sessions/`, settings in `<folder>/sessions.json` (paths: `config/places.ts`).
 
@@ -9,7 +9,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 
 ## Files
 
-- `config.ts`: that file's schema, its defaults and the paths of the folder.
+- `config.ts`: that file's schema, defaults and folder paths.
 - `host.ts`: its lifecycle (lock, `sessions.db`, socket).
 - `attachments.ts`: the files of a message (`claimAttachments`, `releaseAttachments`, `sweepPending`); `attachment-uploads.ts`: how a client that cannot write to `pending` puts a file there, one handle per connection ([spec](../../docs/specs/sessions-service.md#attachments)).
   A chunk must stay under the 1 MiB frame of `src/connection/remote/gateway.ts`.
@@ -37,6 +37,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `plan.ts`: the plan's request schema and step types.
 - `references.ts`: the `@` tags.
 - `shell.ts`: the port a project's actions run through (`realShell`, its own process group); `FakeShell` in `fake.ts`, and no test runs a real command.
+- `remote-host.ts`: the port to another host (`ConnectHost`, `FakeRemoteHost`).
 - `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters.
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `apple/Tests/Fixtures/project-folder.json`), and `sameRepository` (`apple/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the service brings onto the Mac with the person's `gh` login (ADR 0015, 0063): `cloneRepo`, `githubRepos`, `repoBranches`, the projects requests ([spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests), [worktrees](../../docs/specs/worktree-state-in-projects.md)).
@@ -65,4 +66,4 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 `terminal/cli/commands/chat.ts` is its client and starts it detached (`detached.ts`, shared with `start`).
 `providers.json` may carry `label`, `icon`, `color` on an account (the icons and colors are in `src/config/providers.ts`; [how](../../docs/macos/settings-app.md)) and `textGenerators` and `textGenerator`.
 It also answers `usage` and `usageOverride` through [`src/usage`](../usage/AGENTS.md).
-`terminal/cli/commands/usage.ts` is `carrier usage`, which waits 45 s for it.
+`terminal/cli/commands/usage.ts` is `carrier usage` (waits 45 s).

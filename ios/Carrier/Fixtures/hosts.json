@@ -1198,7 +1198,9 @@
       "color": "teal",
       "access": "open",
       "serverId": "5e1f0000-0000-4000-8000-0000000000a2",
+      "allowedHosts": [{"serverId": "5e1f0000-0000-4000-8000-0000000000a1", "name": "Mac Studio", "address": "ws://127.0.0.1:1", "hasToken": false}],
       "offers": {
+        "allowedHosts": true,
         "agents": [
           {
             "name": "claude",

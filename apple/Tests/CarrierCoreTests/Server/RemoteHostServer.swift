@@ -129,6 +129,9 @@ final class RemoteHostServer: @unchecked Sendable {
     }
     /// The `allowHost` requests, in order, without their `cmd` and `id`.
     var allowRequests: [[String: String]] { lock.withLock { allows } }
+    /// The server ids it has in `allowedHosts`.
+    var allowedIds: [String] { lock.withLock { Self.entries(allowed).compactMap { $0["serverId"] as? String } } }
+    private static func entries(_ json: String) -> [[String: Any]] { (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [[String: Any]] ?? [] }
     /// The id `hostInfo` says from now on (nil: none); the app reads it when it connects, or when it looks at the host again.
     func set(serverId: String?) { lock.withLock { self.serverId = serverId } }
     /// What `usage` answers from now on: the JSON array of its accounts' quotas.
@@ -222,9 +225,13 @@ final class RemoteHostServer: @unchecked Sendable {
                     receive(connection)
                     return
                 }
-                if command == "allowedHosts" || command == "allowHost" {
+                if command == "allowedHosts" || command == "allowHost" || command == "removeAllowedHost" {
                     let (hosts, refusal) = lock.withLock { () -> (String, String?) in
                         if command == "allowHost" { allows.append(request.compactMapValues { $0 as? String }.filter { $0.key != "cmd" }) }
+                        if command == "removeAllowedHost" {
+                            let left = Self.entries(allowed).filter { $0["serverId"] as? String != request["serverId"] as? String }
+                            allowed = String(decoding: (try? JSONSerialization.data(withJSONObject: left)) ?? Data("[]".utf8), as: UTF8.self)
+                        }
                         return (allowed, command == "allowHost" ? allowRefusal : nil)
                     }
                     say(connection, refusal.map { #"{"id":\#(id),"ok":false,"error":"refused","code":"\#($0)","params":{}}"# } ?? ok(id, #"{"hosts":\#(hosts)}"#))

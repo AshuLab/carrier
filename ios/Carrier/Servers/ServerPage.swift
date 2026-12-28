@@ -20,6 +20,7 @@ struct ServerPage: View {
     /// Try again is looking: the page stays as it was for a host that does not answer meanwhile.
     @State private var retrying = false
     @State private var weekCost: Double?
+    @State private var users: HostUsers?
     /// The label column of the meters, which grows with the text size.
     @ScaledMetric(relativeTo: .caption) private var windowWidth: CGFloat = 46
 
@@ -51,7 +52,14 @@ struct ServerPage: View {
                     now(context.date)
                     limits(context.date)
                     doors(record)
-                    foot(standing)
+                }
+                // wherever this host stands: the permissions are on the other hosts
+                HostUsersGroup(record: record, users: $users).environment(\.settingsForm, true)
+                switch standing {
+                case .connected: foot(standing)
+                case .checking where retrying == false: foot(standing)
+                case .checking, .notAnswering, .sessionsDown: meta(record.fullAddress)
+                case .needsToken, .blocked, .needsUpdate: EmptyView()
                 }
             }
             .listStyle(.insetGrouped)
@@ -59,6 +67,7 @@ struct ServerPage: View {
             .contentMargins(.top, Tokens.Space.s8, for: .scrollContent)
         }
         .titleOnScroll(record.name)
+        .readUsers(of: record, into: $users)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { editing = true } label: { Image(systemName: "slider.horizontal.3") }.accessibilityLabel(Copy.phoneEditHost())
@@ -236,7 +245,6 @@ struct ServerPage: View {
                 action(Copy.phoneOpenTailscale()) { TailscaleMark(color: theme.accent) }
             }
         }
-        meta(record.fullAddress)
     }
 
     private func action<Icon: View>(_ title: String, @ViewBuilder icon: () -> Icon) -> some View {

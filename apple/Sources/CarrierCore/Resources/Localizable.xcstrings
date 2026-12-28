@@ -42720,6 +42720,220 @@
         }
       }
     },
+    "hostUsersAsking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking your hosts…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntando a tus servidores…"
+          }
+        }
+      }
+    },
+    "hostUsersKept %lld %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ did not answer, so any permission to use %3$@ stays on it."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ did not answer, so any permission to use %3$@ stays on them."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ no respondió, así que conserva cualquier permiso para usar %3$@."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ no respondieron, así que conservan cualquier permiso para usar %3$@."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "hostUsersKeptTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was removed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quitó %1$@"
+          }
+        }
+      }
+    },
+    "hostUsersNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No host may use it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún servidor puede usarlo"
+          }
+        }
+      }
+    },
+    "hostUsersNoneAnswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of those that answered may use it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno de los que respondieron puede usarlo"
+          }
+        }
+      }
+    },
+    "hostUsersNoneDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name it with @ in a message and you are asked."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nómbralo con @ en un mensaje y se te preguntará."
+          }
+        }
+      }
+    },
+    "hostUsersRemoveLabel %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the permission of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar el permiso de %1$@"
+          }
+        }
+      }
+    },
+    "hostUsersStillUses %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ did not answer, so it can still use %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no respondió, así que todavía puede usar %2$@."
+          }
+        }
+      }
+    },
+    "hostUsersTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosts whose agents may use it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidores cuyos agentes pueden usarlo"
+          }
+        }
+      }
+    },
+    "hostUsersUnasked %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not ask %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo preguntar a %1$@."
+          }
+        }
+      }
+    },
     "iconWords.asks": {
       "extractionState": "manual",
       "localizations": {
@@ -55467,13 +55681,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The host and its token are removed from this device. The host itself does not change."
+            "value": "The host and its token are removed from this device, and your other hosts can no longer use it. The host itself does not change."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor y su token se quitan de este dispositivo. El servidor en sí no cambia."
+            "value": "El servidor y su token se quitan de este dispositivo, y tus otros servidores dejan de poder usarlo. El servidor en sí no cambia."
           }
         }
       }
@@ -79330,13 +79544,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove %1$@? Its sessions leave the sidebar and its token is deleted."
+            "value": "Remove %1$@? Its sessions leave the sidebar, its token is deleted and your other hosts can no longer use it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Quitar %1$@? Sus sesiones salen de la barra lateral y se borra su token."
+            "value": "¿Quitar %1$@? Sus sesiones salen de la barra lateral, se borra su token y tus otros servidores dejan de poder usarlo."
           }
         }
       }

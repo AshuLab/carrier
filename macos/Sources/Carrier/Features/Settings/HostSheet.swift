@@ -21,6 +21,7 @@ struct HostSheet: View {
     @State private var notifies: Bool
     @State private var problem: String?
     @State private var confirming = false
+    @State private var users: HostUsers?
     private static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
     init(record: ServerRecord, saved: @escaping () -> Void, removed: @escaping () -> Void) {
@@ -45,6 +46,7 @@ struct HostSheet: View {
                 if let words = row.problem { AlertView(.warning, line: words) }
                 details(row)
                 if let problem { ProblemLine(text: problem, size: 11).padding(.horizontal, Tokens.Space.s4) }
+                HostUsersGroup(record: record, users: $users)
             }
             .padding(.horizontal, Tokens.Space.s18).padding(.top, Tokens.Space.s14).padding(.bottom, Tokens.Space.s12)
             SettingsDivider()
@@ -52,6 +54,7 @@ struct HostSheet: View {
         }
         .frame(width: 580).fixedSize(horizontal: false, vertical: true)
         .writingToolsBehavior(.disabled)
+        .readUsers(of: record, into: $users)
         // a sheet opened from a page that is a form inherits that, and a select outside a form draws the system's box at rest (see AddRemoteHostSheet)
         .environment(\.settingsForm, false)
         .onChange(of: address) { problem = nil }
@@ -127,7 +130,7 @@ struct HostSheet: View {
     }
 
     private func remove() {
-        ServerRegistry.shared.remove(record)
+        HostConnections.shared.remove(record)
         removed()
         dismiss()
     }

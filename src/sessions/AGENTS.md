@@ -18,10 +18,9 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `offers.ts`: what the host offers and its revision ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), [spec](../../docs/specs/sessions-service.md#offers)); `changes.ts` says it changed (`subscribe { offers }`).
 - `projects-rev.ts`: the revision of the projects list ([ADR 0081](../../docs/adr/server/0081-a-host-says-when-its-projects-change.md), [spec](../../docs/specs/sessions-service.md#projects-notices)); `changes.ts` says it changed (`subscribe { projects }`).
   A new writer of `projects.json` in the service calls `changes.projectsChanged()` after it writes, or no client hears it.
-- `harness-models.ts`: the full model ids of a harness as a role names them (`harnessModels`; Antigravity's come from `agy models` on the host; [spec](../../docs/specs/sessions-service.md#models-of-a-harness-for-a-role), [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), ADR 0084).
+- `harness-models.ts`: the full model ids of a harness as a role names them (`harnessModels`; Antigravity's come from `agy models` on the host; [spec](../../docs/specs/sessions-service.md#models-of-a-harness-for-a-role), ADR 0079, 0084).
 - `changes.ts`: the change hub, the one place that says the sessions changed ([ADR 0076](../../docs/adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md), [spec](../../docs/specs/sessions-service.md#change-notices)).
-  A write that `list` or `events` shows calls `rowChanged(id)` (a row written through `updateRow`, or the live, background and preparation marks) or `store` (an event), or `changes.sessionsChanged()` and `changes.sessionChanged(id)` for what has no row to write; `session-data.ts` says `changed` when a row's lines or pull request differ.
-  A new write to a session that a list or `events` shows goes through them, or no client hears it.
+  A write that `list` or `events` shows calls one of these, or no client hears it: `rowChanged(id)` (a row written through `updateRow`, or the live, background and preparation marks) or `store` (an event), or `changes.sessionsChanged()` and `changes.sessionChanged(id)` for what has no row to write; `session-data.ts` says `changed` when a row's lines or pull request differ.
   `filesChanged(id)` is the explorer's `files` notice (`subscribe { fileSessionIds }`): `file-watch.ts` and a turn that ends call it; it keeps nothing awake.
 - `pages.ts`: the HTML pages an agent shows with `html_show`, a copy of each in its session's folder ([spec](../../docs/specs/html-pages.md)).
 - `idle.ts`: the rule that ends the host.
@@ -66,4 +65,4 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 `terminal/cli/commands/chat.ts` is its client and starts it detached (`detached.ts`, shared with `start`).
 `providers.json` may carry `label`, `icon`, `color` on an account (the icons and colors are in `src/config/providers.ts`; [how](../../docs/macos/settings-app.md)) and `textGenerators` and `textGenerator`.
 It also answers `usage` and `usageOverride` through [`src/usage`](../usage/AGENTS.md).
-`terminal/cli/commands/usage.ts` is `carrier usage`, which checks the hello lists `usage` and waits 45 s for it.
+`terminal/cli/commands/usage.ts` is `carrier usage`, which waits 45 s for it.

@@ -91,6 +91,7 @@ function Page({ host, ...props }: Props & { host: Host }) {
       key={session.sessionId}
       {...{ host, hosts, otherHost, where, preferences, aside, dictation }}
       openSession={session}
+      row={row}
       open={(sessionId) => setOpen({ sessionId })}
       openHere={host.id === LOCAL ? ({ do: how, path }) => ask(how === 'open' ? 'openFile' : 'showFile', { path }) : undefined}
       askApart={row && ((words) => askApart({ hosts, where }, row, words))}

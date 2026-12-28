@@ -121,10 +121,10 @@ private struct CallWindowView: View {
         let title = entry?.title() ?? Copy.callsOperator()
         return WindowHeader(leadingInset: leadingInset) {
             if let open = shell.subagentHeader {
-                CarrierButtonGroup { IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBackToConversation(), size: .large) { shell.leaveSubagent() } }
+                IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBackToConversation(), size: .large) { shell.leaveSubagent() }
                 HeaderTitle(title: open.title, subtitle: open.subtitle(of: title))
             } else {
-                CarrierButtonGroup {
+                HStack(spacing: Tokens.Space.none) {
                     IconButton(icon: .chevronLeft, name: Copy.callsOlder(), enabled: beside.older != nil, size: .large) { go(to: beside.older) }
                     IconButton(icon: .chevronRight, name: Copy.callsNewer(), enabled: beside.newer != nil, size: .large) { go(to: beside.newer) }
                 }

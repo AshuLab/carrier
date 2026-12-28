@@ -5,12 +5,12 @@ export function windowLayout({ 'appearance.cards': cards, 'appearance.cardBorder
   return {
     variant: cards ? (solid ? 'floating' as const : 'inset' as const) : 'sidebar' as const,
     window: [
-      'h-svh bg-(--window) [--bar:3.75rem] [--bar-top:0.5rem]', // the bar's middle is the one of the window's buttons (`desktop/src/window/main-window.ts`)
+      'h-svh bg-(--window) [--bar:3.25rem] [--bar-top:0.5rem]', // the bar's middle is the one of the window's buttons (`desktop/src/window/main-window.ts`)
       // see-through, the sidebar shows the window; the cards then stand on the sidebar's color
       cards && solid === false ? '[--window:var(--sidebar)]' : '[--window:var(--background)]',
       // the quiet texts are told apart from a picture too
       hasPicture && 'bg-transparent [--muted-foreground:color-mix(in_oklab,var(--foreground)_75%,transparent)] has-data-[variant=inset]:bg-transparent',
-      cards && 'md:[--bar:3.25rem] md:[--bar-top:0px]', // a card's margin is over it
+      cards && 'md:[--bar:2.75rem] md:[--bar-top:0px] md:[--card-gap:0.5rem]', // a card's margin is over it and beside it
     ],
     sidebar: [
       solid === false && '*:data-[slot=sidebar-inner]:bg-transparent',

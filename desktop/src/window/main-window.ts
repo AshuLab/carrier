@@ -39,7 +39,7 @@ export function mainWindow({ url, preload, floating, hidden, ready, staysOpen, q
     autoHideMenuBar: true,
     // the page draws the bar, and leaves the room of the Mac's three buttons (`window-bar` of its index.css)
     // a window that turns see-through later keeps on screen what the page moved or took away, so it is born so
-    ...(process.platform === 'darwin' && { vibrancy: 'under-window' as const, backgroundColor: '#00000000', titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 27 } }),
+    ...(process.platform === 'darwin' && { vibrancy: 'under-window' as const, backgroundColor: '#00000000', titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 23 } }),
     webPreferences: { preload, additionalArguments: app.isPackaged ? [INSTALLED] : [], sandbox: true, contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required', devTools: app.isPackaged === false },
   });
   const { webContents } = window;

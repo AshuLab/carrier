@@ -361,13 +361,12 @@ private func worktreeSession() throws -> SessionRecord {
 @Test func theTitleBarSaysTheTitleAndTheWorkspaceOfAFolderSession() throws {
     let row = sessionRows([try session("plain", folder: "/Users/dev/web", title: "Explore")], bundle: english.bundle, locale: english.locale)[0]
     #expect(conversationTitle(row, bundle: english.bundle, locale: english.locale) == "Explore")
-    #expect(conversationSubtitle(row) == "web")
+    #expect(row.workspace == "web" && conversationWorktree(row) == nil)
 }
 
 @Test func theTitleBarSaysTheWorktreeFolderOfAWorktreeSession() throws {
     let row = sessionRows([try worktreeSession()], bundle: english.bundle, locale: english.locale)[0]
-    // the project and, after it, the worktree's folder
-    #expect(conversationSubtitle(row) == "web · fix")
+    #expect(row.workspace == "web" && conversationWorktree(row) == "fix")
     #expect(row.branchFrom == "main")
 }
 

@@ -1,6 +1,5 @@
 import { FolderIcon } from '@/components/icons';
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { Capsule } from '@/components/Capsule';
 import { WithPanel } from '@/components/WithPanel';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
@@ -16,6 +15,7 @@ import { activityOf } from '../../core/sessions/activity.ts';
 import { CallHeader } from '../call/CallHeader.tsx';
 import { FilesPanel } from '../files/FilesPanel.tsx';
 import { SentMessage } from '../message/SentMessage.tsx';
+import { ProjectIcon } from '../projects/ProjectIcon.tsx';
 import { titleOf } from '../sessions/session-words.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { BackgroundMenus } from './BackgroundMenus.tsx';
@@ -32,7 +32,7 @@ const locale = navigator.language;
 
 /** What a session said and did, where the next message is written, and its files at the right. */
 export function Conversation(props: ConversationProps & OpenConversation) {
-  const { host, where, preferences, openSession: { sessionId, message }, openHere, open, askApart, conversation, box, cleared, files, links } = props;
+  const { host, where, preferences, row, openSession: { sessionId, message }, openHere, open, askApart, conversation, box, cleared, files, links } = props;
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
@@ -97,13 +97,17 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     after: written.sending && (message !== written.sending || isFirst === false) && <PersonMessage isSending><SentMessage host={host.connection} message={written.sending} /></PersonMessage>,
   };
   const stopTasks = (tasks: string[]) => run(Promise.all(tasks.map((taskId) => conversation.stopTask(taskId))));
-  const place = session && (session.scratch ? copy.sessionScratchFolder(locale) : session.workspace.kind === 'worktree' ? session.workspace.branch : session.folder.split('/').at(-1));
+  const worktree = session?.workspace.kind === 'worktree' ? session.folder.split('/').at(-1) : undefined;
+  const of = row && {
+    icon: <ProjectIcon host={host} project={row.listed} path={row.base} name={row.project} scratch={row.session.scratch} className="size-5 rounded-[5px] after:rounded-[5px] **:data-[slot=avatar-fallback]:rounded-[5px] **:data-[slot=avatar-fallback]:text-[0.5625rem] **:data-[slot=avatar-image]:rounded-[5px] [&_svg]:size-3!" />,
+    name: row.session.scratch ? copy.sessionScratch(locale) : row.project,
+  };
   const menus = <BackgroundMenus work={work} cleared={cleared} open={open} openSubagent={setSubagent} stop={stopTasks} />;
   return (
     <>
-      {session?.call ? <CallHeader where={where} sessionId={sessionId} calls={calls} open={open}>{menus}</CallHeader> : <PageHeader where={where} title={titleOf(session ?? { title: null })} subtitle={[session?.agent, place].filter(Boolean).join(' · ')}>
+      {session?.call ? <CallHeader where={where} sessionId={sessionId} calls={calls} open={open}>{menus}</CallHeader> : <PageHeader where={where} title={titleOf(session ?? { title: null })} of={of} subtitle={worktree}>
         {menus}
-        <Capsule><Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderIcon /></Button></Capsule>
+        <Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderIcon /></Button>
       </PageHeader>}
       <WithPanel label={copy.explorerResize(navigator.language)} size={420} isFull={isFull} panel={explorer.isOpen && <FilesPanel explorer={files} preferences={preferences} isFull={isFull} setFull={setFull} openHere={folder ? (how, path) => run(openHere!({ do: how, path: [folder, path].filter(Boolean).join('/') })) : undefined} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
         {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} stop={(taskId) => stopTasks([taskId])} feed={{ events, chosen, actions: { ...actions, isBusy: looked.subagent.status === 'running', quote: undefined, fork: undefined, send: undefined } }} /> : (

@@ -6,10 +6,6 @@ import SwiftUI
 /// the toolbar's glass is taller than these labels need and cannot be made smaller.
 public struct ToolbarPillButton: View {
     public static let height = CarrierButtonStyle.Size.regular.height
-    /// The height of the toolbar's own buttons (the sidebar's, ‹ ›): the buttons that stand beside them on glass of their own are this tall.
-    public static let toolbarHeight = CarrierButtonStyle.Size.toolbar.height
-    /// The size of an icon on glass that tall, as the toolbar's own buttons draw theirs.
-    public static let toolbarGlyph = CarrierButtonStyle.Size.toolbar.glyph
 
     let title: String
     var icon: AppIcon?

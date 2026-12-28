@@ -109,7 +109,7 @@ struct PanelView: View {
         switch model.shell.selection {
         case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? fleetOffSubtitle(FleetFacts(setup: nil, providers: nil, projects: [], config: EngineConfigStore.shared.read(host: HostConnections.shared.thisMac.id)).config)
         case .sessions: sessionsPage(model.sessions.rows, by: effectiveSort, filter: model.filter, hosts: model.sessions.hosts).subtitle
-        case .session: openSession.map(conversationSubtitle) ?? model.shell.run.map { runHeader($0, parent: parentRow(of: $0)).subtitle } ?? ""
+        case .session: openSession.map { conversationWorktree($0) ?? "" } ?? model.shell.run.map { runHeader($0, parent: parentRow(of: $0)).subtitle } ?? ""
         case .terminals: terminalsSubtitle(count: terminalStore.standaloneTerminals().count)
         case .terminal(let id): terminalStore.standaloneTerminal(id: id)?.subtitle() ?? ""
         case .archive: archivePage(model.sessions.rows, by: archiveSort, query: "").subtitle
@@ -163,7 +163,7 @@ struct PanelView: View {
         // the sidebar and the detail are our own two columns (`SidebarSplit`), not a `NavigationSplitView`: the system's sidebar paints its own glass and leaves a seam, and the
         // window has one surface under both, with the sidebar's own over it while it is solid
         SidebarSplit(shown: shell.sidebarShown, width: SidebarStore().width, resized: { SidebarStore().width = $0 }) { SidebarSurface() } sidebar: {
-            SidebarView(snapshot: off ? kept?.snapshot.asOfNow : kept?.snapshot, state: model.state, epicsOff: off, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, toggleUsage: { shell.toggleUsage() }, newSessionIn: { path, host in
+            SidebarView(shell: shell, snapshot: off ? kept?.snapshot.asOfNow : kept?.snapshot, state: model.state, epicsOff: off, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, toggleUsage: { shell.toggleUsage() }, newSessionIn: { path, host in
                 model.newSession.start(in: path, host: host)
                 shell.selection = .newSession
             }, scratch: model.scratchStart, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
@@ -185,7 +185,7 @@ struct PanelView: View {
         } detail: {
             // the right panel is ours, not `.inspector`: that one loops AppKit's layout while the window resizes and the app dies with
             // "more Update Constraints passes than there are views"
-            // the header is ours: the top row of the page's card (or of the window's surface with no cards), and the room it takes is the page's top safe area, the
+            // the header is ours: the top row of the page's card (or of the window's surface with no cards), and the page starts below it, the
             // same for every page
             HStack(spacing: Tokens.Space.none) {
                 VStack(spacing: layout.gap) {
@@ -234,8 +234,7 @@ struct PanelView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    // the header is a bar over the page's top: a page that scrolls runs under it, and the system blurs what is under it only while content is there
-                    // (the soft edge); a page that does not scroll starts below it
+                    // the page starts and scrolls below the header
                     .windowHeader { header(pageItems: $0) }
                     // the Terminal page is not a card: the terminal is, inside it, and the header and the tab bar rest on the window
                     .panelCard(isTerminalPage ? LayoutMetrics(cards: false, border: false) : layout, clipsWithoutCards: isTerminalPage == false)

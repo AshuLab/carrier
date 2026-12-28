@@ -53,7 +53,7 @@ struct FileExplorerPanel: View {
     private var header: some View {
         HStack(spacing: Tokens.Space.s8) {
             Glyph(.folder, size: 15).foregroundStyle(.secondary).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s8) {
                 Text(model.root?.name ?? "").scaledFont(13, weight: .semibold).lineLimit(1).truncationMode(.middle)
                 if let branch = model.root?.branch {
                     HStack(spacing: Tokens.Space.s3) {
@@ -83,7 +83,7 @@ struct FileExplorerPanel: View {
             IconButton(icon: .close, name: Copy.explorerClose(), action: close)
         }
         .padding(.leading, leadingInset).padding(.trailing, Tokens.Space.s10)
-        .frame(minHeight: 52)
+        .frame(height: HeaderMetrics.height)
     }
 
     /// The top of the tree's column: the filter by name, whose answer takes the tree's place (what is typed is asked of the host, which looks through the whole folder), and beside it the

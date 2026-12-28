@@ -3,17 +3,12 @@ import CoreGraphics
 import Testing
 @testable import CarrierUI
 
-// The header's items are the same distance from its left, right and top, and the 36 pt capsules in its 52 pt row leave the same above and below: 8 all round.
-@Test func theHeadersCapsulesLeaveTheSameMarginOnEverySide() {
-    #expect((HeaderMetrics.height - ToolbarPillButton.toolbarHeight) / 2 == HeaderMetrics.edge)
-    #expect(HeaderMetrics.edge == CGFloat(LayoutMetrics.gap))
-}
-
-// A capsule 8 pt in from the card's top-left corner never enters the corner square (the card's 12 pt radius), so it stays inside the card's rounded corner.
-@Test func aCapsuleAnEdgeInFromTheCardsCornerStaysOutOfTheRoundedCornerSquare() {
-    let radius = ToolbarPillButton.toolbarHeight / 2
-    let centre = HeaderMetrics.edge + radius
-    // the nearest the capsule's end comes to the corner is its centre's distance minus its radius; it is past the corner square's diagonal (12 * sqrt 2) when it is more than that
-    let nearest = (centre * centre * 2).squareRoot() - radius
-    #expect(nearest > CGFloat(LayoutMetrics.radius) * 2.0.squareRoot())
+// The fill of a header's button, round and only there under the pointer, stays inside the rounded corner of the card the header is the top of.
+@Test func aButtonAtTheEndOfTheHeaderStaysInsideTheCardsRoundedCorner() {
+    let radius = HeaderMetrics.itemHeight / 2, corner = CGFloat(LayoutMetrics.radius)
+    let centre = CGPoint(x: HeaderMetrics.edge + radius, y: HeaderMetrics.height / 2)
+    // from the centre of the corner's arc to the farthest point of the button, toward the corner
+    let reach = radius - hypot(centre.x - corner, centre.y - corner)
+    #expect(reach < corner - 4)
+    #expect((HeaderMetrics.height - HeaderMetrics.itemHeight) / 2 >= 6)
 }

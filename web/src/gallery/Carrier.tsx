@@ -1,7 +1,7 @@
 import { AccountMark } from '@/components/AccountMark';
 import { LineCounts } from '@/components/LineCounts';
 import { ProjectTile } from '@/components/ProjectTile';
-import { BotIcon, ChevronLeftIcon, ChevronRightIcon, FolderIcon, InboxIcon, PencilIcon, SleepIcon, SparklesIcon, TerminalIcon } from '@/components/icons';
+import { BotIcon, FolderIcon, InboxIcon, PencilIcon, SleepIcon, SparklesIcon, TerminalIcon } from '@/components/icons';
 import { useState } from 'react';
 import { Bars, Figure } from '@/components/Bars';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
@@ -70,7 +70,7 @@ export function Carrier() {
         <FoldCard status="failed" title="Preparing the worktree" action={<Button size="xs" variant="ghost">Cancel</Button>} footer="Under the line, also while it is folded." />
       </Piece>
       <Piece name="Capsule">
-        <Capsule><Button variant="ghost" size="icon-sm" aria-label="Back"><ChevronLeftIcon /></Button><Button variant="ghost" size="icon-sm" aria-label="Forward"><ChevronRightIcon /></Button></Capsule>
+        <Capsule><Button variant="ghost" size="sm"><BotIcon />0</Button><Button variant="ghost" size="sm"><TerminalIcon />0</Button></Capsule>
         <Capsule isWorking><Button variant="ghost" size="sm"><BotIcon />1</Button><Button variant="ghost" size="sm"><TerminalIcon />2</Button></Capsule>
       </Piece>
       <Piece name="Notice, Problem">

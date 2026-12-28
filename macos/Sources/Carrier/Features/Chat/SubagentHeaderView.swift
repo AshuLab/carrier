@@ -2,40 +2,40 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// The pieces of the window's header (`PanelHeader.swift` places them) the pages share: the title over the line that says what it is, and while a subagent view is open
-// its state. The header is as high as the round glass buttons beside it, whatever the title: what does not fit is cut, never wrapped.
+// The pieces of the window's header (`PanelHeader.swift` places them) the pages share: the title in its line, and while a subagent view is open its state.
 
-/// The title of the window's header over its line: a page's name over what it counts, or the subagent's description over "Explore · Subagent of <the session's title>".
-/// With no line the title is alone, centred.
+/// The title of the window's header, all in one line: what it belongs to (a session's project) before it and, quiet after it, what a page counts, the session's worktree or whose subagent it is.
+/// What does not fit is cut, never wrapped, and the quiet words are the first to go.
 struct HeaderTitle: View {
-    /// As high as the round glass buttons of the header.
-    static let height: CGFloat = 34
-
-    /// The bases of the two lines. They follow the person's text size up to 14 and 12 pt and no further: past that the two lines are taller than the
-    /// round buttons (39 pt at 130 %) and spill out of the header, which the system's own title, that does not scale, never did.
-    static func bases(percent: Int) -> (title: CGFloat, subtitle: CGFloat) {
-        (min(13, 14 * 100 / CGFloat(percent)), min(11, 12 * 100 / CGFloat(percent)))
-    }
-
     let title: String
-    let subtitle: String
-    @Environment(\.textScale) private var textScale
+    var subtitle = ""
+    /// The session whose project goes first.
+    var of: SessionRow?
 
     var body: some View {
-        let bases = Self.bases(percent: textScale.percent)
-        VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-            Text(title).scaledFont(bases.title, weight: .semibold).lineLimit(1).truncationMode(.tail)
-            if subtitle.isEmpty == false {
-                Text(subtitle).scaledFont(bases.subtitle).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+        HStack(spacing: Tokens.Space.s8) {
+            if let of {
+                ProjectIcon(base: of.base, host: of.host, name: of.workspace, colorKey: projectColorKey(of.base), scratch: of.scratch, side: 20, solid: true).accessibilityHidden(true)
             }
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s6) {
+                if let of {
+                    Group {
+                        Text(of.workspace).foregroundStyle(.secondary)
+                        Text(verbatim: "/").foregroundStyle(.tertiary).accessibilityHidden(true)
+                    }
+                    .scaledFont(13).layoutPriority(2)
+                }
+                Text(title).scaledFont(13, weight: .semibold).layoutPriority(1)
+                if subtitle.isEmpty == false { Text(subtitle).scaledFont(11).foregroundStyle(.secondary).padding(.leading, Tokens.Space.s4) }
+            }
+            .lineLimit(1).truncationMode(.tail)
         }
-        .frame(height: Self.height, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }
 
 /// The first segment of a subagent view's capsule (`SessionHeaderCluster`): Running with its timer, Finished with its duration, Failed or Stopped, with the mark of its state, as tall as the
-/// header's round buttons. The capsule's glass, and the arc that turns round it while the subagent runs, are the capsule's.
+/// header's buttons. The fill and the arc that turns round it while the subagent runs are the capsule's.
 struct SubagentStateSegment: View {
     let header: SubagentHeader
     /// The time the timer reads instead of the clock; a test sets it.
@@ -50,8 +50,8 @@ struct SubagentStateSegment: View {
                 words(0)
             }
         }
-        .scaledFont(14, weight: .medium).monospacedDigit()
-        .padding(.horizontal, Tokens.Space.s14).frame(height: ToolbarPillButton.toolbarHeight)
+        .scaledFont(13, weight: .medium).monospacedDigit()
+        .padding(.horizontal, Tokens.Space.s10).frame(height: HeaderMetrics.itemHeight)
         .accessibilityElement(children: .combine)
     }
 
@@ -79,7 +79,7 @@ struct SubagentStopSegment: View {
                 Glyph(.stopFilled, size: 13).foregroundStyle(.red)
             }
         }
-        .buttonStyle(.carrier(.ghost, size: .toolbar, tint: .primary))
+        .buttonStyle(.carrier(.ghost, size: .regular, tint: .primary))
         .help(Copy.epicsToolbarStopSubagentHelp())
     }
 }

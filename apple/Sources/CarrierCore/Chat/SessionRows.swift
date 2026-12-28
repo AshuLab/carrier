@@ -45,9 +45,7 @@ public func conversationTitle(_ row: SessionRow, bundle: Bundle? = nil, locale: 
 }
 
 /// The line under the title: the workspace. The worktree's folder name tells where it works.
-public func conversationSubtitle(_ row: SessionRow) -> String {
-    row.branch == nil ? row.workspace : "\(row.workspace) · \(worktreeFolderName(row))"
-}
+public func conversationWorktree(_ row: SessionRow) -> String? { row.branch == nil ? nil : worktreeFolderName(row) }
 
 /// A provider run open in the window: it is no row of the list, so the header is told its title (from the host's summary) and the session that started it by the conversation.
 public struct OpenRun: Equatable {

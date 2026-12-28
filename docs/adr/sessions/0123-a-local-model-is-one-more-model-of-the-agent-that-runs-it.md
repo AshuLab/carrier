@@ -1,6 +1,6 @@
 # 0123 - A local model is one more model of the agent that runs it
 
-- Status: proposed; extends [0013](0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) and [0121](0121-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md)
+- Status: proposed; extends [0013](0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) and [0125](0125-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md)
 - Date: 2026-12-28
 
 ## Context

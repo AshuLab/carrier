@@ -402,6 +402,7 @@ export default defineConfig({
           collapsed: false,
           items: [
             { text: 'Connect your agents', link: '/server/agents/connect-your-agents' },
+            { text: 'Chat with another agent', link: '/server/agents/other-agents' },
             { text: 'Agents, accounts and roles', link: '/server/agents/agents-accounts-roles' },
             { text: 'Providers and accounts', link: '/server/agents/providers-and-accounts' },
             { text: 'Customize an account', link: '/server/agents/customize-an-account' },

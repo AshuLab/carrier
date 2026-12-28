@@ -26,13 +26,13 @@
 
 > **Status:** early (0.x) and built for personal use.
 > The main app is for macOS, the server also runs on Linux, and the iPhone and iPad app is built from source for now.
-> Agents run as the regular `claude`, `codex` and `agy` CLIs with **your permissions** and no isolation.
+> Agents run as their regular CLIs (`claude`, `codex`, `agy` and the others) with **your permissions** and no isolation, and a new session does not ask before it acts.
 > Read [Security](#security) before pointing it at anything you care about.
 
 ## What it does
 
 - **Sessions.** Chat with Claude Code, Codex, Antigravity, OpenCode, GitHub Copilot, Kilo Code, Goose, Qwen Code or another agent that speaks ACP (Cursor, Grok, Gemini and more), with several accounts and local models (LM Studio, Ollama).
-  Each session works in your folder or in a worktree of its own, and asks before it acts according to its permissions.
+  Each session works in your folder or in a worktree of its own, and starts in Free: it acts without asking, until you pick a more careful access.
   Steer it while it works, fork it, switch it to another agent or hand a task to one ([chat](docs/macos/chat.md), [new session](docs/macos/new-session.md)).
 - **Agents that work together.** Ask an agent to start other sessions, write to the ones you name with `@`, or give a task to another account or model, and their answers come back to it.
   It never has more permission than the session that asks.
@@ -80,7 +80,7 @@ More options (upgrade, uninstall): [install](docs/install.md).
 
 ## First run
 
-Open the app: a welcome walks you through the setup, and **New Session** starts a chat with one of your agents.
+Open the app: a welcome asks for your agent and how much it can do, and ends on a new session.
 From a terminal, the same is:
 
 ```bash

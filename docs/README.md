@@ -21,7 +21,7 @@ Specs and research are history (each says whether it was built); the area docs s
 ## The macOS app, by area
 
 - [app-shell](macos/app-shell.md): the app shell: Dock, menu bar item, window, sidebar and file icons, and Updates: the update pill (the About page is in settings).
-- [onboarding](macos/onboarding.md): Onboarding: the first-run flow that checks the agents, the programs and the permissions, when it shows and how to reopen it.
+- [onboarding](macos/onboarding.md): Onboarding: the first-run flow that asks for the agent, its access and the look, when it shows and how to reopen it.
 - [lifecycle](macos/lifecycle.md): Lifecycle: how the app starts and replaces the engine and the sessions service.
 - [sessions](macos/sessions.md): Sessions: the home, the archive and how the app reads the sessions service.
 - [new-session](macos/new-session.md): Sessions: a new session as a plan, its workspace, worktree and preparation.
@@ -39,6 +39,8 @@ Specs and research are history (each says whether it was built); the area docs s
 - [palette](macos/palette.md): Command palette: ⌘P opens a box to go to places and run actions from the keyboard.
 - [settings](macos/settings.md): Settings: the window, its sidebar, its search and Sessions, Chat and About.
 - [settings-app](macos/settings-app.md): Settings: General, Providers, Appearance, Notifications, Keybindings and Terminal.
+- [settings-server](macos/settings-server.md): Settings: the Server page, the server of this Mac.
+- [settings-servers](macos/settings-servers.md): Settings: the Remote Hosts page.
 - [settings-carrier](macos/settings-carrier.md): Settings: Watching, Roles, Identities, Behavior and Engine.
 
 The iPhone app, whose code map is `ios/AGENTS.md`:

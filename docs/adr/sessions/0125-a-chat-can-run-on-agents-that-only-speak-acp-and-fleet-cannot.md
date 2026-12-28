@@ -1,4 +1,4 @@
-# 0121 - A chat can run on agents that only speak ACP, and Fleet cannot
+# 0125 - A chat can run on agents that only speak ACP, and Fleet cannot
 
 - Status: proposed; extends [0013](0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) and [0020](../agents/0020-accounts-live-in-a-file-both-processes-read.md); amended by [0122](0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)
 - Date: 2026-12-28

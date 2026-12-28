@@ -1,6 +1,6 @@
 # 0122 - Every chat has one access scale, and a new session starts free
 
-- Status: proposed; amends [0033](0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md) and [0036](0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) (the levels) and [0121](0121-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md) (each agent started asking)
+- Status: proposed; amends [0033](0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md) and [0036](0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) (the levels) and [0125](0125-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md) (each agent started asking)
 - Date: 2026-12-28
 
 ## Context

@@ -3,7 +3,7 @@
 ## Requirements
 
 - A Mac with `git` and the GitHub CLI (`gh`), from [Homebrew](https://brew.sh) or wherever you get your tools: Carrier needs no Node.js, in the app, the formula or the server ([ADR 0108](adr/release/0108-the-app-and-the-formula-ship-the-aot-executable-and-carrier-needs-no-node.md)). The Homebrew install below brings `git` and `gh` if they are missing. Only the npm package (`@ashulab/carrier`) runs on the Node.js 22 or newer you have. The app needs a Mac on macOS 26 or later, Apple Silicon or Intel (an Intel Mac cannot go past macOS 26, so its app stops there too). Working from a clone needs Node.js 26 and pnpm 12.
-- At least one of the `claude`, `codex` and `agy` (Antigravity) CLIs, installed and logged in from the terminal where you run Carrier. For local models, LM Studio or Ollama running.
+- At least one of the `claude`, `codex` and `agy` (Antigravity) CLIs, installed and logged in from the terminal where you run Carrier. A chat can also run on [other agents](configuration.md#other-agents-over-acp), such as OpenCode or GitHub Copilot; Fleet needs one of those three. For local models, LM Studio or Ollama running.
 - A GitHub identity for each role: [Agent Forge](https://github.com/AshuLab/agent-forge) bot profiles, or your own `gh` login. Two different ones is the clean way; if you cannot get a second one, pick the same for both and they share it: what they publish is signed with their role, and both then act with everything that login's token can do.
 - The target repos use the [Solve](https://github.com/AshuLab/skills) flow (see [preparing a repo](preparing-a-repo.md)).
 

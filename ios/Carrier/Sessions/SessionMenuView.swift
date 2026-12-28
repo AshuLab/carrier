@@ -40,7 +40,7 @@ struct SessionMenuView: View {
     /// In the chat the box already says what the session does, so the reason is that word ("Working", as the design has it) and not the sentence the list gives; one that is no state (background work) keeps its sentence.
     private func short(_ reason: String) -> String {
         guard inChat else { return reason }
-        if row.state == .working { return Copy.sessionStatusWorking() }
+        if row.turnState == .working { return Copy.sessionStatusWorking() }
         if row.state == .waiting { return Copy.sessionWaitingForYou() }
         return reason
     }

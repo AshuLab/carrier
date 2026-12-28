@@ -65,6 +65,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A session whose turn ended while its agents go on shows its clock and its ring in blue, and in violet only while a turn runs.
 - A host that is removed while it was being asked something is no longer connected to again.
 - The Usage page of the Mac app fits in a narrow window: its search shrinks, where before the page was cut at the right.
 

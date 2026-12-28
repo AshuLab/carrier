@@ -27,6 +27,8 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     public let workspace: Workspace?
     /// Whether the session's agent process runs: a closed one is resumed before a message is sent to it.
     public let live: Bool
+    /// Whether a turn runs now; nil from a host that does not say.
+    public let turn: Bool?
     public let preparation: Preparation?
     /// How the last turn ended; nil before any, from a host that does not say, and for a value this app does not know.
     public enum Outcome: String, Decodable, Sendable { case ok, interrupted, error }
@@ -94,7 +96,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let from: String?
     }
 
-    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, pinned, snoozedUntil, seenAt, draft, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom, scratch, call, callSeconds }
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, turn, pinned, snoozedUntil, seenAt, draft, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom, scratch, call, callSeconds }
     private struct Kind: Decodable {
         let kind: String
         let base: String?
@@ -118,6 +120,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         seenAt = try values.decodeIfPresent(Int.self, forKey: .seenAt)
         draft = (try? values.decodeIfPresent(SessionDraftRecord.self, forKey: .draft)) ?? nil
         live = try values.decode(Bool.self, forKey: .live)
+        turn = (try? values.decodeIfPresent(Bool.self, forKey: .turn)) ?? nil
         // a value this app does not know is no preparation, as a host that leaves the field out
         preparation = (try? values.decodeIfPresent(Preparation.self, forKey: .preparation)) ?? nil
         kept = try values.decodeIfPresent(Bool.self, forKey: .kept) ?? false

@@ -167,7 +167,7 @@ enum PendingWork: Equatable {
 }
 
 func pendingWork(_ row: SessionRow) -> PendingWork? {
-    switch row.state {
+    switch row.turnState {
     case .working: .working
     case .waiting: .waiting
     case .idle, .done: agentWorkCount(row) == 0 ? nil : .background(count: agentWorkCount(row))
@@ -197,7 +197,7 @@ public func archiveStopsQuestion(_ row: SessionRow, bundle: Bundle? = nil, local
 /// Why a session cannot be deleted now, nil when it can: the host refuses one that works, waits or has agent work in the background, as it does an
 /// archive, and its worktree cannot be removed under a running agent.
 public func deleteBlock(_ row: SessionRow, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    switch row.state {
+    switch row.turnState {
     case .working: Copy.deleteBlockWorking(bundle: bundle, locale: locale)
     case .waiting: Copy.deleteBlockWaiting(bundle: bundle, locale: locale)
     case .idle, .done: agentWorkCount(row) == 0 ? nil : Copy.deleteBlockBackground(count: agentWorkCount(row), bundle: bundle, locale: locale)

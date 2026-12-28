@@ -115,6 +115,7 @@ Its ring and its clock go on, in cyan and not in the violet of one that writes, 
 The Claude adapter decides which task is agent work, and the app only reads the `agentWork` of each `BackgroundTask`; a host that does not send it reads as agent work, as before.
 A task with `agentWork` false is a background process (a command, a monitor, a dev server): it does not hold the session, so one left with only processes is Done while unread and idle after, with no ring and no clock, in its age group and not in Working (`SessionRow.processes` lists them, for the views that show them).
 A session that waits for the person is still waiting whatever it runs, and one in a turn is working whatever its tasks are.
+The host says `working` in both cases and tells them apart with `turn`: the views draw `SessionRow.turnState`, and the notices and the seen marks read `state`, since the session is not done.
 A session with only processes can be archived or deleted: `processesStopped(row)` (`ChatArchive.swift`) names what that stops, the app asks first ("This stops pnpm dev", up to three names and "+n more", as the hover card does) wherever the archive or the delete is started (the row's Archive button, the context menu, the Sessions home and the archive page, and the delete's own confirmation, which gains the line), and the host stops each process through `stopTask` before it closes the session; a session with no process is archived without asking, as before.
 `archiveBlock` reads agent work alone, so a session with a subagent still cannot be archived.
 

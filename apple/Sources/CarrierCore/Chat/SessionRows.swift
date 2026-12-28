@@ -32,6 +32,7 @@ public func sessionRows(_ sessions: [SessionRecord], host: String = ServerChoice
             failure: state == .idle ? (session.preparation == .failed ? .preparation : session.lastOutcome == .error ? .turn : nil) : nil,
             childrenWaiting: session.children.filter(\.needsPerson).count, scratch: session.scratch
         )
+        row.turnEnded = state == .working && session.turn == false && session.background.contains { $0.agentWork }
         row.unprepared = session.preparation != nil
         row.draft = session.draft
         row.call = session.call

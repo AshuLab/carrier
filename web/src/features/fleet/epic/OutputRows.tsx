@@ -21,7 +21,7 @@ export const OutputRows = ({ rows, chosen }: { rows: OutputRow[]; chosen: Prefer
         case 'note': return <p key={row.id} className="text-xs text-muted-foreground">{row.text}</p>;
         case 'error': return <Problem key={row.id}>{row.text}</Problem>;
         case 'skill': return <FoldCard key={row.id} icon={<SparklesIcon />} status={row.call.status === 'running' ? 'running' : row.call.status === 'failed' ? 'failed' : 'done'} title={row.call.arg || row.call.tool} />;
-        case 'tools': return <ToolRun key={row.id} chosen={chosen} openSubagent={() => {}} run={{ id: String(row.id), row: 'tools', calls: row.calls, thoughts: [], subagents: [], erred: false }} />;
+        case 'tools': return <ToolRun key={row.id} chosen={chosen} run={{ id: String(row.id), row: 'tools', calls: row.calls, thoughts: [], subagents: [], erred: false }} />;
         case 'lane': return <LaneCard key={row.id} lane={row.lane} chosen={chosen} />;
       }
     })}

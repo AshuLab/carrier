@@ -32,21 +32,20 @@ export function EpicPage({ where, host, agent, ...parts }: Props) {
   const back = () => where.openEpic(here);
   const label = copy.epicsToolbarInspectorHelp(locale);
   return (
-    <>
+    <WithPanel label={label} size={300} panel={hasPanel && <EpicPanel panel={epicPanel(row, detail, times, isOff)} />} header={
       <PageHeader where={where} title={agent === undefined ? shortName(row) : (session?.title ?? epicTitle(row))} subtitle={agent === undefined ? undefined : copy.epicsSessionAgentOf(locale, { title: epicTitle(row) })}>
         {agent !== undefined && <Button variant="ghost" size="sm" onClick={back}><ArrowLeftIcon />{copy.epicsSessionBack(locale)}</Button>}
         <Button id="panel-switch" variant="ghost" size="icon-sm" aria-pressed={hasPanel} aria-label={label} title={label} onClick={() => setPanel(hasPanel === false)}><PanelRightIcon /></Button>
       </PageHeader>
-      <WithPanel label={label} size={340} panel={hasPanel && <EpicPanel panel={epicPanel(row, detail, times, isOff)} />}>
-        <div hidden={agent !== undefined} className="min-h-0 flex-1 overflow-y-auto p-5">
-          <div className={`${widthOf(chosen)} flex flex-col gap-5`}>
-            <EpicTitle {...{ row, detail, times, isOff }} />
-            <EpicTimeline {...{ row, shown, actions, answers, host, chosen }} isCovered={agent !== undefined} open={(id) => where.openEpic(here, id)} />
-          </div>
+    }>
+      <div hidden={agent !== undefined} className="min-h-0 flex-1 overflow-y-auto p-5 pt-2.5">
+        <div className={`${widthOf(chosen)} flex flex-col gap-5`}>
+          <EpicTitle {...{ row, detail, times, isOff }} />
+          <EpicTimeline {...{ row, shown, actions, answers, host, chosen }} isCovered={agent !== undefined} open={(id) => where.openEpic(here, id)} />
         </div>
-        {shown.given && <p role="status" className="sr-only">{shown.given.note ?? copy.epicsAnswerSent(locale)}</p>}
-        {agent !== undefined && <AgentSessionPage key={agent} {...{ fleet, session, shown, actions, answers, host, chosen, back }} />}
-      </WithPanel>
-    </>
+      </div>
+      {shown.given && <p role="status" className="sr-only">{shown.given.note ?? copy.epicsAnswerSent(locale)}</p>}
+      {agent !== undefined && <AgentSessionPage key={agent} {...{ fleet, session, shown, actions, answers, host, chosen, back }} />}
+    </WithPanel>
   );
 }

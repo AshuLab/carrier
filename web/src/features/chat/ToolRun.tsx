@@ -1,4 +1,4 @@
-import { BotIcon, SparklesIcon } from '@/components/icons';
+import { SparklesIcon } from '@/components/icons';
 import { useState } from 'react';
 import { FoldCard } from '@/components/FoldCard';
 import type { Glow } from '@/components/GlowEdge';
@@ -7,7 +7,7 @@ import { LineCounts } from '@/components/LineCounts';
 import { StepNode, StepNodes } from '@/components/StepNode';
 import { Button } from '@/components/ui/button';
 import { runStartsOpen } from '../../core/chat/look.ts';
-import type { Row, Subagent } from '../../core/chat/feed/rows.ts';
+import type { Row } from '../../core/chat/feed/rows.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 import { CallStep, stepIcons, type OtherSessions } from './CallStep.tsx';
@@ -21,26 +21,23 @@ const locale = navigator.language;
 const KINDS = 4;
 /** While the agent works only its last steps show, so that the conversation is not pushed. */
 const LATEST = 4;
-type Props = { run: Row<'tools'>; /** The agent is still in it, thinking too, or waits for the person. */ live?: Glow; chosen: Preferences; openSubagent(callId: string): void } & OtherSessions;
+type Props = { run: Row<'tools'>; /** The agent is still in it, thinking too, or waits for the person. */ live?: Glow; chosen: Preferences} & OtherSessions;
 
 /** What the agent did between two messages, folded in a line. */
-export function ToolRun({ run, live, chosen, openSubagent, titleOf, openSession }: Props) {
+export function ToolRun({ run, live, chosen, titleOf, openSession }: Props) {
   const glow = live ?? (isWorking(run) ? 'working' : undefined);
   const [failed, ms, steps, { added, removed }] = [failures(run), runMs(run), stepsOf(run), runLines(run)];
   const isStopped = run.calls.some(({ status }) => status === 'stopped');
   return (
-    <div className="flex flex-col gap-2">
-      <FoldCard
-        status={glow ? 'running' : run.erred ? 'failed' : isStopped ? 'stopped' : 'done'} glow={glow}
-        title={glow ? <Doing run={run} isWaiting={glow === 'waiting'} titleOf={titleOf} /> : runTitle(run)} label={glow ? undefined : `${runTitle(run)}, ${runSummary(run)}`}
-        accessory={glow === undefined && <Kinds run={run} />}
-        summary={glow ? copy.chatToolStep(locale, { count: Math.max(1, steps.length) }) : copy.chatSummarySteps(locale, { count: stepCount(run) })} alert={failed > 0 && copy.chatToolFailedCount(locale, { count: failed })}
-        time={glow ? <Timer since={startedAt(run)} /> : <>{added + removed > 0 && <LineCounts added={added} removed={removed} />}{ms !== undefined && durationWords(ms)}</>} startsOpen={runStartsOpen(run, chosen)}
+    <FoldCard
+      status={glow ? 'running' : run.erred ? 'failed' : isStopped ? 'stopped' : 'done'} glow={glow}
+      title={glow ? <Doing run={run} isWaiting={glow === 'waiting'} titleOf={titleOf} /> : runTitle(run)} label={glow ? undefined : `${runTitle(run)}, ${runSummary(run)}`}
+      accessory={glow === undefined && <Kinds run={run} />}
+      summary={glow ? copy.chatToolStep(locale, { count: Math.max(1, steps.length) }) : copy.chatSummarySteps(locale, { count: stepCount(run) })} alert={failed > 0 && copy.chatToolFailedCount(locale, { count: failed })}
+      time={glow ? <Timer since={startedAt(run)} /> : <>{added + removed > 0 && <LineCounts added={added} removed={removed} />}{ms !== undefined && durationWords(ms)}</>} startsOpen={runStartsOpen(run, chosen)}
       >
-        {steps.length > 0 && <Steps steps={steps} isLive={glow !== undefined} {...{ chosen, titleOf, openSession }} />}
-      </FoldCard>
-      {run.subagents.map((one) => <SubagentLine key={one.id} subagent={one} open={() => openSubagent(one.id)} />)}
-    </div>
+      {steps.length > 0 && <Steps steps={steps} isLive={glow !== undefined} {...{ chosen, titleOf, openSession }} />}
+    </FoldCard>
   );
 }
 
@@ -76,15 +73,5 @@ function ThoughtStep({ text }: { text: string }) {
       <StepNode tone="thought"><SparklesIcon /></StepNode>
       <span className={isOpen ? 'min-w-0 wrap-anywhere whitespace-pre-wrap' : 'line-clamp-2 min-w-0 wrap-anywhere'}>{text}</span>
     </Button>
-  );
-}
-
-const ends = { completed: copy.chatSubagentFinished(locale), failed: copy.chatFailed(locale), stopped: copy.chatSubagentStopped(locale) };
-function SubagentLine({ subagent: { title, type, status, steps, startedAt: from, endedAt }, open }: { subagent: Subagent; open(): void }) {
-  return (
-    <FoldCard
-      status={status === 'completed' ? 'done' : status} icon={<BotIcon />} title={title || type || copy.chatSubagentTypeDefault(locale)} summary={copy.chatSummarySteps(locale, { count: steps })}
-      time={status === 'running' ? <Timer since={from} /> : [ends[status], endedAt !== undefined && durationWords(endedAt - from)].filter(Boolean).join(' · ')} go={open}
-    />
   );
 }

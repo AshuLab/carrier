@@ -8,7 +8,7 @@ function listening() {
   const audio = fakeAudio();
   const devices = fakeDevices();
   const recognizer = speechRecognizer({ client: audio.client, microphone: devices.microphone, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }), locale: 'es-AR' });
-  const on = { heard: vi.fn(), sound: vi.fn(), ready: vi.fn(), text: vi.fn(), ended: vi.fn(), failed: vi.fn() };
+  const on = { heard: vi.fn(), sound: vi.fn(), loud: vi.fn(), ready: vi.fn(), text: vi.fn(), ended: vi.fn(), failed: vi.fn() };
   return { ...audio, devices, recognizer, on };
 }
 

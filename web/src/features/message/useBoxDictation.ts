@@ -26,6 +26,7 @@ export function useBoxDictation(dictation: Dictation | undefined, owner: string,
     modelReady: state?.modelReady === true,
     slow: state?.slow === true,
     problem: state?.failure?.owner === owner ? state.failure.cause.message : undefined,
+    levels: session?.levels,
     dismiss: () => session?.dismissFailure(),
     start: () => dictation?.dictate({
       owner,

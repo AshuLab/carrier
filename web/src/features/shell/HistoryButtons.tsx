@@ -7,6 +7,9 @@ import * as copy from '../../core/copy/copy.generated.ts';
 
 const locale = navigator.language;
 
+/** In their place, while something is open over the page of the header: the way back to it. */
+export const BackButton = ({ words, back }: { words: string; back(): void }) => <Capsule><Button variant="ghost" size="icon-sm" aria-label={words} title={words} onClick={back}><ChevronLeftIcon /></Button></Capsule>;
+
 /** Back and forward through what was open. */
 export function HistoryButtons({ where }: { where: Navigation }) {
   useSyncExternalStore(where.subscribe, where.state);

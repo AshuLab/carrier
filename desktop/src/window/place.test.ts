@@ -6,7 +6,7 @@ const size = { width: 200, height: 100 };
 
 test('it opens in the place that was chosen', () => {
   const at = (place: Parameters<typeof placeIn>[2]) => [placeIn(area, size, place).x, placeIn(area, size, place).y];
-  expect([at('topLeft'), at('bottomRight'), at('top'), at('bottom')]).toEqual([[124, 74], [876, 726], [500, 74], [500, 726]]);
+  expect([at('topLeft'), at('bottomRight'), at('top'), at('bottom')]).toEqual([[100, 50], [900, 750], [500, 50], [500, 750]]);
 });
 
 test('where it was dragged to holds for another size and another display, and is never outside', () => {

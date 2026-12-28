@@ -80,7 +80,7 @@ function Page({ host, ...props }: Props & { host: Host }) {
   const { rows } = useSyncExternalStore(all.subscribe, all.state);
   const local = hosts.find(LOCAL)!;
   if (view === 'sessions' || view === 'archive') return <SessionsPage key={view} list={view} {...{ all, hosts, preferences, where }} />;
-  if (view === 'fleet') return <FleetPage {...{ fleet, epics, answers, where, preferences }} host={local} />;
+  if (view === 'fleet') return <FleetPage {...{ fleet, epics, answers, where, preferences, dictation, aside }} host={local} />;
   if (view === 'usage') return <UsagePage usage={host.usage} where={where} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);
   const row = rows.find((one) => one.hostId === host.id && one.session.id === session?.sessionId);

@@ -1,15 +1,17 @@
 import { TriangleAlertIcon } from '@/components/icons';
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import type { Host } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { EpicActions } from '../../core/fleet/epics/actions.ts';
 import type { EpicAnswers } from '../../core/fleet/epics/answers.ts';
 import { epicRows, isSameEpic } from '../../core/fleet/epics/rows.ts';
 import type { Fleet } from '../../core/fleet/fleet.ts';
+import type { AsideMessages } from '../../core/message/aside.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { FleetHost } from './accounts.ts';
@@ -19,12 +21,14 @@ import { FleetHome } from './FleetHome.tsx';
 import { homeLine } from './home-words.ts';
 import { FleetSetupPage } from './setup/FleetSetupPage.tsx';
 import { useFleetControl } from './useFleetControl.ts';
+import { Writing } from './writing.ts';
 
 const locale = navigator.language;
-type Props = { fleet: Fleet; epics: EpicActions; answers: EpicAnswers; host: Host; where: Navigation; preferences: PreferencesStore };
+type Props = { fleet: Fleet; epics: EpicActions; answers: EpicAnswers; host: Host; where: Navigation; preferences: PreferencesStore; dictation: Dictation; aside: AsideMessages };
 
 /** Fleet: its setup while it has none, one of its epics, or its controls and what it does. */
-export function FleetPage({ fleet, epics, answers, host, where, preferences }: Props) {
+export function FleetPage({ fleet, epics, answers, host, where, preferences, dictation, aside }: Props) {
+  const writing = useMemo(() => ({ dictation, aside, openDictation: () => where.settings.show('dictation') }), [dictation, aside, where]);
   const controls = useFleetControl({ fleet, epics, host, where, preferences });
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const { refused } = useSyncExternalStore(fleet.snapshot.subscribe, fleet.snapshot.state);
@@ -34,7 +38,7 @@ export function FleetPage({ fleet, epics, answers, host, where, preferences }: P
   const config = value?.exists ? value.config : undefined;
   const looked = shown && open ? epicRows(shown.snapshot).find((row) => isSameEpic(row, open)) : undefined;
   if (shown && looked) {
-    return <FleetHost value={host}><EpicPage key={`${looked.repo}#${looked.issue}`} {...{ fleet, where, chosen, shown, answers, config, agent }} host={host.connection} row={looked} actions={epics} /></FleetHost>;
+    return <FleetHost value={host}><Writing value={writing}><EpicPage key={`${looked.repo}#${looked.issue}`} {...{ fleet, where, chosen, shown, answers, config, agent }} host={host.connection} row={looked} actions={epics} /></Writing></FleetHost>;
   }
   const isRunning = shown?.isOff === false;
   const openSettings = (page: string) => where.settings.show(page);

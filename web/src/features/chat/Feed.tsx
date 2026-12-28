@@ -24,6 +24,8 @@ export type FeedProps = {
   /** What goes under a row, by its id. */
   under?: Record<string, ReactNode>;
   after?: ReactNode;
+  /** Where it opens; at its end, unless it is to be read from the top. */
+  opensAt?: 'start' | 'end';
 };
 type Shown = { row: FeedRow; turn?: Turn };
 
@@ -38,22 +40,24 @@ function withTurns(rows: FeedRow[], events: TranscriptEvent[]): Shown[] {
 }
 
 /** A conversation from top to bottom. It opens at its end and stays there while the person does not go up. */
-export function Feed({ rows, events, chosen, actions, older, before, under = {}, after }: FeedProps) {
-  const shown = useMemo(() => withTurns(shownRows(rows, chosen), events), [rows, chosen, events]);
+export function Feed({ rows, events, chosen, actions, older, before, under = {}, after, opensAt = 'end' }: FeedProps) {
+  // an approval that waits is asked over the box, and nowhere else
+  const isAsked = actions.isBusy && rows.at(-1)?.row === 'approval';
+  const shown = useMemo(() => withTurns(shownRows(rows, chosen).filter((row) => (row.row === 'approval' && row.state === 'waiting') === false), events), [rows, chosen, events]);
   const markers = useMemo(() => turnMarkers(rows), [rows]);
-  const isAsked = shown.at(-1)?.row.row === 'approval' && actions.isBusy;
-  const end = shown.at(isAsked ? -2 : -1)?.row;
+  const end = shown.at(-1)?.row;
   const last = shown.findLast(({ row }) => ['agent', 'stopped', 'error', 'user'].includes(row.row))?.row;
+  const answer = shown.findLast(({ row }) => row.row === 'agent')?.row;
   return (
-    <MessageScrollerProvider autoScroll={chosen['chat.followOutput']} defaultScrollPosition="end">
+    <MessageScrollerProvider autoScroll={opensAt === 'end' && chosen['chat.followOutput']} defaultScrollPosition={opensAt}>
       <MessageScroller className="flex-1">
         <MessageScrollerViewport preserveScrollOnPrepend>
-          <MessageScrollerContent className={`${widthOf(chosen)} ${gaps[chosen['chat.messageSpacing']]} px-6 py-6`}>
+          <MessageScrollerContent className={`${widthOf(chosen)} ${gaps[chosen['chat.messageSpacing']]} px-4 py-6 md:px-10`}>
             {older && <Older first={events[0]?.id} isReading={older.reading} load={older.load} />}
             {before}
             {shown.map(({ row, turn }) => (
               <MessageScrollerItem key={row.id} messageId={row.id} className="flex flex-col gap-4">
-                <FeedItem row={row} turn={turn} isLast={row === last} live={row === end && actions.isBusy ? (isAsked ? 'waiting' : 'working') : undefined} chosen={chosen} actions={actions} />
+                <FeedItem row={row} turn={turn} isLast={row === last || row === answer} live={row === end && actions.isBusy ? (isAsked ? 'waiting' : 'working') : undefined} chosen={chosen} actions={actions} />
                 {under[row.id]}
               </MessageScrollerItem>
             ))}

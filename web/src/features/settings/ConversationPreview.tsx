@@ -30,7 +30,7 @@ export function ConversationPreview({ preferences }: Pick<SettingsProps, 'prefer
       <div className="w-full rounded-lg border border-dashed p-2">
         <div className={`mx-auto flex flex-col py-3 ${gaps[chosen['chat.messageSpacing']]}`} style={{ width: `${share * 100}%` }}>
           <PersonMessage>{copy.fixtureSampleUserMessage(locale)}</PersonMessage>
-          <ToolRun run={work} chosen={chosen} openSubagent={nothing} openSession={nothing} titleOf={() => undefined} />
+          <ToolRun run={work} chosen={chosen} openSession={nothing} titleOf={() => undefined} />
           <AgentMessage row={{ id: 'sample-agent', row: 'agent', text: copy.fixtureSampleAgentMessage(locale), writing: false }} turn={{ summary: sampleSummary, at }} isLast chosen={chosen} links={links} files={{} as FileExplorer} openHere={nothing} />
         </div>
       </div>

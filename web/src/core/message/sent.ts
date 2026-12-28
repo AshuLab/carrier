@@ -4,6 +4,9 @@ import { withPaths } from './attachments.ts';
 /** A file of a message that was sent. `kept` says where the host has it, which is under the session it was first sent in: a fork names the files of the other. */
 export type SentFile = { path: string; name: string; folder: boolean; kept?: { sessionId: string; attachment: string } };
 
+/** A message as the person sent it, with the command it invoked. */
+export const sentAs = ({ command, text }: { command?: string; text: string }) => (command ? `/${command} ${text}`.trim() : text);
+
 /** A sent message in its words and its files. */
 export function sentMessage(message: string): { text: string; files: SentFile[] } {
   const { text, paths } = withPaths(message) ?? { text: message, paths: [] };

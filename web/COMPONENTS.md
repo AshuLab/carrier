@@ -57,6 +57,9 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `ProjectTile` | A project: its picture, or its mark or letters on its color; `ProjectIcon` (`features/projects`) finds the picture its host keeps. In a list it is `isQuiet`: grey until its row is pointed at or open | |
 | `WorkingRing` | The light round a project's tile (its `turning`): its agent works, waits for what it started, or just ended | The state of something at rest: its words say it |
 | `GlowEdge` | The light round the edge of what works now, amber when it waits for the person | A project's tile (`WorkingRing`) |
+| `ListeningHalo` (`features/dictation`) | The light outside a box that listens, thicker and faster with the voice | What works or waits (`GlowEdge`) |
+| `Cut`, `CutLine` (`features/chat`) | A capsule on a line across a conversation: where it was stopped, compacted, cleared or handed to another agent | Something the person has to answer (`ApprovalCard`) |
+| `ReadOnlyNote` (`features/chat`) | In the place of the message box, where nothing can be written | A box that is off for a while |
 | `AccountMark` | An account: the icon the person gave it, or the mark of its agent | |
 | `LineCounts` | The lines that came and went; `isQuiet` in the color of the words around it | |
 | `tones.ts`, `marks.ts` | The colors and the marks a project, a host or an account can be given | The state of something (`Dot`) |

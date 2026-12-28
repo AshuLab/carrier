@@ -7,7 +7,7 @@ export function useApprovalKeys(card: RefObject<HTMLElement | null>): void {
     const wanted = ({ key, code, ctrlKey, metaKey, altKey, shiftKey }: KeyboardEvent): HTMLElement | undefined => {
       if (shiftKey) return undefined;
       const digit = /^Digit([1-9])$/.exec(code)?.[1];
-      if (digit && ctrlKey && !metaKey && !altKey) return seen('[data-key], [data-slot="questionnaire-choice"]').filter(({ dataset }) => dataset.key !== 'skip')[Number(digit) - 1];
+      if (digit && ctrlKey && !metaKey && !altKey) return seen(`[data-key="${digit}"]`)[0] ?? seen('[data-slot="questionnaire-choice"]')[Number(digit) - 1];
       if (key === 'Escape' && altKey) return seen('[data-key="skip"]')[0];
       const box = document.getElementById('message') as HTMLTextAreaElement | null;
       if (key === 'Enter' && (metaKey || ctrlKey) && !box?.value) return seen('[data-slot="questionnaire-next"], [data-slot="questionnaire-submit"]')[0];

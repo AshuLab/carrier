@@ -3,6 +3,7 @@ import { audioChoice } from '../audio/choices.ts';
 import type { AudioClient } from '../audio/client.ts';
 import { HEARD_RATE, type Microphone } from '../audio/devices.ts';
 import { lease } from '../audio/lease.ts';
+import { levelMeter } from '../audio/levels.ts';
 import { dictationModel, type HearingModel } from '../audio/models.ts';
 import { encodeSound } from '../audio/pcm.ts';
 import * as copy from '../copy/copy.generated.ts';
@@ -30,6 +31,7 @@ export function speechRecognizer({ client, microphone, preferences, locale }: Pa
     let isDone = false;
     let isOver = false;
     let samples = 0;
+    const loudness = levelMeter(HEARD_RATE);
     /** What was heard before the model was asked for. */
     const early: string[] = [];
 
@@ -61,6 +63,7 @@ export function speechRecognizer({ client, microphone, preferences, locale }: Pa
         if (isAsked) hear(sound);
         else early.push(sound);
         on.sound(sound);
+        on.loud(loudness(piece));
         on.heard(samples / HEARD_RATE);
       },
       lost: stop, // what was heard until then is written

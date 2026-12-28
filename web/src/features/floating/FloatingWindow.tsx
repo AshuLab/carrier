@@ -35,7 +35,7 @@ async function dress({ document: opened }: Window) {
   })));
 }
 
-/** Its own window, drawn from here and as big as what is in it. */
+/** Its own window, drawn from here and as big as what is in it, with room round it for the light of a dictation: that is how far it is from the edge of the display. */
 function Apart({ place, children }: { place: (size: { width: number; height: number }) => void; children: ReactNode }) {
   const [body, setBody] = useState<HTMLElement>();
   const content = useRef<HTMLDivElement>(null);
@@ -66,5 +66,5 @@ function Apart({ place, children }: { place: (size: { width: number; height: num
     changes.observe(body, { subtree: true, childList: true, characterData: true });
     return () => changes.disconnect();
   }, [body]);
-  return body && createPortal(<div ref={content} className="floating w-max max-w-[540px] text-foreground">{children}</div>, body);
+  return body && createPortal(<div ref={content} className="w-max p-6 text-foreground"><div className="floating max-w-[540px]">{children}</div></div>, body);
 }

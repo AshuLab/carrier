@@ -64,7 +64,7 @@ export function runTitle(run: Run): string {
   if (erred) return copy.chatFailed(locale);
   if (calls.length === 0) return subagents.length === 0 ? copy.chatGroupThought(locale) : copy.chatGroupWorked(locale);
   if (calls.some(({ kind }) => kind === 'edit')) return copy.chatGroupChanged(locale);
-  return calls.every(({ kind }) => kind === 'read' || kind === 'search') ? copy.chatGroupExplored(locale) : copy.chatGroupWorked(locale);
+  return calls.every((call) => ['read', 'search', 'session-read', 'session-list'].includes(stepKind(call))) ? copy.chatGroupExplored(locale) : copy.chatGroupWorked(locale);
 }
 
 export type PartKind = StepKind | 'thought' | 'subagents';

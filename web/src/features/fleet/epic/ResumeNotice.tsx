@@ -28,7 +28,7 @@ export function ResumeNotice({ epic, actions, isStopping, isOff, quiet, blocked 
   const resume = async () => {
     if ((await ask({ title: copy.epicsResumeQuestion(locale), detail: resumeDoes, action: copy.epicsResume(locale) })) !== undefined) void actions.resume(epic);
   };
-  const button = canResume && isStopping === false && <Button variant={quiet ? 'outline' : 'default'} size={quiet ? 'xs' : 'sm'} disabled={isResuming || blocked !== undefined} title={blocked} onClick={() => void resume()}><PlayIcon className="fill-current" />{isResuming ? copy.epicsResuming(locale) : copy.epicsResume(locale)}</Button>;
+  const button = canResume && isStopping === false && <Button variant={quiet ? 'secondary' : 'default'} size={quiet ? 'xs' : 'sm'} disabled={isResuming || blocked !== undefined} title={blocked} onClick={() => void resume()}><PlayIcon className="fill-current" />{isResuming ? copy.epicsResuming(locale) : copy.epicsResume(locale)}</Button>;
   const refused = refusal && <Problem>{refusal}</Problem>;
   if (quiet) return button && <div className="flex flex-col gap-2"><div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{quiet}</span>{button}</div>{refused}</div>;
   const { title, words, detail } = stopNotice(epic, isStopping);

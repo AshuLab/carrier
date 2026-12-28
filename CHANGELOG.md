@@ -26,6 +26,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   An HTML page an agent shows is drawn in the conversation and opens large; a browser tab asks before it draws one, since it cannot keep it wholly off the network as the desktop app does.
   In the Sessions page ↑ and ↓ go from row to row and Enter opens one, ⌘S puts a message aside, and a right click on a draft deletes it.
   The message box has one button for the account, the model, its reasoning and its access, and beside Send the drafts, what the account used and the microphone, in a new session too.
+  While you dictate, a light goes round the message box and the dictation widget with your voice, as in the Mac app.
+  The work of a subagent opens in the place of the conversation with its brief and its result, and a turn that failed can be tried again from the conversation.
+  The box that answers an epic takes dictation and drafts too.
   What is written in a new session goes to the sidebar as a draft when you leave its page.
   A session in a list says what it does as the Mac app does: a light round its project's icon and a clock while it works, and "Needs you" or "Done" in the place of its time.
   The chat, its header and the message box are drawn as the Mac app's: a run of steps with an icon for each kind and a light while it works, the agents and processes in one capsule, and the microphone always beside Send.
@@ -49,6 +52,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- What a conversation notes in one line, such as a question that no longer waits, is in the text font and no longer in the code one.
 - The top of the Mac app's window is one thinner line, with the project and the title together, and with Cards off the page reaches the window's edges.
 - In the Sessions page a scratch session begins from the arrow of New session, in place of a pencil alone.
 - The ring beside the microphone says how much of the context is free, and when each limit of the account resets.

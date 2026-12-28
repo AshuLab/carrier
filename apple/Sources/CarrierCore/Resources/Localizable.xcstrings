@@ -11422,6 +11422,23 @@
         }
       }
     },
+    "chatPageLinkCopy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Link"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar enlace"
+          }
+        }
+      }
+    },
     "chatPageLinkOpen": {
       "extractionState": "manual",
       "localizations": {
@@ -11456,6 +11473,23 @@
         }
       }
     },
+    "chatPageLinkTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This address is too long to show whole, so it does not open from here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta dirección es demasiado larga para mostrarla entera, así que no se abre desde acá."
+          }
+        }
+      }
+    },
     "chatPageLoading": {
       "extractionState": "manual",
       "localizations": {
@@ -11469,6 +11503,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cargando la página"
+          }
+        }
+      }
+    },
+    "chatPageNotDrawn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page could not be drawn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo dibujar la página"
           }
         }
       }

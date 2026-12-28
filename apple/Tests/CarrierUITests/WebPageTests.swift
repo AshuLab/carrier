@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import SwiftUI
 import Testing
 import WebKit
 
@@ -55,6 +56,7 @@ private final class Door: @unchecked Sendable {
     try { localStorage.a = 1; window.storage = 'open' } catch { window.storage = 'closed' }
     window.calls = typeof RTCPeerConnection + typeof webkitRTCPeerConnection;
     setTimeout(() => { location.href = '\(out)/' }, 50);
+    setTimeout(() => { location.href = 'about:blank' }, 400);
     </script>
     """))
     var said: [String] = []
@@ -68,6 +70,8 @@ private final class Door: @unchecked Sendable {
     #expect(try await view.evaluateJavaScript("inside.naturalWidth") as? Int == 1)
     try await Task.sleep(for: .milliseconds(700))
     #expect(door.knocks == 0)
+    // the rules alone let it leave for a blank one
+    #expect(try await view.evaluateJavaScript("window.calls + location.href") as? String == "undefinedundefinedhttps://page.invalid/")
     withExtendedLifetime(coordinator) {}
 }
 
@@ -76,6 +80,9 @@ private final class Door: @unchecked Sendable {
     ("<style>html,body{height:100%;margin:0}</style><div style='height:500px'></div>", 500, 1),
     ("<style>body{min-height:100vh}</style>one line", 256, 1),
     ("<style>body{margin:0}</style><div style='height:90px'></div>", 90, 1),
+    ("\u{FEFF}<style>body{margin:0}</style><div style='height:90px'></div>", 90, 1),
+    ("<div style='position:absolute;top:0;height:500px'>x</div>", 500, 1),
+    ("<style>html,body{height:100%;margin:0}</style><script>setTimeout(() => { document.body.innerHTML = '<div style=height:500px></div>' }, 300)</script>", 500, 2),
 ])
 func aPageSaysHowTallItIs(html: String, tall: CGFloat, times: Int) async throws {
     var heights: [CGFloat] = []
@@ -95,3 +102,37 @@ func aPageSaysHowTallItIs(html: String, tall: CGFloat, times: Int) async throws 
     #expect(Set(heights).count == times, "\(heights)")
     withExtendedLifetime(coordinator) {}
 }
+
+#if os(macOS)
+/// A row that goes away and comes back draws its page in a new web view: it is as tall as it was.
+@MainActor @Test(arguments: ["min-height:100vh;padding:24px", "min-height:100vh"])
+func aPageIsAsTallEachTimeItsRowComesBack(style: String) async throws {
+    var kept: CGFloat?
+    var seen: [CGFloat?] = []
+    for _ in 0..<3 {
+        let row = PageSpace(height: Binding(get: { kept }, set: { kept = $0 })) { CarrierUI.WebPage(html: "<style>body{\(style)}</style>one line", measured: $0) }
+        let window = NSWindow(contentRect: CGRect(x: -5000, y: -5000, width: 300, height: 700), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: row)
+        window.orderBack(nil)
+        try await Task.sleep(for: .seconds(1.5))
+        window.close()
+        seen.append(kept)
+    }
+    #expect(seen[0] ?? 0 > 240)
+    #expect(Set(seen).count == 1, "\(seen)")
+}
+
+/// The menu of a link keeps nothing that would load its address.
+@MainActor @Test func aPagesMenuOnlyCopies() throws {
+    let page = CarrierUI.WebPage(html: "")
+    let view = page.make(page.makeCoordinator())
+    let menu = NSMenu()
+    for name in ["OpenLink", "DownloadLinkedFile", "Copy", "CopyLink", "ShareMenu"] {
+        menu.addItem(withTitle: name, action: nil, keyEquivalent: "").identifier = NSUserInterfaceItemIdentifier("WKMenuItemIdentifier\(name)")
+    }
+    let click = try #require(NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+    view.willOpenMenu(menu, with: click)
+    #expect(menu.items.map(\.title) == ["Copy", "CopyLink"])
+}
+#endif

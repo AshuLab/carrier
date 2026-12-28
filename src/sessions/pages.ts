@@ -13,28 +13,47 @@ export const MAX_PAGE_BYTES = 5 * MIB;
 
 const pagePath = (sessionId: string, page: string) => join(sessionFolder(sessionId), 'pages', `${page}.html`);
 
-const source = /(?:^|[\s/"'])src\s*=\s*["']?(?!data:|blob:)([^"'\s>]+)/i;
-const sheet = /[\s/"']href\s*=\s*["']?(?!data:)([^"'\s>]+)/i;
-const imported = /\b(?:from|import)\s*["'](https?:\/\/[^"'\s]+)/;
+const address = /^(?!data:|blob:)[^\s]/i;
+/** An import of a whole statement, so one a comment or a string names is not taken for it. The lengths are bounded, or a long page would be read again from each word. */
+const imports = [/(?:^|[;\n])\s{0,40}import\b[^;"'`(=]{0,2000}["'](https?:\/\/[^"'\s]+)/, /(?:^|[;\n=({,>]|\bawait|\breturn)\s{0,40}import\(\s{0,40}["'`](https?:\/\/[^"'`\s]+)/];
+const mapped = /:\s{0,40}"(https?:\/\/[^"\s]+)/;
 
-/** The first script or stylesheet of a file or an address: the apps show a page with no network and no files, so it would come out broken. Comments and the text of a script are not tags. One pass, as a page can be 5 MiB. */
+/** The attributes of a tag, by name in lower case. */
+function attributesOf(text: string) {
+  const found = new Map<string, string>();
+  for (const [, name, double, single, bare] of text.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) found.set(name!.toLowerCase(), (double ?? single ?? bare ?? '').trim());
+  return found;
+}
+
+/** What a script would load: its file, or an address it imports or maps. */
+function loadedBy(script: Map<string, string>, text: string): string | undefined {
+  const type = script.get('type')?.toLowerCase() ?? '';
+  const src = script.get('src');
+  if (src !== undefined) return address.test(src) ? src : undefined;
+  if (type === 'importmap') return mapped.exec(text)?.[1];
+  if (type !== '' && type !== 'module' && type.includes('javascript') === false) return undefined;
+  return imports.map((form) => form.exec(text)?.[1]).find((found) => found !== undefined);
+}
+
+/**
+ * The first script or stylesheet of a file or an address: the apps show a page with no network and no files, so it would come out broken.
+ * A help for the agent and not the isolation, so in doubt a page passes. One pass, as a page can be 5 MiB: what is inside a comment, a script or any element of plain text is not a tag.
+ */
 function outside(html: string): string | undefined {
-  const tags = /<!--|<(script|link)\b([^<>]*)>/gi;
+  const tags = /<!--|<(script|link|style|textarea|template|title)\b([^"'<>]*(?:(?:"[^"]*"|'[^']*')[^"'<>]*){0,40})>/gi;
   for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
-    const [, name, attributes = ''] = tag;
-    if (name?.toLowerCase() === 'link') {
-      const address = /\brel\s*=[^=]*\bstylesheet\b/i.test(attributes) ? sheet.exec(attributes)?.[1] : undefined;
-      if (address !== undefined) return address;
+    const name = tag[1]?.toLowerCase();
+    if (name === 'link') {
+      const link = attributesOf(tag[2]!);
+      const href = link.get('href') ?? '';
+      if (link.get('rel')?.toLowerCase().split(/\s+/).includes('stylesheet') && address.test(href)) return href;
       continue;
     }
-    const end = name === undefined ? /-->/g : /<\/script/gi;
+    const end = name === undefined ? /-->/g : new RegExp(`</${name}`, 'gi');
     end.lastIndex = tags.lastIndex;
     const close = end.exec(html)?.index ?? html.length;
-    if (name !== undefined) {
-      const module = /\btype\s*=\s*["']?module\b/i.test(attributes) ? imported.exec(html.slice(tags.lastIndex, close))?.[1] : undefined;
-      const address = source.exec(attributes)?.[1] ?? module;
-      if (address !== undefined) return address;
-    }
+    const loaded = name === 'script' ? loadedBy(attributesOf(tag[2]!), html.slice(tags.lastIndex, close)) : undefined;
+    if (loaded !== undefined) return loaded;
     tags.lastIndex = close;
   }
   return undefined;
@@ -63,9 +82,9 @@ async function readPage(path: string): Promise<string> {
 export async function keepPage(sessionId: string, folder: string, source: { html: string } | { path: string }): Promise<string> {
   const html = 'html' in source ? source.html : await readPage(resolve(folder, source.path));
   if (Buffer.byteLength(html) > MAX_PAGE_BYTES) throw tooBig();
-  const address = outside(html)?.slice(0, 200);
-  if (address !== undefined) {
-    throw new ChatRefused('page.outside', `The page has no network and no files beside it, so ${address} would not load: put its content inside the page`, { address });
+  const loaded = outside(html)?.slice(0, 200);
+  if (loaded !== undefined) {
+    throw new ChatRefused('page.outside', `The page has no network and no files beside it, so ${loaded} would not load: put its content inside the page`, { address: loaded });
   }
   const page = randomUUID();
   await mkdir(join(sessionFolder(sessionId), 'pages'), { recursive: true });

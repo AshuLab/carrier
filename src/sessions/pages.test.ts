@@ -45,15 +45,21 @@ test('a script or a stylesheet the page would have to load is refused, naming it
     ['<script/src="/app.js"></script>', '/app.js'],
     ['<!-- a --><link rel="preload stylesheet" href="a.css">', 'a.css'],
     ['<script>1</script><script type="module">import * as three from "https://x.test/three.js"</script>', 'https://x.test/three.js'],
+    ['<script type="importmap">{"imports":{"three":"https://x.test/t.js"}}</script>', 'https://x.test/t.js'],
+    ['<script type="module">const three = await import("https://x.test/t.js")</script>', 'https://x.test/t.js'],
+    ['<script type="module">let a;import{b}from"https://x.test/b.js"</script>', 'https://x.test/b.js'],
+    ['<script title="a > b" src="a.js"></script>', 'a.js'],
+    ['<style>a::before{content:"<!--"}</style><script src="a.js"></script>', 'a.js'],
   ] as const) await expect(keepPage('s1', dir, { html })).rejects.toMatchObject({ code: 'page.outside', params: { address } });
   const fine = '<link rel="icon" href="https://x.test/i.png"><script src="data:text/javascript,1"></script><script>let src = "https://x.test"</script><a href="https://x.test">x</a>';
   const quoted = '<!-- <script src="https://x.test/a.js"></script> --><script>const s = \'<script src="https://x.test/a.js">\'</script><link rel="icon" data-href="stylesheet" href="i.png">';
-  for (const html of [fine, quoted]) expect(await textOf(await keepPage('s1', dir, { html }))).toBe(html);
+  const samples = '<script type="module">// import x from "https://x.test/a.js"\nconst s = \'from "https://x.test"\'</script><textarea><script src="a.js"></script></textarea><template><link rel="stylesheet" href="a.css"></template><script data-note=" src=none">1</script><script type="application/json">{"a":"https://x.test"}</script>';
+  for (const html of [fine, quoted, samples]) expect(await textOf(await keepPage('s1', dir, { html }))).toBe(html);
 });
 
 test('a page of tags that never close is read in one pass', async () => {
   const started = performance.now();
-  for (const piece of ['<script ', '<link ', '<!--', '<script>']) await keepPage('s1', dir, { html: piece.repeat(500_000) });
+  for (const piece of ['<script ', '<link ', '<!--', '<script>', '<link "', '<script \'"', '\n', 'import ', '<style>']) await keepPage('s1', dir, { html: `<script type="module">${piece.repeat(150_000)}</script>${piece.repeat(350_000)}` });
   expect(performance.now() - started).toBeLessThan(5000);
 });
 

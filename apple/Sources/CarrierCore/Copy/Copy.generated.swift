@@ -4682,6 +4682,10 @@ public enum Copy {
         String(localized: "chatPageExpand", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatPageLinkCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageLinkCopy", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatPageLinkOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatPageLinkOpen", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -4690,8 +4694,16 @@ public enum Copy {
         String(localized: "chatPageLinkTitle \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatPageLinkTooLong(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageLinkTooLong", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatPageLoading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatPageLoading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatPageNotDrawn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageNotDrawn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatAlertNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {

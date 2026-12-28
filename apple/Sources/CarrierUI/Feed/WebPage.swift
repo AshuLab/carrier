@@ -1,3 +1,4 @@
+import CarrierCore
 import OSLog
 import SwiftUI
 import WebKit
@@ -9,6 +10,8 @@ import WebKit
     /// Told how tall the content is, for a page that stands in the feed, which then does not scroll; nil for one that scrolls by itself.
     var measured: ((CGFloat) -> Void)?
     var opens: (URL) -> Void = { _ in }
+    /// The page cannot be drawn: its network rules failed, or its process ended twice.
+    var failed: () -> Void = {}
 
     static let address = URL(string: "https://page.invalid/")!
     static let policy = [
@@ -32,19 +35,32 @@ import WebKit
       if (link) webkit.messageHandlers.page.postMessage({ link: String(link.href.baseVal ?? link.href) });
     }, true);
     """
-    /// The content can be taller than a root of `height: 100%`. One that grows only as much as the view did follows the view (`100vh` and a margin), and answering it would grow the row without end.
+    /// The content can be taller than a root of `height: 100%`, and a page with nothing in its flow (all of it absolute) is as tall as what scrolls.
+    /// One that grows only as much as the view did follows the view (`100vh` and a margin), and answering it would grow the row without end.
     private static let height = """
     (() => {
       const { documentElement: root, body } = document;
       let last = null;
-      const say = () => {
-        const now = { height: Math.max(root.getBoundingClientRect().height, body ? body.getBoundingClientRect().top + scrollY + body.scrollHeight : 0), view: innerHeight };
-        const follows = last && now.view !== last.view && Math.abs((now.height - last.height) - (now.view - last.view)) < 1;
-        last = now;
-        if (!follows) webkit.messageHandlers.page.postMessage({ height: now.height });
+      const measure = () => {
+        if (!body) return root.getBoundingClientRect().height;
+        const box = body.getBoundingClientRect();
+        return Math.max(root.getBoundingClientRect().height, box.top + scrollY + body.scrollHeight, box.height ? 0 : root.scrollHeight);
       };
-      const observer = new ResizeObserver(say);
-      for (const node of [root, body, ...(body?.children ?? [])]) if (node) observer.observe(node);
+      const say = () => {
+        if (!innerHeight) return;
+        const now = { height: measure(), view: innerHeight };
+        const follows = last && now.view !== last.view && Math.abs((now.height - last.height) - (now.view - last.view)) < 1;
+        const same = last && now.height === last.height;
+        last = now;
+        if (!follows && !same) webkit.messageHandlers.page.postMessage({ height: now.height });
+      };
+      const sizes = new ResizeObserver(say);
+      const watch = (nodes) => { for (const node of nodes) if (node instanceof Element) sizes.observe(node); };
+      watch([root, body, ...(body?.children ?? [])]);
+      new MutationObserver((changes) => {
+        for (const change of changes) if (change.target === body) watch(change.addedNodes);
+        say();
+      }).observe(root, { childList: true, subtree: true });
       addEventListener('load', say);
       say();
     })();
@@ -62,11 +78,12 @@ import WebKit
             WKUserScript(source: Self.links + (measured == nil ? "" : Self.height), injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient))
         let view = PageWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = coordinator
-        // a preview loads the address before the person chose to open it
-        view.allowsLinkPreview = false
         #if os(iOS)
+        view.uiDelegate = coordinator
         view.scrollView.isScrollEnabled = measured == nil
         #else
+        // a preview loads the address before the person chose to open it
+        view.allowsLinkPreview = false
         view.passesScroll = measured != nil
         #endif
         return view
@@ -75,6 +92,7 @@ import WebKit
     private func update(_ view: WKWebView, _ coordinator: Coordinator) {
         coordinator.measured = measured
         coordinator.open = opens
+        coordinator.failed = failed
         guard coordinator.html != html else { return }
         coordinator.html = html
         coordinator.load(in: view)
@@ -95,26 +113,29 @@ import WebKit
     @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var measured: ((CGFloat) -> Void)?
         var open: ((URL) -> Void)?
+        var failed: (() -> Void)?
         var html: String?
         /// The one navigation that is allowed: the page's own load.
         private var loads = false
         private var crashed = false
 
-        /// Without its rules a page is not loaded: it stays blank before it has a network.
+        /// Without its rules a page is not loaded: it is blank before it has a network.
         func load(in view: WKWebView) {
             Task { [weak view] in
                 do {
                     guard let rules = try await WebPage.network(), let view else { return }
                     view.configuration.userContentController.add(rules)
                 } catch {
-                    return WebPage.log.error("a page was not loaded, its network rules failed: \(error.localizedDescription, privacy: .public)")
+                    WebPage.log.error("a page was not loaded, its network rules failed: \(error.localizedDescription, privacy: .public)")
+                    failed?()
+                    return
                 }
                 guard let view else { return }
                 loads = true
                 // the last header keeps the names of its links from being looked up
                 let headers = ["Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": WebPage.policy, "X-DNS-Prefetch-Control": "off"]
                 let response = HTTPURLResponse(url: WebPage.address, statusCode: 200, httpVersion: nil, headerFields: headers)!
-                view.loadSimulatedRequest(URLRequest(url: WebPage.address), response: response, responseData: Data((WebPage.opening + (html ?? "")).utf8))
+                view.loadSimulatedRequest(URLRequest(url: WebPage.address), response: response, responseData: Data((WebPage.opening + (html ?? "").trimmingPrefix("\u{FEFF}")).utf8))
             }
         }
 
@@ -134,9 +155,9 @@ import WebKit
             return .allow
         }
 
-        /// The system ends the process of a page to get memory back: it is drawn again once, and one that ends twice stays blank.
+        /// The system ends the process of a page to get memory back: it is drawn again once.
         func webViewWebContentProcessDidTerminate(_ view: WKWebView) {
-            guard crashed == false else { return }
+            guard crashed == false else { failed?(); return }
             crashed = true
             load(in: view)
         }
@@ -144,6 +165,16 @@ import WebKit
 }
 
 #if os(iOS)
+extension WebPage.Coordinator: WKUIDelegate {
+    /// Only what stays on the phone: the system's own menu, which a nil answer brings, opens the address, shares it or loads its preview.
+    func webView(_ view: WKWebView, contextMenuConfigurationForElement element: WKContextMenuElementInfo, completionHandler: @escaping (UIContextMenuConfiguration?) -> Void) {
+        guard let link = element.linkURL else { return completionHandler(nil) }
+        completionHandler(UIContextMenuConfiguration(actionProvider: { _ in
+            UIMenu(children: [UIAction(title: Copy.chatPageLinkCopy()) { _ in UIPasteboard.general.string = link.absoluteString }])
+        }))
+    }
+}
+
 extension WebPage: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView { make(context.coordinator) }
     func updateUIView(_ view: WKWebView, context: Context) { update(view, context.coordinator) }
@@ -161,6 +192,12 @@ extension WebPage: NSViewRepresentable {
 private final class PageWebView: WKWebView {
     /// The wheel moves the conversation and not the page.
     var passesScroll = false
+
+    /// Only what stays on the Mac: Download Linked File and the like reach the network past every rule of the page.
+    override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
+        super.willOpenMenu(menu, with: event)
+        menu.items.removeAll { ["WKMenuItemIdentifierCopy", "WKMenuItemIdentifierCopyLink"].contains($0.identifier?.rawValue) == false }
+    }
 
     override func scrollWheel(with event: NSEvent) {
         if passesScroll { nextResponder?.scrollWheel(with: event) } else { super.scrollWheel(with: event) }

@@ -14,8 +14,6 @@ public struct PageCard: View {
     @Environment(\.opensPage) private var opensPage
     @State private var local = FeedRowState()
 
-    private static let tallest: CGFloat = 600
-
     public init(page: ChatPage, rowId: String) {
         self.page = page
         self.rowId = rowId
@@ -34,12 +32,32 @@ public struct PageCard: View {
             }
             .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
             .background(Color.primary.opacity(0.045))
-            PageContent(page: page, model: actions.model) { state.pageHeight = min(max($0.rounded(.up), 40), Self.tallest) }
-                .frame(height: state.pageHeight ?? 240)
+            PageSpace(height: Binding(get: { state.pageHeight }, set: { state.pageHeight = $0 })) { PageContent(page: page, model: actions.model, measured: $0) }
         }
         .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .glassSurface(.regular, flat: Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// As tall as the page says, and as it said last while a row that came back draws it again.
+/// Each web view measures from the same height: a page of `100vh` and a margin measured from the kept one would grow each time its row came back.
+struct PageSpace<Content: View>: View {
+    @Binding var height: CGFloat?
+    @ViewBuilder let content: (@escaping (CGFloat) -> Void) -> Content
+    @State private var measured = false
+
+    private static var first: CGFloat { 240 }
+    private static var tallest: CGFloat { 600 }
+
+    var body: some View {
+        content {
+            height = min(max($0.rounded(.up), 40), Self.tallest)
+            measured = true
+        }
+        .frame(height: measured ? height : Self.first)
+        .frame(height: height ?? Self.first, alignment: .top)
+        .clipped()
     }
 }
 
@@ -60,10 +78,16 @@ public struct PageContent: View {
         self.measured = measured
     }
 
+    /// An address is shown whole or not opened: a cut one could hide what it carries.
+    private static func fits(_ link: URL) -> Bool { link.absoluteString.count <= 2000 }
+
     public var body: some View {
         Group {
             if let html {
-                WebPage(html: html, measured: measured) { link = $0 }.accessibilityLabel(page.title)
+                WebPage(html: html, measured: measured, opens: { link = $0 }, failed: {
+                    self.html = nil
+                    problem = Copy.chatPageNotDrawn()
+                }).accessibilityLabel(page.title)
             } else if let problem {
                 VStack(spacing: Tokens.Space.s8) {
                     Text(problem).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -78,9 +102,9 @@ public struct PageContent: View {
         // the page can dress a link as anything and put what it knows in the address, so the person sees where it goes
         .alert(Copy.chatPageLinkTitle(host: link?.host() ?? ""), isPresented: Binding(get: { link != nil }, set: { if $0 == false { link = nil } }), presenting: link) { link in
             Button(Copy.alertCancel(), role: .cancel) {}
-            Button(Copy.chatPageLinkOpen()) { openURL(link) }
+            if Self.fits(link) { Button(Copy.chatPageLinkOpen()) { openURL(link) } }
         } message: { link in
-            Text(link.absoluteString.count > 300 ? link.absoluteString.prefix(300) + "…" : link.absoluteString)
+            Text(Self.fits(link) ? link.absoluteString : Copy.chatPageLinkTooLong())
         }
         .task(id: attempt) {
             guard html == nil, let model else { return }

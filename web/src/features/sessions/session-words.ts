@@ -1,4 +1,5 @@
 import type { Tone } from '@/components/Dot';
+import type { Turning } from '@/components/WorkingRing';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 import { clockWords } from '../../core/preferences/time.ts';
@@ -48,6 +49,12 @@ export function stateWords(session: ListedSession, status: SessionStatus): strin
   if (pending === 'working') return copy.sessionWorking(locale);
   if (pending === 'background') return copy.chatPeekWaitingBackground(locale);
   return status === 'unread' ? copy.sessionDone(locale) : statusWords[status];
+}
+
+/** What its agent does while nobody is asked: its turn, or what it started and waits for. */
+export function turningOf({ session, status }: SessionRow): Turning | undefined {
+  if (status !== 'working') return undefined;
+  return pendingWork(session) === 'background' ? 'background' : 'working';
 }
 
 export type PullRequest = NonNullable<ListedSession['pr']>;

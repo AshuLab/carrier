@@ -1,8 +1,7 @@
-import { AlarmClockIcon, ArchiveIcon, EllipsisIcon } from '@/components/icons';
+import { ClockIcon, ArchiveIcon, EllipsisIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
 import { SidebarSection } from '@/components/SidebarSection';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
@@ -30,10 +29,10 @@ export function AwaySections({ all, open, setOpen, ...app }: Props) {
   const back = isSnoozed ? snoozedPage(rows, hosts, { query, now }) : [];
   if (snoozed + archived === 0) return null;
   return (
-    <div className="shrink-0 border-t pt-1">
+    <div className="shrink-0 py-2">
       {snoozed > 0 && (
         <SidebarSection
-          className={list} icon={<AlarmClockIcon />} title={copy.snoozedTitle(locale)} badge={<Badge variant="secondary">{snoozed}</Badge>}
+          className={list} icon={<ClockIcon />} title={copy.snoozedTitle(locale)} count={snoozed}
           isOpen={isSnoozed} press={() => setOpen(isSnoozed ? 'sessions' : 'snoozed')}
           search={{ query, setQuery, label: copy.snoozedSearch(locale), closeLabel: copy.archiveClearSearch(locale) }}
         >
@@ -43,12 +42,12 @@ export function AwaySections({ all, open, setOpen, ...app }: Props) {
       )}
       {archived > 0 && (
         <SidebarSection
-          className={list} icon={<ArchiveIcon />} title={copy.archiveTitle(locale)} badge={<Badge variant="secondary">{archived}</Badge>}
+          className={list} icon={<ArchiveIcon />} title={copy.archiveTitle(locale)} count={archived}
           isCurrent={view === 'archive'} isOpen={isArchive} press={() => setOpen(isArchive ? 'sessions' : 'archive')}
           search={{ setQuery: () => where.show('archive'), label: copy.archiveSearch(locale), closeLabel: '' }}
           tools={(
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={copy.archiveSort(locale)} title={copy.archiveSort(locale)} />}><EllipsisIcon /></DropdownMenuTrigger>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={copy.archiveSort(locale)} title={copy.archiveSort(locale)} />}><EllipsisIcon /></DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-44">
                 <DropdownMenuRadioGroup value={sort} onValueChange={(next) => preferences.set('sidebar.archiveListSort', next as typeof sort)}>
                   {(['workspace', 'age'] as const).map((one) => <DropdownMenuRadioItem key={one} value={one}>{sortWords[one]}</DropdownMenuRadioItem>)}

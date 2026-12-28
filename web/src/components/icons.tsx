@@ -11,8 +11,6 @@ const both = (lucide: Lucide.LucideIcon, tabler: Tabler.Icon): Icon => function 
 };
 
 export const AccessibilityIcon = both(Lucide.AccessibilityIcon, Tabler.IconAccessible);
-export const AlarmClockIcon = both(Lucide.AlarmClockIcon, Tabler.IconAlarm);
-export const AlarmClockOffIcon = both(Lucide.AlarmClockOffIcon, Tabler.IconAlarmOff);
 export const ArchiveIcon = both(Lucide.ArchiveIcon, Tabler.IconArchive);
 export const ArrowDownIcon = both(Lucide.ArrowDownIcon, Tabler.IconArrowDown);
 export const ArrowLeftIcon = both(Lucide.ArrowLeftIcon, Tabler.IconArrowLeft);
@@ -46,6 +44,7 @@ export const CircleQuestionMarkIcon = both(Lucide.CircleQuestionMarkIcon, Tabler
 export const CircleSlashIcon = both(Lucide.CircleSlashIcon, Tabler.IconBan);
 export const CircleStopIcon = both(Lucide.CircleStopIcon, Tabler.IconPlayerStop);
 export const CircleXIcon = both(Lucide.CircleXIcon, Tabler.IconCircleX);
+export const ClockIcon = both(Lucide.ClockIcon, Tabler.IconClock);
 export const CloudIcon = both(Lucide.CloudIcon, Tabler.IconCloud);
 export const CopyIcon = both(Lucide.CopyIcon, Tabler.IconCopy);
 export const CornerDownLeftIcon = both(Lucide.CornerDownLeftIcon, Tabler.IconCornerDownLeft);
@@ -141,6 +140,7 @@ export const StarIcon = both(Lucide.StarIcon, Tabler.IconStar);
 export const TerminalIcon = both(Lucide.TerminalIcon, Tabler.IconTerminal);
 export const Trash2Icon = both(Lucide.Trash2Icon, Tabler.IconTrash);
 export const TriangleAlertIcon = both(Lucide.TriangleAlertIcon, Tabler.IconAlertTriangle);
+export const Undo2Icon = both(Lucide.Undo2Icon, Tabler.IconArrowBackUp);
 export const UserIcon = both(Lucide.UserIcon, Tabler.IconUser);
 export const UsersIcon = both(Lucide.UsersIcon, Tabler.IconUsers);
 export const Volume2Icon = both(Lucide.Volume2Icon, Tabler.IconVolume);

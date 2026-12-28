@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { ChevronRightIcon, EllipsisIcon, PauseIcon, PlayIcon, WorkflowIcon } from '@/components/icons';
+import { ChevronRightIcon, EllipsisIcon, PauseIcon, PlayIcon, SendIcon } from '@/components/icons';
 import { useState, useSyncExternalStore } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
 import { SidebarSection } from '@/components/SidebarSection';
@@ -29,7 +29,7 @@ type Props = { fleet: Fleet; epics: EpicActions; host: Host; where: Navigation; 
 
 /** Fleet: what it is doing, the places it has and, open, its epics. */
 export function FleetSection({ fleet, epics, host, where, preferences, isOpen, press }: Props) {
-  const { shown, work: { is, slots }, control, isDisabled, press: pressFleet } = useFleetControl({ fleet, epics, host, where, preferences });
+  const { shown, work: { is, slots: known }, config, control, isDisabled, press: pressFleet } = useFleetControl({ fleet, epics, host, where, preferences });
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const { view, epic: looked } = useSyncExternalStore(where.subscribe, where.state);
   const [query, setQuery] = useState<string>();
@@ -40,6 +40,8 @@ export function FleetSection({ fleet, epics, host, where, preferences, isOpen, p
   const rows = isRead ? epicRows(shown.snapshot) : [];
   const groups = epicGroups(rows, by, query);
   const isSearching = Boolean(query?.trim());
+  const places = config.value?.config.limits.maxConcurrentEpics;
+  const slots = known ?? (is === 'stopped' && places !== undefined ? { busy: 0, total: places } : undefined);
   const isHome = view === 'fleet' && looked === undefined;
   const times: Times | undefined = shown && { now: shown.snapshot.now, chosen, isHeld: shown.snapshot.paused || shown.snapshot.stopping === true };
   const isOnItsWay = control.is === 'starting' || control.is === 'failed';
@@ -47,16 +49,17 @@ export function FleetSection({ fleet, epics, host, where, preferences, isOpen, p
 
   return (
     <SidebarSection
-      icon={<WorkflowIcon />} title={copy.fleetName(locale)} badge={<Badge variant={control.is === 'failed' ? 'destructive' : isOnItsWay ? 'secondary' : workTone(is)}>{isOnItsWay ? control.title : workWords[is]}</Badge>}
+      icon={<SendIcon />} title={copy.fleetName(locale)} end={<>
+        <Badge variant={control.is === 'failed' ? 'destructive' : isOnItsWay ? 'secondary' : workTone(is)} className="h-4.5 text-[0.6875rem]">{isOnItsWay ? control.title : workWords[is]}</Badge>
+        {button && <Button variant="secondary" size="icon-xs" className="relative z-10 -mr-1 rounded-full [&_svg]:fill-current" aria-label={quick[button]} title={quick[button]} onClick={() => pressFleet(button)}>{button === 'pause' ? <PauseIcon /> : <PlayIcon />}</Button>}
+      </>}
       isCurrent={isHome} isOpen={isOpen} press={press}
       below={slots && (
         <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums" role="img" aria-label={copy.sidebarSlotsBusy(locale, slots)}><Slots {...slots} isHeld={is !== 'running'} />{slots.busy}/{slots.total}</span>
       )}
       search={isRead && isOpen ? { query, setQuery, label: copy.sidebarSearchEpics(locale), closeLabel: copy.sidebarCloseEpicSearch(locale), disabled: rows.length === 0 } : undefined}
-      tools={<>
-        {button && <Button variant="ghost" size="icon-sm" aria-label={quick[button]} title={quick[button]} onClick={() => pressFleet(button)}>{button === 'pause' ? <PauseIcon /> : <PlayIcon />}</Button>}
-        {isRead && isOpen && <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={copy.sidebarGroupEpicsBy(locale)} title={copy.sidebarGroupEpicsBy(locale)} />}><EllipsisIcon /></DropdownMenuTrigger>
+      tools={isRead && isOpen && <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={copy.sidebarGroupEpicsBy(locale)} title={copy.sidebarGroupEpicsBy(locale)} />}><EllipsisIcon /></DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
               <DropdownMenuLabel>{copy.sidebarGroupBy(locale)}</DropdownMenuLabel>
@@ -67,7 +70,6 @@ export function FleetSection({ fleet, epics, host, where, preferences, isOpen, p
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>}
-      </>}
     >
       {isRead && rows.length === 0 && <EmptyLine>{copy.emptyNoEpicsLine(locale)}</EmptyLine>}
       {isSearching && groups.length === 0 && <EmptyLine>{copy.dictationNothingMatches(locale)}</EmptyLine>}

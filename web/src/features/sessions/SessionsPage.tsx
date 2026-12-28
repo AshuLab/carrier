@@ -1,14 +1,15 @@
 import { InboxIcon, PlusIcon } from '@/components/icons';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { EmptyState } from '@/components/EmptyState';
+import { HeaderSearch } from '@/components/HeaderSearch';
 import { useAsk } from '@/components/Ask';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { ItemGroup } from '@/components/ui/item';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/components/ui/toast';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { clearArchive } from '../../core/app/clear-archive.ts';
+import { LOCAL } from '../../core/app/hosts.ts';
 import { chosenSort } from '../../core/app/person-sidebar.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
@@ -50,14 +51,15 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
   const { title, search: searchWords, none, line } = words[list];
   const shown = groups.reduce((sum, group) => sum + group.rows.length, 0);
   const subtitle = { sessions: query.trim() !== '' ? copy.sessionsResultCount(locale, { count: shown }) : isFiltering(filter) ? filteredWords(shown, count) : count.waiting > 0 ? copy.sessionsSubtitleActiveWaiting(locale, { active: count.open, waiting: count.waiting }) : copy.sessionsSubtitleActive(locale, { active: count.open }), archive: copy.archiveCount(locale, { count: count.archived }) }[list];
-  const isNarrowed = query.trim() !== '' || (list === 'sessions' && isFiltering(filter));
-  const hostName = (row: SessionRow) => (listed.length > 1 ? listed.find(({ id }) => id === row.hostId)?.name : undefined);
+  const isNarrowedByWords = query.trim() !== '';
+  const isNarrowed = isNarrowedByWords || (list === 'sessions' && isFiltering(filter));
+  const hostName = (row: SessionRow) => (row.hostId !== LOCAL && (isNarrowedByWords || sort !== 'host') ? listed.find(({ id }) => id === row.hostId)?.name : undefined);
   const tools: Record<SessionsListName, ReactNode> = {
     sessions: (
       <>
-        <SortMenu sort={sort} setSort={(next) => preferences.set('sidebar.sessionSort', next)} filter={filter} setFilter={setFilter} rows={rows} hosts={listed} />
-        <NewScratch {...app} />
-        <Button size="sm" onClick={where.write}><PlusIcon />{copy.sessionsNew(locale)}</Button>
+        <SortMenu sort={sort} setSort={(next) => preferences.set('sidebar.sessionSort', next)} filter={filter} setFilter={setFilter} rows={rows} hosts={listed} isWide />
+        <NewScratch {...app} isWide />
+        <Button variant="secondary" className="rounded-full" aria-label={copy.sessionsNew(locale)} onClick={where.write}><PlusIcon /><span className="max-md:hidden">{copy.sessionsNew(locale)}</span></Button>
       </>
     ),
     archive: (
@@ -72,16 +74,18 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
   };
   return (
     <>
-      <PageHeader where={where} title={title(locale)} subtitle={subtitle}>{tools[list]}</PageHeader>
+      <PageHeader where={where} title={title(locale)} subtitle={subtitle}>
+        <HeaderSearch label={searchWords(locale)} closeLabel={copy.archiveClearSearch(locale)} query={query} setQuery={setQuery} isOpen={list === 'archive'} />
+        {tools[list]}
+      </PageHeader>
       <div {...rowKeys} className="min-h-0 flex-1 overflow-y-auto outline-none">
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
-          <Input type="search" autoFocus={list === 'archive'} aria-label={searchWords(locale)} placeholder={searchWords(locale)} value={query} onChange={({ target }) => setQuery(target.value)} />
+        <div className="mx-auto flex w-full flex-col gap-4 px-3 py-2">
           {list === 'sessions' && <FilterChips filter={filter} setFilter={setFilter} hosts={listed} />}
           {groups.map((group) => (
             <section key={`${group.of} ${group.title}`}>
-              <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">{groupTitle(group)}</h2>
+              <h2 className="flex items-baseline gap-1.5 px-3 pb-1 text-sm font-semibold">{groupTitle(group)}<span className="text-xs font-normal text-muted-foreground">{copy.sessionsCount(locale, { count: group.rows.length })}</span></h2>
               <ItemGroup className="gap-0">
-                {group.rows.map((row) => <SessionLine key={keyOf(row)} row={row} deeds={deedsOf(row, list === 'sessions' ? () => setFilter(withPlaceOf(filter, row)) : undefined)} hostName={hostName(row)} chosen={chosen} now={now} />)}
+                {group.rows.map((row) => <SessionLine key={keyOf(row)} row={row} host={hosts.find(row.hostId) ?? hosts.find(LOCAL)!} showsProject={isNarrowedByWords || (list === 'archive' ? chosen['sidebar.archiveSort'] !== 'project' : sort !== 'workspace')} deeds={deedsOf(row, list === 'sessions' ? () => setFilter(withPlaceOf(filter, row)) : undefined)} hostName={hostName(row)} chosen={chosen} now={now} />)}
               </ItemGroup>
             </section>
           ))}

@@ -12,7 +12,8 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | Piece | Use it for | Not for |
 |---|---|---|
 | `PageHeader` (`features/shell`) | The top of every page: back, forward, its title and what can be done | A title inside a page (`RowGroup`) |
-| `SidebarSection` | A section of the sidebar: its row with a badge, a search and tools, and the list that opens under it | A group inside a list |
+| `SidebarSection` | A section of the sidebar: its row with its `count` or its state at the `end`, a search and tools that show when it is pointed at, and the list that opens under it | A group inside a list |
+| `HeaderSearch` | The search of a page, in its header: a button that opens its field | The search of a section of the sidebar (`SidebarSection`) |
 | `EmptyState` | Nothing to show, or its content on its way (`isLoading`): what it is, why, and what can be done | One line inside a list, a picker or the sidebar (`EmptyLine`) |
 | `FoldCard` | A thing that happened, in one line of fixed slots that folds its detail: a run of steps, a delegation, a preparation, an execution | A row of Settings (`Row`), a row that opens a page of Settings (`LinkRow`) |
 | `FoldRow` | A step inside a `FoldCard`, that can open too | |
@@ -34,9 +35,10 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `Dot` | A state as a color, with its words beside it or in `label`; for who asked for it in Settings, as a shape too | |
 | `icons.tsx` | Every icon of the interface, in the set and the weight the person chose | The icon of a file (`FileMark`) |
 | `FileMark` | The icon of a file or a folder by its name, in the set the person chose | A place that is no path |
-| `ProjectTile` | A project: its picture, or its mark or letters on its color; `ProjectIcon` (`features/projects`) finds the picture its host keeps | |
+| `ProjectTile` | A project: its picture, or its mark or letters on its color; `ProjectIcon` (`features/projects`) finds the picture its host keeps. In a list it is `isQuiet`: grey until its row is pointed at or open | |
+| `WorkingRing` | The light round a project's tile (its `turning`): its agent works, waits for what it started, or just ended | The state of something at rest: its words say it |
 | `AccountMark` | An account: the icon the person gave it, or the mark of its agent | |
-| `LineCounts` | The lines that came and went | |
+| `LineCounts` | The lines that came and went; `isQuiet` in the color of the words around it | |
 | `tones.ts`, `marks.ts` | The colors and the marks a project, a host or an account can be given | The state of something (`Dot`) |
 | `Tile` | The icon at the left of a row | An icon in a line of text |
 | `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken or steps done, with how the `next` one is | |

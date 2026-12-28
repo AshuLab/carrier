@@ -18,6 +18,7 @@ import { NewSessionPage } from '../new-session/NewSessionPage.tsx';
 import { SessionsPage } from '../sessions/SessionsPage.tsx';
 import { UsagePage } from '../usage/UsagePage.tsx';
 import { AppSidebar } from './AppSidebar.tsx';
+import { SidebarToggle } from './SidebarToggle.tsx';
 import { HostNotice } from './HostNotice.tsx';
 import { Shortcuts } from './Shortcuts.tsx';
 import { sidebarWidth } from './SidebarResizer.tsx';
@@ -67,6 +68,7 @@ function Window(props: Props) {
         <HostNotice host={host} startServer={server.start} />
         <CodeReading value={reading}><Page key={host.id} {...props} host={host} /></CodeReading>
       </SidebarInset>
+      <SidebarToggle isOnCards={chosen['appearance.cards']} />
       <SettingsDialog {...props} />
     </SidebarProvider>
   );

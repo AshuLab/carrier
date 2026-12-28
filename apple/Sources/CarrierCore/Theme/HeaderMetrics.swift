@@ -11,6 +11,8 @@ public enum HeaderMetrics {
     public static let edge: CGFloat = 8
     /// Between two items of the header.
     public static let itemGap: CGFloat = 8
+    /// What the title keeps from ‹ › over an `itemGap`: words read closer to a capsule than another capsule does.
+    public static let titleGap: CGFloat = 6
     /// What the window's three buttons (close, minimize, zoom) take at the system's pitch (14 pt each, `trafficLightsGap` apart), from the left of the first to the right of the last.
     public static let trafficLightsWidth: CGFloat = 60
     public static let trafficLightsGap: CGFloat = 9

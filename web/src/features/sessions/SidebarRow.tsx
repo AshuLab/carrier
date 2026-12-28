@@ -13,7 +13,7 @@ import type { SessionDeeds } from './useSessionDeeds.ts';
 type Props = { row: SessionRow; host: Host; deeds: SessionDeeds; looking: boolean; chosen: Preferences; now: number; showsProject: boolean };
 
 /** The look of a row of the sidebar with more than one line. */
-export const rowLook = 'relative h-auto items-start overflow-visible py-(--row-space) [&_svg]:size-3';
+export const rowLook = 'relative h-auto items-start overflow-visible px-[calc(var(--session-space)-2px)] py-(--session-space) [&_svg]:size-3';
 
 /** A session in the sidebar; its actions show when it is pointed at. */
 export function SidebarRow({ row, deeds, looking, now, ...face }: Props) {
@@ -21,7 +21,7 @@ export function SidebarRow({ row, deeds, looking, now, ...face }: Props) {
   return (
     <SessionContextMenu row={row} deeds={deeds} looking={looking} inList now={now} trigger={<SidebarMenuItem className="group/row" />}>
       <SessionPeek row={row} chosen={face.chosen} now={now} trigger={<SidebarMenuButton isActive={looking} className={rowLook} render={<div />} />}><RowFace {...face} row={row} now={now} title={title} /></SessionPeek>
-      <div className="absolute top-1 right-1 z-10 flex rounded-md bg-sidebar-accent opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-popup-open:opacity-100"><RowActions row={row} deeds={deeds} now={now} /></div>
+      <div className="absolute top-[calc(var(--session-space)-0.25rem)] right-[calc(var(--session-space)-0.25rem)] z-10 flex gap-0.5 opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-popup-open:opacity-100"><RowActions row={row} deeds={deeds} now={now} /></div>
     </SessionContextMenu>
   );
 }

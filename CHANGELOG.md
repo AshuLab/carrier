@@ -38,6 +38,7 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   In the Sessions page ↑ and ↓ go from row to row and Enter opens one, ⌘S puts a message aside, and a right click on a draft deletes it.
   The message box has one button for the account, the model, its reasoning and its access, and beside Send the drafts, what the account used and the microphone, in a new session too.
   What is written in a new session goes to the sidebar as a draft when you leave its page.
+  A session in a list says what it does as the Mac app does: a light round its project's icon and a clock while it works, and "Needs you" or "Done" in the place of its time.
   It has no terminals.
 - Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.

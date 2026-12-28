@@ -97,6 +97,8 @@ const monoOf = (family: string) => (family === SYSTEM_FONT ? MONO : `"${family.r
 export const sizeVariables = (chosen: Sizes): Record<string, string> => ({
   'font-size': `${chosen['appearance.textSize']}%`,
   '--row-space': chosen['appearance.density'] === 'compact' ? '0.125rem' : '0.375rem',
+  '--session-space': chosen['appearance.density'] === 'compact' ? '0.4375rem' : '0.75rem',
+  '--session-line-gap': chosen['appearance.density'] === 'compact' ? '0.1875rem' : '0.3125rem',
   '--icon-weight': String(chosen['appearance.iconWeight']),
   '--mono': monoOf(chosen['appearance.mono.family']),
   '--mono-ligatures': chosen['appearance.mono.ligatures'] ? 'normal' : 'none',

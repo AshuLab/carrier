@@ -1,8 +1,9 @@
 import { ListFilterIcon } from '@/components/icons';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import * as copy from '../../core/copy/copy.generated.ts';
-import { filterChoices, isFiltering, noFilter, type SessionFilter } from '../../core/sessions/filter.ts';
+import { filterChoices, filterCount, isFiltering, noFilter, type SessionFilter } from '../../core/sessions/filter.ts';
 import type { SessionSort } from '../../core/sessions/groups.ts';
 import type { ListHost } from '../../core/sessions/lists.ts';
 import type { SessionRow, SessionStatus } from '../../core/sessions/rows.ts';
@@ -10,15 +11,19 @@ import { sortWords, statusWords } from './session-words.ts';
 
 const locale = navigator.language;
 const SCRATCH = '';
-type Props = { sort: SessionSort; setSort(sort: SessionSort): void; filter: SessionFilter; setFilter(filter: SessionFilter): void; rows: SessionRow[]; hosts: ListHost[] };
+type Props = { sort: SessionSort; setSort(sort: SessionSort): void; filter: SessionFilter; setFilter(filter: SessionFilter): void; rows: SessionRow[]; hosts: ListHost[]; /** In a page's header: a capsule with its name and how many are ticked. */ isWide?: boolean };
 
 /** The order of the sessions, and which ones show: by what they do, their agent, their project and their host. */
-export function SortMenu({ sort, setSort, filter, setFilter, rows, hosts }: Props) {
+export function SortMenu({ sort, setSort, filter, setFilter, rows, hosts, isWide = false }: Props) {
   const { statuses, agents, projects, scratch, hosts: hostIds } = filterChoices(rows, hosts);
+  const words = { 'aria-label': copy.sessionsSortFilter(locale), title: copy.sessionsSortFilter(locale) };
+  const count = filterCount(filter);
   const sorts = (['host', 'workspace', 'age', 'status'] as const).filter((one) => one !== 'host' || hosts.length > 1);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant={isFiltering(filter) ? 'secondary' : 'ghost'} size="icon-sm" aria-label={copy.sessionsSortFilter(locale)} title={copy.sessionsSortFilter(locale)} />}><ListFilterIcon /></DropdownMenuTrigger>
+      {isWide
+        ? <DropdownMenuTrigger render={<Button variant="secondary" className="rounded-full" {...words} />}><ListFilterIcon /><span className="max-md:hidden">{copy.sessionsFilter(locale)}</span>{count > 0 && <Badge className="h-4.5 min-w-4.5 px-1 tabular-nums">{count}</Badge>}</DropdownMenuTrigger>
+        : <DropdownMenuTrigger render={<Button variant={count > 0 ? 'secondary' : 'ghost'} size="icon-xs" {...words} />}><ListFilterIcon /></DropdownMenuTrigger>}
       <DropdownMenuContent className="w-56" align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{copy.sessionsSortBy(locale)}</DropdownMenuLabel>

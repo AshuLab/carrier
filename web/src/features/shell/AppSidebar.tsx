@@ -18,6 +18,7 @@ import type { App } from '../sessions/useSessionDeeds.ts';
 import { useUpdates } from '../useUpdates.ts';
 import { UpdatePill } from './UpdatePill.tsx';
 import { CarrierMark } from './CarrierMark.tsx';
+import { ToggleRoom } from './SidebarToggle.tsx';
 import { SidebarResizer } from './SidebarResizer.tsx';
 
 const locale = navigator.language;
@@ -44,11 +45,11 @@ export function AppSidebar({ all, fleet, epics, calls, updates: found, variant, 
   const isUsage = view === 'usage';
   return (
     <Sidebar variant={variant} className={className}>
-      <div className="window-bar relative flex h-(--bar,3.25rem) shrink-0 items-center justify-center"><CarrierMark className="h-4" />{updates && <div className="absolute right-3"><UpdatePill updates={updates} /></div>}</div>
+      <div className="window-bar flex h-(--bar,3.75rem) pt-(--bar-top,0.5rem) shrink-0 items-center gap-2 pr-2"><ToggleRoom /><CarrierMark className="h-4" />{updates && <div className="ml-auto"><UpdatePill updates={updates} /></div>}</div>
       <SessionsSection {...app} all={all} isOpen={open !== 'carrier'} press={go('sessions')} />
       {open !== 'carrier' && <AwaySections {...app} all={all} open={open} setOpen={setOpen} />}
       <FleetSection {...{ fleet, epics, where, preferences }} host={app.hosts.find(LOCAL)!} isOpen={open === 'carrier'} press={go('fleet')} />
-      <div className="mt-2 flex shrink-0 items-end gap-2 border-t p-2">
+      <div className="flex shrink-0 items-end gap-2 p-2">
         <Button variant="ghost" size="icon" aria-label={copy.sidebarSettings(locale)} title={copy.sidebarSettings(locale)} onClick={() => where.settings.show()}><SettingsIcon /></Button>
         <CallBar calls={calls} open={(sessionId) => where.open(LOCAL, { sessionId })} />
         <Button variant={isUsage ? 'secondary' : 'ghost'} size="icon" aria-label={copy.sidebarUsage(locale)} title={copy.sidebarUsage(locale)} aria-pressed={isUsage} onClick={() => (isUsage ? (where.hasBack() ? where.back() : where.write()) : where.show('usage'))}><ChartNoAxesColumnIcon /></Button>

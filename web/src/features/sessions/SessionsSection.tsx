@@ -4,7 +4,6 @@ import { useState, useSyncExternalStore } from 'react';
 import { EmptyLine } from '@/components/EmptyState';
 import { SidebarSection } from '@/components/SidebarSection';
 import { isColor, tintOf } from '@/components/tones';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { hostColors } from '../../core/app/host-choices.ts';
@@ -53,14 +52,14 @@ export function SessionsSection({ all, isOpen, press, ...app }: App & { all: All
 
   return (
     <SidebarSection
-      icon={<MessagesSquareIcon />} title={copy.sidebarSessions(locale)} badge={open > 0 && <Badge variant="secondary">{open}</Badge>}
+      icon={<MessagesSquareIcon />} title={copy.sidebarSessions(locale)} count={open}
       isCurrent={view === 'sessions'} isOpen={isOpen} press={press}
       search={{ query, setQuery, label: copy.sessionsSearch(locale), closeLabel: copy.archiveClearSearch(locale), disabled: open === 0 }}
       tools={(
         <>
           <SortMenu sort={sort} setSort={(next) => preferences.set('sidebar.sessionSort', next)} filter={filter} setFilter={setFilter} rows={listed.rows} hosts={listed.hosts} />
           <NewScratch {...app} />
-          <Button variant="ghost" size="icon-sm" aria-label={copy.sessionsNew(locale)} title={copy.sessionsNew(locale)} onClick={where.write}><PlusIcon /></Button>
+          <Button variant="ghost" size="icon-xs" aria-label={copy.sessionsNew(locale)} title={copy.sessionsNew(locale)} onClick={where.write}><PlusIcon /></Button>
         </>
       )}
     >

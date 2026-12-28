@@ -22,7 +22,7 @@ extension PanelView {
     func header(pageItems: AnyView?) -> some View {
         WindowHeader(leadingInset: HeaderMetrics.leadingInset(sidebarShown: model.shell.sidebarShown, fullScreen: chrome.isFullScreen)) {
             navigationButtons
-            titleBlock
+            titleBlock.padding(.leading, HeaderMetrics.titleGap)
         } trailing: {
             HStack(spacing: HeaderMetrics.itemGap) {
                 trailingItems

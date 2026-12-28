@@ -4,7 +4,8 @@ import { isListed, sessionStatuses, type SessionRow, type SessionStatus } from '
 export type SessionFilter = { statuses: SessionStatus[]; agents: string[]; projects: string[]; scratch: boolean; hosts: string[] };
 export const noFilter: SessionFilter = { statuses: [], agents: [], projects: [], scratch: false, hosts: [] };
 
-export const isFiltering = ({ statuses, agents, projects, scratch, hosts }: SessionFilter) => statuses.length + agents.length + projects.length + hosts.length > 0 || scratch;
+export const filterCount = ({ statuses, agents, projects, scratch, hosts }: SessionFilter) => statuses.length + agents.length + projects.length + hosts.length + Number(scratch);
+export const isFiltering = (filter: SessionFilter) => filterCount(filter) > 0;
 
 /** With the row's project ticked too, or the scratch ones for one of those. */
 export const withPlaceOf = (filter: SessionFilter, { session, project }: SessionRow): SessionFilter =>

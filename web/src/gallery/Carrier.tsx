@@ -18,6 +18,7 @@ import { QrCode } from '@/components/QrCode';
 import { Row, RowGroup } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
 import { SaveField } from '@/components/SaveField';
+import { HeaderSearch } from '@/components/HeaderSearch';
 import { SidebarSection } from '@/components/SidebarSection';
 import { Slots } from '@/components/Slots';
 import { PeekCard } from '@/components/PeekCard';
@@ -78,9 +79,9 @@ export function Carrier() {
         <Badge variant="info">Running</Badge><Badge variant="success">Ready</Badge><Badge variant="warning">Needs you</Badge><Badge variant="destructive">Failed</Badge><Badge variant="secondary">Idle</Badge>
       </Piece>
       <Piece name="ProjectTile, AccountMark, LineCounts">
-        <ProjectTile path="/w/shop" name="shop" /><ProjectTile path="/w/api" name="my-api" icon={{ color: 'teal', mark: 'cube' }} /><ProjectTile path="" name="" scratch />
+        <ProjectTile path="/w/shop" name="shop" /><ProjectTile path="/w/api" name="my-api" icon={{ color: 'teal', mark: 'cube' }} /><ProjectTile path="" name="" scratch /><ProjectTile path="/w/shop" name="shop" isQuiet /><ProjectTile path="/w/shop" name="shop" isQuiet turning="working" /><ProjectTile path="/w/shop" name="shop" isQuiet turning="background" />
         {['claude', 'codex', 'agy'].map((harness) => <AccountMark key={harness} account={{ name: harness, harness }} />)}<AccountMark account={{ name: 'work', harness: 'claude', icon: 'briefcase', color: 'orange' }} />
-        <LineCounts added={86} removed={12} />
+        <LineCounts added={86} removed={12} /><LineCounts added={98096} removed={1393} isQuiet />
       </Piece>
       <Piece name="Facts, PeekCard">
         <Facts facts={[{ label: 'Branch', value: 'fix/cart' }, { label: 'Turns', value: 7 }]} />
@@ -93,9 +94,10 @@ export function Carrier() {
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={2} total={3} />2/3</span>
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={1} total={4} next="stopped" />Review</span>
       </Piece>
+      <Piece name="HeaderSearch"><HeaderSearch label="Search" closeLabel="Close" query={query ?? ''} setQuery={setQuery} /></Piece>
       <Piece name="SidebarSection">
         <div className="flex h-48 w-72 flex-col border bg-sidebar">
-          <SidebarSection icon={<InboxIcon />} title="Sessions" badge={<Badge variant="secondary">4</Badge>} isOpen={section === 'one'} press={() => setSection('one')} search={{ query, setQuery, label: 'Search', closeLabel: 'Close' }}><EmptyLine>What it lists</EmptyLine></SidebarSection>
+          <SidebarSection icon={<InboxIcon />} title="Sessions" count={4} isOpen={section === 'one'} press={() => setSection('one')} search={{ query, setQuery, label: 'Search', closeLabel: 'Close' }}><EmptyLine>What it lists</EmptyLine></SidebarSection>
           <SidebarSection icon={<BotIcon />} title="Fleet" isOpen={section === 'two'} press={() => setSection('two')} below={<Slots busy={1} total={3} />}><EmptyLine>Its epics</EmptyLine></SidebarSection>
         </div>
       </Piece>

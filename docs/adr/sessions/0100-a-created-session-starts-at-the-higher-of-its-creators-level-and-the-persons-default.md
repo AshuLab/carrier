@@ -1,6 +1,6 @@
 # 0100 - A created session starts at the higher of its creator's level and the person's default
 
-- Status: accepted
+- Status: accepted; amended by [0120](../server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md) for a session on another host, which starts with that host's own default
 - Date: 2026-12-17
 
 ## Context

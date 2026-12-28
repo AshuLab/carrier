@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { labelRoles, stageNames } from '../orchestration/github.ts';
 import { needsHumanKinds } from '../storage/schema.ts';
 import { reservedKeys, slugPattern } from './extra-reviewer-key.ts';
-import { accounts } from './providers.ts';
+import { accounts, fleetProviders } from './providers.ts';
 
 /** `owner/name`, each part a plain folder name. */
 export const repoNamePattern = /^(?!\.{1,2}\/)(?!.*\/\.{1,2}$)[\w.-]+\/[\w.-]+$/;
@@ -155,8 +155,8 @@ export const configSchema = z
     profiles: z.record(z.string(), profile),
     /** Left out, it is the author's profile (ADR 0021). */
     orchestratorProfile: z.string().min(1).optional(),
-    /** Not a key of `engine.json`: the loader puts here what `providers.json` declares (ADR 0020). */
-    providers: accounts,
+    /** Not a key of `engine.json`: the loader puts here what `providers.json` declares (ADR 0020), without the accounts only a chat runs. */
+    providers: accounts.transform(fleetProviders),
     agents: z.strictObject({ author, reviewer, extraReviewers: extraReviewers.optional(), leadReviewer: leadReviewer.optional() }),
     /** The skill each stage runs: ship, review (with the one that publishes, or `null` for a review skill that publishes by itself) and fix. */
     skills: z.strictObject({

@@ -15,6 +15,7 @@ import { callStore } from '../../src/client/call/call.ts';
 import { voiceSample } from './core/call/sample.ts';
 import { checksStore } from './core/machine/checks.ts';
 import { onboarding } from './core/onboarding/onboarding.ts';
+import { choicesStore } from './core/onboarding/choices.ts';
 import { epicAnswers } from './core/fleet/epics/answers.ts';
 import { epicActions } from './core/fleet/epics/actions.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
@@ -113,7 +114,8 @@ document.addEventListener('visibilitychange', () => {
   if (looking) void hosts.refresh();
 });
 const checks = checksStore(askMachine, hosts.find(LOCAL)!.connection);
-const firstRun = onboarding({ preferences, checks, permissions: bridge ? desktopPermissions(bridge) : browserPermissions });
+const choices = choicesStore({ ask: hosts.find(LOCAL)!.connection.ask, written: () => void hosts.find(LOCAL)!.catalog.refresh() });
+const firstRun = onboarding({ preferences, checks, land: where.write, permissions: bridge ? desktopPermissions(bridge) : browserPermissions });
 addEventListener('focus', firstRun.look);
 void hosts.start();
 const isShown = (sessionId: string) => where.state().hostId === LOCAL && where.state().session?.sessionId === sessionId;
@@ -163,6 +165,7 @@ createRoot(document.getElementById('root')!).render(
       voiceSample={voiceSample({ client: audio, speaker: openSpeaker, preferences })}
       where={where}
       firstRun={firstRun}
+      choices={choices}
       checks={checks}
       desktop={desktop}
       permission={{ mayNotify, askToNotify, test: () => showNotice(testNotice, { sound: preferences.state()['notify.sound'] }) }}

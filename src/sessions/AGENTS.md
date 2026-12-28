@@ -40,7 +40,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `plan.ts`: the plan's request schema and step types.
 - `references.ts`: the `@` tags.
 - `shell.ts`: the port a project's actions run through (`realShell`, its own process group); `FakeShell` in `fake.ts`, and no test runs a real command.
-- `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters.
+- `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters; `acp.ts`: the one of every other agent, a table entry each (ADR 0121).
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `apple/Tests/Fixtures/project-folder.json`), and `sameRepository` (`apple/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the service brings onto the Mac with the person's `gh` login (ADR 0015, 0063): `cloneRepo`, `githubRepos`, `repoBranches`, the projects requests ([spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests), [worktrees](../../docs/specs/worktree-state-in-projects.md)).
   A preparation that succeeded registers its folder in `projects.json` if a project can be there.
@@ -54,7 +54,9 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools, the person's own; how to speak in a voice call), on every non-probe open; a new MCP tool must be named here or its test fails.
   Claude runs on the `claude_code` preset with this after any `--append-system-prompt[-file]` launch args; Codex, after `developer_instructions`.
 - `handoff.ts`: `buildHandoff`, a switched session's handoff (16,000 bytes at most), appended at the end of those instructions.
-- `levels.ts`: the four permission levels as pure data (`levelOf`, `childOptions`, `createdOptions`; ADR 0036, 0100).
+- `levels.ts`: the five permission levels as pure data (`levelOf`, `childOptions`, `createdOptions`; ADR 0036, 0100, 0122).
+- `access.ts`: the access scale over every runner: `withFree` answers what an agent asks in a free session, `currentOptions` reads the options from before the scale (ADR 0122).
+- `local-models.ts`: the models of LM Studio and Ollama under Claude, Codex and OpenCode: `withLocalModels` lists them, `withLocal` points the agent at the server and never falls back to the cloud (ADR 0123).
 - `git.ts`: the port to git (`realGit`, `FakeGit` in `fake.ts`); `retryingOnLock` redoes a fetch or prune once on a `.lock` (`execution/git-lock.ts`, shared with the engine).
 - `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (a fork is another).
 - `names.ts` and `words.ts`: the worktree name, where a worktree lives and `checkWorktreeClash` (shared table: `apple/Tests/Fixtures/worktree-clash.json`).

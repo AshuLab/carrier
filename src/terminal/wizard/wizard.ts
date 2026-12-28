@@ -1,7 +1,7 @@
 import { dirname, join, resolve } from 'node:path';
 import { carrierHome, engineConfigPathOf, providersPathOf } from '../../config/places.ts';
 import { defaults, loadConfig } from '../../config/load.ts';
-import { defaultAccounts, loadProviders, providersProblem } from '../../config/providers.ts';
+import { defaultAccounts, fleetProviders, loadProviders, providersProblem } from '../../config/providers.ts';
 import { detect } from '../../doctor/detect.ts';
 import { installFix } from '../../doctor/fixes.ts';
 import type { LocalProvider } from '../../harnesses/local.ts';
@@ -199,7 +199,7 @@ export async function runInit(flags: InitFlags, ui: Ui, deps: InitDeps = realDep
       const orchestrator = flags.orchestratorProfile !== undefined ? parseIdentity(flags.orchestratorProfile) : asking ? await askIdentity(ui, 'orchestrator', forge, readForge, login, undefined, deps, interactive, from?.orchestrator) : from?.orchestrator;
 
       // 3. One closed block per role
-      const context = { ui, deps, flags, interactive, unattended, providers, locals, forge, readForge, login, said };
+      const context = { ui, deps, flags, interactive, unattended, providers: fleetProviders(providers), locals, forge, readForge, login, said };
       const block = (slot: Block, at: string, after?: Role, held?: Extra, title?: string, extra?: { given: ExtraFlags; flagged: { provider: string; model: string } }) => {
         const key = roleKey(slot) as 'author' | 'reviewer' | 'leadReviewer'; // an extra reviewer's start is `held`, the file's entry under its key
         const fromRole = held?.role ?? from?.[key];

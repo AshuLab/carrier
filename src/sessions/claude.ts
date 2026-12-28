@@ -5,6 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { query as sdkQuery, USAGE_LIMIT_ERROR_PREFIXES, type ModelInfo, type PermissionResult, type PermissionUpdate, type Query, type SDKMessage, type SDKUserMessage, type SlashCommand } from '@anthropic-ai/claude-agent-sdk';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
+import { localUrl } from '../harnesses/local.ts';
 import { readClaudeTitle } from './claude-title.ts';
 import { endGroup, resolveAgentBinary } from './group.ts';
 import { ChatRefused, type ChatLaunch, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner, type ChatUsage } from './runner.ts';
@@ -20,8 +21,7 @@ const PERMISSION_MODES = [
   { id: 'acceptEdits', label: 'Accept edits' },
   { id: 'plan', label: 'Plan only' },
   { id: 'auto', label: 'Auto' },
-  { id: 'dontAsk', label: "Don't ask" },
-]; // `bypassPermissions` is left out: it needs a flag of its own and Carrier does not turn it on
+]; // `bypassPermissions` is left out: it needs a flag of its own, which refuses to run as root; `access.ts` answers in its place
 
 /** The variable of the claude process that holds the sessions MCP's token; the header of the injected server names it. */
 const MCP_TOKEN_ENV = 'CARRIER_MCP_TOKEN';
@@ -166,6 +166,8 @@ class ClaudeConversation implements ChatConversation {
   private lastModel: string | undefined;
   /** What the turn's last model call of its own (not a subagent's) read: the context at the turn's end. The result's `usage` adds every call up, which is not it. */
   private lastContext: number | undefined;
+  /** LM Studio's `input_tokens` already holds what came from the cache, which Anthropic counts apart. */
+  private cacheInInput = false;
   private lastUuid: string | undefined;
   /** The reset the CLI's own message about a usage limit gave, held until the turn's result says whether it was one (epoch ms). */
   private limitResetsAt: number | undefined;
@@ -195,6 +197,7 @@ class ClaudeConversation implements ChatConversation {
   }
 
   async start(deps: ClaudeChatDeps, { folder, binary, env, extraArgs, mcp, instructions }: { folder: string; binary: string; env: NodeJS.ProcessEnv; extraArgs: Record<string, string | null>; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
+    this.cacheInInput = env.ANTHROPIC_BASE_URL === localUrl.lmstudio;
     const spawnOwn = deps.spawn && ((o: Parameters<NonNullable<ClaudeChatDeps['spawn']>>[0]) => {
       const child = deps.spawn!(o);
       this.pid = (child as { pid?: number }).pid;
@@ -259,7 +262,7 @@ class ClaudeConversation implements ChatConversation {
   get options(): ChatOption[] {
     const efforts = this.effortsOf(this.model);
     return [
-      { id: 'permissionMode', label: 'Permission mode', values: PERMISSION_MODES, current: this.mode },
+      { id: 'permissionMode', label: 'Permission mode', values: this.mode === 'dontAsk' ? [{ id: 'dontAsk', label: "Don't ask" }, ...PERMISSION_MODES] : PERMISSION_MODES, current: this.mode },
       { id: 'model', label: 'Model', values: this.models.map((m) => ({ id: m.value, label: m.displayName, ...(m.description && { detail: m.description }), ...(m.resolvedModel && { version: m.resolvedModel }), efforts: this.effortsOf(m.value) })), current: this.model },
       ...(efforts.length > 0 ? [{ id: 'effort', label: 'Reasoning effort', values: efforts.map((id) => ({ id, label: id })), current: this.effort }] : []),
     ];
@@ -402,7 +405,7 @@ class ClaudeConversation implements ChatConversation {
       : [
           { id: 'allow', label: 'Allow', allow: true },
           { id: 'deny', label: 'Deny', allow: false },
-          ...suggestions.map((s, i) => ({ id: `suggestion:${i}`, label: labelOf(s), allow: true })),
+          ...suggestions.map((s, i) => ({ id: `suggestion:${i}`, label: labelOf(s), allow: true, lasts: true as const })),
         ];
     return new Promise((resolve) => {
       this.pending.set(approvalId, { input, suggestions, asking: questions !== undefined, resolve });
@@ -504,7 +507,7 @@ class ClaudeConversation implements ChatConversation {
         if (parentCallId === undefined && typeof m.message?.model === 'string' && m.message.model !== '<synthetic>') {
           this.lastModel = m.message.model;
           const read = (key: string) => (typeof m.message?.usage?.[key] === 'number' ? (m.message.usage[key] as number) : 0);
-          const context = read('input_tokens') + read('cache_read_input_tokens') + read('cache_creation_input_tokens');
+          const context = read('input_tokens') + (this.cacheInInput ? 0 : read('cache_read_input_tokens')) + read('cache_creation_input_tokens');
           if (context > 0) this.lastContext = context;
         }
         const events: ChatEvent[] = [];
@@ -589,6 +592,7 @@ class ClaudeConversation implements ChatConversation {
     }
     const usage: ChatUsage = {};
     for (const [key, value] of Object.entries((m.usage ?? {}) as Record<string, unknown>)) if (typeof value === 'number') usage[key] = value;
+    if (this.cacheInInput && usage.input_tokens !== undefined) usage.input_tokens = Math.max(0, usage.input_tokens - (usage.cache_read_input_tokens ?? 0));
     if (typeof m.total_cost_usd === 'number') usage.total_cost_usd = m.total_cost_usd;
     if (context !== undefined) usage.context_tokens = context;
     const model = this.lastModel ?? Object.keys((m.modelUsage ?? {}) as object)[0];

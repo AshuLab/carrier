@@ -100,7 +100,7 @@ private func reply(count: Int = 3, approximate: Bool = false, account: String = 
 }
 
 @Test func theLineSaysWhoseListItIsHowManySkillsItHoldsAndWhenItWasRead() {
-    #expect(line(.read(reply())).text == "Claude Code · Work: 3 skills, read just now")
+    #expect(line(.read(reply())).text == "Claude · Work: 3 skills, read just now")
     #expect(line(.read(reply(count: 1, harness: "codex")), after: 5 * 60).text == "Codex · Work: 1 skill, read 5 minutes ago")
     #expect(line(.read(reply(count: 0, harness: "agy"))).text == "Antigravity · Work: no skills, read just now")
     #expect(line(.read(reply(harness: "somethingnew"))).text.hasPrefix("somethingnew · Work"))
@@ -108,7 +108,7 @@ private func reply(count: Int = 3, approximate: Bool = false, account: String = 
 }
 
 @Test func theLineInSpanish() {
-    #expect(line(.read(reply()), in: spanish).text == "Claude Code · Work: 3 skills, leída ahora mismo")
+    #expect(line(.read(reply()), in: spanish).text == "Claude · Work: 3 skills, leída ahora mismo")
     #expect(line(.read(reply(count: 1)), in: spanish).text.contains("1 skill,"))
     #expect(line(.read(reply(count: 0)), in: spanish).text.contains("ninguna skill"))
     #expect(line(.read(reply(count: 4, approximate: true)), in: spanish).text.contains("4 skills en las carpetas, aproximada"))

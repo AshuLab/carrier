@@ -3,8 +3,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// One tool of step 3: its icon, its name and what is known of it, and its state at the right. A tool that is missing or not signed in has under its words the command that fixes it
-/// in a field, with Copy and Open in Terminal.
+/// A program: its icon, its name and what is known of it, and its state at the right. One that is missing or not signed in has under its words the command that fixes it, with Copy;
+/// Terminal opens only to sign in, since Carrier installs nothing.
 struct OnboardingToolRowView: View {
     var id: String?
     let row: OnboardingToolRow
@@ -32,7 +32,7 @@ struct OnboardingToolRowView: View {
                 if let command = row.command {
                     OnboardingCommandLine(
                         name: onboardingToolTitle(row.id), command: command,
-                        openInTerminal: { _ = try onboardingInTerminal(row.id, row.status, opener: WorkspaceTerminalOpener()) })
+                        openInTerminal: row.status == .notSignedIn ? { _ = try onboardingInTerminal(row.id, row.status, opener: WorkspaceTerminalOpener()) } : nil)
                 }
             }
         }
@@ -44,7 +44,6 @@ struct OnboardingToolRowView: View {
 
     @ViewBuilder private var icon: some View {
         switch row.id.icon {
-        case .provider(let name): OnboardingTile { ProviderMark(name: name, size: 17) }
         case .file(let path): OnboardingTile(filled: false) { FileIconView(path: path, size: 26) }
         case .text(let text): OnboardingTile { Text(text).scaledFont(12, weight: .bold, design: .monospaced) }
         }
@@ -61,18 +60,18 @@ struct OnboardingToolRowView: View {
     private var tint: BadgeTone {
         switch row.status {
         case .ready: .success
-        case .notSignedIn, .serverUnavailable: .warning
+        case .notSignedIn: .warning
         case .missing, .checking: .neutral
         }
     }
 }
 
-/// The command in a field with the two ways to run it: the clipboard, and Terminal, which runs it where the person sees it and can type a password. Fleet's setup shows `gh auth login` the same way.
+/// The command in a field with the two ways to run it: the clipboard, and, where Carrier offers it, Terminal, which runs it where the person sees it and can type a password. Fleet's setup shows `gh auth login` the same way.
 struct OnboardingCommandLine: View {
     /// The tool the command is for, named by the buttons' accessibility labels.
     let name: String
     let command: String
-    let openInTerminal: () throws -> Void
+    var openInTerminal: (() throws -> Void)?
     @State private var copied = false
     @State private var failure: String?
 
@@ -92,8 +91,10 @@ struct OnboardingCommandLine: View {
                     }
                 }
                 .accessibilityLabel("\(Copy.onboardingCopy()), \(name)")
-                Button(action: runInTerminal) { Label(Copy.onboardingOpenInTerminal(), icon: .terminal) }
-                    .accessibilityLabel("\(Copy.onboardingOpenInTerminal()), \(name)")
+                if let openInTerminal {
+                    Button { run(openInTerminal) } label: { Label(Copy.onboardingOpenInTerminal(), icon: .terminal) }
+                        .accessibilityLabel("\(Copy.onboardingOpenInTerminal()), \(name)")
+                }
             }
             if let failure { ProblemLine(text: failure) }
         }
@@ -108,7 +109,7 @@ struct OnboardingCommandLine: View {
         }
     }
 
-    private func runInTerminal() {
+    private func run(_ openInTerminal: () throws -> Void) {
         do {
             try openInTerminal()
             failure = nil

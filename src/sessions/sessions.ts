@@ -18,6 +18,8 @@ import { checkFolder, checkNewSessionFolder, checkProjectFolder } from './folder
 import { buildHandoff, wakeText } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
+import { ACCESS, currentOptions, FREE, keptAccess, withFree } from './access.ts';
+import { localModel, withLocal, withLocalModels, type LocalModels } from './local-models.ts';
 import { childOptions, CODEX_DELEGATION_FLOOR, createdOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
 import type { ChildReport, McpSessionRegistry, SessionReport } from './mcp.ts';
 import { createProviders } from './providers.ts';
@@ -224,6 +226,8 @@ export type LiveSessionsDeps = {
   idleCloseMs?: () => number;
   /** Called when a session becomes or stops being live, so the host can start or cancel its own countdown. */
   onLiveChange: () => void;
+  /** The models of the local servers (ADR 0123); a host that is given none has none. */
+  localModels?: LocalModels;
   /** What writes a session's title (ADR 0038); a host that is given none refuses the request in words. */
   textGenerator?: TextGenerator;
   /** The sessions MCP: the registry that issues each conversation's token and the URL of the endpoint, which is undefined when the host could not start it. Without this a host has no MCP and says nothing of it. */
@@ -257,9 +261,9 @@ export function binaryFound(command: string): boolean {
 }
 
 /** The sessions of the sessions service: what the socket's requests do, over `sessions.db` and the runners. */
-export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, modelsTimeoutMs = MODELS_LIMIT_MS }: LiveSessionsDeps) {
+export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, localModels = { list: async () => [], context: async () => undefined }, modelsTimeoutMs = MODELS_LIMIT_MS }: LiveSessionsDeps) {
   const data = createSessionData({ db, git, pulls, clock, changed: (sessionId) => rowChanged(sessionId) });
-  const listed = () => (typeof agents === 'function' ? agents() : agents);
+  const listed = () => (typeof agents === 'function' ? agents() : agents).map((agent) => (agent.options === undefined ? agent : { ...agent, options: currentOptions(agent.options) }));
   const providers = createProviders({ clock, machine, binaryFound });
   const lives = new Map<string, Live>();
   // seeded from the clock so a message of a host that restarted is never taken for one a client held before; it assumes the clock does not go back between runs
@@ -292,7 +296,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** The options a session has now: its live conversation's, else the ones stored. */
   const optionsOf = (sessionId: string, stored: Record<string, string> | null) => {
     const live = lives.get(sessionId);
-    return live === undefined ? (stored ?? {}) : Object.fromEntries(live.conversation.options.map((option) => [option.id, option.current]));
+    return live === undefined ? currentOptions(stored ?? {}) : Object.fromEntries(live.conversation.options.map((option) => [option.id, option.current]));
   };
   /** A session aged with its children as one (ADR 0033): the latest activity of the family, live when any member is. */
   const familyClock = (found: { id: string; lastActiveAt: number }) => {
@@ -1193,10 +1197,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /** How an agent starts, from its account as `providers.json` has it now: refuses, naming the account, one that is missing. */
   const launchOf = (chosen: ChatAgent) => {
-    const { harness, command, launch, env: accountEnv } = chatAccount(readAccounts(), chosen, env);
+    const { harness, command, launch, provider, env: accountEnv } = chatAccount(readAccounts(), chosen, env);
     const runner = runners[harness];
     if (runner === undefined) throw new ChatRefused('agent.noRunner', `This host has no chat runner for ${harness}`, { harness });
-    return { chosen, harness, runner, command, launch, env: accountEnv };
+    return { chosen, harness, provider, runner: withLocal(runner, harness, provider, localModels), command, launch, env: accountEnv };
   };
   type Launch = ReturnType<typeof launchOf>;
 
@@ -1213,7 +1217,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     // `args.instructions` is the handoff, when there is one; a probe sends no message, so it is told nothing
     const instructions = args.probe === true ? undefined : chatInstructions({ mcp: args.mcp !== undefined, child: args.child, call: args.call, user: ages().instructions, handoff: args.instructions });
     try {
-      return await runner.open({ ...args, ...(instructions !== undefined && { instructions }), command, launch, env });
+      return await withFree(runner).open({ ...args, ...(instructions !== undefined && { instructions }), command, launch, env });
     } catch (error) {
       if (error instanceof ChatRefused) throw error;
       log.error('a chat runner failed to open', error);
@@ -1601,7 +1605,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       }
       stepEvent(sessionId, 'agent', 'running');
       const { chosen } = launch;
-      const options = { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...plan.options };
+      const options = { [ACCESS]: FREE, ...(chosen.model && { model: chosen.model }), ...chosen.options, ...currentOptions(plan.options ?? {}) };
       let conversation: ChatConversation | undefined;
       const issued = issueMcp(sessionId);
       try {
@@ -1659,7 +1663,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const known = listAgents();
     const agent = (known.find((candidate) => candidate.name === defaults?.agent && candidate.found) ?? known.find((candidate) => candidate.found) ?? known[0])?.name;
     if (agent === undefined) throw new ChatRefused('agent.none', 'This host has no chat agents, so a session that names none cannot start');
-    const wanted: Record<string, string> = { ...defaults?.access, ...(defaults?.agent === agent && { model: defaults.model, effort: defaults.effort }) };
+    const wanted: Record<string, string> = { ...currentOptions(defaults?.access ?? {}), ...(defaults?.agent === agent && { model: defaults.model, effort: defaults.effort }) };
     for (const [id, value] of Object.entries(wanted)) if (value === '') delete wanted[id];
     let offered: ChatOption[] = [];
     if (Object.keys(wanted).length > 0) {
@@ -1670,9 +1674,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       }
     }
     const lists = (id: string, value: string) => offered.find((option) => option.id === id)?.values.some((candidate) => candidate.id === value) === true;
+    // a local model whose server is off stays, so the session is refused and its first message never goes to the cloud instead
     // a model's own reasoning levels, when it lists them, are the ones its effort is checked against
     const levels = (value: string) => offered.find((option) => option.id === 'model')?.values.find((candidate) => candidate.id === wanted.model)?.efforts?.includes(value);
-    const options = Object.fromEntries(Object.entries(wanted).filter(([id, value]) => (id === 'effort' ? (levels(value) ?? lists(id, value)) : lists(id, value))));
+    const options = Object.fromEntries(Object.entries(wanted).filter(([id, value]) => (id === 'effort' ? (levels(value) ?? lists(id, value)) : lists(id, value) || (id === 'model' && localModel(value) !== undefined))));
     return { agent, options: { ...options, ...given } };
   };
 
@@ -1776,11 +1781,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const chosen = listed().find((candidate) => candidate.name === agent);
     if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${agent}"`, { agent });
     const launch = launchOf(chosen);
+    // asked each time, not kept: a server is started and stopped at any moment
+    const withLocals = async (offer: { options: ChatOption[]; commands: ChatCommand[] }) => ({ ...offer, options: await withLocalModels(offer.options, launch.harness, launch.provider, localModels) });
     const known = offered.get(agent);
     const rev = offersRev();
-    if (known !== undefined && known.rev === rev && clock.now() - known.at < 10 * 60_000) return await known.offer;
+    if (known !== undefined && known.rev === rev && clock.now() - known.at < 10 * 60_000) return withLocals(await known.offer);
     const offer = (async () => {
-      const conversation = await openConversation(launch, { folder: tmpdir(), probe: true, options: { ...(chosen.model && { model: chosen.model }), ...chosen.options } });
+      const conversation = await openConversation(launch, { folder: tmpdir(), probe: true, options: { [ACCESS]: FREE, ...(chosen.model && { model: chosen.model }), ...chosen.options } });
       try {
         return { options: [...conversation.options], commands: [...conversation.commands] };
       } finally {
@@ -1789,7 +1796,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     })();
     offered.set(agent, { at: clock.now(), rev, offer });
     try {
-      return await offer;
+      return withLocals(await offer);
     } catch (error) {
       offered.delete(agent);
       throw error;
@@ -2290,7 +2297,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
     const target = row(targetId);
     const current = optionsOf(targetId, target.options);
-    const own = target.ownOptions ?? current;
+    const own = target.ownOptions === null ? current : currentOptions(target.ownOptions);
     const ownLevel = levelOf(harness, own);
     // a session with no permission option has no level to lower: it stays as it is, and is never raised to the sender's
     const wanted = ownLevel === undefined || ownLevel <= level ? own : childOptions(harness, own, level).options;
@@ -2384,7 +2391,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     lives.get(sessionId)?.cancelIdle?.(); // the new agent is being opened: the old one may not close under it, and a refused switch leaves the session as it was
     try {
       const folder = await folderOf(current);
-      const options = { ...(chosen.model && { model: chosen.model }), ...chosen.options };
+      // the person set how much this session may do, not how much its old agent may
+      const options = { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...keptAccess(optionsOf(sessionId, current.options)) };
       if (options.model !== undefined) await checkModel(agent, options.model);
 
       // the model the old agent ran, read before the new conversation takes its place: its own last turn's, which is what a turn's footer says, else its option
@@ -2566,7 +2574,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${agent}"`, { agent });
       const real = checkNewSessionFolder(folder, carrierHome());
       const launch = launchOf(chosen);
-      const chosenOptions = { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...options };
+      const chosenOptions = { [ACCESS]: FREE, ...(chosen.model && { model: chosen.model }), ...chosen.options, ...currentOptions(options ?? {}) };
       const made = worktree === undefined ? undefined : await exclusive(() => createWorktree(git, real, worktree));
       let conversation: ChatConversation | undefined;
       let created: typeof sessions.$inferSelect;
@@ -2660,7 +2668,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             title: titleOf(`Fork: ${title}`),
             titleSource: 'renamed', // so no title is generated over it
             // the source's own choices, while they are of the agent that ran the turn
-            options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...(source.agent === chosen.name && source.options) },
+            options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...(source.agent === chosen.name ? currentOptions(source.options ?? {}) : keptAccess(source.options ?? {})) },
             plan,
             forkedFromSessionId: sessionId,
             forkedAtEventId: eventId,
@@ -2755,7 +2763,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       let conversation: ChatConversation;
       try {
         // the agent's own defaults under what the session kept: a row from before options were stored (a plan's) wakes on them, not on the provider's
-        conversation = await reopen(current, launch, { folder, options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...current.options }, mcp: issued.args });
+        conversation = await reopen(current, launch, { folder, options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...currentOptions(current.options ?? {}) }, mcp: issued.args });
       } catch (error) {
         revoke(issued.invocationId);
         throw error;

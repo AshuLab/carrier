@@ -255,6 +255,7 @@ extension NewSessionModel {
         return agentOptions.filter { $0.id != "effort" || picked?.efforts?.isEmpty != true }.map { option in
             var values = option.values
             var current = option.current
+            if option.id == "model", let picked, values.contains(where: { $0.id == picked.id }) == false { values.append(picked) }
             // the levels of the model chosen here, not those of the one the host opened its probe session with; a model other than that one
             // starts on its own default, and with none named the host's current stays (the host knows it, we do not guess one)
             if option.id == "effort", levels.isEmpty == false {
@@ -266,15 +267,15 @@ extension NewSessionModel {
         }
     }
 
-    /// The model picked in this draft, as the agent lists it; nil while none is picked.
+    /// The model picked in this draft, as the agent lists it; nil while none is picked. A local one whose server is off is not listed and stays picked.
     private var chosenModel: ChatOption.Value? {
         guard let id = chosenOptions["model"] else { return nil }
-        return agentOptions.first { $0.id == "model" }?.values.first { $0.id == id }
+        return agentOptions.first { $0.id == "model" }?.values.first { $0.id == id } ?? unlistedLocalModel(id)
     }
 
-    /// Chooses a value of an option the agent lists; one it does not list is not taken.
+    /// Chooses a value of an option the agent lists; one it does not list is not taken, but for a local model: its server is off, and the host refuses the session in place of running it in the cloud.
     public func choose(option: String, value: String) {
-        guard shownOptions.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) else { return }
+        guard shownOptions.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) || (option == "model" && unlistedLocalModel(value) != nil) else { return }
         chosenOptions[option] = value
         // a level the new model does not take cannot stay chosen
         if option == "model", let kept = chosenOptions["effort"], shownOptions.first(where: { $0.id == "effort" })?.values.contains(where: { $0.id == kept }) == false {

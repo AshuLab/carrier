@@ -262,15 +262,20 @@ struct ModelPickerButton: View {
     /// The search is there for a long list, for a provider with no list (the name is typed) and when the person asks to type one.
     private var showsSearch: Bool {
         guard let viewed else { return false }
-        let options = catalog.models(forHarness: viewed.harness)
+        let options = listed(viewed)
         return typing || options.map { $0.count > modelSearchThreshold } ?? true
+    }
+
+    /// A role runs on a local model through an account that names its server, so its picker lists none.
+    private func listed(_ account: PickerAccount) -> [ModelOption]? {
+        catalog.models(forHarness: account.harness)?.filter { showsAccess == false || $0.local != true }
     }
 
     private var viewed: PickerAccount? { accounts.first { $0.name == shownName } }
 
     @ViewBuilder private var list: some View {
         if let viewed {
-            let options = catalog.models(forHarness: viewed.harness)
+            let options = listed(viewed)
             let needle = query.trimmingCharacters(in: .whitespaces)
             let shown = (options ?? []).filter { needle.isEmpty || $0.label.localizedCaseInsensitiveContains(needle) || $0.id.localizedCaseInsensitiveContains(needle) }
             let isCurrent = viewed.name == ownAccount
@@ -290,12 +295,15 @@ struct ModelPickerButton: View {
                     if let custom, needle.isEmpty || custom.localizedCaseInsensitiveContains(needle) {
                         ModelRow(title: custom, hint: Copy.chatPickerNamedInFile(), ticked: true) { pick(.account(viewed.name, model: custom)) }
                     }
-                    ForEach(shown) { option in
-                        ModelRow(title: option.label, hint: option.detail, ticked: isCurrent && option.id == chosenId) {
-                            if viewedIsAgy, let family = catalog.agyFamilyList.first(where: { $0.id == option.id }) {
-                                pick(.account(viewed.name, model: agyModelID(family, keeping: model.flatMap { splitAgyID($0).level })))
-                            } else {
-                                pick(.account(viewed.name, model: option.id))
+                    ForEach(modelGroups(shown, local: { $0.local == true }), id: \.title) { group in
+                        if let title = group.title { ModelGroupTitle(text: title) }
+                        ForEach(group.models) { option in
+                            ModelRow(title: option.label, hint: option.detail, ticked: isCurrent && option.id == chosenId) {
+                                if viewedIsAgy, let family = catalog.agyFamilyList.first(where: { $0.id == option.id }) {
+                                    pick(.account(viewed.name, model: agyModelID(family, keeping: model.flatMap { splitAgyID($0).level })))
+                                } else {
+                                    pick(.account(viewed.name, model: option.id))
+                                }
                             }
                         }
                     }

@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { InputGroupButton } from '@/components/ui/input-group';
 import type { OpenConversation } from '../../core/chat/conversations.ts';
 import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import { runsOnLocalModel } from '../../core/message/agent-menu.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { HostConnection } from '../../../../src/client/host/host.ts';
 import type { Catalog } from '../../../../src/client/host/catalog.ts';
@@ -58,7 +59,7 @@ export function Composer({ host, openUsage, openDictation, box, conversation, se
       dictation={dictation}
       openDictation={openDictation}
       tools={<AgentMenu offers={offers} agent={agent} chooseAgent={box.chooseAgent} options={options} note={options.length === 0 && agent ? noteOf(agent) : undefined} chooseOption={(id, value) => run(box.chooseOption(id, value))} isBusy={['preparing', 'working', 'waiting'].includes(activity)} />}
-      meter={chosen['chat.showsContextUsage'] && session && <ContextRing context={context} usage={usage} account={offers?.agents.find(({ name }) => name === session.agent)?.account ?? session.agent} otherHost={otherHost} openUsage={openUsage} />}
+      meter={chosen['chat.showsContextUsage'] && session && <ContextRing isLocal={runsOnLocalModel(options)} context={context} usage={usage} account={offers?.agents.find(({ name }) => name === session.agent)?.account ?? session.agent} otherHost={otherHost} openUsage={openUsage} />}
       actions={action === 'stop' ? (
             <InputGroupButton variant="default" size="icon-sm" aria-label={words.stop} title={words.stop} onClick={() => run(conversation.stopAll())}><SquareIcon className="fill-current" /></InputGroupButton>
           ) : (

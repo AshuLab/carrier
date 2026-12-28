@@ -1,21 +1,19 @@
+import { harnessLabel as harnessLabels, type AccountHarness } from '../harnesses/names.ts';
+
 /** Carrier's permission scale ([ADR 0033](../../docs/adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md), widened by [ADR 0036](../../docs/adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)): what a session may do without asking the person, on which the options of each harness sit. */
-export type Level = 0 | 1 | 2 | 3;
+export type Level = 0 | 1 | 2 | 3 | 4;
 export type ScaleHarness = 'claude' | 'codex';
 
-/** The broadest options of each harness at each level, which a child is given; a harness with no option at the top levels (Codex at 3) has none, and a child steps down to its last. */
+/** The broadest options of each harness at each level, which a child is given. */
 const scale: Record<ScaleHarness, Record<string, string>[]> = {
-  claude: [{ permissionMode: 'dontAsk' }, { permissionMode: 'default' }, { permissionMode: 'acceptEdits' }, { permissionMode: 'auto' }],
-  codex: [
-    { sandbox: 'read-only', approvalPolicy: 'untrusted' },
-    { sandbox: 'workspace-write', approvalPolicy: 'untrusted' },
-    { sandbox: 'workspace-write', approvalPolicy: 'on-request' },
-  ],
+  claude: [{ permissionMode: 'dontAsk' }, { permissionMode: 'default' }, { permissionMode: 'acceptEdits' }, { permissionMode: 'auto' }, { permissionMode: 'free' }],
+  codex: [{ permissionMode: 'plan' }, { permissionMode: 'default' }, { permissionMode: 'acceptEdits' }, { permissionMode: 'auto' }, { permissionMode: 'free' }],
 };
 /** What a harness does with none of them set: the adapters' defaults. */
-const defaults: Record<ScaleHarness, Record<string, string>> = { claude: { permissionMode: 'default' }, codex: { sandbox: 'workspace-write', approvalPolicy: 'untrusted' } };
+const defaults: Record<ScaleHarness, Record<string, string>> = { claude: { permissionMode: 'default' }, codex: { permissionMode: 'default' } };
 
 /** A harness as a person names it: `agy` is Antigravity. */
-export const harnessLabel = (harness: string) => (harness === 'agy' ? 'Antigravity' : harness);
+export const harnessLabel = (harness: string) => (harness === 'claude' || harness === 'codex' ? harness : (harnessLabels[harness as AccountHarness] ?? harness));
 
 export const isScaleHarness = (harness: string): harness is ScaleHarness => harness === 'claude' || harness === 'codex';
 
@@ -26,10 +24,8 @@ export const scaleOptions = (harness: ScaleHarness, options: Record<string, stri
 /** The level of the options of a harness, none set meaning the adapter's defaults; undefined when they are off the scale. */
 export function levelOf(harness: ScaleHarness, options: Record<string, string>): Level | undefined {
   const own = scaleOptions(harness, options);
-  // the options that sit at a level beside the one a child is given: `plan` reads like `dontAsk`, a Codex sandbox that reads is 0 with any policy, and `never` edits like `on-request`
-  if (own.permissionMode === 'plan' || own.sandbox === 'read-only') return 0;
-  const same = own.approvalPolicy === 'never' ? { ...own, approvalPolicy: 'on-request' } : own;
-  const level = scale[harness].findIndex((step) => Object.entries(step).every(([id, value]) => same[id] === value));
+  if (own.permissionMode === 'plan') return 0; // it reads, as the `dontAsk` a child of Claude is given
+  const level = scale[harness].findIndex((step) => Object.entries(step).every(([id, value]) => own[id] === value));
   return level < 0 ? undefined : (level as Level);
 }
 
@@ -39,7 +35,7 @@ const setsPermission = (harness: ScaleHarness, agentOptions: Record<string, stri
 /**
  * The options a child of a session at `parentLevel` gets.
  * An agent that sets a permission option of its own is capped by it: it gets the lower of its level and the parent's, never a higher one.
- * An agent that sets none has no level of its own to cap it, and the adapter's default is not a choice: it takes the parent's level (Codex has nothing above 2).
+ * An agent that sets none has no level of its own to cap it, and the adapter's default is not a choice: it takes the parent's level.
  * An agent whose options are off the scale is not honoured: it gets the broadest option of its harness at or under the parent's level, and counts as lowered.
  */
 export function childOptions(harness: ScaleHarness, agentOptions: Record<string, string>, parentLevel: Level): { options: Record<string, string>; level: Level; lowered: boolean } {

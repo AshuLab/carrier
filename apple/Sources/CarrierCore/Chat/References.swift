@@ -81,7 +81,7 @@ public func sessionChoices(_ sessions: [SessionRecord], current: String?, folder
 /// The agents a typed `@` leads to: those that can take a delegation (found on this Mac, on a harness with permission levels).
 public func agentChoices(_ agents: [ChatAgent], query: String) -> [ChatAgent] {
     let needle = query.lowercased()
-    return agents.filter { $0.found && $0.harness != "agy" && (needle.isEmpty || $0.name.lowercased().contains(needle)) }
+    return agents.filter { $0.found && ["claude", "codex"].contains($0.harness) && (needle.isEmpty || $0.name.lowercased().contains(needle)) }
 }
 
 /// The token a picked target gets: `@` and its name, and the start of its id when another target already has that token.

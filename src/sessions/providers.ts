@@ -3,7 +3,7 @@ import { accountUses } from '../config/providers-edit.ts';
 import { providersPathOf } from '../config/places.ts';
 import { readProvidersFile, type accountColors, type accountIcons, type Providers } from '../config/providers.ts';
 import { detect, type Machine } from '../doctor/detect.ts';
-import { harnessNames, type HarnessName } from '../harnesses/names.ts';
+import { accountHarnessNames, type AccountHarness } from '../harnesses/names.ts';
 import { localKinds, type LocalProvider } from '../harnesses/local.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
@@ -20,11 +20,11 @@ export type ProvidersReply = {
    * `uses` says in words who names the account (a role, a repo's override, a failover list, an extra reviewer, a chat agent), as `removeAccount` refuses it; it is left out when `engine.json` or `sessions.json` cannot be read.
    * Nothing else of the file leaves: the schema is strict, so these are all its keys, and the text generators are `textGenerator`. `launchArgs` is what the person typed and can hold anything they put in an argument.
    */
-  accounts: { name: string; harness: HarnessName; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number]; model?: string; effort?: string; provider?: LocalProvider; command?: string; configDir?: string; autoCompact?: 'auto' | number; launchArgs?: string[]; idleCompaction?: boolean; uses?: string[]; found: boolean; path?: string; version?: string; state: ToolState }[];
+  accounts: { name: string; harness: AccountHarness; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number]; model?: string; effort?: string; provider?: LocalProvider; command?: string; configDir?: string; autoCompact?: 'auto' | number; launchArgs?: string[]; idleCompaction?: boolean; uses?: string[]; found: boolean; path?: string; version?: string; state: ToolState }[];
   /** Whether `providers.json` is there: with no file the accounts are the default ones, one per harness, and an edit of one that is not in the file is refused. */
   fileExists: boolean;
   /** A harness whose CLI is found and no account has. */
-  unadded: { harness: HarnessName; path: string; version?: string }[];
+  unadded: { harness: AccountHarness; path: string; version?: string }[];
   servers: { kind: LocalProvider; running: boolean; models: string[] }[];
   /** The text generator `providers.json` names, when it names one. */
   textGenerator?: { name: string; kind: LocalProvider; model: string };
@@ -116,7 +116,7 @@ export function createProviders({ clock, machine, binaryFound }: { clock: Clock;
         };
       }),
     );
-    const unadded = harnessNames.flatMap((harness) => {
+    const unadded = accountHarnessNames.flatMap((harness) => {
       const seen = detected.harnesses[harness];
       return seen.found && accounts.every((account) => account.harness !== harness) ? [{ harness, path: seen.path, ...(seen.version !== undefined && { version: seen.version }) }] : [];
     });

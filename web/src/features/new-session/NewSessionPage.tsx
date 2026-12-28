@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { Host, Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import { runsOnLocalModel } from '../../core/message/agent-menu.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import { sendSteps } from '../../core/new-session/send-steps.ts';
@@ -56,7 +57,7 @@ export function NewSessionPage({ hosts, host, otherHost, where, preferences, asi
             dictation={dictation}
             openDictation={() => where.settings.show('dictation')}
             tools={<AgentMenu offers={has.offers} agent={state.agent} chooseAgent={store.chooseAgent} options={store.options()} chooseOption={store.chooseOption} note={state.loadingOptions ? copy.newSessionReadingOptions(locale) : (state.optionsProblem?.message ?? copy.newSessionEmptyOptions(locale))} />}
-            meter={chosen['chat.showsContextUsage'] && state.agent && <ContextRing isNew usage={usage} account={has.offers?.agents.find(({ name }) => name === state.agent)?.account ?? state.agent} otherHost={otherHost} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} />}
+            meter={chosen['chat.showsContextUsage'] && state.agent && <ContextRing isNew isLocal={runsOnLocalModel(store.options())} usage={usage} account={has.offers?.agents.find(({ name }) => name === state.agent)?.account ?? state.agent} otherHost={otherHost} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} />}
             actions={<SendButton label={copy.newSessionSend(locale)} help={canSend(state, has) ? undefined : copy.newSessionSendHelp(locale)} isSending={state.sending} disabled={canSend(state, has) === false} />}
           />
           <PlaceNotices store={store} state={state} has={has} />

@@ -118,7 +118,7 @@ export function callStore({ host, preferences, locale, engine, isShown }: Parts)
       if (isGone()) audio.close();
       return audio;
     });
-    const dialing = dial(host, { agent: agent.name, harness: agent.harness, model, language: spoken }).then((line) => {
+    const dialing = dial(host, { agent: agent.name, model, language: spoken }).then((line) => {
       [mine.sessionId, mine.conversation] = [line.sessionId, line.conversation];
       if (isGone()) settle(line.sessionId, line.conversation);
       return line;

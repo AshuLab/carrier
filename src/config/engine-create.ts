@@ -4,7 +4,7 @@ import { withEngineOutcome } from '../sessions/engine-reload.ts';
 import { buildConfig, type Identity } from '../terminal/wizard/build-config.ts';
 import { createEngineConfig, refuse, reposProblem } from './engine-edit.ts';
 import { engineConfigPathOf } from './places.ts';
-import { providersProblem, readProvidersFile } from './providers.ts';
+import { fleetProviders, providersProblem, readProvidersFile } from './providers.ts';
 import { botNames } from './role-edit.ts';
 
 /** What Fleet's setup chooses for a role: who it signs as and which account runs it. The model and the effort are the harness's starting ones. */
@@ -22,12 +22,13 @@ export async function engineCreateRequest(input: EngineCreateInput, folder: stri
   const accounts = readProvidersFile(folder);
   if (accounts.ok === false) throw refuse('(providers.json)', 'invalid', providersProblem(folder, accounts.errors));
   reposProblem(input.repos);
+  const providers = fleetProviders(accounts.providers);
   const role = async (slot: 'author' | 'reviewer' | 'leadReviewer', { identity, provider }: FleetRole) => {
     if (identity.kind === 'forge') {
       if (identity.agent === 'gh') throw refuse(`agents.${slot}.profile`, 'invalid', '“gh” is the name of your own GitHub login, so a bot cannot have it. Pick another bot, or rename it in Agent Forge.');
       if (botNames().includes(identity.agent) === false) throw refuse(`agents.${slot}.profile`, 'botNotListed', `“${identity.agent}” is not in Agent Forge’s list. Pick another one.`);
     }
-    const account = Object.hasOwn(accounts.providers, provider) ? accounts.providers[provider] : undefined;
+    const account = Object.hasOwn(providers, provider) ? providers[provider] : undefined;
     if (account === undefined) throw refuse(`agents.${slot}.provider`, 'invalid', `${provider} is not an account of providers.json, so nothing was written`);
     const locals = account.provider === undefined ? {} : { [account.provider]: await source.localModels(account.provider) };
     const { model, effort } = await startingModel(account.harness, account.provider, locals, source);

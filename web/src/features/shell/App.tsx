@@ -6,6 +6,7 @@ import { LOCAL, type Host } from '../../core/app/hosts.ts';
 import { askApart } from '../../core/app/from-session.ts';
 import type { OpenSession } from '../../core/app/navigation.ts';
 import type { EpicAnswers } from '../../core/fleet/epics/answers.ts';
+import type { Choices } from '../../core/onboarding/choices.ts';
 import type { CommandBus } from '../../core/app/command-bus.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import { ConversationPage } from '../chat/ConversationPage.tsx';
@@ -27,15 +28,15 @@ import { CodeReading } from '@/components/CodeText';
 import type { SettingsParts } from '../settings/settings-props.ts';
 import { SettingsDialog } from '../settings/SettingsDialog.tsx';
 
-type Props = SettingsParts & { all: AllSessions; aside: AsideMessages; answers: EpicAnswers; bus: CommandBus };
+type Props = SettingsParts & { all: AllSessions; aside: AsideMessages; answers: EpicAnswers; bus: CommandBus; choices: Choices };
 
 /** The first run, or everything else: never both, so the keys of what is behind it do nothing. */
 export function App(props: Props) {
   const { showing } = useSyncExternalStore(props.firstRun.subscribe, props.firstRun.state);
-  const { firstRun, checks, preferences, calls, dictation, desktop } = props;
+  const { firstRun, checks, choices, preferences, calls, dictation, desktop } = props;
   return (
     <>
-      {showing ? <OnboardingPage flow={firstRun} checks={checks} preferences={preferences} /> : <Window {...props} />}
+      {showing ? <OnboardingPage flow={firstRun} checks={checks} choices={choices} preferences={preferences} /> : <Window {...props} />}
       {desktop && <FloatingWindow {...{ calls, dictation, preferences }} {...desktop.floating} />}
     </>
   );

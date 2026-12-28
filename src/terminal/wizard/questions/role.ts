@@ -1,3 +1,4 @@
+import { type FleetProviders } from '../../../config/providers.ts';
 import type { LocalProvider } from '../../../harnesses/local.ts';
 import type { Ui } from '../../prompts/types.ts';
 import { parseIdentity, type Effort, type Role } from '../build-config.ts';
@@ -8,7 +9,7 @@ import { roleBlurb, roleKey, roleName, type Block } from '../roles.ts';
 import { askModel, defaultsFor } from './agent.ts';
 import { askEffort } from './effort.ts';
 import { askIdentity } from './identity.ts';
-import { askRoleFailover, askRoleProvider, type Providers, type Steps } from './options.ts';
+import { askRoleFailover, askRoleProvider, type Steps } from './options.ts';
 import { askPersona } from './persona.ts';
 import { failoverProblem, failoverSteps, stepsOf, type ExtraFlags } from '../validate-flags.ts';
 
@@ -20,7 +21,7 @@ export type RoleContext = {
   interactive: boolean;
   /** `--author` and `--reviewer` both given: the file's failover is kept and none is asked. */
   unattended: boolean;
-  providers: Providers;
+  providers: FleetProviders;
   locals: Partial<Record<LocalProvider, string[]>>;
   forge: { agents: ForgeAgent[] };
   readForge: () => void;

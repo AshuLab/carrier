@@ -14,6 +14,7 @@ import { useProblem } from '../fleet/FleetSettings.tsx';
 import { useRoleModels } from '../fleet/role-rows.tsx';
 import { useScreenTitle } from '../screen-title.ts';
 import type { SettingsProps } from '../settings-props.ts';
+import { isChatHarness } from '../../../../../src/harnesses/names.ts';
 import { accountName, commandOf, harnesses, type Account } from './account-words.ts';
 import { useSharedFolder } from './useSharedFolder.ts';
 
@@ -46,7 +47,7 @@ export function AccountScreen(props: SettingsProps & { account: Account }) {
   return (
     <>
       {isOut && <RowGroup><Row title={<span id={signInId}>{copy.providersStatus(locale, { which: 'signedOut' })}</span>} detail={copy.onboardingDetailNotSignedIn(locale)} below={<CopyLine text={commandOf(account, 'signIn')} />} /></RowGroup>}
-      {account.state === 'ready' && uses.length === 0 && <RowGroup><Row title={copy.providersNotUsed(locale)} detail={copy.providersUseInRoleDetail(locale)}><Button size="sm" variant="secondary" onClick={() => open('roles')}>{copy.providersOpenRoles(locale)}</Button></Row></RowGroup>}
+      {account.state === 'ready' && uses.length === 0 && isChatHarness(harness) === false && <RowGroup><Row title={copy.providersNotUsed(locale)} detail={copy.providersUseInRoleDetail(locale)}><Button size="sm" variant="secondary" onClick={() => open('roles')}>{copy.providersOpenRoles(locale)}</Button></Row></RowGroup>}
       <RowGroup title={copy.providersGroupName(locale)}>
         {text('displayName', copy.providersDisplayName(locale), copy.providersDisplayNameDetail(locale, { account: name }), { maxLength: 60, placeholder: name })}
         {text('label', copy.providersLabel(locale), copy.providersLabelDetail(locale), { maxLength: 24, placeholder: accountName(account) })}
@@ -62,7 +63,7 @@ export function AccountScreen(props: SettingsProps & { account: Account }) {
         {variable && text('configDir', copy.providersConfigFolder(locale), [copy.providersConfigFolderDetail(locale, { variable }), shared].filter(Boolean).join(' '), { placeholder: copy.providersConfigFolderPlaceholder(locale, { harness }) })}
       </RowGroup>
       <RowGroup title={copy.providersGroupAdvanced(locale)}>
-        {harness !== 'agy' && <Row title={copy.providersAutoCompact(locale)} detail={copy.providersAutoCompactDetail(locale)} problem={problem('autoCompact')}><ChoiceSelect label={copy.providersAutoCompact(locale)} value={compacts} choices={[{ value: '', words: copy.providersUseDefault(locale) }, ...[...new Set([...(harness === 'claude' ? ['auto'] : []), ...compactSteps, ...(compacts ? [compacts] : [])])].map((step) => ({ value: step, words: step === 'auto' ? step : Number(step).toLocaleString(locale) }))]} choose={(step) => change('autoCompact', step === '' || step === 'auto' ? step : Number(step))} /></Row>}
+        {variable && <Row title={copy.providersAutoCompact(locale)} detail={copy.providersAutoCompactDetail(locale)} problem={problem('autoCompact')}><ChoiceSelect label={copy.providersAutoCompact(locale)} value={compacts} choices={[{ value: '', words: copy.providersUseDefault(locale) }, ...[...new Set([...(harness === 'claude' ? ['auto'] : []), ...compactSteps, ...(compacts ? [compacts] : [])])].map((step) => ({ value: step, words: step === 'auto' ? step : Number(step).toLocaleString(locale) }))]} choose={(step) => change('autoCompact', step === '' || step === 'auto' ? step : Number(step))} /></Row>}
         {harness === 'claude' && <Row title={copy.providersCompactIdle(locale)} detail={copy.providersCompactIdleDetail(locale)} problem={problem('idleCompaction')}><ChoiceSelect label={copy.providersCompactIdle(locale)} value={account.idleCompaction === undefined ? '' : String(account.idleCompaction)} choices={[{ value: '', words: copy.providersIdle(locale, { which: 'useDefault' }) }, { value: 'false', words: copy.providersIdle(locale, { which: 'never' }) }, { value: 'true', words: copy.providersIdle(locale, { which: 'always' }) }]} choose={(next) => change('idleCompaction', next === '' ? undefined : next === 'true')} /></Row>}
         <Row title={copy.providersLaunchArgs(locale)} detail={copy.providersLaunchArgsDetail(locale, { harness: tool })} problem={problem('launchArgs')} below={<SaveField label={copy.providersLaunchArgs(locale)} lines={3} className="font-mono text-xs" value={(account.launchArgs ?? []).join('\n')} save={(typed) => {
           const lines = typed.split('\n').map((line) => line.trim()).filter((line) => line !== '');

@@ -38,7 +38,7 @@ public func pickerAccounts(_ reply: HostProviders?, declared: [String], icons: [
         return PickerAccount(name: name, harness: harness, icon: icons[name] ?? providerIconName(harness: harness), ready: ready)
     }
     guard let reply, reply.problem == nil else { return declared.map { account($0, ready: true) } }
-    var names = reply.accounts.filter { $0.state == .ready }.map(\.name)
+    var names = reply.accounts.filter { $0.state == .ready && fleetRuns($0.harness) }.map(\.name)
     for name in current where name.isEmpty == false && names.contains(name) == false { names.append(name) }
     return names.map { name in account(name, ready: reply.accounts.first { $0.name == name }?.state == .ready) }
 }
@@ -49,12 +49,34 @@ public struct ModelOption: Equatable, Identifiable, Codable {
     public var label: String
     /// what the provider says about it, else its exact name when that says more than the label
     public var detail: String?
+    /// a model of a server on the host's machine: a chat can run on it, and a role names its server in the account instead
+    public var local: Bool?
 
-    public init(id: String, label: String, detail: String? = nil) {
+    public init(id: String, label: String, detail: String? = nil, local: Bool? = nil) {
         self.id = id
         self.label = label
         self.detail = detail
+        self.local = local
     }
+}
+
+/// A local model by its id alone (`lmstudio:qwen/qwen3-4b`, ADR 0123), for when its server is off and the host does not list it; nil for a model of the cloud.
+func unlistedLocalModel(_ id: String) -> ChatOption.Value? {
+    let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
+    guard parts.count == 2, let server = localServers.first(where: { $0.id == parts[0] }) else { return nil }
+    return ChatOption.Value(id: id, label: parts[1].split(separator: "/").last.map(String.init) ?? parts[1], detail: server.title, efforts: [], local: true)
+}
+
+/// Whether a session runs on a model of its host's machine: such a one spends none of its account's limits.
+public func runsOnLocalModel(_ options: [ChatOption]) -> Bool {
+    options.first { $0.id == "model" }.flatMap { unlistedLocalModel($0.current) } != nil
+}
+
+/// Models with the title they go under: the ones of the host's machine first, since they are few and an agent's own list is long. One group with no title when none is local.
+public func modelGroups<Model>(_ models: [Model], local: (Model) -> Bool, bundle: Bundle? = nil, locale: Locale = .current) -> [(title: String?, models: [Model])] {
+    guard models.contains(where: local) else { return [(nil, models)] }
+    let cloud = models.filter { local($0) == false }
+    return [(Copy.chatComposerLocal(bundle: bundle, locale: locale), models.filter(local))] + (cloud.isEmpty ? [] : [(Copy.chatComposerCloud(bundle: bundle, locale: locale), cloud)])
 }
 
 /// The models of an offer. "Default" is left out: a role runs on a named model, and what the default is changes with the CLI.
@@ -62,7 +84,7 @@ public func modelOptions(_ offer: AgentOffer?, bundle: Bundle? = nil, locale: Lo
     guard let offer else { return [] }
     return composerMenu(offer.options, bundle: bundle, locale: locale).models.filter { $0.id != "default" }.map { choice in
         let version = choice.version.flatMap { $0.lowercased() == choice.label.lowercased() ? nil : $0 }
-        return ModelOption(id: choice.id, label: choice.label, detail: choice.detail ?? version)
+        return ModelOption(id: choice.id, label: choice.label, detail: choice.detail ?? version, local: choice.local ? true : nil)
     }
 }
 

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { sessionsSocketIn } from '../config/places.ts';
 import { repoNamePattern } from '../config/schema.ts';
 import { instructionsLimit } from './config.ts';
-import { harnessNames } from '../harnesses/names.ts';
+import { accountHarnessNames } from '../harnesses/names.ts';
 import { ConfigRefused } from '../config/engine-edit.ts';
 import { openLocalListener } from '../connection/local/listener.ts';
 import { socketPathFits } from '../connection/local/socket-path.ts';
@@ -79,8 +79,8 @@ export const editSessionsSettingsRequest = z.strictObject({
 export const getSessionsSettingsRequest = z.strictObject({ id, cmd: z.literal('getSessionsSettings') });
 const accountName = z.string().min(1).max(100);
 const accountText = z.string().max(4096).nullable().optional();
-export const setAccountsRequest = z.strictObject({ id, cmd: z.literal('setAccounts'), accounts: z.array(z.strictObject({ name: accountName, harness: z.enum(harnessNames) })).min(1).max(20) });
-export const addAccountRequest = z.strictObject({ id, cmd: z.literal('addAccount'), account: z.strictObject({ name: accountName, harness: z.enum(harnessNames), configDir: z.string().max(4096).optional() }) });
+export const setAccountsRequest = z.strictObject({ id, cmd: z.literal('setAccounts'), accounts: z.array(z.strictObject({ name: accountName, harness: z.enum(accountHarnessNames) })).min(1).max(20) });
+export const addAccountRequest = z.strictObject({ id, cmd: z.literal('addAccount'), account: z.strictObject({ name: accountName, harness: z.enum(accountHarnessNames), configDir: z.string().max(4096).optional() }) });
 export const editAccountRequest = z.strictObject({
   id,
   cmd: z.literal('editAccount'),

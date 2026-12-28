@@ -151,7 +151,7 @@ public func draftProblems(_ draft: AccountDraft, harness: String, bundle: Bundle
         problems["command"] = Copy.providersProblemCommand(bundle: bundle, locale: locale)
     }
     if draft.configDir.isEmpty == false {
-        if harness == "agy" {
+        if takesConfigFolder(harness) == false {
             problems["configDir"] = Copy.providersProblemNoConfigDir(bundle: bundle, locale: locale)
         } else if draft.configDir.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
             problems["configDir"] = Copy.providersProblemConfigDirCharacter(bundle: bundle, locale: locale)

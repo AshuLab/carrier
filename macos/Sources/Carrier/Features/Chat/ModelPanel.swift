@@ -168,6 +168,16 @@ struct ModelRow: View {
     }
 }
 
+/// The title of a group of models in the list: where they run.
+struct ModelGroupTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text).scaledFont(11, weight: .semibold).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s8).padding(.top, Tokens.Space.s6)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// The title of a row of options.
 struct PanelTitle: View {
     let text: String

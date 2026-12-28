@@ -17,7 +17,7 @@ import { accountUsage, NEAR, type Quota } from '../../../core/usage/quotas.ts';
 import { useResource } from '../../useResource.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { AccountScreen } from './AccountScreen.tsx';
-import { accountName, accountPath, harnesses, stateWords, type Account, type Harness } from './account-words.ts';
+import { accountName, accountPath, harnesses, knowsUpdate, stateWords, type Account, type Harness } from './account-words.ts';
 import { AddAccountScreen } from './AddAccountScreen.tsx';
 import { ProviderScreen } from './ProviderScreen.tsx';
 import { ServerScreen, serverIcons, serverNames, serverWords } from './ServerScreen.tsx';
@@ -75,10 +75,10 @@ function Directory({ settings, open, value, quotas, again }: Pick<SettingsProps,
   const near = (name: string) => accountUsage(quotas, name)?.meters.find(({ kind, meter }) => kind === 'fiveHour' && meter.solid + meter.refilling >= NEAR);
   const tools = (Object.keys(harnesses) as Harness[]).map((harness) => {
     const mine = value.accounts.filter((one) => one.harness === harness);
-    return { harness, mine, needing: mine.filter(({ found, state, name }) => found && (state === 'signedOut' || near(name))), isLike: has(harness, harnesses[harness].name) };
+    return { harness, mine, isHere: knowsUpdate(harness) || mine.length > 0 || value.unadded.some((one) => one.harness === harness), needing: mine.filter(({ found, state, name }) => found && (state === 'signedOut' || near(name))), isLike: has(harness, harnesses[harness].name) };
   });
   const attention = tools.flatMap(({ needing, isLike }) => needing.filter((one) => isLike || has(one.name, accountName(one))));
-  const providers = tools.filter(({ mine, isLike }) => isLike || mine.some((one) => has(one.name, accountName(one))));
+  const providers = tools.filter(({ mine, isLike, isHere }) => isHere && (isLike || mine.some((one) => has(one.name, accountName(one)))));
   const servers = value.servers.filter(({ kind }) => has(kind, serverNames[kind]));
   return (
     <>

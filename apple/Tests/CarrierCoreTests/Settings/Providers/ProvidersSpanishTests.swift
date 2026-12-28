@@ -69,7 +69,7 @@ private func page(_ json: String? = nil) throws -> ProvidersPage { providersPage
     #expect(problems["autoCompact"] == "Usa \"auto\" o un número de 100000 a 1000000.")
     #expect(problems["launchArgs"] == "Quita --model: Carrier ya lo define.")
     problems = draftProblems(draft, harness: "agy", bundle: b, locale: l)
-    #expect(problems["configDir"] == "Antigravity no tiene ajuste de carpeta de configuración." && problems["autoCompact"] == "Antigravity no tiene ajuste de autocompactado.")
+    #expect(problems["configDir"] == "Este proveedor no tiene ajuste de carpeta de configuración." && problems["autoCompact"] == "Este proveedor no tiene ajuste de autocompactado.")
     draft.autoCompact = "0"
     #expect(draftProblems(draft, harness: "codex", bundle: b, locale: l)["autoCompact"] == "Usa un número mayor que cero.")
 }

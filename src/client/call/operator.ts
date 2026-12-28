@@ -75,13 +75,12 @@ function opening(reach: Reached[], language: CallLanguage, before?: ListedSessio
 }
 
 /** Opens the session of a call, one for each (ADR 0115), and tells it that a call begins: its answer is the greeting. */
-export async function dial({ connection, sessions }: CallHost, { agent, harness, model: wanted, language }: { agent: string; harness: string; model: string; language: CallLanguage }) {
+export async function dial({ connection, sessions }: CallHost, { agent, model: wanted, language }: { agent: string; model: string; language: CallLanguage }) {
   const { options } = await connection.ask('agentOptions', { agent });
   const models = options.find(({ id }) => id === 'model')?.values.map(({ id }) => id) ?? [];
   const model = models.find((id) => id === wanted) ?? models.find((id) => /haiku|luna/.test(id)); // the saved one can be of another agent
   const last = lastCall(sessions.state());
   const reach = reachable(sessions.state());
-  const access: Record<string, string> = harness === 'codex' ? { sandbox: 'workspace-write', approvalPolicy: 'on-request' } : { permissionMode: 'auto' };
   const name = copy.callsOperator(language);
   // the last call has a place among them, for the agent to read when the person speaks of it
   const references = last === undefined ? reach : [...reach.slice(0, MOST - 1), { kind: 'session' as const, sessionId: last.id, token: `@${last.title || name}` }];
@@ -89,7 +88,7 @@ export async function dial({ connection, sessions }: CallHost, { agent, harness,
     plan: {
       workspace: { kind: 'scratch' },
       agent,
-      options: chooseAll(options, { ...access, effort: 'low', ...(model !== undefined && { model }) }),
+      options: chooseAll(options, { permissionMode: 'auto', effort: 'low', ...(model !== undefined && { model }) }),
       text: opening(reach, language, last),
       references,
       call: true,

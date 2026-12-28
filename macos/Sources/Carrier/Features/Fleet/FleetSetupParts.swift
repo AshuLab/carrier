@@ -72,10 +72,12 @@ struct FleetSkip: View {
     }
 }
 
-/// A choice of the first step: a radio mark, a title and a line, in a card that has the accent's edge while chosen.
+/// A choice of a setup (Fleet's first step, the access of the first run): a radio mark, a title with a badge when there is one and a line, in a card that has the accent's edge while chosen.
 struct FleetChoiceCard<Extra: View>: View {
     let title: String
     let detail: String
+    var badge: String?
+    var minHeight: CGFloat = 76
     let selected: Bool
     let choose: () -> Void
     @ViewBuilder var extra: Extra
@@ -86,14 +88,17 @@ struct FleetChoiceCard<Extra: View>: View {
             HStack(alignment: .top, spacing: Tokens.Space.s10) {
                 Glyph(selected ? .radioOn : .circle, size: 16).foregroundStyle(selected ? theme.accent : .secondary).padding(.top, Tokens.Space.s1).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                    Text(title).scaledFont(13, weight: .semibold)
+                    HStack(spacing: Tokens.Space.s6) {
+                        Text(title).scaledFont(13, weight: .semibold)
+                        if let badge { Badge(badge, tone: .success) }
+                    }
                     Text(detail).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     extra
                 }
                 Spacer(minLength: Tokens.Space.none)
             }
             .padding(Tokens.Space.s14)
-            .frame(maxWidth: .infinity, minHeight: 76, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color.primary.opacity(selected ? 0.1 : 0.06)))
             .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(selected ? theme.accent : Color.clear, lineWidth: 1.5))
             .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.card))
@@ -105,8 +110,8 @@ struct FleetChoiceCard<Extra: View>: View {
 }
 
 extension FleetChoiceCard where Extra == EmptyView {
-    init(title: String, detail: String, selected: Bool, choose: @escaping () -> Void) {
-        self.init(title: title, detail: detail, selected: selected, choose: choose) { EmptyView() }
+    init(title: String, detail: String, badge: String? = nil, minHeight: CGFloat = 76, selected: Bool, choose: @escaping () -> Void) {
+        self.init(title: title, detail: detail, badge: badge, minHeight: minHeight, selected: selected, choose: choose) { EmptyView() }
     }
 }
 

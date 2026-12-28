@@ -1,8 +1,7 @@
-import { execFile, spawn } from 'node:child_process';
-import { createInterface } from 'node:readline';
+import { execFile } from 'node:child_process';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { agyErrorOf, lastAgyStep, type AgyStep } from './agy-log.ts';
-import { endGroup, resolveAgentBinary } from './group.ts';
+import { endGroup, resolveAgentBinary, spawnLines, type LineTransport } from './group.ts';
 import { lineDiff } from './line-diff.ts';
 import { ChatRefused, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatLaunch, type ChatOption, type ChatRunner, type ChatUsage } from './runner.ts';
 
@@ -61,13 +60,7 @@ type Subagent = {
 type Daemon = { command: string; startedAt: number; parentTaskId?: string };
 
 /** The lines of one `agy acp` process. Absent from tests, where a script plays the server. */
-export type AgyTransport = {
-  pid?: number;
-  write(line: string): void;
-  onLine(listener: (line: string) => void): void;
-  /** Called once, when the process has ended or could not be started. */
-  onExit(listener: () => void): void;
-};
+export type AgyTransport = LineTransport;
 
 export type AgyChatDeps = {
   /** The `agy` to run: `command` when given, else the one found on the path. Throws when there is none. */
@@ -86,23 +79,7 @@ export type AgyChatDeps = {
   lastStep: (nativeId: string) => AgyStep | undefined;
 };
 
-const ownGroup: AgyChatDeps['spawn'] = (binary, { cwd, env, args }) => {
-  const child = spawn(binary, ['acp', ...args], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: true });
-  child.stderr.resume(); // drained and never read: while the login is missing it holds the URL of the sign-in
-  child.stdin.on('error', () => {}); // a write after the process ended; `onExit` reports the end
-  const lines = createInterface({ input: child.stdout });
-  return {
-    pid: child.pid,
-    write: (line) => void child.stdin.write(`${line}\n`),
-    onLine: (listener) => void lines.on('line', listener),
-    onExit(listener) {
-      let called = false;
-      const once = () => called || ((called = true), listener());
-      child.once('error', once);
-      child.once('close', once);
-    },
-  };
-};
+const ownGroup: AgyChatDeps['spawn'] = (binary, { cwd, env, args }) => spawnLines(binary, { cwd, env, args: ['acp', ...args] });
 
 const forgetConversation: AgyChatDeps['forget'] = (binary, env, nativeId) =>
   new Promise((done) => {
@@ -589,7 +566,7 @@ class AgyConversation implements ChatConversation {
       if (option.kind === 'allow_always' && this.child) continue;
       const id = String(option.optionId);
       replies[id] = { outcome: { outcome: 'selected', optionId: option.optionId } };
-      choices.push({ id, label: String(option.name ?? id), allow });
+      choices.push({ id, label: String(option.name ?? id), allow, ...(option.kind === 'allow_always' && { lasts: true }) });
     }
     if (choices.length === 0) return this.respond(requestId, { outcome: { outcome: 'cancelled' } });
     const approvalId = String(requestId);

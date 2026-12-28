@@ -245,28 +245,32 @@ The file has three keys, `providers` and the two of [Text generators](#text-gene
 | Field of a provider | Required | Meaning |
 |----------------------|----------|---------|
 | (the key) | | The provider's name: a lowercase word, with letters, digits and hyphens, starting with a letter, up to 40 characters. |
-| `harness` | yes | The agent CLI that runs it: `claude` (Claude Code), `codex` or `agy` (Antigravity). |
+| `harness` | yes | The agent CLI that runs it: `claude` (Claude Code), `codex` or `agy` (Antigravity), or one that only chats: `opencode` (OpenCode), `copilot` (GitHub Copilot), `kilo` (Kilo Code), `goose` (Goose), `qwen` (Qwen Code), one of the [other agents over ACP](#other-agents-over-acp), or `acp` with a `command`. A role of Fleet cannot name an account that only chats. |
 | `displayName` | no | What an app shows instead of the key: one line, trimmed, 1 to 60 characters. |
 | `label` | no | A short tag an app shows beside the account: one line, trimmed, 1 to 12 characters. |
 | `icon` | no | The icon an app draws for the account: `bolt`, `star`, `briefcase`, `person`, `people`, `code`, `flask`, `leaf`, `moon`, `heart`, `cube`, `letter`, `flame`, `sparkles`, `paperplane`, `globe`, `shield`, `key`, `house`, `book`, `hammer`, `cloud` or `bell`. Without it, the tool's own mark. |
 | `color` | no | The color an app gives the account: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`, `mint`, `cyan`, `indigo`, `brown` or `gray`. Without it, none. |
 | `model` | no | Default model of the account: used when a failover step names it without a model or when inherited by a role, and by a chat agent on it that names no model of its own. |
 | `effort` | no | Default reasoning effort of the account's chat agents, by the harness's own id (`low`, `high`), where the agent names none in its `options`. A value the model does not list stops the session from opening. The engine does not read it. |
-| `provider` | no | Who serves the model: `lmstudio` or `ollama` for a local server; without it, the harness's own cloud. See [Local models](#local-models). Not for `agy`. |
-| `configDir` | no | The harness's config folder, which holds its login: `CLAUDE_CONFIG_DIR` for Claude, `CODEX_HOME` for Codex. It must be an absolute path once a leading `~` is expanded. Without it the agent inherits the environment of the process that started Carrier. Not for `agy`. |
+| `provider` | no | Who serves the model: `lmstudio` or `ollama` for a local server; without it, the harness's own cloud. See [Local models](#local-models). Not for `agy` or one that only chats. |
+| `configDir` | no | The harness's config folder, which holds its login: `CLAUDE_CONFIG_DIR` for Claude, `CODEX_HOME` for Codex. It must be an absolute path once a leading `~` is expanded. Without it the agent inherits the environment of the process that started Carrier. Not for `agy` or one that only chats. |
 | `command` | no | The binary to run, instead of looking the harness's name up on the `PATH`. An absolute path, or one that starts with `~/`. `carrier doctor` fails the account when it does not exist or does not run (`--version`). |
-| `autoCompact` | no | When the CLI compacts the conversation. Claude: `"auto"` or a token count from 100000 to 1000000, passed as `--autocompact`. Codex: a positive token count, passed as `-c model_auto_compact_token_limit=N`. Not for `agy`. |
+| `autoCompact` | no | When the CLI compacts the conversation. Claude: `"auto"` or a token count from 100000 to 1000000, passed as `--autocompact`. Codex: a positive token count, passed as `-c model_auto_compact_token_limit=N`. Not for `agy` or one that only chats. |
 | `idleCompaction` | no | Claude only: a boolean passed on every run as `--settings '{"idleCompaction":…}'`, so the `settings.json` of the person changes in nothing. Absent passes nothing. Not for Codex or `agy`. |
 | `launchArgs` | no | A list of strings appended to the arguments Carrier passes, for example `["--chrome"]`. An empty entry is refused, and so are the flags Carrier sets itself, below. Not for `agy`. |
 
 A flag in `launchArgs` is judged by its name, so `--model=x` and `--model x` are the same. These are refused when the file is read, naming the key, because repeating them would change the permission mode or break the parsing of events:
 
 - Claude: `-p`, `--model`, `--permission-mode`, `--output-format`, `--resume`, `--name`, `--add-dir`, `--settings`, `--autocompact`.
+- Copilot: `--acp`, `-p`, `--prompt`, `--resume`, `--continue`, `--allow-all`, `--yolo`, `--allow-all-tools`, `--allow-all-paths`, `--allow-all-urls`, `--assisted-approval`.
+- Kilo: `--auto`.
+- Qwen: `--acp`, `-p`, `--prompt`, `--resume`, `--continue`, `--approval-mode`, `--yolo`, `-y`, `--system-prompt`, `--append-system-prompt`, `--openai-api-key`.
 - Codex: `--model`, `--json`, `--dangerously-bypass-approvals-and-sandbox`, `--sandbox`, and the key of a `-c` or `--config` pair, in each form the CLI takes (`-c k=v`, `-ck=v`, `--config k=v`, `--config=k=v`), when it is `model_provider`, `carrier_marker` or `model_auto_compact_token_limit`.
 
 The file holds no secret; a log names an account and a flag, never the value of an argument.
 
 Without `providers.json` there is one account per harness, named after it: `claude`, `codex` and `agy`, each with this Mac's own login (no `configDir`). A role may name them. A file that has a `providers` key replaces them: only the accounts it lists exist.
+The ones that only chat are never there by default: Settings › Providers offers to add them when it finds them.
 
 ### Text generators
 
@@ -630,7 +634,7 @@ The sessions service and `carrier chat` start from the Carrier folder alone (`~/
 | `callDeleteAfterDays` | `30` | Days of no activity after which a [voice call](macos/calls.md) is deleted, with its folder and archived or not: a positive whole number, or `"never"`, with the same checks as `archiveAfterDays`. A call ignores the other ages. See [The session clock](#the-session-clock). |
 | `worktreeStart` | `remote` | Where a new session's worktree is cut from when its plan does not say: `remote` is `origin/<branch>` as of the last fetch, `local` is the local branch. Any other value or type stops the host naming the key. A branch that exists only locally is cut from the local branch either way, and a branch that already carries `origin/` is cut from that ref. A plan's own `worktree.startFrom` wins over it. Read at each plan, so a change applies to the next session with no restart, and a file that is wrong keeps the last value that was good. See [ADR 0037](adr/projects/0037-a-new-worktree-is-cut-from-the-remote-branch-by-default-and-choosing-a-project-fetches-it.md). |
 | `idleCloseMinutes` | `10` | Minutes after which the host closes the agent of an idle session that no request names (reading its events, sending to it and changing its options name it; listing the sessions does not): `10`, `30` or `60`. The session stays in the list as asleep and wakes where it left off with the next message; one that works, waits for an approval or waits for a task it started is never closed for being idle. Any other value or type stops the host naming the key. The host takes a change of the file with no restart, at the next listing of the sessions (the app lists them every few seconds) or hourly clock pass, and uses it from the next time a session is named; a session already waiting keeps the time it was armed with until then. |
-| `newSession` | `{}` | What a session starts with when whoever starts it does not say (ADR 0080, step 4): `agent` (the chat agent, by name), `model`, `effort` (reasoning) and `access` (an object of option ids and values, such as `permissionMode`), which the service applies to a session started with no agent (`carrier chat --workspace` without `--agent`, or a plan with none), and `workIn` (`baseFolder`, the default, or `newWorktree`), which the apps read to open a draft. The agent is the one named when this host lists it and its program is found, else the first whose program is found; its model and reasoning apply only when it is the agent named here, and each value only when that agent offers it (a stale value is dropped, never refused), and anything the client asked for wins. A wrong field in the file is read as its default and is never written back; the rest of the file is kept. Edited with `editSessionsSettings` or `carrier config` (every field is checked there and a wrong one is refused) and read back with `getSessionsSettings`. Read at each request, so a change applies to the next session with no restart. |
+| `newSession` | `{}` | What a session starts with when whoever starts it does not say (ADR 0080, step 4): `agent` (the chat agent, by name), `model`, `effort` (reasoning) and `access` (an object of option ids and values, `permissionMode`: `plan`, `default`, `acceptEdits`, `auto` or `free`, which is what a session starts with when nothing says it), which the service applies to a session started with no agent (`carrier chat --workspace` without `--agent`, or a plan with none), and `workIn` (`baseFolder`, the default, or `newWorktree`), which the apps read to open a draft. The agent is the one named when this host lists it and its program is found, else the first whose program is found; its model and reasoning apply only when it is the agent named here, and each value only when that agent offers it (a stale value is dropped, never refused), and anything the client asked for wins. A wrong field in the file is read as its default and is never written back; the rest of the file is kept. Edited with `editSessionsSettings` or `carrier config` (every field is checked there and a wrong one is refused) and read back with `getSessionsSettings`. Read at each request, so a change applies to the next session with no restart. |
 | `instructions` | `""` | The person's own instructions, which every chat session of this host is told after what Carrier tells it, whatever its project. At most 2,000 characters (UTF-16 units); a longer one, or one that is not a text, stops the host naming the key. A delegated session (a provider run) is not given them. Read each time a session's agent opens, so a change applies from the next one with no restart. Edited with `editSessionsSettings` or `carrier config` and read back with `getSessionsSettings`. |
 | `worktreeCleanup` | `afterPrMerged: true`, `afterInactiveDays: 14` | When the clock removes the folder of a session's worktree and keeps its branch. The whole folder goes, including every file git ignores (build output and dependencies, but also a local `.env` or config you kept inside the worktree); a folder with uncommitted or untracked files, or whose HEAD is detached, is kept. The rules: `afterPrMerged` (`true` or `false`) once the session's pull request is merged, `afterInactiveDays` (a positive whole number or `"never"`, same checks as `archiveAfterDays`) once the session is archived and has had no activity for that many days (the clock of `archiveAfterDays` and `deleteAfterDays`: it counts from the last activity, not from the archiving). To turn it all off, set `"afterPrMerged": false` and `"afterInactiveDays": "never"`. See [ADR 0042](adr/projects/0042-a-session-worktree-folder-is-cleaned-by-default.md) and [The session clock](#the-session-clock). |
 
@@ -673,12 +677,32 @@ A chat applies every key of its account that starts the CLI: `configDir` and `co
 
 An Antigravity chat runs `agy acp`, which asks for what the account's own `toolPermission` setting says (`request-review` unless you changed it in `~/.gemini/antigravity-cli/settings.json`): with `always-proceed` it never asks (`update_steps`, agy's own list of steps, is the one call it still asks for, and Carrier answers it for you), and the permission mode of the message box (Default, Accept edits, Auto, Plan) works on top of that. A chat cannot fork an Antigravity conversation.
 
+An OpenCode chat runs `opencode acp`, a Copilot chat `copilot --acp`, a Kilo chat `kilo acp`, a Goose chat `goose acp` and a Qwen chat `qwen --acp`, each with the login and the settings of its own CLI.
+OpenCode and Kilo are started so that they ask before they edit or run a command, whatever `permission` says for `edit` and `bash` in their own config; the session's access decides who answers, and their other permissions stay.
+Their models are the ones `opencode models` and `kilo models` list, local servers in their config included.
+Goose starts in its `approve` mode and Qwen in its `default` one, whatever their own config says, and both ask before they edit or run a command, which the session's access answers.
+Goose runs on the provider and the model of `goose configure`; Carrier gives it its instructions through `CONTEXT_FILE_NAMES`, so a list of your own goes in that variable, as the one in Goose's `config.yaml` is not read in a chat.
+Copilot does not list its models, so a chat runs on the one its CLI is set to, and an account of it cannot name one.
+These chats cannot be forked or steered, do not start provider runs and are not counted in Usage.
+
+#### Other agents over ACP
+
+Carrier starts these by the command in the [ACP registry](https://agentclientprotocol.com), with the CLI and the login you already have; it installs none.
+The `harness` is the name of the binary: `cursor-agent` (Cursor), `grok` (Grok), `muse` (Muse Code), `gemini` (Gemini CLI), `kimi` (Kimi Code), `droid` (Factory Droid), `kiro-cli` (Kiro), `cline`, `auggie`, `devin`, `junie`, `vibe-acp` (Mistral Vibe), `amp-acp` (Amp), `pi-acp` (Pi), `qodercli` (Qoder), `codebuddy`, `code-acp` (MiniMax Code), `deepagents-acp`, `glm-acp-agent`, `autohand`, `corust-agent-acp`, `crow-cli`, `dimcode`, `dirac`, `harn`, `kimchi`, `sigit`, `stakpak` and `vtcode`.
+None has been tried on a real account ([what was tried](research/acp-agents.md)).
+
+Any other agent that speaks the protocol is an account on `acp`, with its binary and the arguments that make it speak it:
+
+```json
+{ "providers": { "bob": { "harness": "acp", "command": "/opt/homebrew/bin/bob", "launchArgs": ["acp"] } } }
+```
+
 `providers.json` is read each time the host opens a session or answers the list of agents, so an edit reaches the next chat with no restart, and a file that does not match stops the request with the key named. A session on an account that is not in `providers.json` is refused naming the account. The list of agents says, for each one, the account it runs on (`account`) and whether that account's binary is found.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
 | the key | yes | The agent's name: lowercase letters, digits and hyphens, starting with a letter. |
-| `account` | yes | The name of an account in `providers.json`, which sets the harness, the login and the binary. A `claude`, `codex` or `agy` account. `harness` and `command` are no longer keys of an agent: they are refused, naming the key. |
+| `account` | yes | The name of an account in `providers.json`, which sets the harness, the login and the binary. An account of any harness. `harness` and `command` are no longer keys of an agent: they are refused, naming the key. |
 | `model` | no | The model the provider starts with. Not empty. For Antigravity it is a family (`gemini-4-neon`), and the level of reasoning is the option `effort`. |
 | `options` | no | Default options of the provider, by the provider's own option id. An option the provider does not list is refused when the session opens. |
 
@@ -759,6 +783,10 @@ A provider defines the **harness** (the CLI that runs the loop and the tools) an
   "reviewer": { "profile": "reviewer-bot", "provider": "local", "model": "google/gemma-4-12b" }
 }
 ```
+
+In a chat there is nothing to configure: while a server is running, its models are listed under **On this machine** in the message box, for Claude, Codex and OpenCode.
+A chat keeps the model it started with, and one whose server is off refuses to open instead of going to the cloud ([ADR 0123](adr/sessions/0123-a-local-model-is-one-more-model-of-the-agent-that-runs-it.md)).
+An account with a `provider`, as above, lists only that server's models in a chat too; Fleet needs one, because a role names an account.
 
 - **Codex** gets `-c model_provider="lmstudio"` (or `ollama`); **Claude Code** gets `ANTHROPIC_BASE_URL` pointing at the server (and a placeholder token, never your real API key).
 - The servers are expected on their default ports (LM Studio `1234`, Ollama `11434`). Start the server and download the model first; `carrier doctor` checks both, and `carrier init` lists the models the running server has.

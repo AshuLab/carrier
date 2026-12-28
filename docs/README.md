@@ -232,6 +232,9 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 
 - [0025 Usage collection and serving run inside the chat host](adr/usage/0025-usage-runs-inside-the-chat-host.md)
 - [0026 Claude's usage reads the login from the macOS Keychain, and never refreshes it](adr/usage/0026-claude-usage-reads-the-login-from-the-keychain-and-never-refreshes-it.md)
+- [0124 Claude's usage is asked to Claude itself, and Carrier never reads its login](adr/usage/0124-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md)
+- [0122 Every chat has one access scale, and a new session starts free](adr/sessions/0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)
+- [0123 A local model is one more model of the agent that runs it](adr/sessions/0123-a-local-model-is-one-more-model-of-the-agent-that-runs-it.md)
 
 ### The macOS app, install and updates
 
@@ -274,6 +277,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [epic-worktree-from-the-projects-clone](research/epic-worktree-from-the-projects-clone.md): what `ship` does in an epic's worktree cut from the project's clone (2026-12-01).
 - [antigravity](research/antigravity.md): Antigravity (`agy`) as a third harness (2026-10-17).
 - [antigravity-stream](research/antigravity-stream.md): Antigravity's `stream-json` event shapes (2026-10-21).
+- [acp-agents](research/acp-agents.md): OpenCode, Copilot, Kilo, Goose and Qwen over the Agent Client Protocol, what differs between them, and the ones left out (2026-12-28).
 - [antigravity-chat](research/antigravity-chat.md): what `agy acp` answers for a chat, and how T3 Code uses it (2026-12-09).
 - [codex-exec-stream](research/codex-exec-stream.md): Codex's `exec --json` event shapes (2026-10-21).
 - [interactive-resume](research/interactive-resume.md): resuming interactively a session the engine started headless (2026-10-21).

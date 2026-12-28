@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { accountColors, accountIcons, Providers } from '../config/providers.ts';
-import type { HarnessName } from '../harnesses/names.ts';
+import type { AccountHarness } from '../harnesses/names.ts';
 
 /**
  * What the host says it offers, which a client keeps for it ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)): the chat agents as `agents` answers them,
@@ -14,7 +14,7 @@ export type OffersReply = {
   /** This host's `send` accepts `steer: true` to steer an active turn; an older host leaves it out. */
   steer: true;
   agents: { name: string; harness: string; account: string; model?: string; found: boolean }[];
-  accounts: { name: string; harness: HarnessName; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];
+  accounts: { name: string; harness: AccountHarness; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];
 };
 
 /**

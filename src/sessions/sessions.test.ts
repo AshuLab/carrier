@@ -54,8 +54,9 @@ function setup(chat?: { agents: Record<string, Omit<ChatAgent, 'name'>> }, extra
   const sessions = createSessions({ db, agents, clock, runners: { claude }, env: { SOME: 'env' }, git, shell, projects: fakeProjects(git, clock), binaryFound: (command) => command === 'claude', ages: () => ({ archiveAfterDays: 15, deleteAfterDays: 30 }), onLiveChange, ...extra });
   return { db, clock, claude, sessions, onLiveChange, shell: (extra.shell ?? shell) as FakeShell };
 }
+/** A session that asks before it acts, which is what most of these tests look at; a new one is free. */
 async function openOne(s = setup()) {
-  const { session } = await s.sessions.open({ agent: 'claude', folder: work });
+  const { session } = await s.sessions.open({ agent: 'claude', folder: work, options: { permissionMode: 'default' } });
   return { ...s, id: session.id, conversation: s.claude.conversations[0]! };
 }
 const rows = (table: string) => {
@@ -271,12 +272,12 @@ test('setOption changes an option of a live session: the adapter applies it, an 
     { id: 'model', label: 'Model', values: [{ id: 'haiku', label: 'Haiku' }], current: 'haiku' },
   ];
   const reply = await sessions.setOption({ sessionId: id, option: 'mode', value: 'default' });
-  expect(reply.options.map((o) => [o.id, o.current])).toEqual([['mode', 'default'], ['model', 'haiku']]);
+  expect(reply.options.map((o) => [o.id, o.current])).toMatchObject([['permissionMode', 'default'], ['mode', 'default'], ['model', 'haiku']]);
   const events = sessions.events({ sessionId: id, limit: 10 });
   // `id` is the event's own, a number the client uses as a cursor; the option is `option`
   expect(events.events).toMatchObject([{ id: expect.any(Number), kind: 'option', option: 'mode', value: 'default' }]);
-  expect(events.options?.map((o) => o.current)).toEqual(['default', 'haiku']);
-  expect(rows('sessions')[0].options).toBe(JSON.stringify({ mode: 'default' })); // the session records the options it runs with
+  expect(events.options?.map((o) => o.current)).toEqual(['default', 'default', 'haiku']);
+  expect(rows('sessions')[0].options).toBe(JSON.stringify({ permissionMode: 'default', mode: 'default' })); // the session records the options it runs with
 });
 
 /** A fake `agy`: counts its runs in `<script>.runs`, refuses any argument but `models` and lists the models its own `$SOME` names, so a list says which binary and which environment ran. */
@@ -339,7 +340,7 @@ test('agentOptions starts the agent, reads what it offers, ends it, and asks aga
   const { sessions, claude, clock } = setup();
   claude.setup = offering(['model', ['haiku', 'opus'], 'haiku']);
   const first = await sessions.agentOptions({ agent: 'claude' });
-  expect(first.options).toMatchObject([{ id: 'model', current: 'haiku' }]);
+  expect(first.options).toMatchObject([{ id: 'permissionMode', current: 'free', values: [{ id: 'default' }, { id: 'free' }] }, { id: 'model', current: 'haiku' }]); // free is what a new session starts with
   expect(first.commands).toEqual([]);
   expect(claude.conversations.map((c) => c.closed)).toEqual([true]);
   expect(rows('sessions')).toEqual([]); // no session is made for it
@@ -394,7 +395,7 @@ test('mcpView gives an agent\'s configured options and the options its probe lis
   claude.setup = offering(['model', ['haiku', 'opus'], 'haiku']);
   expect(sessions.mcpView.agentOptions('mine')).toEqual({ permissionMode: 'acceptEdits' });
   expect(() => sessions.mcpView.agentOptions('nope')).toThrow('no chat agent named "nope"');
-  expect(await sessions.mcpView.offer('mine')).toMatchObject([{ id: 'model', values: [{ id: 'haiku' }, { id: 'opus' }] }]);
+  expect(await sessions.mcpView.offer('mine')).toMatchObject([{ id: 'permissionMode' }, { id: 'model', values: [{ id: 'haiku' }, { id: 'opus' }] }]);
   await expect(sessions.mcpView.offer('nope')).rejects.toThrow('no chat agent named "nope"');
 });
 
@@ -461,7 +462,7 @@ test('the options and the commands are left out of the events while the client h
   conversation.options = [{ ...mode, current: 'plan' }];
   const moved = sessions.events({ sessionId: id, limit: 10, lists: before.listsRev });
   expect(moved.listsRev).not.toBe(before.listsRev);
-  expect(moved.options?.[0]?.current).toBe('plan');
+  expect(moved.options?.[1]?.current).toBe('plan');
 });
 
 test('a command the session lists is invoked by its id: the person sees a slash and its name, the adapter gets the command, and the events list the commands', async () => {
@@ -910,7 +911,7 @@ test('a session made from a plan wakes with the options chosen for it, and the a
   const { session } = await s.sessions.openPlan({ plan: planFor({ options: { model: 'sonnet', mode: 'plan' } }) });
   await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('message:done'));
   // what was chosen is kept with the session, not only handed to the first conversation
-  expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, session.id)).get()!.options).toEqual({ model: 'sonnet', mode: 'plan' });
+  expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, session.id)).get()!.options).toEqual({ permissionMode: 'free', model: 'sonnet', mode: 'plan' });
   await s.sessions.close({ sessionId: session.id });
   await s.sessions.resume({ sessionId: session.id });
   expect(s.claude.opened[1]).toMatchObject({ options: { model: 'sonnet', mode: 'plan' } });
@@ -2427,7 +2428,7 @@ describe('a scratch session', () => {
   test('shows the working, waiting and subagent states like any session', async () => {
     const s = setup();
     s.claude.setup = (conversation) => void (conversation.reply = () => {});
-    const { session } = await s.sessions.openPlan({ plan: scratchPlan() });
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ options: { permissionMode: 'default' } }) });
     await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
     const conversation = s.claude.conversations[0]!;
     expect(stateOf(s, session.id)).toBe('preparing');
@@ -2457,7 +2458,7 @@ describe('a scratch session', () => {
     expect(s.claude.opened[0]!.mcp!.tools).toContain('session_create'); // a tool of the real list, not a fixture's
     expect(registry.lookup(s.claude.opened[0]!.mcp!.token)).toMatchObject({ sessionId: session.id, capabilities: new Set(['read', 'act']) }); // no parent: it may act, as any session
     expect(s.sessions.mcpView.snapshot(session.id)).toMatchObject({ id: session.id, folder: join(scratchDir(), session.id) }); // what `capabilities` tells it
-    expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, session.id)).get()!.options).toEqual({ model: 'haiku', mode: 'plan' });
+    expect(s.db.select().from(schemaSessions).where(eq(schemaSessions.id, session.id)).get()!.options).toEqual({ permissionMode: 'free', model: 'haiku', mode: 'plan' });
     await s.sessions.close({ sessionId: session.id });
     await s.sessions.resume({ sessionId: session.id });
     expect(s.claude.opened[1]).toMatchObject({ folder: realpathSync(join(scratchDir(), session.id)), options: { mode: 'plan' } }); // a wake reads the folder through checkFolder
@@ -3123,7 +3124,7 @@ test('capabilities answers the session, with no local path and without starting 
   const asked = s.claude.opened.length;
   const answer = await capabilities.handler({}, { sessionId: session.id, invocationId: 'i', sessions: s.sessions.mcpView });
   expect(answer).toEqual({
-    session: { id: session.id, agent: 'claude', harness: 'claude', folder: realpathSync(work), model: 'sonnet', options: { model: 'sonnet', mode: 'default' } },
+    session: { id: session.id, agent: 'claude', harness: 'claude', folder: realpathSync(work), model: 'sonnet', options: { permissionMode: 'free', model: 'sonnet', mode: 'default' } },
     host: hostname(),
   });
   expect(JSON.stringify(answer)).not.toMatch(/secret|logins|\/opt/);
@@ -3144,8 +3145,7 @@ const listing = (runner: FakeChatRunner) => (conversation: FakeConversation) => 
   if (runner === codexRunnerOf.current) conversation.appServerVersion = '0.122.0';
   conversation.options = runner === codexRunnerOf.current
     ? [
-        { id: 'sandbox', label: 'Sandbox', values: values('read-only', 'workspace-write'), current: asked.sandbox ?? 'workspace-write' },
-        { id: 'approvalPolicy', label: 'Approvals', values: values('untrusted', 'on-request', 'never'), current: asked.approvalPolicy ?? 'untrusted' },
+        { id: 'permissionMode', label: 'Permission mode', values: values('plan', 'default', 'acceptEdits', 'auto', 'free'), current: asked.permissionMode ?? 'default' },
         { id: 'model', label: 'Model', values: values('gpt-5', 'gpt-5-mini'), current: asked.model ?? 'gpt-5' },
       ]
     : [
@@ -3169,9 +3169,9 @@ function delegation(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
     edit: { account: 'claude', options: { permissionMode: 'acceptEdits' }, model: 'haiku' },
     autonomous: { account: 'claude', options: { permissionMode: 'auto' } },
     plain: { account: 'claude' },
-    cx: { account: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'on-request' } },
-    cxcareful: { account: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'untrusted' } },
-    cxread: { account: 'codex', options: { sandbox: 'read-only', approvalPolicy: 'untrusted' } },
+    cx: { account: 'codex', options: { permissionMode: 'acceptEdits' } },
+    cxcareful: { account: 'codex', options: { permissionMode: 'default' } },
+    cxread: { account: 'codex', options: { permissionMode: 'plan' } },
     bypass: { account: 'claude', options: { permissionMode: 'bypassPermissions' } },
     anti: { account: 'agy' },
   };
@@ -3620,11 +3620,11 @@ function switching(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
     };
   };
   lists(claude, 'claude', ['haiku', 'sonnet'], ['permissionMode', ['default', 'acceptEdits']]);
-  lists(codex, 'codex', ['gpt-5', 'gpt-5-mini'], ['sandbox', ['workspace-write', 'read-only']]);
+  lists(codex, 'codex', ['gpt-5', 'gpt-5-mini'], ['permissionMode', ['default', 'plan', 'free']]);
   const agents = {
     a: { account: 'claude' },
     other: { account: 'claude', options: { permissionMode: 'acceptEdits' } },
-    b: { account: 'codex', options: { sandbox: 'read-only' } },
+    b: { account: 'codex', options: { permissionMode: 'plan' } },
     withmodel: { account: 'codex', model: 'gpt-5-mini' },
     unlisted: { account: 'codex', model: 'gpt-9' },
   };
@@ -3632,7 +3632,7 @@ function switching(extra: Partial<Parameters<typeof createSessions>[0]> = {}) {
   const s = setup({ agents }, { runners: { claude, codex }, binaryFound: () => true, ...mcp.extra, ...extra });
   /** A session of `a` that has said one thing and has been answered, idle. */
   const talked = async () => {
-    const { session } = await s.sessions.open({ agent: 'a', folder: work });
+    const { session } = await s.sessions.open({ agent: 'a', folder: work, options: { permissionMode: 'default' } });
     const old = claude.conversations[0]!;
     s.sessions.send({ sessionId: session.id, text: 'Plan the export' });
     old.emit({ kind: 'assistant', text: 'Start with the schema.' }, { kind: 'turn_end', outcome: 'ok', model: 'haiku' });
@@ -3650,12 +3650,12 @@ test('a switch answers the session and the options of the new agent, and the nex
   const answered = await s.sessions.switchAgent({ sessionId: id, agent: 'b' });
 
   expect(answered.session).toMatchObject({ id, agent: 'b', harness: 'codex', nativeId: 'codex-1', state: 'idle', folder: expect.stringContaining('work') });
-  expect(answered.options.map((option) => [option.id, option.current])).toEqual([['model', 'gpt-5'], ['sandbox', 'read-only']]);
-  expect(s.sessionRow(id).options).toEqual({ sandbox: 'read-only' });
+  expect(answered.options.map((option) => [option.id, option.current])).toEqual([['model', 'gpt-5'], ['permissionMode', 'default']]); // the access is the session's, not the one the new agent is configured with
+  expect(s.sessionRow(id).options).toEqual({ permissionMode: 'default' });
   const instructions = s.codex.opened[0]!.instructions!;
   expect(instructions).toContain('Plan the export');
   expect(instructions).toContain('Start with the schema.');
-  expect(s.codex.opened[0]).toMatchObject({ folder: expect.stringContaining('work'), options: { sandbox: 'read-only' }, mcp: { serverName: 'carrier-sessions' } });
+  expect(s.codex.opened[0]).toMatchObject({ folder: expect.stringContaining('work'), options: { permissionMode: 'default' }, mcp: { serverName: 'carrier-sessions' } });
   expect(s.codex.opened[0]!.resume).toBeUndefined();
 
   // the notice says it, and carries the agents as the config names them
@@ -3687,10 +3687,13 @@ test('a switch can go to another account of the same harness, and the agent take
   const s = switching();
   const { id } = await s.talked();
   await s.sessions.switchAgent({ sessionId: id, agent: 'other' });
-  expect(s.sessionRow(id)).toMatchObject({ agent: 'other', harness: 'claude', nativeId: 'claude-2', options: { permissionMode: 'acceptEdits' } });
+  expect(s.sessionRow(id)).toMatchObject({ agent: 'other', harness: 'claude', nativeId: 'claude-2', options: { permissionMode: 'default' } });
   const listed = await s.sessions.switchAgent({ sessionId: id, agent: 'withmodel' });
   expect(listed.options.find((option) => option.id === 'model')!.current).toBe('gpt-5-mini');
-  expect(s.sessionRow(id).options).toEqual({ model: 'gpt-5-mini' });
+  expect(s.sessionRow(id).options).toEqual({ model: 'gpt-5-mini', permissionMode: 'default' });
+  await s.sessions.setOption({ sessionId: id, option: 'permissionMode', value: 'free' });
+  await s.sessions.switchAgent({ sessionId: id, agent: 'a' });
+  expect(s.sessionRow(id).options).toEqual({ permissionMode: 'free' }); // a free session stays free
 });
 
 test('a switch of a closed session works, with no old conversation to close', async () => {
@@ -3933,12 +3936,9 @@ test('the delegation is offered in every mode on the scale, on a harness that is
   };
   expect((await offered('claude', {})).why).toBeUndefined();
   expect((await offered('claude', { permissionMode: 'acceptEdits' })).why).toBeUndefined();
-  for (const permissionMode of ['dontAsk', 'auto', 'plan']) expect((await offered('claude', { permissionMode })).why, permissionMode).toBeUndefined();
+  for (const permissionMode of ['dontAsk', 'auto', 'plan', 'free']) expect((await offered('claude', { permissionMode })).why, permissionMode).toBeUndefined();
   expect((await offered('codex', {})).why).toBeUndefined();
-  expect((await offered('codex', { approvalPolicy: 'on-request' })).why).toBeUndefined();
-  expect((await offered('codex', { sandbox: 'read-only' })).why).toBeUndefined();
-  expect((await offered('codex', { approvalPolicy: 'never' })).why).toBeUndefined();
-  expect((await offered('codex', { sandbox: 'read-only', approvalPolicy: 'never' })).why).toBeUndefined();
+  for (const permissionMode of ['plan', 'acceptEdits', 'auto', 'free']) expect((await offered('codex', { permissionMode })).why, permissionMode).toBeUndefined();
   const old = await offered('codex', {}, '0.121.9');
   expect(old.why).toBe('This Codex app-server is 0.121.9, older than 0.122.0, which delegation needs');
   await expect(s.start(old.id, 'edit')).rejects.toThrow(old.why!);
@@ -5737,13 +5737,13 @@ describe('reaching other sessions', () => {
     const careful = await asked(s, 'careful');
     await s.sessions.mcpView.createSession(careful.id, { task: 'three', agent: 'main' });
     expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'acceptEdits' });
-    // on Codex too: a default of read-only gives way to the creator's `on-request`
+    // on Codex too: a default of plan gives way to the creator's `acceptEdits`
     const codex = await asked(s, 'cx');
     await s.sessions.mcpView.createSession(codex.id, { task: 'four', agent: 'cxread' });
-    expect(s.codex.opened.at(-1)!.options).toMatchObject({ sandbox: 'workspace-write', approvalPolicy: 'on-request' });
-    // a creator on another harness: an `auto` Claude (3) on a Codex agent is capped by Codex's scale, which ends at 2
+    expect(s.codex.opened.at(-1)!.options).toMatchObject({ permissionMode: 'acceptEdits' });
+    // a creator on another harness: the scale is the same
     await s.sessions.mcpView.createSession(autonomous.id, { task: 'five', agent: 'cxcareful' });
-    expect(s.codex.opened.at(-1)!.options).toMatchObject({ sandbox: 'workspace-write', approvalPolicy: 'on-request' });
+    expect(s.codex.opened.at(-1)!.options).toMatchObject({ permissionMode: 'auto' });
     // a default off the scale (`bypassPermissions`) has no level: the creator's is used, here `default`
     await s.sessions.mcpView.createSession(careful.id, { task: 'six', agent: 'bypass' });
     expect(s.claude.opened.at(-1)!.options).toMatchObject({ permissionMode: 'default' });
@@ -6086,9 +6086,9 @@ describe('reaching other sessions', () => {
     expect(eventsOf(s, other.id).filter((event) => event.kind === 'user')).toHaveLength(1);
   });
 
-  test('a session with no permission option is left as it is, not raised to the level of the one that writes to it', async () => {
+  test('a session under the level of the one that writes to it is left as it is, not raised', async () => {
     const s = delegation();
-    const plain = await s.parent('plain');
+    const plain = await s.parent('careful');
     const me = await asked(s, 'autonomous');
     end(me.conversation);
     await s.sessions.send({ sessionId: me.id, text: 'tell @Fix the bug', ...named(plain.id) });

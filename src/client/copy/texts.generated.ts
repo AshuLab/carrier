@@ -9,7 +9,7 @@ type Variant = { takes: Record<string, 'string' | 'number'> } & Record<Language,
 /** The words of each code; `select` names the param that picks one of its variants, which is the empty one without it. */
 export const texts: Record<string, { select?: string; variants: Record<string, Variant> }> = {
   'account.harnessTakesOne': { variants: {
-    '': { takes: {}, en: (locale, args) => "Only Claude Code and Codex take more accounts.", es: (locale, args) => "Solo Claude Code y Codex admiten más cuentas." },
+    '': { takes: {}, en: (locale, args) => "Only Claude and Codex take more accounts.", es: (locale, args) => "Solo Claude y Codex admiten más cuentas." },
   } },
   'account.inUse': { variants: {
     '': { takes: { name: 'string', uses: 'string' }, en: (locale, args) => args.name + " is used by " + args.uses + ", so it stays. Point those at another account first.", es: (locale, args) => args.name + " lo usan " + args.uses + ", así que se queda. Apunta antes esos usos a otra cuenta." },
@@ -47,6 +47,12 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'agent.effortsUnlisted': { variants: {
     '': { takes: { agent: 'string', effort: 'string' }, en: (locale, args) => "The reasoning efforts of the agent \"" + args.agent + "\" could not be listed, so \"" + args.effort + "\" cannot be checked", es: (locale, args) => "No se pudieron listar los niveles de razonamiento del agente \"" + args.agent + "\", así que no se puede comprobar \"" + args.effort + "\"" },
   } },
+  'agent.localModelGone': { variants: {
+    '': { takes: { server: 'string', model: 'string' }, en: (locale, args) => args.server + " does not have the model \"" + args.model + "\" any more", es: (locale, args) => args.server + " ya no tiene el modelo \"" + args.model + "\"" },
+  } },
+  'agent.localServerDown': { variants: {
+    '': { takes: { server: 'string', url: 'string' }, en: (locale, args) => args.server + " is not answering at " + args.url + "; start it and try again", es: (locale, args) => args.server + " no responde en " + args.url + "; inícialo y vuelve a intentarlo" },
+  } },
   'agent.modelUnknown': { variants: {
     '': { takes: { model: 'string', agent: 'string', offers: 'string' }, en: (locale, args) => "\"" + args.model + "\" is not a model of the agent \"" + args.agent + "\"; it lists: " + args.offers, es: (locale, args) => "\"" + args.model + "\" no es un modelo del agente \"" + args.agent + "\"; este lista: " + args.offers },
   } },
@@ -65,11 +71,24 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'agent.notInstalled': { select: 'agent', variants: {
     'Claude': { takes: {}, en: (locale, args) => "Claude is not installed: there is no \"claude\" on the path", es: (locale, args) => "Claude no está instalado: no hay ningún \"claude\" en el path" },
     'Codex': { takes: {}, en: (locale, args) => "Codex is not installed: there is no \"codex\" on the path", es: (locale, args) => "Codex no está instalado: no hay ningún \"codex\" en el path" },
+    'OpenCode': { takes: {}, en: (locale, args) => "OpenCode is not installed: there is no \"opencode\" on the path", es: (locale, args) => "OpenCode no está instalado: no hay ningún \"opencode\" en el path" },
+    'Copilot': { takes: {}, en: (locale, args) => "Copilot is not installed: there is no \"copilot\" on the path", es: (locale, args) => "Copilot no está instalado: no hay ningún \"copilot\" en el path" },
+    'Kilo': { takes: {}, en: (locale, args) => "Kilo is not installed: there is no \"kilo\" on the path", es: (locale, args) => "Kilo no está instalado: no hay ningún \"kilo\" en el path" },
+    'Goose': { takes: {}, en: (locale, args) => "Goose is not installed: there is no \"goose\" on the path", es: (locale, args) => "Goose no está instalado: no hay ningún \"goose\" en el path" },
+    'Qwen': { takes: {}, en: (locale, args) => "Qwen is not installed: there is no \"qwen\" on the path", es: (locale, args) => "Qwen no está instalado: no hay ningún \"qwen\" en el path" },
     'other': { takes: {}, en: (locale, args) => "The agent is not installed", es: (locale, args) => "El agente no está instalado" },
+  } },
+  'agent.noLocalModels': { variants: {
+    '': { takes: {}, en: (locale, args) => "This agent cannot use a model of this machine", es: (locale, args) => "Este agente no puede usar un modelo de este equipo" },
   } },
   'agent.notLoggedIn': { select: 'agent', variants: {
     'Claude': { takes: {}, en: (locale, args) => "Claude is not logged in; run \"claude\" once to log in", es: (locale, args) => "Claude no ha iniciado sesión; ejecuta \"claude\" una vez para iniciarla" },
     'Codex': { takes: {}, en: (locale, args) => "Codex is not logged in; run \"codex login\" once to log in", es: (locale, args) => "Codex no ha iniciado sesión; ejecuta \"codex login\" una vez para iniciarla" },
+    'OpenCode': { takes: {}, en: (locale, args) => "OpenCode is not logged in; run \"opencode auth login\" once to log in", es: (locale, args) => "OpenCode no ha iniciado sesión; ejecuta \"opencode auth login\" una vez para iniciarla" },
+    'Copilot': { takes: {}, en: (locale, args) => "Copilot is not logged in; run \"copilot login\" once to log in", es: (locale, args) => "Copilot no ha iniciado sesión; ejecuta \"copilot login\" una vez para iniciarla" },
+    'Kilo': { takes: {}, en: (locale, args) => "Kilo is not logged in; run \"kilo auth login\" once to log in", es: (locale, args) => "Kilo no ha iniciado sesión; ejecuta \"kilo auth login\" una vez para iniciarla" },
+    'Goose': { takes: {}, en: (locale, args) => "Goose has no provider set up; run \"goose configure\" once to choose one", es: (locale, args) => "Goose no tiene un proveedor configurado; ejecuta \"goose configure\" una vez para elegirlo" },
+    'Qwen': { takes: {}, en: (locale, args) => "Qwen is not logged in; run \"qwen\" once to log in", es: (locale, args) => "Qwen no ha iniciado sesión; ejecuta \"qwen\" una vez para iniciarla" },
     'other': { takes: {}, en: (locale, args) => "The agent is not logged in", es: (locale, args) => "El agente no ha iniciado sesión" },
   } },
   'agent.option.unknown': { variants: {
@@ -1034,23 +1053,23 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'usage.probe.claudeAnswerNotUnderstood': { variants: {
     '': { takes: {}, en: (locale, args) => "the Claude usage answer was not understood", es: (locale, args) => "no se entendió la respuesta de uso de Claude" },
   } },
-  'usage.probe.claudeCredentialsEmpty': { variants: {
-    '': { takes: {}, en: (locale, args) => "the Claude credentials hold no login", es: (locale, args) => "las credenciales de Claude no contienen ningún inicio de sesión" },
+  'usage.probe.claudeNoLimits': { variants: {
+    '': { takes: {}, en: (locale, args) => "Claude could not get the limits", es: (locale, args) => "Claude no pudo obtener los límites" },
   } },
-  'usage.probe.claudeCredentialsUnreadable': { variants: {
-    '': { takes: {}, en: (locale, args) => "the Claude credentials cannot be read", es: (locale, args) => "no se pueden leer las credenciales de Claude" },
+  'usage.probe.claudeNoPlan': { variants: {
+    '': { takes: {}, en: (locale, args) => "this Claude account has no plan limits", es: (locale, args) => "esta cuenta de Claude no tiene límites de plan" },
   } },
-  'usage.probe.claudeKeychainDenied': { variants: {
-    '': { takes: {}, en: (locale, args) => "the macOS Keychain did not give the Claude login (it may have been denied; check again to be asked)", es: (locale, args) => "el Llavero de macOS no entregó el inicio de sesión de Claude (puede que se haya denegado; vuelve a comprobar para que te lo pregunte)" },
+  'usage.probe.claudeNotFound': { variants: {
+    '': { takes: {}, en: (locale, args) => "the claude binary was not found", es: (locale, args) => "no se encontró el programa claude" },
   } },
-  'usage.probe.claudeLoginExpired': { variants: {
-    '': { takes: {}, en: (locale, args) => "the Claude login expired; sign in again", es: (locale, args) => "el inicio de sesión de Claude caducó; inicia sesión de nuevo" },
+  'usage.probe.claudeNotRun': { variants: {
+    '': { takes: {}, en: (locale, args) => "Claude could not be asked", es: (locale, args) => "no se pudo consultar a Claude" },
   } },
-  'usage.probe.claudeLoginExpiredRenews': { variants: {
-    '': { takes: {}, en: (locale, args) => "the Claude login expired; Claude Code renews it the next time it runs", es: (locale, args) => "el inicio de sesión de Claude caducó; Claude Code lo renueva la próxima vez que se ejecute" },
+  'usage.probe.claudeRateLimited': { variants: {
+    '': { takes: {}, en: (locale, args) => "Claude is rate limiting this check", es: (locale, args) => "Claude está limitando esta comprobación" },
   } },
-  'usage.probe.claudeLoginMissing': { variants: {
-    '': { takes: {}, en: (locale, args) => "no Claude login found for this account, neither a credentials file nor a macOS Keychain item", es: (locale, args) => "no se encontró ningún inicio de sesión de Claude para esta cuenta, ni un archivo de credenciales ni un elemento del Llavero de macOS" },
+  'usage.probe.claudeSignedOut': { variants: {
+    '': { takes: {}, en: (locale, args) => "Claude is not signed in", es: (locale, args) => "no hay sesión iniciada en Claude" },
   } },
   'usage.probe.codexEnded': { variants: {
     '': { takes: {}, en: (locale, args) => "codex app-server ended before it answered", es: (locale, args) => "codex app-server terminó antes de responder" },
@@ -1073,26 +1092,11 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'usage.probe.failed': { variants: {
     '': { takes: {}, en: (locale, args) => "the check failed", es: (locale, args) => "la comprobación falló" },
   } },
-  'usage.probe.loginRefused': { variants: {
-    '': { takes: {}, en: (locale, args) => "the login was refused", es: (locale, args) => "se rechazó el inicio de sesión" },
-  } },
   'usage.probe.noLocalServer': { variants: {
     '': { takes: {}, en: (locale, args) => "no local server answered", es: (locale, args) => "ningún servidor local respondió" },
   } },
-  'usage.probe.providerError': { variants: {
-    '': { takes: { status: 'string' }, en: (locale, args) => "the provider answered HTTP " + args.status, es: (locale, args) => "el proveedor respondió HTTP " + args.status },
-  } },
-  'usage.probe.providerRateLimited': { variants: {
-    '': { takes: {}, en: (locale, args) => "the provider is rate limiting this check", es: (locale, args) => "el proveedor está limitando esta comprobación" },
-  } },
-  'usage.probe.providerUnavailable': { variants: {
-    '': { takes: { status: 'string' }, en: (locale, args) => "the provider answered HTTP " + args.status, es: (locale, args) => "el proveedor respondió HTTP " + args.status },
-  } },
   'usage.probe.timedOut': { variants: {
     '': { takes: {}, en: (locale, args) => "the check timed out", es: (locale, args) => "la comprobación agotó el tiempo" },
-  } },
-  'usage.probe.unreachable': { variants: {
-    '': { takes: {}, en: (locale, args) => "the provider could not be reached", es: (locale, args) => "no se pudo contactar con el proveedor" },
   } },
   'workspace.branchNotListed': { variants: {
     '': { takes: {}, en: (locale, args) => "That branch is not one this repository lists", es: (locale, args) => "Esa rama no es una de las que lista este repositorio" },

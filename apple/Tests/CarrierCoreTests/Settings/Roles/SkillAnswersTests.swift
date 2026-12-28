@@ -15,19 +15,19 @@ private func list(_ skills: [ListedSkill], approximate: Bool = false, harness: S
 private let account = list([skill("solve:ship", .solve), skill("team-lint"), skill("superpowers:brainstorming", .plugin), skill("old-notes", on: false)])
 
 @Test func aSkillTheListHoldsIsFound() {
-    #expect(skillAnswer(account, skill: "team-lint") == .found(harness: "Claude Code"))
-    #expect(skillAnswer(account, skill: "solve:ship") == .found(harness: "Claude Code"))
+    #expect(skillAnswer(account, skill: "team-lint") == .found(harness: "Claude"))
+    #expect(skillAnswer(account, skill: "solve:ship") == .found(harness: "Claude"))
 }
 
 @Test func aSkillTheListHoldsAndHasTurnedOffIsOffAndOneThatIsOnWins() {
-    #expect(skillAnswer(account, skill: "old-notes") == .off(harness: "Claude Code"))
+    #expect(skillAnswer(account, skill: "old-notes") == .off(harness: "Claude"))
     let both = list([skill("notes", on: false), skill("tools:notes", .plugin)])
-    #expect(skillAnswer(both, skill: "notes") == .found(harness: "Claude Code"))
+    #expect(skillAnswer(both, skill: "notes") == .found(harness: "Claude"))
 }
 
 @Test func aSkillTheListDoesNotHoldIsMissingAndASolveDefaultSaysItRunsAnyway() {
-    #expect(skillAnswer(account, skill: "my-review") == .missing(harness: "Claude Code", solveDefault: false))
-    #expect(skillAnswer(account, skill: "code-post", solveDefault: true) == .missing(harness: "Claude Code", solveDefault: true))
+    #expect(skillAnswer(account, skill: "my-review") == .missing(harness: "Claude", solveDefault: false))
+    #expect(skillAnswer(account, skill: "code-post", solveDefault: true) == .missing(harness: "Claude", solveDefault: true))
 }
 
 @Test func theDotIsGreenForFoundOrangeOnlyForANamedMissingSkillAndGreyOtherwise() {

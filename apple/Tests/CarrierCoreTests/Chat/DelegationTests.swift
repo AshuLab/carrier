@@ -69,9 +69,9 @@ private func harness(_ account: String) -> String { account.hasPrefix("claude") 
     ])
     let badges = handOvers(rows).map { $0.badge(own: "claude-work", harness: harness) }
     #expect(badges[0] == nil && badges[1] == nil)
-    #expect(badges[2]?.words == "Claude Code \u{00B7} opus \u{00B7} high" && badges[2]?.account == "claude-work")
+    #expect(badges[2]?.words == "Claude \u{00B7} opus \u{00B7} high" && badges[2]?.account == "claude-work")
     #expect(badges[3]?.words == "Codex \u{00B7} gpt-5.5" && badges[3]?.account == "codex")
-    #expect(badges[4]?.words == "Claude Code" && badges[4]?.account == "claude-teams")
+    #expect(badges[4]?.words == "Claude" && badges[4]?.account == "claude-teams")
     // the account's name is for the opened card
     #expect(badges.compactMap { $0?.words }.allSatisfy { $0.contains("claude-teams") == false && $0.contains("claude-work") == false })
     let list = handOvers(rows)

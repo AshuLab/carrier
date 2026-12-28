@@ -92,7 +92,7 @@ private let engineStops: [String: [String: TextParam]] = [
     func quota(_ extra: String) throws -> UsageQuota {
         try JSONDecoder().decode(UsageQuota.self, from: Data(#"{"account":"claude","provider":"claude","status":"unavailable","message":"words"\#(extra)}"#.utf8))
     }
-    #expect(try quota(#","messageCode":"usage.probe.claudeCredentialsEmpty","messageParams":{}"#).shownMessage(bundle: es.bundle, locale: es.locale) == "las credenciales de Claude no contienen ningún inicio de sesión")
+    #expect(try quota(#","messageCode":"usage.probe.claudeSignedOut","messageParams":{}"#).shownMessage(bundle: es.bundle, locale: es.locale) == "no hay sesión iniciada en Claude")
     #expect(try quota(#","messageCode":"usage.noSuchCode""#).shownMessage(bundle: es.bundle, locale: es.locale) == "words")
     #expect(try quota("").shownMessage(bundle: es.bundle, locale: es.locale) == "words")
 }

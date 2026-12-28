@@ -207,8 +207,8 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     let details: [(String, String, String)] = [
         ("permissionMode", "default", "Pregunta antes de editar un archivo o ejecutar un comando."), ("permissionMode", "acceptEdits", "Edita archivos sin preguntar; los comandos siguen preguntando."),
         ("permissionMode", "plan", "Lee y planifica; no cambia nada."), ("permissionMode", "auto", "Decide por sí mismo qué es seguro hacer."),
-        ("permissionMode", "dontAsk", "No pregunta: lo que no se permitió de antemano se rechaza."), ("sandbox", "read-only", "Puede leer la carpeta; no cambia nada."),
-        ("sandbox", "workspace-write", "Puede editar archivos de la carpeta."), ("effort", "low", "Las respuestas más rápidas, con el menor razonamiento."),
+        ("permissionMode", "dontAsk", "No pregunta: lo que no se permitió de antemano se rechaza."), ("permissionMode", "free", "Hace todo sin preguntarte, también fuera del proyecto. Sus preguntas y sus planes te llegan igual."),
+        ("effort", "low", "Las respuestas más rápidas, con el menor razonamiento."),
         ("effort", "medium", "Un equilibrio entre velocidad y razonamiento."), ("effort", "high", "Razona más tiempo en el trabajo difícil."),
         ("effort", "xhigh", "Razona mucho antes de responder; más lento."), ("effort", "max", "El máximo razonamiento posible."),
     ]

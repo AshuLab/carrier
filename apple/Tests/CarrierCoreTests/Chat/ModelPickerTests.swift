@@ -12,7 +12,8 @@ private func reply(_ accounts: [(String, String, String)]) throws -> HostProvide
 private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy": "antigravity"]
 
 @Test func onlyTheAccountsThatAreReadyAreOfferedAndTheOneARoleNamesStays() throws {
-    let host = try reply([("pro", "claude", "ready"), ("teams", "claude", "signedOut"), ("codex", "codex", "ready")])
+    let host = try reply([("pro", "claude", "ready"), ("teams", "claude", "signedOut"), ("codex", "codex", "ready"), ("opencode", "opencode", "ready")])
+    // OpenCode only chats: Fleet has no runner for it
     #expect(pickerAccounts(host, declared: ["pro", "teams", "codex"], icons: icons, current: []).map(\.name) == ["pro", "codex"])
     let kept = pickerAccounts(host, declared: [], icons: icons, current: ["teams", "gone"])
     #expect(kept.map(\.name) == ["pro", "codex", "teams", "gone"])
@@ -24,6 +25,16 @@ private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy"
     let accounts = pickerAccounts(nil, declared: ["pro", "agy"], icons: icons, current: [])
     #expect(accounts.map(\.name) == ["pro", "agy"] && accounts.allSatisfy(\.ready))
     #expect(accounts.map(\.harness) == ["claude", "agy"])
+}
+
+@Test func theModelsOfTheMachineGoUnderATitleOfTheirOwn() throws {
+    let option = try JSONDecoder().decode(ChatOption.self, from: Data(#"{"id":"model","label":"Model","current":"opus","values":[{"id":"opus","label":"Opus"},{"id":"lmstudio:qwen","label":"qwen","detail":"LM Studio","efforts":[],"local":true}]}"#.utf8))
+    let models = modelOptions(AgentOffer(options: [option]), bundle: english.bundle, locale: english.locale)
+    let groups = modelGroups(models, local: { $0.local == true }, bundle: english.bundle, locale: english.locale)
+    #expect(groups.map(\.title) == ["On this machine", "In the cloud"])
+    #expect(groups.map { $0.models.map(\.id) } == [["lmstudio:qwen"], ["opus"]])
+    #expect(modelGroups([models[0]], local: { $0.local == true }).map(\.title) == [nil])
+    #expect(modelGroups([models[1]], local: { $0.local == true }).count == 1)
 }
 
 @Test func theModelsOfAnOfferLeaveOutDefaultAndSayMoreOnlyWhenTheyHaveMoreToSay() {
@@ -67,4 +78,12 @@ private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy"
     func ids(_ labels: [String]) -> [[String]] { modelFamilies(labels.map { ModelOption(id: $0, label: $0) }).map { $0.map(\.label) } }
     #expect(ids(["Opus 5.6", "Sonnet 5.6", "Haiku 5.5", "Opus 5", "Opus 5.10", "Haiku 4.5", "Opus 5.5"]) == [["Opus 5.10", "Opus 5.6", "Opus 5.5", "Opus 5"], ["Sonnet 5.6"], ["Haiku 5.5", "Haiku 4.5"]])
     #expect(ids(["GPT-5.6-Luna", "GPT-6-Luna", "Gemini Neon"]) == [["GPT-6-Luna", "GPT-5.6-Luna"], ["Gemini Neon"]])
+}
+
+@Test func aSessionOnALocalModelIsToldByItsOptionAndItsTurnsNameTheModelAlone() {
+    let on = { (model: String) in runsOnLocalModel([ChatOption(id: "model", label: "Model", values: [], current: model)]) }
+    #expect(on("lmstudio:qwen/qwen3-4b") && on("ollama:qwen3:8b"))
+    #expect(on("opus") == false && on("lmstudio/qwen") == false && runsOnLocalModel([]) == false)
+    #expect(TurnSummary(model: "lmstudio:qwen/qwen3-4b").shortModel == "qwen3-4b")
+    #expect(TurnSummary(model: "ollama:qwen3:8b").shortModel == "qwen3:8b")
 }

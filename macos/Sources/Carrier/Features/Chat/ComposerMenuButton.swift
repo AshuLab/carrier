@@ -90,10 +90,12 @@ struct ComposerMenuButton: View {
         let chosen = pendingModel ?? menu.models.first(where: \.ticked)?.id
         return ScrollViewReader { proxy in ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                ForEach(shown) { model in
-                    let ticked = model.id == chosen
-                    ModelRow(title: model.label, hint: model.line, ticked: ticked) { pendingModel = model.id; choose("model", model.id) }
-                    .id(model.id)
+                ForEach(modelGroups(shown, local: \.local), id: \.title) { group in
+                    if let title = group.title { ModelGroupTitle(text: title) }
+                    ForEach(group.models) { model in
+                        ModelRow(title: model.label, hint: model.line, ticked: model.id == chosen) { pendingModel = model.id; choose("model", model.id) }
+                            .id(model.id)
+                    }
                 }
                 if shown.isEmpty { EmptyLine(Copy.chatComposerNoMatch()) }
             }

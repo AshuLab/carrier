@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Step 2: the color scheme, the accent and the theme, the pieces of Settings > Appearance over the same preferences, so the whole window changes as each is chosen.
+/// The color scheme, the accent and the theme, the pieces of Settings > Appearance over the same preferences, so the whole window changes as each is chosen.
 struct OnboardingLookStep: View {
     let back: () -> Void
     let next: () -> Void

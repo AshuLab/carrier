@@ -164,7 +164,7 @@ test('an approval is asked with the provider choices, survives the client leavin
   const { clock } = await host(new FakeClock(), claude);
   const path = join(root, 'sessions', 'state', 'sessions.sock');
   const first = await connectControl(path);
-  const { session } = (await first.request('open', { agent: 'claude', folder: work })) as { session: { id: string } };
+  const { session } = (await first.request('open', { agent: 'claude', folder: work, options: { permissionMode: 'default' } })) as { session: { id: string } };
   await first.request('send', { sessionId: session.id, text: 'touch x' });
   first.close(); // the person leaves while it waits
   await clock.advance(10 * 60_000);
@@ -666,7 +666,7 @@ test('stopping the host while a pass waits in git lets the pass finish without d
 test('the providers request answers over the socket the accounts with their state, what is found with no account and the servers; a wrong providers.json answers the problem and the host keeps running', async () => {
   const machine: Machine = {
     resolveBinary: (name) => {
-      if (name === 'agy') throw new Error('not on the PATH');
+      if (name !== 'claude' && name !== 'codex') throw new Error('not on the PATH');
       return `/opt/bin/${name}`;
     },
     version: async () => '1.0',
@@ -703,13 +703,11 @@ test('usage answers over the socket the quotas of each account and the history r
   writeFileSync(join(root, 'providers.json'), JSON.stringify({ providers: { 'claude-work': { harness: 'claude', configDir: claudeDir, displayName: 'Work' } } }));
   const ports = {
     clock,
-    http: async () => ({ status: 200, json: {} }),
+    claudeUsage: async () => Promise.reject(Object.assign(new Error('gone'), { code: 'ENOENT' })),
     run: async () => ({ code: 0, stdout: '{}' }),
     spawnRpc: () => {
       throw new Error('no child in this test');
     },
-    files: { read: async () => Promise.reject(Object.assign(new Error('gone'), { code: 'ENOENT' })) },
-    keychain: async () => undefined,
     localModels: async () => Promise.reject(new Error('down')),
   };
   const started = await startSessionsHost({ installLogging: () => {}, clock, exit: vi.fn(), signals: false, runners: { claude: new FakeChatRunner() }, binaryFound: () => true, usage: { ports, history: realHistoryPorts } });

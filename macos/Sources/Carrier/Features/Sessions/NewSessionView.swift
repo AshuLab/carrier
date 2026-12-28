@@ -254,7 +254,7 @@ struct NewSessionView: View {
         guard let agent = model.agent, let connection = HostConnections.shared.connection(for: model.hostId) else { return nil }
         return AnyView(ContextUsageButton(
             context: nil, account: connection.offers?.account(of: agent) ?? agent, store: connection.usage,
-            hostName: connection.isLocal ? nil : connection.name, busy: false, isNew: true))
+            hostName: connection.isLocal ? nil : connection.name, busy: false, local: runsOnLocalModel(model.shownOptions), isNew: true))
     }
 
     private func send() {

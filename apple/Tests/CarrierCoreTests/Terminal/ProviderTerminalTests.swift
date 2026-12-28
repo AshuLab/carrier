@@ -27,11 +27,18 @@ private func scratch() throws -> String {
         #expect(throws: ProviderCommandError.badCommand) { try providerCommand(.signIn, harness: "claude", command: binary) }
         #expect(throws: ProviderCommandError.badCommand) { try providerCommand(.update, harness: "claude", command: binary) }
     }
-    for harness in ["", "Claude", "claude ", "claude'; touch PWNED; '", "$(touch PWNED)", "gemini", "lmstudio", "../claude", "-n"] {
+    for harness in ["", "Claude", "claude ", "claude'; touch PWNED; '", "$(touch PWNED)", "nova", "lmstudio", "../claude", "-n"] {
         #expect(throws: ProviderCommandError.unknownHarness) { try providerCommand(.signIn, harness: harness) }
         #expect(throws: ProviderCommandError.unknownHarness) { try providerCommand(.update, harness: harness) }
     }
     for action in ["", "signin", "check", "remove", "update; touch PWNED", "Update"] { #expect(ProviderAction(rawValue: action) == nil) }
+}
+
+@Test func anAgentKnownByItsCommandSignsInWithItsOwnAndAnAdapterWithTheProgramItRuns() throws {
+    #expect(try providerCommand(.signIn, harness: "cursor-agent", command: "/opt/my cursor") == "'/opt/my cursor' 'login'")
+    #expect(try providerCommand(.signIn, harness: "gemini") == "'gemini'")
+    #expect(try providerCommand(.signIn, harness: "vibe-acp", command: "/opt/vibe-acp") == "'vibe' '--setup'")
+    #expect(try providerCommand(.signIn, harness: "acp", command: "/opt/bob") == "'/opt/bob'")
 }
 
 @Test func aRefusalWritesAndOpensNothing() throws {
@@ -39,7 +46,7 @@ private func scratch() throws -> String {
     defer { try? FileManager.default.removeItem(atPath: directory) }
     let opener = RecordingOpener()
     #expect(throws: ProviderCommandError.badFolder) { try providerInTerminal(.signIn, harness: "claude", configDir: "relative", opener: opener, directory: directory) }
-    #expect(throws: ProviderCommandError.unknownHarness) { try providerInTerminal(.update, harness: "gemini", opener: opener, directory: directory) }
+    #expect(throws: ProviderCommandError.unknownHarness) { try providerInTerminal(.update, harness: "nova", opener: opener, directory: directory) }
     #expect(opener.opened.isEmpty)
     #expect(try FileManager.default.contentsOfDirectory(atPath: directory).isEmpty)
 }
@@ -54,7 +61,7 @@ private func scratch() throws -> String {
     let bin = directory + "/bin dir"
     try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: true)
     let body = "#!/bin/sh\nprintf '%s\\n' \"$0\" \"$CLAUDE_CONFIG_DIR\" \"$CODEX_HOME\" \"$@\" > \"$RAN\"\n"
-    for name in ["claude", "codex", "agy"] {
+    for name in ["claude", "codex", "agy", "opencode", "copilot", "kilo", "goose", "qwen"] {
         try body.write(toFile: bin + "/" + name, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin + "/" + name)
     }
@@ -62,7 +69,14 @@ private func scratch() throws -> String {
         (.signIn, "claude", folder, nil, [bin + "/claude", folder, "", "/login"]),
         (.signIn, "codex", folder, nil, [bin + "/codex", "", folder, "login"]),
         (.signIn, "agy", nil, nil, [bin + "/agy", "", ""]),
+        (.signIn, "opencode", nil, nil, [bin + "/opencode", "", "", "auth", "login"]),
+        (.signIn, "copilot", nil, nil, [bin + "/copilot", "", "", "login"]),
+        (.signIn, "kilo", nil, nil, [bin + "/kilo", "", "", "auth", "login"]),
+        (.signIn, "goose", nil, nil, [bin + "/goose", "", "", "configure"]),
+        (.signIn, "qwen", nil, nil, [bin + "/qwen", "", ""]),
         (.update, "claude", nil, nil, [bin + "/claude", "", "", "update"]),
+        (.update, "kilo", nil, nil, [bin + "/kilo", "", "", "upgrade"]),
+        (.update, "opencode", nil, nil, [bin + "/opencode", "", "", "upgrade"]),
         // the account's own binary, by absolute path, with a quote and spaces in it
         (.signIn, "claude", folder, bin + "/claude", [bin + "/claude", folder, "", "/login"]),
     ]

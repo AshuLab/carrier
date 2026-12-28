@@ -24,10 +24,10 @@ import Testing
         let folder = try scratch()
         defer { try? FileManager.default.removeItem(atPath: folder) }
         let opener = RecordingOpener()
-        let url = try onboardingInTerminal(.codex, .notSignedIn, opener: opener, directory: folder)
+        let url = try onboardingInTerminal(.gh, .notSignedIn, opener: opener, directory: folder)
         #expect(url?.pathExtension == "command")
         #expect(opener.modes == [0o700])
-        #expect(opener.texts.first?.hasSuffix("\ncodex login\n") == true)
+        #expect(opener.texts.first?.hasSuffix("\ngh auth login\n") == true)
     }
 
     @Test func aRowWithNoCommandWritesAndOpensNothing() throws {

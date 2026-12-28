@@ -56,7 +56,7 @@ function fakeSharing(): MachinePorts['sharing'] {
 /** What the service reads from this machine: a Claude that is signed in, and nothing else. */
 const machine: Machine = { resolveBinary: (name) => `/opt/bin/${name}`, version: async () => '1.0', login: async () => 'in', localModels: down };
 const usage: Pick<UsageDeps, 'ports' | 'history'> = {
-  ports: { clock: realClock, http: down, run: down, spawnRpc: () => { throw new Error('no child in this test'); }, files: { read: down }, keychain: async () => undefined, localModels: down },
+  ports: { clock: realClock, claudeUsage: down, run: down, spawnRpc: () => { throw new Error('no child in this test'); }, localModels: down },
   history: { files: { list: async () => [], stat: down, read: down }, openReadonly: () => undefined },
 };
 
@@ -112,6 +112,8 @@ export async function conversation() {
   const all = await carrier();
   all.claude.setup = (agent) => void (agent.reply = (text) => void (text === 'begin' && agent.emit({ kind: 'turn_end', outcome: 'ok' })));
   await all.draft.chooseFolder(all.work);
+  await eventually(() => expect(all.draft.options().map(({ id }) => id)).toContain('permissionMode'));
+  all.draft.chooseOption('permissionMode', 'default'); // a new one is free, and answers its own approvals
   all.draft.setText('begin');
   const { sessionId } = (await all.draft.send())!;
   await eventually(() => expect(all.agent().sent).toEqual(['begin']));

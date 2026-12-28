@@ -502,12 +502,14 @@ test('an account narrows the epic runs to the ones on it and the chat turns to i
   insertEpicRun(engineDbFile, { executionId: 'e3', sessionId: 'c', option: null, usage: usage(4, 0) }); // from before the account was recorded
   insertChat(sessionsDb, { id: 's1', agent: 'coder', usage: { input_tokens: 8 } });
   insertChat(sessionsDb, { id: 's2', agent: 'qwen', usage: { input_tokens: 16 } });
+  insertChat(sessionsDb, { id: 's4', agent: 'coder', model: 'lmstudio:qwen/qwen3-4b', usage: { input_tokens: 128 } }); // a local model chosen in the chat
   insertChat(sessionsDb, { id: 's3', agent: 'gone', usage: { input_tokens: 32 } }); // an agent no longer in sessions.json
   write(join(dir, 'claude', 'p', 'a.jsonl'), [claudeLine({ id: 'm1', session: 'ext', input: 64 })]);
-  expect((await run({ days: 7 })).totals.tokens.input).toBe(127);
+  expect((await run({ days: 7 })).totals.tokens.input).toBe(127 + 128);
+  expect((await run({ days: 7 })).byModel).toContainEqual(expect.objectContaining({ model: 'qwen/qwen3-4b', provider: 'local', isLocal: true, costStatus: 'local' }));
   expect((await run({ days: 7, account: 'work' })).totals.tokens.input).toBe(1 + 8 + 64); // the external scan is narrowed by its roots, not here
   expect((await run({ days: 7, account: 'home' }, { claude: [], codex: [], agy: [] })).totals.tokens.input).toBe(2);
-  expect((await run({ days: 7, account: 'local' }, { claude: [], codex: [], agy: [] })).totals.tokens.input).toBe(16);
+  expect((await run({ days: 7, account: 'local' }, { claude: [], codex: [], agy: [] })).totals.tokens.input).toBe(16 + 128);
 });
 
 test('a folder that cannot be listed is skipped and logged by the error name alone', async () => {

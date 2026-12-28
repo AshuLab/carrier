@@ -69,13 +69,13 @@ struct AccountEditor: View {
                     field(Copy.providersBinaryPath(), "command", Copy.providersBinaryDetail(harness: harness), first: true) {
                         TextField("", text: $draft.command, prompt: Text(Copy.providersBinaryPlaceholder(harness: harness))).accessibilityLabel(Copy.providersBinaryPath()).settingsField(width: Self.controlWidth)
                     }
-                    if harness != "agy" {
+                    if takesConfigFolder(harness) {
                         field(Copy.providersConfigFolder(), "configDir", sharedNote ?? Copy.providersConfigFolderDetail(variable: harness == "claude" ? "CLAUDE_CONFIG_DIR" : "CODEX_HOME")) {
                             TextField("", text: $draft.configDir, prompt: Text(Copy.providersConfigFolderPlaceholder(harness: harness))).accessibilityLabel(Copy.providersConfigFolder()).settingsField(width: Self.controlWidth)
                         }
                     }
                 }
-                if harness != "agy" {
+                if takesConfigFolder(harness) {
                     SettingsGroup(title: Copy.providersGroupAdvanced()) {
                         field(Copy.providersAutoCompact(), "autoCompact", Copy.providersAutoCompactDetail(), first: true) {
                             // the steps are ours; a value already in the file that is not one of them stays in the list, so opening the editor never changes it
@@ -152,7 +152,7 @@ struct AccountEditor: View {
                     draft.effort = ""
                 }))
             }
-            if harness != "agy" {
+            if ["agy", "copilot", "qwen"].contains(harness) == false {
                 field(Copy.providersDefaultEffort(), "effort", Copy.providersDefaultEffortDetail()) {
                     defaultMenu(Copy.providersDefaultEffort(), tuning?.efforts ?? [], value: $draft.effort)
                 }

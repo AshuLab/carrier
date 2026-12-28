@@ -3,15 +3,14 @@ import type { ChatOption } from '../../../../src/client/connection/protocol.ts';
 // What the menu of a message box shows of the options of its agent.
 
 type Value = ChatOption['values'][number];
-/** The options about what the agent may do, their values from the most careful to the freest. One that is not here goes last. */
-const carefulFirst: Record<string, string[]> = {
-  permissionMode: ['plan', 'default', 'acceptEdits', 'auto', 'dontAsk'],
-  approvalPolicy: ['untrusted', 'on-failure', 'on-request', 'never'],
-  sandbox: ['read-only', 'workspace-write', 'danger-full-access'],
-};
-const usual: Record<string, string> = { permissionMode: 'default', approvalPolicy: 'untrusted', sandbox: 'workspace-write' };
+/** The option about what the agent may do, its values from the most careful to the freest. One that is not here goes last. `dontAsk` is only of a child that reads. */
+const carefulFirst: Record<string, string[]> = { permissionMode: ['dontAsk', 'plan', 'default', 'acceptEdits', 'auto', 'free'] };
+const usual: Record<string, string> = { permissionMode: 'default' };
 const isAccess = (id: string) => Object.hasOwn(carefulFirst, id);
 export const currentOf = ({ values, current }: ChatOption): Value | undefined => values.find(({ id }) => id === current);
+
+/** Whether the model that is chosen runs on the session's machine: it has a context and no limits. */
+export const runsOnLocalModel = (options: ChatOption[]) => options.some((option) => option.id === 'model' && currentOf(option)?.local === true);
 
 export type AgentMenu = {
   model?: ChatOption;

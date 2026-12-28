@@ -1,10 +1,12 @@
-import type { HarnessName } from '../harnesses/names.ts';
+import type { AccountHarness } from '../harnesses/names.ts';
 
 // The flags Carrier sets itself: repeating one would change the permission mode or break the parsing of events (spec providers-in-settings).
-const refusedFlags: Record<HarnessName, readonly string[]> = {
+const refusedFlags: Partial<Record<AccountHarness, readonly string[]>> = {
   claude: ['-p', '--model', '--permission-mode', '--output-format', '--resume', '--name', '--add-dir', '--settings', '--autocompact'],
   codex: ['--model', '--json', '--dangerously-bypass-approvals-and-sandbox', '--sandbox'],
-  agy: [],
+  copilot: ['--acp', '-p', '--prompt', '--resume', '--continue', '--allow-all', '--yolo', '--allow-all-tools', '--allow-all-paths', '--allow-all-urls', '--assisted-approval'],
+  kilo: ['--auto'],
+  qwen: ['--acp', '-p', '--prompt', '--resume', '--continue', '--approval-mode', '--yolo', '-y', '--system-prompt', '--append-system-prompt', '--openai-api-key'],
 };
 const refusedCodexKeys = ['model_provider', 'carrier_marker', 'model_auto_compact_token_limit'];
 
@@ -19,10 +21,10 @@ function configKeyAt(args: readonly string[], i: number): string | undefined {
 }
 
 /** What an entry of `launchArgs` repeats of what Carrier sets: the flag, or the config key; undefined when none does. Never the value of an argument. */
-export function refusedLaunchArg(harness: HarnessName, args: readonly string[]): { index: number; what: string } | undefined {
+export function refusedLaunchArg(harness: AccountHarness, args: readonly string[]): { index: number; what: string } | undefined {
   for (const [index, token] of args.entries()) {
     const flag = flagOf(token);
-    if (flag !== undefined && refusedFlags[harness].includes(flag)) return { index, what: flag };
+    if (flag !== undefined && refusedFlags[harness]?.includes(flag)) return { index, what: flag };
     const key = harness === 'codex' ? configKeyAt(args, index) : undefined;
     if (key !== undefined && refusedCodexKeys.includes(key)) return { index, what: `the config key ${key}` };
   }

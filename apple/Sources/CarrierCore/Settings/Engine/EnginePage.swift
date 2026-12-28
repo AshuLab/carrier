@@ -146,7 +146,7 @@ private extension OnboardingToolStatus {
     var needsAttentionForServer: Bool {
         switch self {
         case .missing: true
-        case .checking, .ready, .notSignedIn, .serverUnavailable: false
+        case .checking, .ready, .notSignedIn: false
         }
     }
 }

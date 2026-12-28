@@ -4,7 +4,7 @@ import type { ChatAgent } from '../sessions/config.ts';
 import type { SessionsDb } from '../sessions/db.ts';
 import { ChatRefused } from '../sessions/runner.ts';
 import { providersPathOf } from '../config/places.ts';
-import { providersProblem, readProvidersFile, type Providers } from '../config/providers.ts';
+import { fleetProviders, providersProblem, readProvidersFile, type Providers } from '../config/providers.ts';
 import { enginePlacesOf } from '../config/places.ts';
 import { createHistory, type HistoryFilter, type HistoryPorts, type HistoryRoots } from './history.ts';
 import { catalog, createPriceOverrides, PriceOverrideInvalid, type OverrideRequest } from './pricing.ts';
@@ -31,9 +31,9 @@ export interface UsageDeps {
   home?: string;
 }
 
-/** One account to ask, or the local servers (account `local`), which no account stands for. */
+/** One account to ask (none of a harness only a chat runs: Carrier reads no quota of those), or the local servers (account `local`), which no account stands for. */
 function accountsOf(providers: Providers): { account: string; displayName?: string; target: QuotaTarget }[] {
-  const asked = Object.entries(providers)
+  const asked = Object.entries(fleetProviders(providers))
     .filter(([, a]) => a.provider === undefined) // an account on a local server has no quota of its own
     .map(([account, a]) => ({ account, ...(a.displayName !== undefined && { displayName: a.displayName }), target: { provider: a.harness, ...(a.configDir !== undefined && { configDir: a.configDir }), ...(a.command !== undefined && { command: a.command }) } satisfies QuotaTarget }));
   return [...asked, { account: 'local', displayName: 'Local servers', target: { provider: 'local' } }];
@@ -50,7 +50,7 @@ export function createUsage({ ports, history: historyPorts, db, folder, agents, 
 
   const rootsOf = (providers: Providers): HistoryRoots => {
     const roots: HistoryRoots = { claude: [], codex: [], agy: [] };
-    for (const a of Object.values(providers)) {
+    for (const a of Object.values(fleetProviders(providers))) {
       if (a.harness === 'claude') roots.claude.push(join(a.configDir ?? env.CLAUDE_CONFIG_DIR ?? join(home, '.claude'), 'projects'));
       else if (a.harness === 'codex') roots.codex.push(join(a.configDir ?? env.CODEX_HOME ?? join(home, '.codex'), 'sessions'));
       else roots.agy.push(join(home, '.gemini', 'antigravity-cli', 'conversations'));

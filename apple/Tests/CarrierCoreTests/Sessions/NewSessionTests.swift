@@ -183,6 +183,22 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.text == "build the thing\na new idea")
 }
 
+@MainActor @Test func aLocalModelWhoseServerIsOffStaysChosenSoNothingGoesToTheCloudInstead() async {
+    let host = FakeChat()
+    host.offered["claude"] = [
+        ChatOption(id: "model", label: "Model", values: [.init(id: "opus", label: "Opus", efforts: ["high"])], current: "opus"),
+        ChatOption(id: "effort", label: "Effort", values: [.init(id: "high", label: "high")], current: "high"),
+    ]
+    let model = await draft(host)
+    await model.loadOptions()
+    model.choose(option: "model", value: "a model that is gone")
+    #expect(model.draftPlan().options?["model"] == nil)
+    model.choose(option: "model", value: "lmstudio:qwen/qwen3-4b")
+    #expect(model.draftPlan().options?["model"] == "lmstudio:qwen/qwen3-4b")
+    let menu = composerMenu(model.shownOptions, bundle: english.bundle, locale: english.locale)
+    #expect(menu.models.first(where: \.ticked)?.detail == "LM Studio" && menu.reasoning == nil)
+}
+
 @MainActor @Test func aWorktreeStartsFromTheDefaultBranchAndTheBaseFolderKeepsItsOwn() async {
     let host = FakeChat()
     host.workspaces["/w/api"] = WorkspaceInfo(

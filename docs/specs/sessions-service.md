@@ -237,7 +237,7 @@ A host takes this request when its `offers` say `createSession` ([ADR 0120](../a
 The host applies its own rules.
 `project` is one of its registered projects and is required.
 In a git repository the session works in a new worktree cut from the default branch.
-It starts with what the person set there for new sessions of the account: the project's own defaults when they name that account, else `newSession` of `sessions.json`, else the account's own.
+It starts with what the person set there, as a new session of the app does: a project whose defaults name an agent gives its access to any account, over the one of `newSession` of `sessions.json`, and its model and effort only to that agent; without them `newSession` does the same.
 The same `origin` and `requestId` answer the same session.
 A refusal creates nothing and says what the host has instead (`session.fromHost.*`, `agent.*`, `project.*`).
 The session keeps where it came from, `list` says it as `origin`, and its first turn is not the person's, so its agent creates and drives nothing from it.

@@ -41,7 +41,7 @@ export function SessionLine({ row, deeds, hostName, chosen, now }: Props) {
       <ItemMedia><StatusMark status={status} /></ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="max-w-full">
-          <RowButton onClick={deeds.open}><span className="truncate">{titleOf(session)}</span></RowButton>
+          <RowButton data-row onClick={deeds.open}><span className="truncate">{titleOf(session)}</span></RowButton>
           {session.pinned && archived === false && <Badge variant="outline">{copy.sessionPinned(locale)}</Badge>}
           {archived && <Badge variant="outline">{copy.sessionArchivedTag(locale)}</Badge>}
         </ItemTitle>

@@ -77,6 +77,7 @@ What `core` has, a folder for each part of the app:
 - `floating/`: what is seen over the other apps, a call or a dictation, for Electron only. Its window is opened and drawn by `features/floating`, and the app only places it.
 - `keep-awake/`: the rules of [the Mac app's](../docs/macos/keep-awake.md), for Electron only. `rules.ts` decides, `keep-awake.ts` keeps what was asked for by hand and the time left, and `work.ts` says whether something works on this machine.
 - `tray/`: `menu.ts` is the menu of the tray, or of the Mac's menu bar, as items with what each does, with its groups in `calls.ts`, `sessions.ts`, `dictation.ts` and `fleet.ts`; `icon.ts` is what the icon shows, and `facts.ts` what both are drawn from.
+- `app-menu/`: the menu bar of the desktop app and the menu of its Dock icon, whose items run the commands of `app/commands.ts`.
 - `dictation/`: the rules of [the Mac app's](../docs/macos/dictation.md). `session.ts` is one dictation, from the press to its text in the box, over a `Listen`, which hears and gives text; `tentative-text.ts` is how that text is written among what the person writes.
   `sounds.ts` is when the one in any app sounds, and `recording.ts` sends the audio the person keeps and plays it.
   `dictation.ts` puts it together with the cleanup and what is kept, `history.ts` finds in it and `statistics.ts` has its figures.

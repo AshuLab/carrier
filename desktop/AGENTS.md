@@ -27,7 +27,8 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
 - `assets/`: the icon of the app, `icon.png` and `icon-dev.png` for one run from a clone (`src/icon.ts` picks it for the window, `start.ts` for the Mac's Dock): to change it, replace the file.
   They come from the Mac app's (`macos/Resources/Compiled`).
   Besides, the icon of the tray, drawn from `carrier-mark.svg`: `tray.png`, and for the Mac its body and the two stripes of its trail apart (`tray-*.png`, two pixels to the point), which blink while epics run.
-- `src/menu.ts`: the menu, with the system's keys only.
+- `src/menu.ts`: the menu bar and the menu of the Dock icon, as the page says them (`web/src/core/app-menu`), in its language and with the person's keys.
+  A key goes to the page first, and to the menu only when the page leaves it.
 - `src/attempts.ts`: how many times something is tried again before the person is asked.
 - `test/`: the real app over a throwaway Carrier folder.
 

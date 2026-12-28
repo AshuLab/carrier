@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { timeAgoWords } from '../../core/preferences/time.ts';
+import { REPOSITORY } from '../../core/app/repository.ts';
 import { updateDelays, updateWords, type Updates } from '../../core/updates/updates.ts';
 import { useUpdates } from '../useUpdates.ts';
 import { CarrierMark } from '../shell/CarrierMark.tsx';
@@ -12,7 +13,6 @@ import { SelectRow, SwitchRow, usePreferences } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';
 
 const locale = navigator.language;
-const REPOSITORY = 'https://github.com/AshuLab/carrier';
 const links = [[copy.aboutLinkReleaseNotes(locale), `${REPOSITORY}/releases`], [copy.aboutLinkDocumentation(locale), `${REPOSITORY}/tree/main/docs`], [copy.aboutLinkGitHub(locale), REPOSITORY]] as const;
 
 export function AboutPage({ desktop, firstRun, preferences }: SettingsProps) {

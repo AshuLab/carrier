@@ -1,6 +1,7 @@
 import { Trash2Icon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { SidebarGroup, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { toast } from '@/components/ui/toast';
 import type { Host } from '../../core/app/hosts.ts';
@@ -31,17 +32,20 @@ export function DraftsList({ host: { id, sessions, newSession }, where }: { host
     <SidebarGroup className="py-1">
       <SidebarMenu>
         {drafts.map((draft) => (
-          <SidebarMenuItem key={draft.id}>
-            <SidebarMenuButton
-              onClick={() => {
-                where.chooseHost(id);
-                told(newSession.openDraft(draft));
-              }}
-            >
-              <Badge variant="outline">{copy.sessionDraftBadge(locale)}</Badge><span>{draft.text || (draft.files.length > 0 ? copy.sessionDraftAttachments(locale, { count: draft.files.length }) : copy.sessionDraftUntitled(locale))}</span>
-            </SidebarMenuButton>
-            <SidebarMenuAction showOnHover aria-label={copy.sessionDraftDiscard(locale)} title={copy.sessionDraftDiscard(locale)} onClick={() => told(remove(draft))}><Trash2Icon /></SidebarMenuAction>
-          </SidebarMenuItem>
+          <ContextMenu key={draft.id}>
+            <ContextMenuTrigger render={<SidebarMenuItem />}>
+              <SidebarMenuButton
+                onClick={() => {
+                  where.chooseHost(id);
+                  told(newSession.openDraft(draft));
+                }}
+              >
+                <Badge variant="outline">{copy.sessionDraftBadge(locale)}</Badge><span>{draft.text || (draft.files.length > 0 ? copy.sessionDraftAttachments(locale, { count: draft.files.length }) : copy.sessionDraftUntitled(locale))}</span>
+              </SidebarMenuButton>
+              <SidebarMenuAction showOnHover aria-label={copy.sessionDraftDiscard(locale)} title={copy.sessionDraftDiscard(locale)} onClick={() => told(remove(draft))}><Trash2Icon /></SidebarMenuAction>
+            </ContextMenuTrigger>
+            <ContextMenuContent><ContextMenuItem variant="destructive" onClick={() => told(remove(draft))}><Trash2Icon />{copy.sessionDraftDiscard(locale)}</ContextMenuItem></ContextMenuContent>
+          </ContextMenu>
         ))}
       </SidebarMenu>
     </SidebarGroup>

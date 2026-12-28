@@ -66,3 +66,11 @@ test('a page of Settings that needs what the browser has not is there for the pl
   expect(settingsPages(browser)).not.toContain('keepAwake');
   expect(settingsPages({ ...browser, keepAwake: true })).toContain('keepAwake');
 });
+
+test('a few keys are the same for everybody, and no action can take them', () => {
+  const table = shortcutTable(preferencesStore(memory()), browserPlatform(true));
+  expect(table.commandOf(press(',', { metaKey: true }))).toBe('settings');
+  expect(table.commandOf(press('s', { metaKey: true, ctrlKey: true }))).toBe('sidebar');
+  expect(table.commandOf(press('ˆ', { code: 'KeyI', metaKey: true, altKey: true }))).toBe('inspector');
+  expect(table.problemOf('mod+s', 'search')).toEqual({ why: 'system' });
+});

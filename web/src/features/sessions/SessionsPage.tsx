@@ -19,6 +19,7 @@ import { NewScratch } from './NewScratch.tsx';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { clearWords, groupTitle } from './session-words.ts';
 import { SessionLine } from './SessionLine.tsx';
+import { useRowKeys } from './useRowKeys.ts';
 import { SortMenu } from './SortMenu.tsx';
 import { useSessionDeeds, type App } from './useSessionDeeds.ts';
 
@@ -38,6 +39,7 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
   const { rows, hosts: listed, now } = useSyncExternalStore(all.subscribe, all.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const deedsOf = useSessionDeeds(app);
+  const rowKeys = useRowKeys(list === 'sessions');
   const [ticked, setFilter] = useState(noFilter);
   const [query, setQuery] = useState('');
   const filter = withHostsOf(ticked, listed);
@@ -71,7 +73,7 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
   return (
     <>
       <PageHeader where={where} title={title(locale)} subtitle={subtitle}>{tools[list]}</PageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div {...rowKeys} className="min-h-0 flex-1 overflow-y-auto outline-none">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
           <Input type="search" autoFocus={list === 'archive'} aria-label={searchWords(locale)} placeholder={searchWords(locale)} value={query} onChange={({ target }) => setQuery(target.value)} />
           {list === 'sessions' && <FilterChips filter={filter} setFilter={setFilter} hosts={listed} />}

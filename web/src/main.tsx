@@ -128,7 +128,7 @@ const answers = epicAnswers({ fleet, host: hosts.find(LOCAL)!.connection, memory
 answers.start();
 const bus = commandBus();
 firstRun.start();
-const desktop = bridge && startDesktop(bridge, { bus, hosts, all, fleet, epics, preferences, where, calls, dictation: dictated });
+const desktop = bridge && startDesktop(bridge, { bus, hosts, all, fleet, epics, preferences, where, calls, dictation: dictated, welcome: firstRun.show });
 const testNotice = { title: copy.notificationTestTitle(navigator.language), body: copy.notificationTestBody(navigator.language) };
 createRoot(document.getElementById('root')!).render(
   <Look preferences={preferences}><Providers>

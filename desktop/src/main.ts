@@ -8,7 +8,7 @@ import { keepCarrier } from './carrier/keep.ts';
 import { portOf } from './carrier/port.ts';
 import { cloneCarrier, installedCarrier } from './carrier/program.ts';
 import { runCarrier } from './carrier/run.ts';
-import { setMenu } from './menu.ts';
+import { setFirstMenu } from './menu.ts';
 import { systemParts } from './system/system.ts';
 import { floatingWindow } from './window/floating.ts';
 import { guardSession } from './window/guard.ts';
@@ -86,7 +86,7 @@ function run(): void {
 
   void app.whenReady().then(() => {
     if (hidden) app.setActivationPolicy?.('accessory');
-    setMenu();
+    setFirstMenu();
     return open();
   });
 }

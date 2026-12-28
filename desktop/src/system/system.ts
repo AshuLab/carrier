@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { app, clipboard } from 'electron';
 import type { Delivered } from '../../../web/src/platform/desktop-bridge.ts';
 import type { Answers, Commands } from '../bridge/bridge.ts';
+import { setMenus } from '../menu.ts';
 import { thisAppsUpdates } from '../update/this-app.ts';
 import type { FloatingWindow } from '../window/floating.ts';
 import { globalKeys } from './global-keys.ts';
@@ -36,6 +37,7 @@ export async function systemParts({ show, setTranslucent, floating, pick, hidden
       draw ??= trayItem(join(app.getAppPath(), 'assets'), { open: show, pick });
       draw(face, items);
     },
+    menu: (wanted) => setMenus(wanted, pick),
     globalKeys: (wanted) => keys.set(hidden ? {} : wanted.keys, wanted.held),
     openAtLogin: ({ on }) => (mac ? app.setLoginItemSettings({ openAtLogin: on }) : file.set(on)),
     openSettings: ({ pane }) => mac && openPane(pane),

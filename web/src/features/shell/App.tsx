@@ -51,7 +51,7 @@ function Window(props: Props) {
   const layout = windowLayout(chosen, picture.isDrawn);
   const goTo = useCallback((place: string) => {
     const element = document.getElementById(place);
-    if (place === 'search' || place === 'message') return element instanceof HTMLButtonElement ? element.click() : element?.focus(); // a closed search is its button
+    if (['search', 'message', 'put-aside', 'panel-switch'].includes(place)) return element instanceof HTMLButtonElement ? element.click() : element?.focus(); // a closed search is its button
     if (place === 'sessions' || place === 'archive' || place === 'usage') return where.show(place);
     where.show(place === 'carrier' ? 'fleet' : 'settings');
   }, [where]);

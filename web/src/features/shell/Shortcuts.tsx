@@ -4,6 +4,7 @@ import { appCommands, type Commands, type Confirm } from '../../core/app/command
 import type { CommandBus } from '../../core/app/command-bus.ts';
 import { shortcutTable } from '../../core/preferences/shortcuts.ts';
 import { useAsk } from '@/components/Ask';
+import { useSidebar } from '@/components/ui/sidebar';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { askToStop } from '../fleet/stop-words.ts';
 import { titleOf } from '../sessions/session-words.ts';
@@ -14,6 +15,7 @@ import { QuickOpen } from './QuickOpen.tsx';
 export function Shortcuts({ bus, ...props }: Omit<PaletteProps, 'commands' | 'close'> & { bus: CommandBus }) {
   const { hosts, all, fleet, epics, where, preferences, platform, goTo } = props;
   const ask = useAsk();
+  const { toggleSidebar } = useSidebar();
   const [open, setOpen] = useState<'palette' | 'quickOpen'>();
   const before = useRef<Element>(null);
   const show = useCallback((box: 'palette' | 'quickOpen') => {
@@ -43,10 +45,14 @@ export function Shortcuts({ bus, ...props }: Omit<PaletteProps, 'commands' | 'cl
       archive: () => goTo('archive'),
       search: () => goTo('search'),
       focusBox: () => goTo('message'),
+      settings: () => goTo('settings'),
+      saveDraft: () => goTo('put-aside'),
+      inspector: () => goTo('panel-switch'),
+      sidebar: toggleSidebar,
       palette: () => show('palette'),
       quickOpen: () => where.state().session && show('quickOpen'),
     };
-  }, [hosts, all, fleet, epics, where, preferences, goTo, ask, show]);
+  }, [hosts, all, fleet, epics, where, preferences, goTo, ask, show, toggleSidebar]);
   useEffect(() => bus.offer(commands), [bus, commands]);
   useEffect(() => {
     const table = shortcutTable(preferences, platform);

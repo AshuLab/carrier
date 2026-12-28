@@ -1,4 +1,7 @@
 import type { AllSessions } from './core/app/all-sessions.ts';
+import { appMenus, type MenuAction } from './core/app-menu/app-menu.ts';
+import type { Command } from './core/app/commands.ts';
+import { REPOSITORY } from './core/app/repository.ts';
 import type { CommandBus } from './core/app/command-bus.ts';
 import type { Calls } from './core/call/call.ts';
 import { chosenHosts } from './core/app/host-choices.ts';
@@ -14,7 +17,10 @@ import { fleetStanding } from './core/fleet/standing.ts';
 import { keepAwake } from './core/keep-awake/keep-awake.ts';
 import { watchWork } from './core/keep-awake/work.ts';
 import { globalComboOf } from './core/preferences/global-keys.ts';
+import { shortcutTable } from './core/preferences/shortcuts.ts';
+import { desktopPlatform } from './core/preferences/capabilities.ts';
 import type { PreferencesStore } from './core/preferences/preferences.ts';
+import { settingsPath } from './core/settings/place.ts';
 import { settingsStore } from './core/settings/settings.ts';
 import type { TrayActions, TrayFacts } from './core/tray/facts.ts';
 import { trayFace } from './core/tray/icon.ts';
@@ -25,10 +31,10 @@ import type { DesktopBridge, GlobalKey } from './platform/desktop-bridge.ts';
 import { showNotice } from './platform/notifications.ts';
 
 const DRAW_WAIT_MS = 200;
-type App = { bus: CommandBus; hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; preferences: PreferencesStore; where: Navigation; calls: Calls; dictation: Dictation };
+type App = { bus: CommandBus; hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; preferences: PreferencesStore; where: Navigation; calls: Calls; dictation: Dictation; welcome(): void };
 
 /** What the client does only in the desktop app: it holds the machine awake, is in the tray, is seen over the other apps and updates itself. */
-export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, epics, preferences, where, calls, dictation }: App) {
+export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, epics, preferences, where, calls, dictation, welcome }: App) {
   const locale = navigator.language;
   const awake = keepAwake({ preferences, locale, hold: (what) => bridge.send({ do: 'hold', ...what }), notify: (words) => showNotice(words, { sound: false }) });
   const local = hosts.find(LOCAL)!;
@@ -110,21 +116,52 @@ export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, ep
 
   if (bridge.mac) followTranslucency(bridge, preferences);
 
+  const updates = updatesStore({ bridge, preferences });
+  const table = shortcutTable(preferences, desktopPlatform(bridge.mac, bridge.installed));
+  const offersScratch = () => hosts.find(where.state().hostId)?.catalog.state().offers?.scratch === true;
+  let menusShown = '';
+  let canUpdate = false;
+  const drawMenus = () => {
+    const menus = appMenus({ locale, mac: bridge.mac, comboFor: table.comboFor, offersScratch: offersScratch(), canUpdate });
+    const text = JSON.stringify(menus);
+    if (text === menusShown) return;
+    menusShown = text;
+    bridge.send({ do: 'menu', ...menus });
+  };
+  void updates.then((one) => {
+    canUpdate = one !== undefined;
+    drawMenus();
+  });
+  const does: Record<MenuAction, () => void> = {
+    openWindow: () => {},
+    welcome,
+    help: () => void window.open(REPOSITORY),
+    checkForUpdates: () => {
+      where.show('settings', settingsPath('about')); // where it says what it found
+      void updates.then((one) => one?.checkNow());
+    },
+  };
+  bridge.onPick((id) => {
+    if (id.startsWith('menu/') === false) return;
+    const name = id.slice('menu/'.length);
+    inWindow(() => (name in does ? does[name as MenuAction]() : bus.run(name as Command)));
+  });
+
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const draw = desktopTray(bridge);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const drawSoon = () => {
     timer ??= setTimeout(() => {
       timer = undefined;
+      drawMenus();
       const { rows, hosts: every } = all.state();
       const chosen = preferences.state();
-      const offersScratch = hosts.find(where.state().hostId)?.catalog.state().offers?.scratch === true;
       const { phase, muted, request, problem } = calls.state();
       const facts: TrayFacts = {
         rows,
         hosts: every,
         muted: chosenHosts(chosen['notify.mutedHosts']),
-        offersScratch,
+        offersScratch: offersScratch(),
         fleet: fleetNow(),
         awake: awake.state(),
         preferences: chosen,
@@ -139,7 +176,7 @@ export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, ep
     }, DRAW_WAIT_MS);
   };
   still.addEventListener('change', drawSoon);
-  for (const one of [all, where, fleet, fleet.starting, fleet.snapshot, settings.fleet, settings.setup, awake, preferences, calls, dictation.kept]) one.subscribe(drawSoon);
+  for (const one of [all, where, local.catalog, fleet, fleet.starting, fleet.snapshot, settings.fleet, settings.setup, awake, preferences, calls, dictation.kept]) one.subscribe(drawSoon);
   dictation.subscribeMissing(drawSoon);
   drawSoon();
   return {
@@ -147,7 +184,7 @@ export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, ep
     keys,
     floating: { floating: over, send: bridge.send, openCall: actions.showCall },
     openAtLogin: { read: () => bridge.ask('openAtLogin'), set: (on: boolean) => bridge.send({ do: 'openAtLogin', on }) },
-    updates: updatesStore({ bridge, preferences }),
+    updates,
   };
 }
 export type Desktop = ReturnType<typeof startDesktop>;

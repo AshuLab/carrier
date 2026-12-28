@@ -10,6 +10,10 @@ const defaults = {
   startOrStop: '', pauseOrResume: '', checkNow: '',
 } as const;
 export type ShortcutCommand = keyof typeof defaults;
+/** The keys nobody changes, as in the Mac app. */
+const fixed = { settings: 'mod+,', saveDraft: 'mod+s', sidebar: 'mod+ctrl+s', inspector: 'mod+alt+i' } as const;
+export type FixedCommand = keyof typeof fixed;
+const fixedCommands = Object.keys(fixed) as FixedCommand[];
 export const shortcutCommands = Object.keys(defaults) as ShortcutCommand[];
 
 /** The keys of a press, as the browser says them. */
@@ -34,7 +38,7 @@ export function comboOf(press: KeyPress, { mac }: Pick<Platform, 'mac'>): string
 }
 
 /** Cut, copy, paste, undo, close and the like: giving one to an action would break it. */
-const system = new Set([...'xcvazqwmh,'].map((key) => `mod+${key}`).concat('mod+shift+z'));
+const system = new Set([...'xcvazqwmh,'].map((key) => `mod+${key}`).concat('mod+shift+z', Object.values(fixed)));
 /** What a browser never lets a page have. */
 const browsers = new Set(['mod+n', 'mod+t', 'mod+w', 'mod+shift+n', 'mod+shift+t', 'mod+shift+w']);
 
@@ -43,7 +47,7 @@ const takesTab = (command: ShortcutCommand) => command === 'takeSuggestion' || c
 
 /** The combination of each action: the person's own where they set one, the default where not. A cleared one is none. */
 export function shortcutTable(preferences: Pick<PreferencesStore, 'state' | 'set'>, platform: Platform) {
-  const comboFor = (command: ShortcutCommand): string | undefined => (preferences.state().keybindings[command] ?? defaults[command]) || undefined;
+  const comboFor = (command: ShortcutCommand | FixedCommand): string | undefined => (command in fixed ? fixed[command as FixedCommand] : preferences.state().keybindings[command as ShortcutCommand] ?? defaults[command as ShortcutCommand]) || undefined;
   const other = (combo: string, command?: ShortcutCommand) => shortcutCommands.find((one) => one !== command && comboFor(one) === combo);
   return {
     comboFor,
@@ -52,7 +56,7 @@ export function shortcutTable(preferences: Pick<PreferencesStore, 'state' | 'set
     isDefault: (command: ShortcutCommand) => comboFor(command) === (defaults[command] || undefined),
     commandOf: (press: KeyPress) => {
       const combo = comboOf(press, platform);
-      return combo === undefined ? undefined : other(combo);
+      return combo === undefined ? undefined : (other(combo) ?? fixedCommands.find((one) => fixed[one] === combo));
     },
     /** Why these keys cannot be given to an action; undefined when they can. */
     problemOf: (combo: string, command: ShortcutCommand): { why: 'system' | 'browser' } | { why: 'taken'; by: ShortcutCommand } | undefined => {

@@ -1,7 +1,7 @@
 import type { EpicActions } from '../fleet/epics/actions.ts';
 import type { Fleet } from '../fleet/fleet.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
-import type { ShortcutCommand } from '../preferences/shortcuts.ts';
+import type { FixedCommand, ShortcutCommand } from '../preferences/shortcuts.ts';
 import { lastAnswer } from '../chat/conversation.ts';
 import type { AllSessions } from './all-sessions.ts';
 import type { Hosts } from './hosts.ts';
@@ -13,7 +13,8 @@ type App = { hosts: Hosts; all: AllSessions; fleet: Fleet; epics: EpicActions; w
 export type Confirm = { archive(stops: string[]): Promise<boolean>; stopFleet(what: StopQuestion): Promise<StopAnswer> };
 /** Puts words in the clipboard. */
 export type Copy = (words: string) => void;
-export type Commands = Partial<Record<ShortcutCommand, () => void>>;
+export type Command = ShortcutCommand | FixedCommand;
+export type Commands = Partial<Record<Command, () => void>>;
 
 /** What is asked before Fleet stops with agents at work. `canFinish`: it can wait for them. */
 export type StopQuestion = { agents: number; epics: number; canFinish: boolean };

@@ -47,11 +47,12 @@ export type DesktopCommand =
   | { do: 'update'; step: 'check' | 'download' | 'install' };
 
 /** Where the update of the app stands. The picked `update` says that it changed. */
-export type DesktopUpdate =
+export type DesktopUpdate = { /** The app only says there is one, and the person puts it in place. */ isByHand?: boolean } & (
   | { is: 'none'; checkedAt?: number; /** The last look could not be made. */ isUnchecked?: boolean }
   | { is: 'available'; version: string; /** When it was released. */ date?: string; checkedAt: number }
   | { is: 'downloading'; version: string; percent: number }
-  | { is: 'ready' | 'installing' | 'failed'; version: string };
+  | { is: 'ready' | 'installing' | 'failed'; version: string }
+);
 
 export type DesktopAnswers = {
   /** Undefined for an app that does not update itself. */

@@ -59,6 +59,10 @@ The app carries its own engine, one executable, so it needs neither Homebrew nor
 It is signed with a Developer ID and notarized, so it opens with no warning.
 Only a build from before notarization, or one you built yourself, may be stopped the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app`.
 
+**The desktop app (a Mac on macOS 13 or later):** the same Carrier in an Electron window, without the terminals.
+Download `Carrier-Desktop-X.Y.Z.dmg` (Apple Silicon) or `Carrier-Desktop-X.Y.Z-intel.dmg` (Intel) from the same release and drag Carrier Desktop to the Applications folder; it can live beside the app above.
+It tells you when there is a new version, and you download it.
+
 **With Homebrew**, the command and the app (the cask installs the `.dmg`'s app):
 
 ```bash

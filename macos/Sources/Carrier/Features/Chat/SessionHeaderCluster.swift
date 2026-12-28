@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The counts of a view's header as one glass capsule with a hairline between them (`SeparatedButtons`, which fades it while the pointer is over either button): the Subagents
 /// segment, the Provider runs and Sessions segments and the Processes segment, each shown while it has something running or finished (Provider runs and Sessions only while one runs), and each its own button with its own popover under it. A view counts only what it launched: the
-/// conversation, what the main agent did and what the chat handed to other sessions (read from the host's list, `HandedOverLists`); a subagent's view, what that subagent did. The capsule is drawn once, and the arc turns round all of it while a subagent runs.
+/// conversation, what the main agent did and what the chat handed to other sessions (read from the host's list, `HandedOverLists`); a subagent's view, what that subagent did. The capsule is drawn once, and the arc turns round all of it while anything it counts runs.
 /// It keeps the popovers' state and reads the shell itself: the header is made again on every event of a running session, and a popover anchored to a
 /// view that is made again closes at once.
 struct SessionHeaderCluster: View {
@@ -110,7 +110,7 @@ struct SessionHeaderCluster: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: runs.isVisible)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: created.isVisible)
         .glassSurface(in: .capsule)
-        .overlay { if counts.isRunning || subagent?.state == .running { RunningGlow(moves: moves) } }
+        .overlay { if counts.isRunning || card?.counts.isRunning == true || runs.counts.isRunning || created.counts.isRunning || subagent?.state == .running { RunningGlow(moves: moves) } }
         .onChange(of: shell.selection) { closeLists() }
         .onChange(of: shell.subagents) { closeLists() }
         .onChange(of: counts.isVisible) { _, visible in if visible == false { subagentsOpen = false } }

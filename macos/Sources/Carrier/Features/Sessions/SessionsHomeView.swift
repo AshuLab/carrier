@@ -169,7 +169,8 @@ struct SessionHomeRow: View {
                 status
                 meta
             }
-            Spacer(minLength: 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(FadedEnd(on: active))
             VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
                 SessionTimeLabel(row: row, age: timeText(row.updatedAt, now: Date(), format: timeChanges.format)).scaledFont(12).monospacedDigit().lineLimit(1)
                 HStack(spacing: Tokens.Space.s6) {
@@ -248,16 +249,16 @@ struct SessionHomeRow: View {
 
     private var actionButtons: some View {
         HStack(spacing: Tokens.Space.s4) {
-            IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), pressed: pinned, filled: true) {
+            IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), pressed: pinned, size: .control, filled: true) {
                 WindowController.shared.pin(row.key, pinned == false)
             }
             if row.archived {
-                IconButton(icon: .undo, name: Copy.sessionRestore(), filled: true) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
+                IconButton(icon: .undo, name: Copy.sessionRestore(), size: .control, filled: true) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
             } else {
                 if row.snoozedUntil != nil {
-                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), filled: true) { WindowController.shared.snooze(row.key, until: nil) }
+                    IconButton(icon: .undo, name: Copy.sessionUnsnooze(), size: .control, filled: true) { WindowController.shared.snooze(row.key, until: nil) }
                 } else {
-                    IconButton(icon: .clock, name: Copy.sessionSnooze(), enabled: snoozeBlock(row) == nil, why: snoozeBlock(row), filled: true) { snoozing = true }
+                    IconButton(icon: .clock, name: Copy.sessionSnooze(), enabled: snoozeBlock(row) == nil, why: snoozeBlock(row), size: .control, filled: true) { snoozing = true }
                         .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                             SnoozeMenu { date in
                                 snoozing = false
@@ -265,8 +266,27 @@ struct SessionHomeRow: View {
                             }
                         }
                 }
-                IconButton(icon: .archive, name: Copy.sessionArchive(), enabled: archiveBlock(row) == nil, why: archiveBlock(row), filled: true) { Task { if let refusal = await archiveAsking(row, actions) { tell(refusal) } } }
+                IconButton(icon: .archive, name: Copy.sessionArchive(), enabled: archiveBlock(row) == nil, why: archiveBlock(row), size: .control, filled: true) { Task { if let refusal = await archiveAsking(row, actions) { tell(refusal) } } }
             }
+        }
+    }
+}
+
+/// The words of a row go away before the buttons that are over their end, so the two never compete.
+private struct FadedEnd: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content.mask {
+                HStack(spacing: Tokens.Space.none) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 56)
+                    Color.clear.frame(width: 88)
+                }
+            }
+        } else {
+            content
         }
     }
 }

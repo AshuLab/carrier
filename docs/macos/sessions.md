@@ -132,6 +132,7 @@ With Reduce Motion the list does not move and the lines fade.
 Put to sleep, a snooze or any other way a row leaves takes this same transition, since it is on the row and not on the action.
 
 A row of the Sessions home says what the sidebar's row does (`SessionHomeRow`): the icon with its violet ring while the session writes and its cyan one while it waits for something it started, what takes the time's place at the right (`SessionTimeLabel`, shared with the sidebar: "Needs you", the stopwatch, "Done" or the age), and, on the line of where it works, the branch in monospace, its turns and model, its pull request's chip and the lines it changed.
+Under the pointer its words fade out before the buttons, so nothing behind them competes.
 Under the title it says what the agent last wrote, in up to two lines, or what the session is doing (`SessionRow.homeStatus`, tested in `SessionRowsTests`): "Working" in violet while a turn runs, as its icon says, with the agent work it also waits for beside it in cyan ("Working · Waiting on review"); "Waiting on review" alone in cyan once the turn ended and a subagent still runs (the cyan ring); "Waiting for you" in yellow while it waits for an answer.
 A background process is never named there, it has its own mark.
 The home shows the pull request and the lines whatever the Sidebar switches say: those are for the sidebar's rows.

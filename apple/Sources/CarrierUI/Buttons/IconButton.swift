@@ -26,7 +26,7 @@ public struct IconButton: View {
     var shortcut: String?
     var pressed = false
     var size = Size.row
-    /// A round button with a fill at rest: the actions of a row of a page.
+    /// A round button with a fill at rest: the actions of a row of a page, larger with `control`.
     var filled = false
     /// A `row` button whose fill under the pointer is a circle: beside capsules.
     var round = false
@@ -80,11 +80,12 @@ public struct IconButton: View {
             .buttonStyle(.carrier(.bare, corners: .capsule))
         case .row, .large, .control:
             if filled {
+                let fit: CarrierButtonStyle.Size = size == .row ? .regular : .large
                 Button(action: action) {
-                    Glyph(icon, size: 12).foregroundStyle(pressed ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        .frame(width: CarrierButtonStyle.Size.regular.height, height: CarrierButtonStyle.Size.regular.height)
+                    Glyph(icon, size: size == .row ? 12 : 16).foregroundStyle(pressed ? AnyShapeStyle(.tint) : size == .row ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                        .frame(width: fit.height, height: fit.height)
                 }
-                .buttonStyle(.carrier(.secondary, size: .regular, iconOnly: true, selected: pressed))
+                .buttonStyle(.carrier(.secondary, size: fit, iconOnly: true, selected: pressed))
             } else {
                 let side: CGFloat = size == .control ? CarrierButtonStyle.Size.large.height : size == .large ? 30 : Self.side
                 Button(action: action) { Glyph(icon, size: size == .row ? 14 : 16).frame(width: side, height: side).contentShape(Rectangle()) }

@@ -42,6 +42,8 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   The chat, its header and the message box are drawn as the Mac app's: a run of steps with an icon for each kind and a light while it works, the agents and processes in one capsule, and the microphone always beside Send.
   A session with something written and not sent says Draft in the sidebar, and its text can be thrown away from there.
   Its buttons and the row on screen take the accent you chose, the theme's, or the system's.
+  A message you sent shows its time and can be answered or copied, code and links stand out from the words, a command and its output have a box each, and a diagram has its code and opens large with zoom.
+  A session that left a process running has a mark in the lists, the lists of `/` and `@` say what each thing is, and the call, the marks of a long conversation and the walk through what you sent look and move as in the Mac app.
   It has no terminals.
 - New session in the Mac app has the ring of the limits of the account you chose, beside the microphone.
 - A row of the Archive shows the session's pull request and the lines it changed, and a pull request merged after the session was archived says so.
@@ -60,6 +62,10 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 - The right panel of an epic says how it is on GitHub now, in place of its three tabs: the pull request with the checks that fail by name, its conflicts and its changed files, the comments nobody resolved, and the slices under way.
 - What waits for you is yellow in the whole app, in place of orange; in Fleet, blue is at work, green is done or ready for test and red is an error.
 - Errors are red with their cause and how to fix it, and reviews are counted as "reviews", no longer as "rounds", in the app and in the terminal.
+- The ring beside the microphone says how much of the context is free, and when each limit of the account resets.
+- In the Sessions page the buttons of a row are larger, and its words fade out under them.
+- The light round the counts of a session's header also turns while a process, a provider run or a session it started goes on.
+- The words and the lines of a diagram in the chat are easier to read.
 - With `limits.autoResume`, a scheduled wait ends after about an hour without an answer from the provider, is cancelled when the new time is beyond `limits.autoResumeMaxHours`, and is removed when you turn `autoResume` off.
 
 ### Removed

@@ -87,7 +87,7 @@ private struct Ring: View {
     }
 }
 
-/// What the ring counts: the context with its tokens, then the account's meters (the Providers page's own `AccountUsageMeters`), then the way to
+/// What the ring counts: the context with its tokens, then the account's meters, each with when it resets, then the way to
 /// the Usage page. The popover is the system's, which is glass on its own.
 private struct ContextUsageDetail: View {
     let context: ContextUse?
@@ -101,17 +101,26 @@ private struct ContextUsageDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s12) {
             if let context {
-                VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                    if let share = context.share { UsageMeterLine(label: Copy.usageContext(), shape: MeterShape(solid: share)) }
-                    Text(context.share == nil ? Copy.chatContextTokens(count: context.text()) : context.text()).scaledFont(10.5).foregroundStyle(.secondary)
-                        .padding(.leading, context.share == nil ? Tokens.Space.none : Tokens.Space.s54)
+                if let share = context.share {
+                    line(Copy.usageContext(), MeterShape(solid: share), detail: context.roomText())
+                } else {
+                    Text(Copy.chatContextTokens(count: context.text())).scaledFont(11).foregroundStyle(.secondary)
                 }
             } else if isNew == false {
                 Text(Copy.usageContextUnknown()).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if isNew == false { SettingsDivider() }
             if let usage {
-                AccountUsageMeters(usage: usage)
+                VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+                    HStack {
+                        Text(Copy.usageLimitsOf(name: name)).scaledFont(11.5, weight: .medium).lineLimit(1)
+                        Spacer(minLength: 0)
+                        if usage.stale { Badge(Copy.usageStale(), tone: .warning) }
+                    }
+                    if let five = usage.five { line(QuotaKind.fiveHour.title(), five, detail: usage.resets[.fiveHour]) }
+                    if let weekly = usage.weekly { line(QuotaKind.weekly.title(), weekly, detail: usage.resets[.weekly]) }
+                    if let monthly = usage.monthly { line(QuotaKind.monthly.title(), monthly, detail: usage.resets[.monthly]) }
+                }
             } else {
                 Text(limitsWords).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
@@ -124,7 +133,18 @@ private struct ContextUsageDetail: View {
                 }
             }
         }
-        .padding(Tokens.Space.s14).frame(width: 290)
+        .padding(Tokens.Space.s14).frame(width: 304)
+    }
+
+    private var name: String { store.quotas.first { $0.account == account }?.displayName ?? account }
+
+    /// What is used of something, with what more there is to say under its bar.
+    private func line(_ label: String, _ shape: MeterShape, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s3) {
+            UsageMeterLine(label: label, shape: shape)
+            if let detail { Text(detail).scaledFont(10.5).monospacedDigit().foregroundStyle(.secondary).padding(.leading, Tokens.Space.s54) }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// Why there are no meters (`contextLimitsWords` decides).

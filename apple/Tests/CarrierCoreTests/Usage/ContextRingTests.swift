@@ -19,6 +19,11 @@ private func usage(five: Double? = nil, weekly: Double? = nil, monthly: Double? 
     #expect(contextRingWords(context: nil, usage: nil, bundle: english.bundle, locale: english.locale) == "Context and usage limits")
 }
 
+@Test func theContextSaysHowMuchIsFree() {
+    #expect(ContextUse(tokens: 137_100, window: 1_000_000).roomText(bundle: english.bundle, locale: english.locale) == "137.1K of 1M · 862.9K free")
+    #expect(ContextUse(tokens: 5).roomText() == nil)
+}
+
 @Test func whatTheColorAndTheDimmingSayIsSaidInWordsToo() {
     let near = ContextUse(tokens: 186_000, window: 200_000)
     #expect(contextRingWords(context: near, usage: usage(five: 0.94), bundle: english.bundle, locale: english.locale) == "Context 93%, near the limit · 5h 94%, near the limit")

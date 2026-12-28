@@ -31,7 +31,7 @@ export function Composer({ host, openUsage, openDictation, box, conversation, se
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const suggestions = useSuggestions(box, { text: written.text, references: written.references, commands: box.commands(), offers, sessions, current: sessionId, folder: session?.folder });
   const activity = activityOf(session);
-  useEffect(() => void usage.readUnlessRecent(), [usage, activity]); // a turn that ended used some
+  useEffect(() => void usage.readUnlessRecent(), [usage, activity, offers]); // a turn that ended used some; with no offers yet there is no connection to ask
   const whileWorking = chosen['chat.whileWorking'];
   const action = box.action(whileWorking);
   const isEmpty = written.text.trim() === '' && written.files.length === 0;

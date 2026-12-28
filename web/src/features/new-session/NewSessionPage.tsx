@@ -30,7 +30,7 @@ export function NewSessionPage({ hosts, host, otherHost, where, preferences, asi
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
   useEffect(() => void catalog.refresh(), [catalog]); // the settings may have changed since
-  useEffect(() => void usage.readUnlessRecent(), [usage]);
+  useEffect(() => void usage.readUnlessRecent(), [usage, has.offers]); // with no offers yet there is no connection to ask
   useEffect(() => store.show(), [store]);
   const suggestions = useSuggestions(store, { text: state.text, references: state.references, commands: state.offered.commands, offers: has.offers, sessions: listed });
   const { place } = state;

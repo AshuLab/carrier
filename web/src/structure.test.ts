@@ -43,3 +43,17 @@ test('the folders of core depend on each other one way', () => {
     [...(uses.get(from) ?? [])].some((next) => next === to || (seen.has(next) === false && reaches(next, to, seen.add(next))));
   expect([...uses.keys()].filter((folder) => reaches(folder, folder))).toEqual([]);
 });
+
+test('no component calls a hook after it could have returned', () => {
+  // React stops the whole page when the number of hooks changes from one drawing to the next
+  const late = files.filter((path) => path.endsWith('.tsx') || path.includes('/use')).flatMap((path) => {
+    let hasReturned = false;
+    return textOf(path).split('\n').flatMap((line) => {
+      if (/^\S/.test(line)) hasReturned = false;
+      const isLate = hasReturned && /^  (?! ).*\buse[A-Z]\w*\(/.test(line);
+      if (/^  (if \(.*\breturn\b|return\b)/.test(line)) hasReturned = true;
+      return isLate ? [`${path}: ${line.trim().slice(0, 80)}`] : [];
+    });
+  });
+  expect(late).toEqual([]);
+});

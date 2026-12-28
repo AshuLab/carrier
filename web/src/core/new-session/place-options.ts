@@ -31,25 +31,40 @@ export function repositoriesStore(host: HostConnection) {
     },
   };
 }
+/** The `owner/name` that was typed, alone or in an address of GitHub. */
+export function repositoryIn(typed: string): string | undefined {
+  const name = typed.trim().replace(/^(?:(?:https?:\/\/|ssh:\/\/git@)?(?:www\.)?github\.com\/|git@github\.com:)/i, '').replace(/\/+$/, '').replace(/\.git$/, '');
+  return /^[\w.-]+\/[\w.-]+$/.test(name) && name.split('/').every((part) => part !== '.' && part !== '..') ? name : undefined;
+}
 /** The ones that are not projects already. */
 export const otherRepositories = (repos: Repository[], projects: CatalogState['projects']) => {
   const taken = new Set(projects.map((project) => project.repo?.toLowerCase()));
   return repos.filter((repo) => taken.has(repo.name.toLowerCase()) === false);
 };
 
-export type FoldersState = { listing?: SessionsReplies['listDirectory']; loading: boolean; problem?: Error };
+export type FoldersState = { listing?: SessionsReplies['listDirectory']; loading: boolean; problem?: Error; /** The one asked for last. */ wanted?: string };
 /** A walk through the folders of the host's disk; one that cannot be read leaves the last one on screen. */
 export function foldersStore(host: HostConnection) {
   const { state, set, subscribe } = store<FoldersState>({ loading: false });
   let turn = 0;
+  const list = async (path: string, orAbove: boolean): Promise<SessionsReplies['listDirectory']> => {
+    try {
+      return await host.ask('listDirectory', { path });
+    } catch (error) {
+      const isMissing = error instanceof Refused && error.code === 'folder.missing';
+      if (orAbove && isMissing && /^\/./.test(path)) return list(path.slice(0, path.lastIndexOf('/')) || '/', orAbove);
+      throw error;
+    }
+  };
   return {
     state,
     subscribe,
-    open: async (path: string) => {
+    /** `orAbove` opens the nearest folder over one that is not there yet. */
+    open: async (path: string, orAbove = false) => {
       const asked = ++turn;
-      set({ loading: true, problem: undefined });
+      set({ loading: true, problem: undefined, wanted: path });
       try {
-        const listing = await host.ask('listDirectory', { path });
+        const listing = await list(path, orAbove);
         if (asked === turn) set({ listing, loading: false });
       } catch (error) {
         if (asked === turn) set({ problem: error as Error, loading: false });

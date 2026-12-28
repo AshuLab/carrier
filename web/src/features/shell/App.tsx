@@ -71,16 +71,16 @@ function Window(props: Props) {
 function Page({ host, ...props }: Props & { host: Host }) {
   const { hosts, all, aside, fleet, epics, ask, preferences, where } = props;
   const { view, session } = useSyncExternalStore(where.subscribe, where.state);
+  const { rows } = useSyncExternalStore(all.subscribe, all.state);
   const local = hosts.find(LOCAL)!;
   if (view === 'sessions' || view === 'archive') return <SessionsPage key={view} list={view} {...{ all, hosts, preferences, where }} />;
   if (view === 'fleet') return <FleetPage {...{ fleet, epics, where, preferences }} host={local} />;
   if (view === 'usage') return <UsagePage usage={host.usage} where={where} />;
   if (view === 'settings') return <SettingsView {...props} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);
-  const { rows } = useSyncExternalStore(all.subscribe, all.state);
   const row = rows.find((one) => one.hostId === host.id && one.session.id === session?.sessionId);
   const setOpen = (next: OpenSession) => where.open(host.id, next);
-  if (session === undefined) return <NewSessionPage {...{ host, otherHost, where, preferences, aside }} sent={(made) => where.started(host.id, made)} />;
+  if (session === undefined) return <NewSessionPage {...{ hosts, host, otherHost, where, preferences, aside }} sent={(made) => where.started(host.id, made)} />;
   return (
     <ConversationPage
       key={session.sessionId}

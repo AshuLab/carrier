@@ -38,14 +38,14 @@ export function RefRow({ listed, checked, age, bytes, problem, isRemoving, isPic
   return (
     <Row
       title={<span className="flex min-w-0 items-center gap-2 font-mono text-xs">{pick && <Checkbox className="after:-inset-x-2" aria-label={copy.projectsRefsSelect(locale, { name })} title={refusal} disabled={canPick(ref) === false || checked === undefined || isRemoving} checked={isPicked === true} onCheckedChange={pick} />}{where === 'worktree' || where === 'main' ? <FolderIcon className="size-3.5 shrink-0" /> : <GitBranchIcon className="size-3.5 shrink-0" />}<span className="wrap-anywhere">{name}</span></span>}
-      detail={<>{[refOwner(ref), age].filter(Boolean).join(' · ')}<br />{isRemoving ? copy.projectsRefsRemoving(locale) : refFacts(ref, checked).join(' · ')}</>}
+      detail={<>{[refOwner(ref), age].filter(Boolean).join(' · ')}<br />{isRemoving ? copy.projectsRefsRemoving(locale) : [...refFacts(ref, checked), ...(checked ? [] : [copy.projectsRefsCheckingOne(locale)])].join(' · ')}</>}
       problem={problem}
     >
       {pullRequest && <a className="text-xs underline underline-offset-3" href={pullRequest.url} target="_blank" rel="noreferrer noopener">#{pullRequest.number}</a>}
       {verdict && <Badge variant={checked?.verdict === 'safe' ? 'secondary' : checked?.verdict === 'unsaved' ? 'destructive' : 'outline'}>{verdict}</Badge>}
       {bytes !== undefined && <span className="text-xs text-muted-foreground tabular-nums">{sizeWords(bytes)}</span>}
       {show && path && <Button size="icon-sm" variant="ghost" aria-label={copy.watchingReveal(locale)} title={copy.watchingReveal(locale)} onClick={() => show(path)}><FolderIcon /></Button>}
-      {(where !== 'main' || canRemove(ref)) && <Button size="icon-sm" variant="ghost" aria-label={words} title={ref.locked ? refusal : words} disabled={isRemoving || canRemove(ref) === false} onClick={remove}>{isRemoving ? <Spinner /> : <Trash2Icon />}</Button>}
+      {(where !== 'main' || canRemove(ref)) && <Button size="icon-sm" variant="ghost" aria-label={words} title={ref.locked ? refusal : where === 'worktree' ? copy.projectsRefsRemoveWorktreeHelp(locale) : copy.projectsRefsDeleteBranchHelp(locale)} disabled={isRemoving || canRemove(ref) === false} onClick={remove}>{isRemoving ? <Spinner /> : <Trash2Icon />}</Button>}
     </Row>
   );
 }

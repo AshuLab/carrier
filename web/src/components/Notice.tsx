@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { CircleAlertIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -6,11 +7,11 @@ type Props = { title?: ReactNode; /** What can be done about it. */ action?: Rea
 
 /** Something the person should know, over what it is about. */
 export const Notice = ({ title, action, className, children, isProblem }: Props & { isProblem?: boolean }) => (
-  <Alert variant={isProblem ? 'destructive' : 'default'} className={className}>
+  <Alert variant={isProblem ? 'destructive' : 'default'} className={cn(action && 'grid-cols-[1fr_auto] gap-x-2 has-data-[slot=alert-action]:pr-2.5 has-[>svg]:grid-cols-[auto_1fr_auto]', className)}>
     {isProblem && <CircleAlertIcon />}
     {title && <AlertTitle>{title}</AlertTitle>}
     <AlertDescription className="wrap-anywhere whitespace-pre-wrap">{children}</AlertDescription>
-    {action && <AlertAction className="flex gap-1">{action}</AlertAction>}
+    {action && <AlertAction className="static row-span-2 row-start-1 -col-end-1 flex gap-1 self-center">{action}</AlertAction>}
   </Alert>
 );
 

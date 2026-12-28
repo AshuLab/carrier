@@ -54,6 +54,7 @@ export const DicesIcon = both(Lucide.DicesIcon, Tabler.IconDice5);
 export const DownloadIcon = both(Lucide.DownloadIcon, Tabler.IconDownload);
 export const EllipsisIcon = both(Lucide.EllipsisIcon, Tabler.IconDots);
 export const EraserIcon = both(Lucide.EraserIcon, Tabler.IconEraser);
+export const EyeIcon = both(Lucide.EyeIcon, Tabler.IconEye);
 export const EyeOffIcon = both(Lucide.EyeOffIcon, Tabler.IconEyeOff);
 export const FileIcon = both(Lucide.FileIcon, Tabler.IconFile);
 export const FileClockIcon = both(Lucide.FileClockIcon, Tabler.IconFileTime);

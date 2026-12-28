@@ -1,4 +1,4 @@
-import { FolderIcon, PinIcon, PlusIcon, XIcon } from '@/components/icons';
+import { FolderIcon, PinIcon, PlusIcon, ServerIcon, XIcon } from '@/components/icons';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkRow } from '@/components/LinkRow';
@@ -8,20 +8,20 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LOCAL, shownHosts, type Host } from '../../../core/app/hosts.ts';
 import { fold } from '../../../core/base/fold.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { lastActiveOf, projectsStore, type Projects } from '../../../core/projects/projects.ts';
 import { expand } from '../../../core/projects/workspace.ts';
 import { timeWords } from '../../../core/preferences/time.ts';
-import { FolderList, GitHubList, NewProject } from '../../new-session/place-lists.tsx';
+import { FolderBrowser } from '../../new-session/FolderBrowser.tsx';
+import { AddProject } from './AddProject.tsx';
 import { ProjectIcon } from '../../projects/ProjectIcon.tsx';
 import { useResource } from '../../useResource.ts';
 import { usePreferences } from '../preference-rows.tsx';
 import type { SettingsProps } from '../settings-props.ts';
 import { ProjectScreen } from './ProjectScreen.tsx';
-import { projectName, problemOf, sizeWords } from './project-words.ts';
+import { projectName, sizeWords } from './project-words.ts';
 
 const locale = navigator.language;
 const NEW = '+';
@@ -74,8 +74,15 @@ function HostProjects({ host, isOnly, words, startsAdding, open, preferences }: 
     .toSorted((a, b) => Number(b.pinned === true) - Number(a.pinned === true) || projectName(a).localeCompare(projectName(b), undefined, { sensitivity: 'base' }));
   const place = (path: string) => `projects/${encodeURIComponent(path)}${host.id === LOCAL ? '' : `/${encodeURIComponent(host.id)}`}`;
   const close = () => setAsking(undefined);
+  const { status } = useSyncExternalStore(host.connection.subscribe, host.connection.state);
+  const hostName = host.id === LOCAL ? copy.serversThisMac(locale) : (host.record?.name ?? host.id);
+  if (status !== 'connected' && status !== 'connecting' && projects.length === 0) return (
+    <RowGroup title={hostName}>
+      <EmptyState icon={<ServerIcon />} title={copy.projectsHostProblemUnreachableTitle(locale)} line={copy.projectsHostProblemUnreachableLine(locale, { host: hostName })}><Button variant="outline" size="sm" aria-label={copy.projectsHostProblemTryAgainLabel(locale, { host: hostName })} onClick={() => host.connection.again()}>{copy.projectsHostProblemTryAgain(locale)}</Button></EmptyState>
+    </RowGroup>
+  );
   return (
-    <RowGroup title={isOnly ? copy.projectsSheetProjects(locale) : (host.record?.name ?? copy.serversThisMac(locale))} action={<Button size="sm" variant="outline" onClick={() => setAsking('project')}><PlusIcon />{copy.projectsAddProject(locale)}</Button>}>
+    <RowGroup title={<>{isOnly ? copy.projectsSheetProjects(locale) : hostName} {projects.length > 0 && <span className="font-normal text-muted-foreground">{copy.projectsHostCount(locale, { count: projects.length })}</span>}</>} action={<Button size="sm" variant="outline" onClick={() => setAsking('project')}><PlusIcon />{copy.projectsAddProject(locale)}</Button>}>
       {projectsRefused && <p role="alert" className="px-4 py-3 text-sm text-destructive">{projectsRefused.message} {copy.projectsProblemsFooter(locale)}</p>}
       {clones.map(({ repo, state, progress, error }) => state !== 'alreadyProject' && (
         <Row key={repo} icon={state === 'failed' ? <XIcon /> : <Spinner />} title={repo} detail={state === 'failed' ? undefined : (progress ?? copy.projectsCloning(locale))} problem={state === 'failed' ? (error ?? copy.projectsCloneFailed(locale)) : undefined}>
@@ -86,34 +93,14 @@ function HostProjects({ host, isOnly, words, startsAdding, open, preferences }: 
         const chips = [...(project.tags ?? []).slice(0, 3).map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>), project.hidden && <Badge key="hidden" variant="outline">{copy.projectsHidden(locale)}</Badge>, project.status === 'notFound' && <Badge key="gone" variant="destructive">{copy.projectsFolderNotFound(locale)}</Badge>, project.pinned && <PinIcon key="pin" aria-label={copy.projectsPinned(locale)} className="size-3.5" />];
         return <LinkRow key={project.path} icon={<ProjectIcon host={host} project={project} path={project.path} name={projectName(project)} />} title={projectName(project)} detail={<>{project.repo ? `${project.repo} · ${project.path}` : project.path}<br />{meta(project.path)}</>} value={<>{chips}</>} open={() => open(place(project.path))} />;
       })}
-      {shown.length === 0 && clones.length === 0 && <EmptyState icon={<FolderIcon />} title={projects.length === 0 ? copy.projectsNoneYet(locale) : copy.projectsNothingMatches(locale)} line={projects.length === 0 ? copy.projectsNoneYetLine(locale) : copy.projectsNothingMatchesLine(locale)} />}
+      {shown.length === 0 && clones.length === 0 && <EmptyState icon={<FolderIcon />} title={projects.length === 0 ? (isOnly ? copy.projectsNoneYet(locale) : copy.projectsHostEmpty(locale)) : copy.projectsNothingMatches(locale)} line={projects.length === 0 ? (isOnly ? copy.projectsNoneYetLine(locale) : copy.projectsHostEmptyLine(locale)) : copy.projectsNothingMatchesLine(locale)} />}
       <Row title={copy.projectsClonesGoTo(locale)} detail={info?.projectsFolder} problem={problems.folder?.message}><Button size="sm" variant="outline" title={copy.projectsChangeHelp(locale)} onClick={() => setAsking('folder')}>{copy.projectsChange(locale)}</Button></Row>
       <Dialog open={asking !== undefined} onOpenChange={(isOpen) => isOpen || close()}>
         <DialogContent className="sm:max-w-xl">
-          {asking === 'folder' && <><DialogHeader><DialogTitle>{copy.projectsClonesGoTo(locale)}</DialogTitle></DialogHeader><FolderList host={host} pick={(folder) => void store.change('folder', 'setProjectsFolder', { folder }).then((done) => done && (close(), host.catalog.refresh()))} /></>}
-          {asking === 'project' && <AddProject host={host} store={store} close={close} problem={problems.add ?? problems.new} />}
+          {asking === 'folder' && <><DialogHeader><DialogTitle>{copy.projectsClonesGoTo(locale)}</DialogTitle></DialogHeader><FolderBrowser host={host} from={info?.projectsFolder} pick={(folder) => void store.change('folder', 'setProjectsFolder', { folder }).then((done) => done && (close(), host.catalog.refresh()))} /></>}
+          {asking === 'project' && <AddProject host={host} store={store} close={close} otherHost={host.id === LOCAL ? undefined : hostName} problem={problems.add ?? problems.new ?? Object.entries(problems).find(([key]) => key.startsWith('clone:'))?.[1]} />}
         </DialogContent>
       </Dialog>
     </RowGroup>
-  );
-}
-
-function AddProject({ host, store, close, problem }: { host: Host; store: Projects; close(): void; problem?: Error }) {
-  const done = (made: Promise<unknown>) => void made.then((answer) => answer !== undefined && close());
-  return (
-    <>
-      <DialogHeader><DialogTitle>{copy.projectsSheetTitleSettings(locale)}</DialogTitle></DialogHeader>
-      {problem && <p role="alert" className="text-sm text-destructive">{problemOf(problem)}</p>}
-      <Tabs defaultValue="folder">
-        <TabsList>
-          <TabsTrigger value="folder">{copy.projectsOpenFolderTitle(locale)}</TabsTrigger>
-          <TabsTrigger value="github">{copy.projectsGitHub(locale)}</TabsTrigger>
-          <TabsTrigger value="new">{copy.projectsNewTitle(locale)}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="folder"><FolderList host={host} words={copy.projectsSheetAdd(locale)} pick={(folder) => done(store.add(folder))} /></TabsContent>
-        <TabsContent value="github"><GitHubList host={host} pick={(repo) => done(store.clone(repo))} /></TabsContent>
-        <TabsContent value="new"><NewProject host={host} pick={(name) => done(store.create(name))} /></TabsContent>
-      </Tabs>
-    </>
   );
 }

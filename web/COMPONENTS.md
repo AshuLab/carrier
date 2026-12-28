@@ -18,7 +18,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `FoldRow` | A step inside a `FoldCard`, that can open too | |
 | `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
 | `RowGroup`, `Row`, `LinkRow` | A titled card of rows, a row with its control, a row that opens a screen | |
-| `PickLine` | One thing to pick in a list: its icon, its words and what says more of it | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |
+| `PickLine` | One thing to pick in a list: its icon, its words, what says more of it and its badges at the `end` | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |
 | `RowButton` | The words of a row that press the whole of it, when the row has other buttons too | A row of Settings (`LinkRow`) |
 | `StepPage` | A screen of a guide: where it is in it, what it asks, and back and next (the first run, the setup of Fleet) | A form of Settings |
 | `WithPanel` | A panel at the right of the page that the person can resize (the files, the inspector of an epic); in a narrow window it goes under the content | The sidebar |

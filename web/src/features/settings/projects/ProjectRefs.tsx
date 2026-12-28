@@ -24,6 +24,7 @@ import { RefRow } from './RefRow.tsx';
 
 const locale = navigator.language;
 const categories = ['sessions', 'epics', 'other'] as const;
+const about = { sessions: copy.projectsRefsSessionsAbout(locale), epics: copy.projectsRefsEpicsAbout(locale), other: copy.projectsRefsOtherAbout(locale) };
 type Scope = '' | (typeof categories)[number];
 type Props = { host: Host; store: Projects; project: ListedProject; preferences: PreferencesStore; /** Shows a folder, when it is on this machine. */ show?(path: string): void };
 
@@ -85,7 +86,7 @@ export function ProjectRefs({ host: { connection, catalog }, store, project: { p
           const { worktrees, branches } = list.counts[which];
           const size = worktrees.reduce((sum, at) => sum + sizeOf(at), 0);
           const safe = finished.filter(({ category }) => category === which).length;
-          return <LinkRow key={which} title={copy.projectsRefsScope(locale, { which })} detail={[holdsWords(worktrees.length, branches), safe > 0 && copy.projectsRefsSafeCount(locale, { count: safe })].filter(Boolean).join(' · ')} value={size > 0 ? sizeWords(size) : undefined} open={() => void refs.show(which, typed.trim())} />;
+          return <LinkRow key={which} title={copy.projectsRefsScope(locale, { which })} detail={[about[which], holdsWords(worktrees.length, branches), safe > 0 && copy.projectsRefsSafeCount(locale, { count: safe })].filter(Boolean).join(' · ')} value={size > 0 ? sizeWords(size) : undefined} open={() => void refs.show(which, typed.trim())} />;
         })}
         {problem && <p role="alert" className="px-4 py-3 text-sm text-destructive">{problem.message}</p>}
       </RowGroup>

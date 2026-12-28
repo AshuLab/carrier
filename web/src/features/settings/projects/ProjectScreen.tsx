@@ -1,13 +1,13 @@
-import { PinIcon, XIcon } from '@/components/icons';
+import { MessageSquarePlusIcon, PinIcon, XIcon } from '@/components/icons';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { colorMark, iconMark } from '@/components/mark-choices';
+import { Notice, Problem } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import type { ListedProject } from '../../../connection/protocol.ts';
@@ -16,13 +16,13 @@ import * as copy from '../../../core/copy/copy.generated.ts';
 import { canDeleteFolder, openSessionsOf, type Projects } from '../../../core/projects/projects.ts';
 import { expand } from '../../../core/projects/workspace.ts';
 import { iconOf } from '../../../platform/project-icon.ts';
-import { FolderList } from '../../new-session/place-lists.tsx';
 import { ProjectIcon } from '../../projects/ProjectIcon.tsx';
 import { titleOf } from '../../sessions/session-words.ts';
 import { useResource } from '../../useResource.ts';
 import { ModelChoice } from '../ModelChoice.tsx';
 import type { SettingsProps } from '../settings-props.ts';
 import { useAgentOptions } from '../../useAgentOptions.ts';
+import { Locate, ProjectFolder } from './ProjectFolder.tsx';
 import { ProjectActions } from './ProjectActions.tsx';
 import { ProjectRefs } from './ProjectRefs.tsx';
 import { markWords, problemOf, projectName } from './project-words.ts';
@@ -33,19 +33,27 @@ type Props = SettingsProps & { host: Host; store: Projects; project: ListedProje
 
 /** A project: how it looks, what its sessions start with, its commands, its folder and its branches. */
 export function ProjectScreen(props: Props) {
-  const { host, store, project, open, ask } = props;
+  const { host, store, project, open, ask, where } = props;
   const { path } = project;
   const { problems } = useSyncExternalStore(store.changes.subscribe, store.changes.state);
   const { sessions } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
   const { info } = useSyncExternalStore(host.catalog.subscribe, host.catalog.state);
   const question = useAsk();
-  const [isMoving, setMoving] = useState(false);
   const [isDeleting, setDeleting] = useState(false);
   const picture = useRef<HTMLInputElement>(null);
   const [iconProblem, setIconProblem] = useState<string>();
   const name = projectName(project);
   const problem = (key: string) => problems[key] && problemOf(problems[key]);
   const leave = (done: unknown) => void (done !== undefined && open('projects'));
+  const { status } = useSyncExternalStore(host.connection.subscribe, host.connection.state);
+  const isDown = status !== 'connected' && status !== 'connecting';
+  const isGone = project.status === 'notFound';
+  const hostName = host.id === LOCAL ? copy.serversThisMac(locale) : (host.record?.name ?? host.id);
+  const move = (folder: string) => store.move(path, folder).then(leave);
+  const startHere = () => {
+    void host.newSession.chooseFolder(path);
+    where.chooseHost(host.id);
+  };
   const remove = async () => {
     const said = await question({ title: copy.projectsRemoveQuestion(locale, { name }), detail: copy.projectsRemovalWords(locale), action: copy.projectsRemoveFromCarrier(locale), destructive: true });
     if (said !== undefined) leave(await store.change('remove', 'removeProject', { path }));
@@ -73,7 +81,9 @@ export function ProjectScreen(props: Props) {
   const { icon, tags = [] } = project;
   return (
     <>
-      <RowGroup title={name} action={<Button size="sm" variant="outline" aria-pressed={project.pinned === true} onClick={() => void store.change('pin', 'updateProject', { path, pinned: project.pinned !== true })}><PinIcon />{project.pinned ? copy.projectsUnpinHelp(locale) : copy.projectsPinHelp(locale)}</Button>}>
+      {isDown && <Problem action={host.id !== LOCAL && <Button size="xs" variant="outline" onClick={() => open(`hosts/${encodeURIComponent(host.id)}`)}>{copy.projectsDetailViewHost(locale)}</Button>}>{copy.projectsDetailHostDown(locale, { host: hostName })}</Problem>}
+      {isGone && isDown === false && <Notice action={<Locate {...{ host, name, move }} />}>{copy.projectsDetailFolderGone(locale, { host: hostName })}</Notice>}
+      <RowGroup title={name} action={<>{isGone || isDown || <Button size="sm" variant="outline" onClick={startHere}><MessageSquarePlusIcon />{copy.projectsNewSessionHere(locale)}</Button>}<Button size="sm" variant="outline" aria-pressed={project.pinned === true} onClick={() => void store.change('pin', 'updateProject', { path, pinned: project.pinned !== true })}><PinIcon />{project.pinned ? copy.projectsUnpinHelp(locale) : copy.projectsPinHelp(locale)}</Button></>}>
         <Row title={copy.projectsName(locale)} problem={problem('name')}><SaveField label={copy.projectsName(locale)} className="w-56" value={project.name ?? ''} placeholder={name} save={(next) => void store.change('name', 'updateProject', { path, name: next.trim() || null })} /></Row>
         <Row title={copy.projectsMark(locale)} detail={icon?.image ? copy.projectsIconCustom(locale) : undefined} problem={iconProblem ?? problem('icon')}>
           <ProjectIcon host={host} project={project} path={path} name={name} />
@@ -94,18 +104,12 @@ export function ProjectScreen(props: Props) {
             if (tag !== '') void store.change('tags', 'updateProjectTags', { path, add: [tag], remove: [] }).then((done) => done && form.reset());
           }}><Input name="tag" aria-label={copy.projectsAddTag(locale)} className="w-40" maxLength={40} /></form>
         </Row>
-        <Row htmlFor="project-hidden" title={copy.projectsHidden(locale)} problem={problem('hidden')}><Switch id="project-hidden" checked={project.hidden === true} onCheckedChange={(hidden) => void store.change('hidden', 'updateProject', { path, hidden })} /></Row>
+        <Row htmlFor="project-hidden" title={copy.projectsOffer(locale)} detail={copy.projectsOfferDetail(locale, { name })} problem={problem('hidden')}><Switch id="project-hidden" checked={project.hidden !== true} onCheckedChange={(isOffered) => void store.change('hidden', 'updateProject', { path, hidden: isOffered === false })} /></Row>
       </RowGroup>
       <Defaults {...props} problem={problem} />
       <ProjectActions project={project} store={store} problem={problem('actions')} />
       {host.id === LOCAL && project.repo && <Watched {...props} repo={project.repo} />}
-      <RowGroup title={copy.projectsFolder(locale)}>
-        <Row title={copy.projectsFolder(locale)} detail={<span className="font-mono">{path}</span>} problem={project.status === 'notFound' ? copy.projectsFolderNotFound(locale) : problem(path)}>
-          {host.id === LOCAL && project.status === 'ok' && <Button size="sm" variant="outline" onClick={() => void ask('showFile', { path: expand(path, info?.home ?? '') }).catch(() => {})}>{copy.watchingReveal(locale)}</Button>}
-          <Button size="sm" variant="outline" onClick={() => setMoving(true)}>{copy.projectsLocate(locale)}</Button>
-        </Row>
-        {project.repo && <Row title={copy.projectsGitHub(locale)} detail={project.repo}><Button size="sm" variant="outline" nativeButton={false} render={<a href={`https://github.com/${project.repo}`} target="_blank" rel="noreferrer noopener" />}>{copy.projectsOpenGitHub(locale)}</Button></Row>}
-      </RowGroup>
+      <ProjectFolder host={host} project={project} problem={problem(path)} show={host.id === LOCAL && isGone === false ? () => void ask('showFile', { path: expand(path, info?.home ?? '') }).catch(() => {}) : undefined} move={move} />
       {project.isGit && project.status === 'ok' && <ProjectRefs host={host} store={store} project={project} preferences={props.preferences} show={host.id === LOCAL ? (folder) => void ask('showFile', { path: folder }).catch(() => {}) : undefined} />}
       <RowGroup>
         <Row title={copy.projectsRemove(locale)} detail={canDeleteFolder(project) ? copy.projectsRemoveDetailDisk(locale, { name }) : copy.projectsRemoveDetail(locale)} problem={problem('remove')}>
@@ -113,20 +117,9 @@ export function ProjectScreen(props: Props) {
           {canDeleteFolder(project) && project.status === 'ok' && <Button size="sm" variant="destructive" disabled={isDeleting} onClick={() => void deleteFolder()}>{copy.projectsAlsoDelete(locale)}</Button>}
         </Row>
       </RowGroup>
-      <Dialog open={isMoving} onOpenChange={setMoving}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader><DialogTitle>{copy.projectsLocateMessage(locale, { name })}</DialogTitle></DialogHeader>
-          <FolderList host={host} pick={(folder) => void store.move(path, folder).then((moved) => {
-            setMoving(false);
-            leave(moved);
-          })} />
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
-
-/** What opens a file takes a whole path, and a project can be kept from the home folder. */
 
 /** What a session of this project starts with, over what every session does. */
 function Defaults({ host, store, project: { path, defaults = {}, isGit }, problem }: Props & { problem(key: string): string | undefined }) {

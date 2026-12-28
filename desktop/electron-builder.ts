@@ -1,5 +1,6 @@
 import type { Configuration } from 'electron-builder';
 import { version } from '../package.json';
+import { microphoneWords } from './microphone.ts';
 
 // The Linux installers (`scripts/build-desktop.sh`). CARRIER_ENGINE_DIR is the folder that `scripts/build-engine-aot.sh` made for the same architecture.
 const engine = process.env.CARRIER_ENGINE_DIR;
@@ -17,6 +18,7 @@ export default {
   publish: { provider: 'generic', url: 'https://github.com/AshuLab/carrier/releases/latest/download', useMultipleRangeRequest: false },
   npmRebuild: false, // the bundle holds all it needs
   toolsets: { appimage: '1.0.3' }, // the older one needs FUSE 2, which Ubuntu no longer has, and turns the sandbox off
+  mac: { extendInfo: { NSMicrophoneUsageDescription: microphoneWords } },
   linux: {
     target: ['AppImage', 'deb'],
     executableName: 'carrier-desktop', // `carrier` is the command line

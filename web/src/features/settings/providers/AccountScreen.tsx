@@ -20,10 +20,12 @@ import { useSharedFolder } from './useSharedFolder.ts';
 const locale = navigator.language;
 const icons = ['bolt', 'star', 'briefcase', 'person', 'people', 'code', 'flask', 'leaf', 'moon', 'heart', 'cube', 'letter', 'flame', 'sparkles', 'paperplane', 'globe', 'shield', 'key', 'house', 'book', 'hammer', 'cloud', 'bell'] as const;
 const colors = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'mint', 'cyan', 'indigo', 'brown', 'gray'] as const;
+const compactSteps = ['100000', '200000', '400000', '600000', '800000', '1000000'];
 /** An account: how it looks, how it runs and what it starts with. */
 export function AccountScreen(props: SettingsProps & { account: Account }) {
   const { account, settings, open } = props;
   const { name, harness, uses = [] } = account;
+  const compacts = String(account.autoCompact ?? ''); // one that is not a step stays in the list
   const { name: tool, variable } = harnesses[harness];
   const ask = useAsk();
   const problem = useProblem(settings);
@@ -60,7 +62,7 @@ export function AccountScreen(props: SettingsProps & { account: Account }) {
         {variable && text('configDir', copy.providersConfigFolder(locale), [copy.providersConfigFolderDetail(locale, { variable }), shared].filter(Boolean).join(' '), { placeholder: copy.providersConfigFolderPlaceholder(locale, { harness }) })}
       </RowGroup>
       <RowGroup title={copy.providersGroupAdvanced(locale)}>
-        {harness !== 'agy' && <Row title={copy.providersAutoCompact(locale)} detail={copy.providersAutoCompactDetail(locale)} problem={problem('autoCompact')}><SaveField label={copy.providersAutoCompact(locale)} className="w-32 text-right" placeholder={copy.providersUseDefault(locale)} value={String(account.autoCompact ?? '')} save={(typed) => change('autoCompact', /^\d+$/.test(typed.trim()) ? Number(typed) : typed.trim())} /></Row>}
+        {harness !== 'agy' && <Row title={copy.providersAutoCompact(locale)} detail={copy.providersAutoCompactDetail(locale)} problem={problem('autoCompact')}><ChoiceSelect label={copy.providersAutoCompact(locale)} value={compacts} choices={[{ value: '', words: copy.providersUseDefault(locale) }, ...[...new Set([...(harness === 'claude' ? ['auto'] : []), ...compactSteps, ...(compacts ? [compacts] : [])])].map((step) => ({ value: step, words: step === 'auto' ? step : Number(step).toLocaleString(locale) }))]} choose={(step) => change('autoCompact', step === '' || step === 'auto' ? step : Number(step))} /></Row>}
         {harness === 'claude' && <Row title={copy.providersCompactIdle(locale)} detail={copy.providersCompactIdleDetail(locale)} problem={problem('idleCompaction')}><ChoiceSelect label={copy.providersCompactIdle(locale)} value={account.idleCompaction === undefined ? '' : String(account.idleCompaction)} choices={[{ value: '', words: copy.providersIdle(locale, { which: 'useDefault' }) }, { value: 'false', words: copy.providersIdle(locale, { which: 'never' }) }, { value: 'true', words: copy.providersIdle(locale, { which: 'always' }) }]} choose={(next) => change('idleCompaction', next === '' ? undefined : next === 'true')} /></Row>}
         <Row title={copy.providersLaunchArgs(locale)} detail={copy.providersLaunchArgsDetail(locale, { harness: tool })} problem={problem('launchArgs')} below={<SaveField label={copy.providersLaunchArgs(locale)} lines={3} className="font-mono text-xs" value={(account.launchArgs ?? []).join('\n')} save={(typed) => {
           const lines = typed.split('\n').map((line) => line.trim()).filter((line) => line !== '');

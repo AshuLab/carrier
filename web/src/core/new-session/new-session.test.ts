@@ -188,9 +188,9 @@ test('a kept draft follows its changes, is opened with what it says over the def
   const { draft, service, agentAnswers } = await open({ newSession: { workIn: 'newWorktree' } });
   await agentAnswers();
   draft.setText('first');
-  const leaving = draft.leave();
+  draft.show()();
+  await settled();
   await service.refuse(service.take('saveNewDraft'), 'request.internal');
-  await expect(leaving).rejects.toMatchObject({ code: 'request.internal' });
   expect(draft.state().text).toBe('first');
 
   void draft.openDraft({ id: 'd', text: 'kept', files: [{ id: 'f', name: 'a.txt', path: '/p/f/a.txt', size: 3 }], references: [], updatedAt: 1, plan: { workspaceKind: 'folder', folder: '/w', worktree: false, branch: 'dev', agent: 'two', options: { model: 'b' } } });
@@ -205,6 +205,26 @@ test('a kept draft follows its changes, is opened with what it says over the def
   await vi.advanceTimersByTimeAsync(500);
   expect(service.take('saveNewDraft')).toMatchObject({ draftId: 'd', text: 'kept, and more', files: [{ id: 'f' }], plan: { folder: '/w', branch: 'dev', agent: 'two', options: { model: 'b' } } });
   expect(service.sent).toEqual([]);
+});
+
+test('what is written goes to the host when its screen is left, and stays for who comes back before that', async () => {
+  const { draft, service, agentAnswers } = await open();
+  await agentAnswers();
+  draft.show()();
+  await settled();
+  expect(service.sent.filter(({ cmd }) => cmd === 'saveNewDraft')).toEqual([]); // nothing was written
+  draft.setText('first');
+  draft.show()();
+  await settled();
+  const back = draft.show();
+  await service.reply(service.take('saveNewDraft'), {});
+  expect(draft.state().text).toBe('first');
+  back();
+  await settled();
+  const again = service.take('saveNewDraft');
+  expect(again).toMatchObject({ draftId: draft.state().draftId, text: 'first' });
+  await service.reply(again, {});
+  expect(draft.state()).toMatchObject({ text: '', draftId: undefined });
 });
 
 test('what could not be read for lack of a connection is read when it is back', async () => {

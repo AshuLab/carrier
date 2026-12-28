@@ -20,7 +20,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `PeekCard` | More of a row of the sidebar, for who stops on it | What a click opens (`Popover`), a word on a button (its `title`) |
 | `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
 | `RowGroup`, `Row`, `LinkRow` | A titled card of rows, a row with its control, a row that opens a screen | |
-| `PickLine` | One thing to pick in a list: its icon, its words, what says more of it and its badges at the `end` | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |
+| `PickLine` | One thing to pick in a list: its icon, its words, what says more of it and its badges at the `end`; with `chosen`, a tick on the one that is | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |
 | `RowButton` | The words of a row that press the whole of it, when the row has other buttons too | A row of Settings (`LinkRow`) |
 | `StepPage` | A screen of a guide: where it is in it, what it asks, and back and next (the first run, the setup of Fleet) | A form of Settings |
 | `WithPanel` | A panel at the right of the page that the person can resize (the files, the pull request of an epic); in a narrow window it goes under the content | The sidebar |
@@ -28,7 +28,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `InfoTip` | More about the words beside it, for who wants it | What everyone has to read (`detail` of a `Row`) |
 | `ChoiceSelect` | One of a list | A few short ones that fit side by side (`Segmented`) |
 | `SearchSelect` | One of a long list, found by typing; with `takesTyped`, also a name that is not in it | A short list (`ChoiceSelect`) |
-| `Segmented` | One of a few short ones, all in sight: a range, a metric | More than five, or long words (`ChoiceSelect`) |
+| `Segmented` | One of a few short ones, all in sight: a range, a metric; `isWide` fills its place, and `tone` colors the chosen one when it says how safe it is | More than five, or long words (`ChoiceSelect`) |
 | `SaveField` | A text that is saved when it is left | A form with its own Save |
 | `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |
 | `Dot` | A state as a color, with its words beside it or in `label`; for who asked for it in Settings, as a shape too | |

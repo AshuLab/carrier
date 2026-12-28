@@ -53,7 +53,7 @@ export function AnswerPiece({ question, box, answers, asker, host, chosen, ...re
           host={host} box={box} written={written} label={label} noFolders={copy.epicsAnswerNoFolders(locale)} chosen={chosen} escape={() => setSmall(true)}
           send={() => void (isResuming || box.send(question))}
           tools={isDisagreement ? <AskerTag harnesses={both}>{copy.epicsAnswerBoth(locale)}</AskerTag> : asker && <AskerTag harnesses={[asker.harness]}>{asker.role}</AskerTag>}
-          actions={<InputGroupButton type="submit" variant="default" size="icon-sm" aria-label={copy.epicsAnswerSend(locale)} title={copy.epicsAnswerSend(locale)} disabled={canSend(written) === false || isResuming}><ArrowUpIcon /></InputGroupButton>}
+          actions={<InputGroupButton type="submit" variant="default" size="icon-sm" className="rounded-full" aria-label={copy.epicsAnswerSend(locale)} title={copy.epicsAnswerSend(locale)} disabled={canSend(written) === false || isResuming}><ArrowUpIcon /></InputGroupButton>}
         />
       </fieldset>
       {phase.is !== 'idle' && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Spinner role="presentation" />{phase.is === 'sending' ? copy.epicsAnswerSending(locale) : copy.epicsAnswerChecking(locale)}</p>}

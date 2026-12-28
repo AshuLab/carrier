@@ -72,7 +72,7 @@ export function Carrier() {
           </RowGroup>
         </div>
       </Piece>
-      <Piece name="Segmented"><Segmented label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></Piece>
+      <Piece name="Segmented"><Segmented label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /><div className="w-80"><Segmented isWide tone="warning" label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></div></Piece>
       <Piece name="Dot, Badge">
         {tones.map((tone) => <span key={tone} className="flex items-center gap-2 text-sm"><Dot tone={tone} />{tone}</span>)}
         <Badge variant="info">Running</Badge><Badge variant="success">Ready</Badge><Badge variant="warning">Needs you</Badge><Badge variant="destructive">Failed</Badge><Badge variant="secondary">Idle</Badge>
@@ -99,7 +99,7 @@ export function Carrier() {
           <SidebarSection icon={<BotIcon />} title="Fleet" isOpen={section === 'two'} press={() => setSection('two')} below={<Slots busy={1} total={3} />}><EmptyLine>Its epics</EmptyLine></SidebarSection>
         </div>
       </Piece>
-      <Piece name="PickLine"><div className="flex w-80 flex-col"><PickLine icon={<BotIcon />} words="me/shop" detail="~/code/shop" pick={() => {}} /><PickLine stacked words="Fix the total of the cart" detail="shop" pick={() => {}} /><PickLine words="Not found" off /></div></Piece>
+      <Piece name="PickLine"><div className="flex w-80 flex-col"><PickLine icon={<BotIcon />} words="me/shop" detail="~/code/shop" pick={() => {}} /><PickLine stacked words="Fix the total of the cart" detail="shop" pick={() => {}} /><PickLine words="Not found" off /><PickLine chosen words="Opus" detail="The chosen one" /><PickLine chosen={false} words="Haiku" /></div></Piece>
       <Piece name="RowButton"><Item variant="outline" className="relative w-80 hover:bg-muted/50"><ItemContent><RowButton>The whole row</RowButton></ItemContent><Button variant="ghost" size="sm" className="relative">Another</Button></Item></Piece>
       <Piece name="StepPage"><div className="h-96 w-full border"><StepPage step="one" at={0} total={3} icon={<BotIcon className="size-10" />} title="Set up Fleet" lead="What it asks, in a line or two." next={() => {}} back={() => {}} /></div></Piece>
       <Piece name="WithPanel"><div className="flex h-40 w-full border"><WithPanel label="Panel resize handle" size={320} panel={<EmptyLine>The panel</EmptyLine>}><EmptyLine>The page</EmptyLine></WithPanel></div></Piece>

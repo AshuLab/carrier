@@ -57,8 +57,8 @@ test('a session that is cancelled comes back to the draft with its place, its wo
   await eventually(() => expect(list.state().sessions).toEqual([]));
   expect(claude.opened.length).toBe(opened);
 
-  await draft.leave();
-  expect(draft.state().text).toBe('');
+  draft.show()();
+  await eventually(() => expect(draft.state().text).toBe(''));
   await eventually(() => expect(list.state().drafts).toMatchObject([{ text: 'go\ntyped since', files: [{ name: 'a.txt', path }], plan: { worktree: true, worktreeName: name } }]));
   await draft.openDraft(list.state().drafts[0]!);
   expect(draft.state()).toMatchObject({ text: 'go\ntyped since', worktree: true, name });

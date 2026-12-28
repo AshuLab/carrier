@@ -4,7 +4,7 @@ import type { HostConnection } from '../../core/host/host.ts';
 import { shownOptions } from '../../core/message/agent-options.ts';
 import { referencesIn } from '../../core/message/composing.ts';
 import { notRead, useAgentOptions } from '../useAgentOptions.ts';
-import { OptionPick } from './AgentOptions.tsx';
+import { OptionPick } from './OptionPick.tsx';
 
 const locale = navigator.language;
 type AgentTag = Extract<Reference, { kind: 'agent' }>;

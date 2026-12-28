@@ -1,10 +1,14 @@
 import { cn } from 'cn';
-import { PaperclipIcon, XIcon } from '@/components/icons';
-import { useRef, useState, type ReactNode } from 'react';
+import { PlusIcon, XIcon } from '@/components/icons';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { Problem } from '@/components/Notice';
+import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupButton } from '@/components/ui/input-group';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { Reference } from '../../connection/protocol.ts';
+import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { HostConnection } from '../../core/host/host.ts';
+import type { AsideMessages } from '../../core/message/aside.ts';
 import { referencesIn } from '../../core/message/composing.ts';
 import type { AttachedFile, Attachments } from '../../core/message/attachments.ts';
 import type { Recall } from '../../core/message/recall.ts';
@@ -12,8 +16,11 @@ import type { Preferences } from '../../core/preferences/preferences.generated.t
 import { useAttach } from '../attach.ts';
 import { AgentTags } from './AgentTags.tsx';
 import { AttachedFiles } from './AttachedFiles.tsx';
+import { DictationButton } from './DictationButton.tsx';
+import { DraftsButton } from './DraftsButton.tsx';
 import { MessageField } from './MessageField.tsx';
 import { SuggestionList } from './SuggestionList.tsx';
+import { useBoxDictation } from './useBoxDictation.ts';
 import type { Suggestions } from './useSuggestions.ts';
 
 const locale = navigator.language;
@@ -32,14 +39,22 @@ type Props = {
   escape?(): void;
   /** At the left of its foot, after the button that attaches. */
   tools: ReactNode;
-  /** At the right: what sends it. */
+  /** The messages put aside; `origin` is where this one is written. */
+  drafts?: { aside: AsideMessages; box: Parameters<AsideMessages['put']>[0]; origin: string };
+  dictation?: Dictation;
+  /** At the right, before the microphone: what is used. */
+  meter?: ReactNode;
+  /** At the end: what sends it. */
   actions: ReactNode;
 };
 
 /** The box a message is written in, of a session or of a new one: what it answers to, its files, its text, and at its foot who gets it. */
-export function MessageFrame({ host, box, written: { text, files, references = [], quote }, label, otherHost, noFolders, chosen, suggestions, send, escape, tools, actions }: Props) {
+export function MessageFrame({ host, box, written: { text, files, references = [], quote }, label, otherHost, noFolders, chosen, suggestions, send, escape, tools, drafts, dictation, meter, actions }: Props) {
   const { refused, pick, paste, dropTarget: { onDragOver, onDrop } } = useAttach(box.files, otherHost, noFolders);
   const chooser = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const heard = useBoxDictation(dictation, useId(), field, text, box.setText);
+  const sendOrEnd = () => void (heard.stop() || send()); // its last words are still to come
   const [isOver, setOver] = useState(false);
   const namesAgent = referencesIn(text, references).some(({ kind }) => kind === 'agent');
   return (
@@ -56,9 +71,10 @@ export function MessageFrame({ host, box, written: { text, files, references = [
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        send();
+        sendOrEnd();
       }}
     >
+      {heard.problem && <Problem className="mb-2" title={copy.chatDictationFailed(locale)} action={<Button variant="ghost" size="xs" onClick={heard.dismiss}>{copy.dictationDismiss(locale)}</Button>}>{heard.problem}</Problem>}
       {suggestions && <SuggestionList suggestions={suggestions} />}
       <InputGroup className={cn('h-auto flex-col items-stretch rounded-xl has-disabled:bg-transparent! has-disabled:opacity-100! dark:has-disabled:bg-input/30!', isOver && 'ring-3 ring-ring/50')}>
         {(quote || namesAgent || files.length > 0 || refused) && (
@@ -75,23 +91,32 @@ export function MessageFrame({ host, box, written: { text, files, references = [
           </InputGroupAddon>
         )}
         <MessageField
+          ref={field}
           label={isOver ? copy.chatDropToAttach(locale) : label}
           text={text}
-          setText={box.setText}
+          setText={(next) => {
+            heard.stop();
+            box.setText(next);
+          }}
           walk={box.walk}
           chosen={chosen}
           moved={suggestions?.moved}
           pasteFiles={paste}
-          send={send}
+          send={sendOrEnd}
           before={suggestions?.press}
-          escape={escape}
+          escape={() => void (heard.cancel() || escape?.())}
           controls={suggestions?.marked && { list: suggestions.list, option: suggestions.optionId(suggestions.marked.id) }}
         />
         <InputGroupAddon align="block-end" className="flex-wrap gap-1">
           <input ref={chooser} type="file" multiple hidden onChange={pick} />
-          <InputGroupButton size="icon-sm" aria-label={copy.chatAttachFile(locale)} title={copy.chatAttachFile(locale)} onClick={() => chooser.current!.click()}><PaperclipIcon /></InputGroupButton>
+          <InputGroupButton size="icon-sm" aria-label={copy.chatAttachFile(locale)} title={copy.chatAttachFile(locale)} onClick={() => chooser.current!.click()}><PlusIcon /></InputGroupButton>
           {tools}
-          <span className="ml-auto flex items-center gap-1">{actions}</span>
+          <span className="ml-auto flex items-center gap-1">
+            {drafts && <DraftsButton {...drafts} isEmpty={text.trim() === '' && files.length === 0} endsDictation={heard.stop} />}
+            {meter}
+            <DictationButton dictation={heard} />
+            {actions}
+          </span>
         </InputGroupAddon>
       </InputGroup>
     </form>

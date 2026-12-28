@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeftIcon, CheckIcon, ChevronDownIcon, CloudIcon, GitBranchIcon, HardDriveIcon, HistoryIcon, RefreshCwIcon, SearchIcon, TriangleAlertIcon } from '@/components/icons';
+import { ArrowLeftIcon, CheckIcon, ChevronsUpDownIcon, CloudIcon, GitBranchIcon, HardDriveIcon, HistoryIcon, RefreshCwIcon, SearchIcon, TriangleAlertIcon } from '@/components/icons';
 import { EmptyState } from '@/components/EmptyState';
 import { Notice, Problem } from '@/components/Notice';
 import { PickLine } from '@/components/PickLine';
@@ -32,8 +32,8 @@ export function BranchDialog({ store, state, start }: Props) {
   const chosen = worktree ? start && refOf(start) : (picked ?? info?.branch ?? copy.newSessionDetachedHead(locale));
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" className="max-w-72" />} aria-label={`${worktree ? copy.newSessionStartBranch(locale) : copy.newSessionBranchOfFolder(locale)}: ${chosen ?? copy.newSessionNoneChosen(locale)}`}>
-        {start?.side ? <SideIcon side={start.side} /> : <GitBranchIcon />}<span className="truncate">{chosen ?? copy.newSessionChooseBranch(locale)}</span><ChevronDownIcon />
+      <DialogTrigger render={<Button variant="secondary" size="sm" className="max-w-72" />} aria-label={`${worktree ? copy.newSessionStartBranch(locale) : copy.newSessionBranchOfFolder(locale)}: ${chosen ?? copy.newSessionNoneChosen(locale)}`}>
+        {start?.side ? <SideIcon side={start.side} /> : <GitBranchIcon />}<span className="truncate">{chosen ?? copy.newSessionChooseBranch(locale)}</span><ChevronsUpDownIcon className="text-muted-foreground" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">{info && <Branches {...{ store, state, info, start }} close={() => setOpen(false)} />}</DialogContent>
     </Dialog>

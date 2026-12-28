@@ -22,8 +22,9 @@ export function BranchChoice({ store, has }: { store: NewSessionStore; has: Cata
   const details = { folder: copy.newSessionWhereFolderDetail(locale, { branch: info.branch ?? copy.newSessionDetachedHead(locale) }), worktree: copy.newSessionWhereWorktreeDetail(locale) };
   return (
     <>
+      {copy.newSessionOn(locale)}
       <Select items={wheres} value={worktree ? 'worktree' : 'folder'} onValueChange={(next) => void store.useWorktree(next === 'worktree')}>
-        <SelectTrigger aria-label={copy.newSessionWhereItWorks(locale)}><SelectValue /></SelectTrigger>
+        <SelectTrigger size="sm" className="border-0 bg-secondary font-medium text-secondary-foreground dark:bg-secondary" aria-label={copy.newSessionWhereItWorks(locale)}><SelectValue /></SelectTrigger>
         <SelectContent className="w-80">
           {(['folder', 'worktree'] as const).map((where) => (
             <SelectItem key={where} value={where} disabled={where === 'worktree' && offersWorktree(info) === false}>
@@ -32,15 +33,15 @@ export function BranchChoice({ store, has }: { store: NewSessionStore; has: Cata
           ))}
         </SelectContent>
       </Select>
-      {info.branches.length > 0 && <BranchDialog store={store} state={state} start={startOf(state, has)} />}
-      {fetching && <Spinner aria-label={copy.newSessionFetchingBranches(locale)} />}
       {worktree && (
-        <InputGroup className="w-64">
+        <InputGroup className="h-7 w-64">
           <InputGroupAddon><InputGroupText>carrier/</InputGroupText></InputGroupAddon>
           <InputGroupInput aria-label={copy.newSessionWorktreeName(locale)} placeholder={copy.newSessionNamePlaceholder(locale)} aria-invalid={state.nameState === 'problem'} value={state.name} onChange={({ target }) => store.setName(target.value)} />
           <InputGroupAddon align="inline-end"><InputGroupButton size="icon-xs" aria-label={copy.newSessionSuggestAnother(locale)} title={copy.newSessionSuggestAnother(locale)} onClick={() => void store.rollName()}>{state.nameState === 'suggesting' ? <Spinner /> : <DicesIcon />}</InputGroupButton></InputGroupAddon>
         </InputGroup>
       )}
+      {info.branches.length > 0 && <span className="flex min-w-0 items-center gap-2">{worktree && copy.newSessionFrom(locale)}<BranchDialog store={store} state={state} start={startOf(state, has)} /></span>}
+      {fetching && <Spinner aria-label={copy.newSessionFetchingBranches(locale)} />}
     </>
   );
 }

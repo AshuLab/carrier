@@ -1,4 +1,5 @@
-import { ChevronDownIcon } from '@/components/icons';
+import { ChevronsUpDownIcon } from '@/components/icons';
+import { cn } from 'cn';
 import { useState, useSyncExternalStore } from 'react';
 import { Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ export function PlaceDialog({ host, otherHost }: { host: Host; otherHost?: strin
   const { refused, dropTarget } = useFolderDrop(([folder]) => pick(store.chooseFolder)(folder!), otherHost);
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" className="max-w-72" />} aria-label={`${copy.newSessionWorkspace(locale)}: ${words}`}><span className="truncate">{words}</span><ChevronDownIcon /></DialogTrigger>
+      <DialogTrigger render={<Button variant="secondary" size="sm" className={cn('max-w-72', place === undefined && 'text-amber-700 dark:text-amber-400')} />} aria-label={`${copy.newSessionWorkspace(locale)}: ${words}`}><span className="truncate">{words}</span><ChevronsUpDownIcon className="text-muted-foreground" /></DialogTrigger>
       <DialogContent className="sm:max-w-xl" {...dropTarget}>
         <DialogHeader><DialogTitle>{copy.projectsSheetTitleNewSession(locale)}</DialogTitle></DialogHeader>
         {refused && <Problem>{refused}</Problem>}

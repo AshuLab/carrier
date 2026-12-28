@@ -3,6 +3,7 @@ import type { PlanRequest } from '../../connection/protocol.ts';
 import type { OpenConversation } from '../../core/chat/conversations.ts';
 import type { Host, Hosts } from '../../core/app/hosts.ts';
 import type { Navigation, OpenSession } from '../../core/app/navigation.ts';
+import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { LinkAction } from '../../core/files/links.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
@@ -16,6 +17,7 @@ export type ConversationProps = {
   where: Navigation;
   preferences: PreferencesStore;
   aside: AsideMessages;
+  dictation: Dictation;
   openSession: OpenSession;
   /** Opens a file of this machine in its program, or shows it in its folder; absent for a session of another. */
   openHere?(action: Extract<LinkAction, { do: 'open' | 'show' }>): Promise<unknown>;

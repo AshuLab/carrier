@@ -13,11 +13,14 @@ type Parts = Draft & {
   subscribe(changed: () => void): () => void;
   /** Puts back what was written, if a message sent before is looked at. */
   endWalk(): void;
+  /** Waits for the files that are on their way. */
+  settle(): Promise<void>;
 };
 /** The copy of a new session that the host keeps, for any client to go on with, and the ones it is filled from. */
-export function draftKeeper({ host, catalog, state, set, subscribe, endWalk }: Parts, agents: AgentChoice, places: PlaceChoice) {
+export function draftKeeper({ host, catalog, state, set, subscribe, endWalk, settle }: Parts, agents: AgentChoice, places: PlaceChoice) {
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   let saved = '';
+  let visits = 0;
 
   const draftPlan = (): NewSessionDraftPlan => {
     const { place, picked, side, worktree, name, agent } = state();
@@ -70,6 +73,20 @@ export function draftKeeper({ host, catalog, state, set, subscribe, endWalk }: P
     await saveDraft();
     blank();
   };
+  /** The screen of a new session is open until what it gives is called. What is written then goes to the host, and the next one begins blank; one that could not be kept whole stays here. */
+  const show = () => {
+    const visit = ++visits;
+    const settled = async () => {
+      if (written(state()) === false) return;
+      await settle();
+      if (visit !== visits || state().sending) return;
+      const saving = saveDraft();
+      const { draftId } = state();
+      await saving;
+      if (visit === visits && draftId !== undefined && draftId === state().draftId && state().files.every(({ copy }) => copy !== undefined)) blank();
+    };
+    return () => void settled().catch(() => {}); // it is still here
+  };
   const fill = async (plan: NewSessionDraftPlan) => {
     if (plan.agent !== undefined && (catalog.state().offers === undefined || found(catalog.state(), plan.agent))) agents.choose(plan.agent, plan.options ?? {});
     const wants = { worktree: plan.worktree, worktreeName: plan.worktreeName, branch: plan.branch, startFrom: plan.startFrom };
@@ -93,7 +110,7 @@ export function draftKeeper({ host, catalog, state, set, subscribe, endWalk }: P
 
   return {
     save: saveDraft,
-    leave,
+    show,
     blank,
     /** Throws away what is written, and the copy on the host. */
     discard,

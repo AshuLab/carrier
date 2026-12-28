@@ -27,7 +27,7 @@ export function newSessionStore(host: HostConnection, catalog: Catalog, memory: 
   const prompts = newSessionPrompts(memory);
   const walk = recall({ content: () => ({ text: state().text, files: state().files }), put: set, sent: prompts.recent });
   subscribe(walk.follow);
-  const draft = draftKeeper({ ...parts, state: () => ({ ...state(), ...walk.written() }), subscribe, endWalk: walk.cancel }, agent, place);
+  const draft = draftKeeper({ ...parts, state: () => ({ ...state(), ...walk.written() }), settle: files.settle, subscribe, endWalk: walk.cancel }, agent, place);
 
   const onCatalog = () => {
     agent.check();
@@ -77,7 +77,7 @@ export function newSessionStore(host: HostConnection, catalog: Catalog, memory: 
     files,
 
     saveDraft: draft.save,
-    leave: draft.leave,
+    show: draft.show,
     discard: draft.discard,
     openDraft: draft.open,
     deleteDraft: draft.remove,

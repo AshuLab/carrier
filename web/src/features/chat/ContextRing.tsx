@@ -10,10 +10,10 @@ import { NEAR, noLimitsWords, ringWords } from './context-words.ts';
 import { tokenWords } from './figures.ts';
 
 const locale = navigator.language;
-type Props = { context?: { tokens: number; window?: number }; usage: UsageStore; account: string; /** The name of the session's host when it is another one. */ otherHost?: string; /** Absent for a session of another host, whose usage is not the page's. */ openUsage?(): void };
+type Props = { /** A session that is still to begin has no context to tell. */ isNew?: boolean; context?: { tokens: number; window?: number }; usage: UsageStore; account: string; /** The name of the session's host when it is another one. */ otherHost?: string; /** Absent for a session of another host, whose usage is not the page's. */ openUsage?(): void };
 
 /** How full the context is and, inside, how much of the account's shortest limit was used; open, all of them. */
-export function ContextRing({ context, usage, account, otherHost, openUsage }: Props) {
+export function ContextRing({ isNew, context, usage, account, otherHost, openUsage }: Props) {
   const state = useSyncExternalStore(usage.subscribe, usage.state);
   const limits = accountUsage(state.quotas, account);
   const first = limits?.meters[0]?.meter;
@@ -29,7 +29,7 @@ export function ContextRing({ context, usage, account, otherHost, openUsage }: P
         </svg>
       </PopoverTrigger>
       <PopoverContent className="w-72 gap-4" align="end">
-        {words === undefined && <p className="text-sm text-muted-foreground">{copy.usageContextUnknown(locale)}</p>}
+        {words === undefined && isNew !== true && <p className="text-sm text-muted-foreground">{copy.usageContextUnknown(locale)}</p>}
         {words && <Progress value={(full ?? 0) * 100}><ProgressLabel>{copy.usageContext(locale)}</ProgressLabel><span className="ml-auto text-sm text-muted-foreground tabular-nums">{words}</span></Progress>}
         {limits?.meters.map(({ kind, meter }) => (
           <Progress key={kind} value={Math.round((meter.solid + meter.refilling) * 100)}><ProgressLabel>{copy.usageWindowName(locale, { which: kind })}</ProgressLabel><ProgressValue /></Progress>

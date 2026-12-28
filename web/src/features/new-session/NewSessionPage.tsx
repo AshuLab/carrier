@@ -1,17 +1,17 @@
-import { ArrowUpIcon, FileClockIcon } from '@/components/icons';
+import { ArrowUpIcon } from '@/components/icons';
 import { useEffect, useSyncExternalStore } from 'react';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
-import { toast } from '@/components/ui/toast';
 import type { Host, Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import { sendSteps } from '../../core/new-session/send-steps.ts';
-import { canSend, written } from '../../core/new-session/state.ts';
+import { canSend } from '../../core/new-session/state.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
-import { AgentOptions } from '../message/AgentOptions.tsx';
-import { AsideList } from '../message/AsideList.tsx';
+import { ContextRing } from '../chat/ContextRing.tsx';
+import { AgentMenu } from '../message/AgentMenu.tsx';
 import { MessageFrame } from '../message/MessageFrame.tsx';
 import { useSuggestions } from '../message/useSuggestions.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
@@ -22,18 +22,19 @@ import { PlaceNotices } from './PlaceNotices.tsx';
 import { SendSteps } from './SendSteps.tsx';
 
 const locale = navigator.language;
-type Props = { hosts: Hosts; host: Host; otherHost?: string; where: Navigation; preferences: PreferencesStore; aside: AsideMessages; sent(session: { sessionId: string; message: string; typedSince: string }): void };
+type Props = { hosts: Hosts; host: Host; otherHost?: string; where: Navigation; preferences: PreferencesStore; aside: AsideMessages; dictation: Dictation; sent(session: { sessionId: string; message: string; typedSince: string }): void };
 
 /** Where a session begins: the place it works in, its agent and its first message. */
-export function NewSessionPage({ hosts, host, otherHost, where, preferences, aside, sent }: Props) {
-  const { catalog, newSession: store, sessions } = host;
+export function NewSessionPage({ hosts, host, otherHost, where, preferences, aside, dictation, sent }: Props) {
+  const { catalog, newSession: store, sessions, usage } = host;
   const state = useSyncExternalStore(store.subscribe, store.state);
   const has = useSyncExternalStore(catalog.subscribe, catalog.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const { sessions: listed } = useSyncExternalStore(sessions.subscribe, sessions.state);
   useEffect(() => void catalog.refresh(), [catalog]); // the settings may have changed since
+  useEffect(() => void usage.readUnlessRecent(), [usage]);
+  useEffect(() => store.show(), [store]);
   const suggestions = useSuggestions(store, { text: state.text, references: state.references, commands: state.offered.commands, offers: has.offers, sessions: listed });
-  const isWritten = written(state);
   const { place } = state;
   const note = place?.kind === 'project' ? copy.newSessionProjectNote(locale, { folder: place.folder }) : place?.kind === 'scratch' ? copy.newSessionScratchNote(locale) : undefined;
   const send = () => void store.send().then((session) => session && sent(session));
@@ -41,9 +42,9 @@ export function NewSessionPage({ hosts, host, otherHost, where, preferences, asi
     <>
       <PageHeader where={where} title={copy.sessionsNew(locale)} subtitle={otherHost} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
-        <div className="m-auto flex w-full max-w-3xl flex-col gap-4">
-          <div><h2 className="text-2xl font-semibold">{copy.newSessionTitle(locale)}</h2><p className="text-muted-foreground">{copy.newSessionSubtitle(locale)}</p></div>
-          <div className="flex flex-wrap items-center gap-2"><HostChoice {...{ hosts, host, where }} /><PlaceDialog host={host} otherHost={otherHost} /><BranchChoice store={store} has={has} /></div>
+        <div className="m-auto flex w-full max-w-[51.25rem] flex-col gap-4">
+          <div className="mb-4 text-center"><h2 className="text-3xl font-semibold tracking-tight text-balance">{copy.newSessionTitle(locale)}</h2><p className="mt-1 text-lg text-balance text-muted-foreground">{copy.newSessionSubtitle(locale)}</p></div>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><HostChoice {...{ hosts, host, where }} />{copy.newSessionWorkIn(locale)}<PlaceDialog host={host} otherHost={otherHost} /><BranchChoice store={store} has={has} /></div>
           <MessageFrame
             host={host.connection}
             box={store}
@@ -53,19 +54,11 @@ export function NewSessionPage({ hosts, host, otherHost, where, preferences, asi
             chosen={chosen}
             suggestions={suggestions}
             send={send}
-            tools={
-              <>
-                <AsideList aside={aside} box={store} empty={isWritten === false} origin={copy.sessionsNew(locale)} />
-                <AgentOptions offers={has.offers} agent={state.agent} chooseAgent={store.chooseAgent} options={store.options()} chooseOption={store.chooseOption} />
-                {state.loadingOptions && <Spinner aria-label={copy.newSessionReadingOptions(locale)} />}
-              </>
-            }
-            actions={
-              <>
-                {isWritten && <InputGroupButton size="icon-sm" aria-label={copy.chatDraftSave(locale)} title={copy.chatDraftSave(locale)} onClick={() => void store.leave().catch((error: Error) => toast.add({ type: 'error', title: error.message }))}><FileClockIcon /></InputGroupButton>}
-                <InputGroupButton type="submit" variant="default" size="icon-sm" aria-label={copy.newSessionSend(locale)} title={canSend(state, has) ? copy.newSessionSend(locale) : copy.newSessionSendHelp(locale)} disabled={canSend(state, has) === false}>{state.sending ? <Spinner /> : <ArrowUpIcon />}</InputGroupButton>
-              </>
-            }
+            drafts={{ aside, box: store, origin: copy.sessionsNew(locale) }}
+            dictation={dictation}
+            tools={<AgentMenu offers={has.offers} agent={state.agent} chooseAgent={store.chooseAgent} options={store.options()} chooseOption={store.chooseOption} note={state.loadingOptions ? copy.newSessionReadingOptions(locale) : (state.optionsProblem?.message ?? copy.newSessionEmptyOptions(locale))} />}
+            meter={chosen['chat.showsContextUsage'] && state.agent && <ContextRing isNew usage={usage} account={has.offers?.agents.find(({ name }) => name === state.agent)?.account ?? state.agent} otherHost={otherHost} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} />}
+            actions={<InputGroupButton type="submit" variant="default" size="icon-sm" className="rounded-full" aria-label={copy.newSessionSend(locale)} title={canSend(state, has) ? copy.newSessionSend(locale) : copy.newSessionSendHelp(locale)} disabled={canSend(state, has) === false}>{state.sending ? <Spinner /> : <ArrowUpIcon />}</InputGroupButton>}
           />
           <PlaceNotices store={store} state={state} has={has} />
           <SendSteps steps={sendSteps(state, has)} note={note} />

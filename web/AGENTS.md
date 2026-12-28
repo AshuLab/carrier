@@ -16,7 +16,7 @@ A dependency only points down.
   The screens have the parts of the Mac app's, in the same places; what they share is in `src/components/`.
   A `*-words.ts` turns what `core` says into words, and has the tests of the area.
   `fleet/` is its home, with `setup/` for the first setup and `epic/` for the page of one epic.
-  `message/MessageFrame.tsx` is the one box a message is written in, for a session and for a new one.
+  `message/MessageFrame.tsx` is the one box a message is written in, for a session and for a new one, with its drafts and its microphone; `AgentMenu.tsx` is the button of its account and options.
 - `src/components/`: Carrier's own pieces, which every screen is made of ([COMPONENTS.md](COMPONENTS.md)).
 - `src/components/ui/`: what they are made of, written by shadcn over Base UI and ours to change. `Providers.tsx` is what they need around them.
   `src/lib` and `src/hooks` are what they use, and `src/index.css` has the colors and the sizes.
@@ -50,7 +50,7 @@ What `core` has, a folder for each part of the app:
   `rows.ts` is what a session is for the person (its status, its project, its place), `groups.ts` and `filter.ts` how rows are ordered and found, and `lists.ts` the four lists made with them: the sidebar, the Sessions page, the Archive and the snoozed.
   `menu.ts` is what can be done with one now, and why something cannot.
   `snooze.ts` and `archive.ts` have when a session can be put off or away.
-- `message/`: what a message is made of and what a box does with it, for the chat and for a new session: the words (`composing.ts`: `/`, `@`, quotes and what the button does), the files and folders (`attachments.ts`; `sent.ts` reads the ones of a message that was sent), the long texts pasted in it (`pasted.ts`), where a quote came from (`quote-source.ts`), the messages sent before (`recall.ts`) and the ones put aside (`aside.ts`), the models and reasoning (`agent-options.ts`) and what turns them into a draft (`drafts.ts`).
+- `message/`: what a message is made of and what a box does with it, for the chat and for a new session: the words (`composing.ts`: `/`, `@`, quotes and what the button does), the files and folders (`attachments.ts`; `sent.ts` reads the ones of a message that was sent), the long texts pasted in it (`pasted.ts`), where a quote came from (`quote-source.ts`), what the menu of an agent shows (`agent-menu.ts`), the messages sent before (`recall.ts`) and the ones put aside (`aside.ts`), the models and reasoning (`agent-options.ts`) and what turns them into a draft (`drafts.ts`).
 - `new-session/`: the session being written, the rules of [the Mac app's](../docs/macos/new-session.md). Nothing exists on the host until `send`, which sends one plan.
   `new-session.ts` is what a screen uses, made of `state.ts`, `place.ts`, `worktree-name.ts`, `agent.ts` and `draft.ts`; `place-options.ts` is what there is to choose from besides the projects, `send-steps.ts` what sending does before the agent starts, and `prompts.ts` the first messages of the ones before.
 - `chat/`: `conversation.ts` is one session's transcript, its approvals and options, and what the person does (answer, stop, fork, change its agent, go on with a preparation or cancel it); `message-box.ts` is where the next message is written, queued, steered and sent from, with `box-draft.ts` (the copy the host keeps until it is sent) and `next-agent.ts` (who gets it and with what options).

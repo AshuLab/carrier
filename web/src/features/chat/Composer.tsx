@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { InputGroupButton } from '@/components/ui/input-group';
 import type { OpenConversation } from '../../core/chat/conversations.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { HostConnection } from '../../core/host/host.ts';
 import type { Catalog } from '../../core/host/catalog.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
@@ -11,8 +12,7 @@ import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import { activityOf } from '../../core/sessions/activity.ts';
 import type { ListedSession } from '../../core/sessions/sessions.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
-import { AgentOptions } from '../message/AgentOptions.tsx';
-import { AsideList } from '../message/AsideList.tsx';
+import { AgentMenu } from '../message/AgentMenu.tsx';
 import { MessageFrame } from '../message/MessageFrame.tsx';
 import { useSuggestions } from '../message/useSuggestions.ts';
 import { titleOf } from '../sessions/session-words.ts';
@@ -20,10 +20,10 @@ import { ContextRing } from './ContextRing.tsx';
 
 const locale = navigator.language;
 const words: Record<SendAction, string> = { send: copy.chatSend(locale), steer: copy.chatSteer(locale), queue: copy.chatQueue(locale), interrupt: copy.chatInterrupt(locale), stop: copy.chatStop(locale) };
-type Props = Pick<OpenConversation, 'box' | 'conversation'> & { host: HostConnection; openUsage?(): void; /** What Esc does in place of what it does to the turn. */ escape?(): void; sessionId: string; catalog: Catalog; sessions: ListedSession[]; preferences: PreferencesStore; aside: AsideMessages; usage: UsageStore; context?: { tokens: number; window?: number }; otherHost?: string; run(action: Promise<unknown>): void };
+type Props = Pick<OpenConversation, 'box' | 'conversation'> & { host: HostConnection; openUsage?(): void; /** What Esc does in place of what it does to the turn. */ escape?(): void; sessionId: string; catalog: Catalog; sessions: ListedSession[]; preferences: PreferencesStore; aside: AsideMessages; dictation: Dictation; usage: UsageStore; context?: { tokens: number; window?: number }; otherHost?: string; run(action: Promise<unknown>): void };
 
 /** Where the next message of a session is written, with its agent and options. */
-export function Composer({ host, openUsage, box, conversation, sessionId, catalog, sessions, preferences, aside, usage, context, otherHost, escape, run }: Props) {
+export function Composer({ host, openUsage, box, conversation, sessionId, catalog, sessions, preferences, aside, dictation, usage, context, otherHost, escape, run }: Props) {
   const written = useSyncExternalStore(box.subscribe, box.state);
   const { session } = useSyncExternalStore(conversation.subscribe, conversation.state);
   const { offers } = useSyncExternalStore(catalog.subscribe, catalog.state);
@@ -53,22 +53,15 @@ export function Composer({ host, openUsage, box, conversation, sessionId, catalo
       suggestions={suggestions}
       send={send}
       escape={escape ?? (() => run(box.escape()))}
-      tools={
-        <>
-          <AsideList aside={aside} box={box} empty={isEmpty} origin={titleOf(session ?? { title: null })} />
-          <AgentOptions offers={offers} agent={agent} chooseAgent={box.chooseAgent} options={options} note={options.length === 0 && agent ? noteOf(agent) : undefined} chooseOption={(id, value) => run(box.chooseOption(id, value))} />
-        </>
-      }
-      actions={
-        <>
-          {chosen['chat.showsContextUsage'] && session && <ContextRing context={context} usage={usage} account={offers?.agents.find(({ name }) => name === session.agent)?.account ?? session.agent} otherHost={otherHost} openUsage={openUsage} />}
-          {action === 'stop' ? (
-            <InputGroupButton variant="default" size="icon-sm" aria-label={words.stop} title={words.stop} onClick={() => run(conversation.stopAll())}><SquareIcon className="fill-current" /></InputGroupButton>
+      drafts={{ aside, box, origin: titleOf(session ?? { title: null }) }}
+      dictation={dictation}
+      tools={<AgentMenu offers={offers} agent={agent} chooseAgent={box.chooseAgent} options={options} note={options.length === 0 && agent ? noteOf(agent) : undefined} chooseOption={(id, value) => run(box.chooseOption(id, value))} isBusy={['preparing', 'working', 'waiting'].includes(activity)} />}
+      meter={chosen['chat.showsContextUsage'] && session && <ContextRing context={context} usage={usage} account={offers?.agents.find(({ name }) => name === session.agent)?.account ?? session.agent} otherHost={otherHost} openUsage={openUsage} />}
+      actions={action === 'stop' ? (
+            <InputGroupButton variant="default" size="icon-sm" className="rounded-full" aria-label={words.stop} title={words.stop} onClick={() => run(conversation.stopAll())}><SquareIcon className="fill-current" /></InputGroupButton>
           ) : (
-            <InputGroupButton type="submit" variant="default" size={action === 'send' ? 'icon-sm' : 'sm'} aria-label={words[action]} title={words[action]} disabled={isEmpty}><ArrowUpIcon />{action !== 'send' && words[action]}</InputGroupButton>
+            <InputGroupButton type="submit" variant="default" size={action === 'send' ? 'icon-sm' : 'sm'} className="rounded-full" aria-label={words[action]} title={words[action]} disabled={isEmpty}><ArrowUpIcon />{action !== 'send' && words[action]}</InputGroupButton>
           )}
-        </>
-      }
     />
   );
 }

@@ -1,0 +1,597 @@
+{
+  "models": {
+    "models": [
+      {
+        "id": "parakeet-ultra",
+        "does": "hears",
+        "name": "Parakeet Ultra",
+        "maker": "Moondream, NVIDIA",
+        "licence": "CC-BY-4.0",
+        "card": "https://huggingface.co/moondream/parakeet-ultra",
+        "languages": [
+          "bg",
+          "hr",
+          "cs",
+          "da",
+          "nl",
+          "en",
+          "et",
+          "fi",
+          "fr",
+          "de",
+          "el",
+          "hu",
+          "it",
+          "lv",
+          "lt",
+          "mt",
+          "pl",
+          "pt",
+          "ro",
+          "sk",
+          "sl",
+          "es",
+          "sv",
+          "ru",
+          "uk"
+        ],
+        "detectsLanguage": true,
+        "partial": "chunked",
+        "inCalls": true,
+        "bytes": 671607441,
+        "state": {
+          "is": "absent"
+        },
+        "inUse": false
+      },
+      {
+        "id": "parakeet-tdt-v3",
+        "does": "hears",
+        "name": "Parakeet TDT v3",
+        "maker": "NVIDIA",
+        "licence": "CC-BY-4.0",
+        "card": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+        "languages": [
+          "bg",
+          "hr",
+          "cs",
+          "da",
+          "nl",
+          "en",
+          "et",
+          "fi",
+          "fr",
+          "de",
+          "el",
+          "hu",
+          "it",
+          "lv",
+          "lt",
+          "mt",
+          "pl",
+          "pt",
+          "ro",
+          "sk",
+          "sl",
+          "es",
+          "sv",
+          "ru",
+          "uk"
+        ],
+        "detectsLanguage": true,
+        "partial": "chunked",
+        "inCalls": true,
+        "bytes": 671607391,
+        "state": {
+          "is": "absent"
+        },
+        "inUse": false
+      },
+      {
+        "id": "whisper-turbo",
+        "does": "hears",
+        "name": "Whisper large v3 turbo",
+        "maker": "OpenAI",
+        "licence": "MIT",
+        "card": "https://huggingface.co/openai/whisper-large-v3-turbo",
+        "languages": [
+          "bg",
+          "hr",
+          "cs",
+          "da",
+          "nl",
+          "en",
+          "et",
+          "fi",
+          "fr",
+          "de",
+          "el",
+          "hu",
+          "it",
+          "lv",
+          "lt",
+          "mt",
+          "pl",
+          "pt",
+          "ro",
+          "sk",
+          "sl",
+          "es",
+          "sv",
+          "ru",
+          "uk",
+          "ar",
+          "ca",
+          "gl",
+          "he",
+          "hi",
+          "id",
+          "ja",
+          "ko",
+          "no",
+          "tr",
+          "vi",
+          "zh"
+        ],
+        "detectsLanguage": true,
+        "partial": "atTheEnd",
+        "inCalls": false,
+        "bytes": 1036613791,
+        "state": {
+          "is": "absent"
+        },
+        "inUse": false
+      },
+      {
+        "id": "supertonic-3",
+        "does": "speaks",
+        "name": "Supertonic 3",
+        "maker": "Supertone",
+        "licence": "OpenRAIL-M",
+        "card": "https://huggingface.co/Supertone/supertonic-3",
+        "languages": [
+          "en",
+          "ko",
+          "ja",
+          "ar",
+          "bg",
+          "cs",
+          "da",
+          "de",
+          "el",
+          "es",
+          "et",
+          "fi",
+          "fr",
+          "hi",
+          "hr",
+          "hu",
+          "id",
+          "it",
+          "lt",
+          "lv",
+          "nl",
+          "pl",
+          "pt",
+          "ro",
+          "ru",
+          "sk",
+          "sl",
+          "sv",
+          "tr",
+          "uk",
+          "vi"
+        ],
+        "voices": [
+          {
+            "id": "f1",
+            "name": "F1",
+            "female": true
+          },
+          {
+            "id": "f2",
+            "name": "F2",
+            "female": true
+          },
+          {
+            "id": "f3",
+            "name": "F3",
+            "female": true
+          },
+          {
+            "id": "f4",
+            "name": "F4",
+            "female": true
+          },
+          {
+            "id": "f5",
+            "name": "F5",
+            "female": true
+          },
+          {
+            "id": "m1",
+            "name": "M1",
+            "female": false
+          },
+          {
+            "id": "m2",
+            "name": "M2",
+            "female": false
+          },
+          {
+            "id": "m3",
+            "name": "M3",
+            "female": false
+          },
+          {
+            "id": "m4",
+            "name": "M4",
+            "female": false
+          },
+          {
+            "id": "m5",
+            "name": "M5",
+            "female": false
+          }
+        ],
+        "bytes": 145295768,
+        "state": {
+          "is": "absent"
+        },
+        "inUse": false
+      }
+    ]
+  },
+  "notices": [
+    {
+      "event": "models",
+      "models": [
+        {
+          "id": "parakeet-ultra",
+          "does": "hears",
+          "name": "Parakeet Ultra",
+          "maker": "Moondream, NVIDIA",
+          "licence": "CC-BY-4.0",
+          "card": "https://huggingface.co/moondream/parakeet-ultra",
+          "languages": [
+            "bg",
+            "hr",
+            "cs",
+            "da",
+            "nl",
+            "en",
+            "et",
+            "fi",
+            "fr",
+            "de",
+            "el",
+            "hu",
+            "it",
+            "lv",
+            "lt",
+            "mt",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "es",
+            "sv",
+            "ru",
+            "uk"
+          ],
+          "detectsLanguage": true,
+          "partial": "chunked",
+          "inCalls": true,
+          "bytes": 671607441,
+          "state": {
+            "is": "absent"
+          },
+          "inUse": false
+        },
+        {
+          "id": "parakeet-ultra",
+          "does": "hears",
+          "name": "Parakeet Ultra",
+          "maker": "Moondream, NVIDIA",
+          "licence": "CC-BY-4.0",
+          "card": "https://huggingface.co/moondream/parakeet-ultra",
+          "languages": [
+            "bg",
+            "hr",
+            "cs",
+            "da",
+            "nl",
+            "en",
+            "et",
+            "fi",
+            "fr",
+            "de",
+            "el",
+            "hu",
+            "it",
+            "lv",
+            "lt",
+            "mt",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "es",
+            "sv",
+            "ru",
+            "uk"
+          ],
+          "detectsLanguage": true,
+          "partial": "chunked",
+          "inCalls": true,
+          "bytes": 671607441,
+          "state": {
+            "is": "downloading",
+            "part": 0.25
+          },
+          "inUse": false
+        },
+        {
+          "id": "parakeet-ultra",
+          "does": "hears",
+          "name": "Parakeet Ultra",
+          "maker": "Moondream, NVIDIA",
+          "licence": "CC-BY-4.0",
+          "card": "https://huggingface.co/moondream/parakeet-ultra",
+          "languages": [
+            "bg",
+            "hr",
+            "cs",
+            "da",
+            "nl",
+            "en",
+            "et",
+            "fi",
+            "fr",
+            "de",
+            "el",
+            "hu",
+            "it",
+            "lv",
+            "lt",
+            "mt",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "es",
+            "sv",
+            "ru",
+            "uk"
+          ],
+          "detectsLanguage": true,
+          "partial": "chunked",
+          "inCalls": true,
+          "bytes": 671607441,
+          "state": {
+            "is": "failed",
+            "error": "There is not enough space on the disk",
+            "code": "audio.noSpace",
+            "params": {}
+          },
+          "inUse": false
+        },
+        {
+          "id": "parakeet-ultra",
+          "does": "hears",
+          "name": "Parakeet Ultra",
+          "maker": "Moondream, NVIDIA",
+          "licence": "CC-BY-4.0",
+          "card": "https://huggingface.co/moondream/parakeet-ultra",
+          "languages": [
+            "bg",
+            "hr",
+            "cs",
+            "da",
+            "nl",
+            "en",
+            "et",
+            "fi",
+            "fr",
+            "de",
+            "el",
+            "hu",
+            "it",
+            "lv",
+            "lt",
+            "mt",
+            "pl",
+            "pt",
+            "ro",
+            "sk",
+            "sl",
+            "es",
+            "sv",
+            "ru",
+            "uk"
+          ],
+          "detectsLanguage": true,
+          "partial": "chunked",
+          "inCalls": true,
+          "bytes": 671607441,
+          "state": {
+            "is": "ready"
+          },
+          "inUse": false
+        }
+      ]
+    },
+    {
+      "event": "heard",
+      "stream": "s",
+      "heard": {
+        "is": "partial",
+        "firm": "one ",
+        "tentative": "two"
+      }
+    },
+    {
+      "event": "heard",
+      "stream": "s",
+      "heard": {
+        "is": "final",
+        "text": "one two"
+      }
+    },
+    {
+      "event": "heard",
+      "stream": "s",
+      "heard": {
+        "is": "ended"
+      }
+    },
+    {
+      "event": "heard",
+      "stream": "s",
+      "heard": {
+        "is": "began"
+      }
+    },
+    {
+      "event": "heard",
+      "stream": "s",
+      "heard": {
+        "is": "talking",
+        "text": "one"
+      }
+    },
+    {
+      "event": "heard",
+      "stream": "s",
+      "heard": {
+        "is": "nothing"
+      }
+    },
+    {
+      "event": "heard",
+      "stream": "s",
+      "heard": {
+        "is": "said",
+        "text": "one two"
+      }
+    },
+    {
+      "event": "heard",
+      "stream": "s",
+      "heard": {
+        "is": "failed",
+        "error": "The speech model stopped: it failed while hearing",
+        "code": "audio.stopped",
+        "params": {
+          "detail": "it failed while hearing"
+        }
+      }
+    },
+    {
+      "event": "sound",
+      "utterance": "u",
+      "sound": "AAAAIADg/38BgA==",
+      "rate": 44100
+    }
+  ],
+  "requests": [
+    {
+      "id": 1,
+      "cmd": "models"
+    },
+    {
+      "id": 2,
+      "cmd": "download",
+      "model": "parakeet-ultra"
+    },
+    {
+      "id": 3,
+      "cmd": "cancelDownload",
+      "model": "parakeet-ultra"
+    },
+    {
+      "id": 4,
+      "cmd": "deleteModel",
+      "model": "parakeet-ultra"
+    },
+    {
+      "id": 5,
+      "cmd": "prepare",
+      "model": "parakeet-ultra"
+    },
+    {
+      "id": 6,
+      "cmd": "listen",
+      "stream": "s",
+      "model": "parakeet-ultra",
+      "language": null,
+      "how": "dictation"
+    },
+    {
+      "id": 7,
+      "cmd": "listen",
+      "stream": "s",
+      "model": "parakeet-ultra",
+      "language": "es",
+      "how": "call"
+    },
+    {
+      "id": 8,
+      "cmd": "hear",
+      "stream": "s",
+      "sound": "AAAAIADg/38BgA=="
+    },
+    {
+      "id": 9,
+      "cmd": "follow",
+      "stream": "s",
+      "on": true
+    },
+    {
+      "id": 10,
+      "cmd": "forget",
+      "stream": "s"
+    },
+    {
+      "id": 11,
+      "cmd": "finish",
+      "stream": "s"
+    },
+    {
+      "id": 12,
+      "cmd": "leave",
+      "stream": "s"
+    },
+    {
+      "id": 13,
+      "cmd": "speak",
+      "utterance": "u",
+      "model": "supertonic-3",
+      "voice": "f1",
+      "language": "es",
+      "text": "Hola."
+    },
+    {
+      "id": 14,
+      "cmd": "hush",
+      "utterance": "u"
+    }
+  ],
+  "samples": [
+    0,
+    0.25,
+    -0.25,
+    1,
+    -1
+  ],
+  "decoded": [
+    0,
+    0.25,
+    -0.25,
+    0.999969482421875,
+    -0.999969482421875
+  ]
+}

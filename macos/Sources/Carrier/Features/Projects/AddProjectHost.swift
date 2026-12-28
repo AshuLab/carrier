@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// Where the shared sheet works: the host select beside the search field and what says which host a screen or a problem is of (docs/adr/server/0080). Add project is This Mac's and has no select; in New session the sheet acts
+// Where the shared sheet works: the host select beside the search field and what says which host a screen or a problem is of (docs/adr/server/0080). Add project is of the host it was opened for and has no select; in New session the sheet acts
 // on the draft's host, and choosing another host in the select changes the host of that draft alone: no host becomes "the one in use", and the sheet reads the new one again.
 
 extension AddProjectSheet {
@@ -15,9 +15,9 @@ extension AddProjectSheet {
     }
 
     /// The hosts this use of the sheet talks to (`projectSheetHosts`).
-    var hosts: ProjectSheetHosts { projectSheetHosts(mode: mode, draftHost: newSession?.hostId, hosts: hostRows.map(\.id), showAll: showAll) }
+    var hosts: ProjectSheetHosts { projectSheetHosts(mode: mode, draftHost: mode == .settings ? settingsHost : newSession?.hostId, hosts: hostRows.map(\.id), showAll: showAll) }
 
-    /// The host the sheet acts on: This Mac in Add project, the draft's host in New session.
+    /// The host the sheet acts on: the one it was opened for in Add project, the draft's host in New session.
     var actingHost: String { hosts.acts }
 
     /// The client of the host the sheet acts on, for what the model of its projects does not ask: the sessions, GitHub and the branches of a repository. nil when the app no longer holds the host.

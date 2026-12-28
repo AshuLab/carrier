@@ -6,7 +6,7 @@
 # CARRIER_ARCH=x86_64 builds the Intel app: an x86_64-only binary (never a universal one, so the compile also works on an Apple Silicon runner) with its own update feed, appcast-intel.xml.
 # No CARRIER_ARCH is Apple Silicon: an arm64-only binary too, and the feed is appcast.xml. Both pass --arch because a release build of Swift 6.3's swiftbuild is universal without it, and the arm64 zip must hold one architecture.
 # The build number (CFBundleVersion) is what Sparkle compares: X.Y.Z -> X*10000 + Y*100 + Z, and 1 when no version is given.
-# The engine goes inside the app, in Contents/Resources/engine: one executable, `carrier`, that needs no Node.js, and its SQLite addon `sqlite.node` beside it,
+# The engine goes inside the app, in Contents/Resources/engine: one executable, `carrier`, that needs no Node.js, and beside it its SQLite addon `sqlite.node` and speech's `sherpa-onnx.node` with its two libraries,
 # built by ../scripts/build-engine-aot.sh with Bun AOT for the app's architecture (ADR 0108). It needs the Bun of ../.bun-version; CARRIER_BUN covers the Intel app built under Rosetta.
 # A release build always has it; a dev build only with CARRIER_EMBED_ENGINE=1, so the build of every day stays fast (and finds `carrier` as before: Homebrew's, or the one chosen in Settings).
 # CARRIER_ENGINE_DIR=<folder> bundles a folder build-engine-aot.sh already made instead of building one (check-app.sh and the release build many bundles from one engine).
@@ -74,10 +74,11 @@ if [ "$GIVEN" = true ] || [ "${CARRIER_EMBED_ENGINE:-}" = 1 ]; then
     ../scripts/build-engine-aot.sh --out "$ENGINE_SRC"
   fi
   [ -x "$ENGINE_SRC/carrier" ] || { echo "error: the engine folder $ENGINE_SRC has no executable carrier" >&2; exit 1; }
-  [ -f "$ENGINE_SRC/sqlite.node" ] || { echo "error: the engine folder $ENGINE_SRC has no sqlite.node" >&2; exit 1; }
-  # neither is universal: one of the other architecture would not start, or not load, at all
+  NATIVE=(sqlite.node sherpa-onnx.node libsherpa-onnx-c-api.dylib libonnxruntime.dylib)
+  for f in "${NATIVE[@]}"; do [ -f "$ENGINE_SRC/$f" ] || { echo "error: the engine folder $ENGINE_SRC has no $f" >&2; exit 1; }; done
+  # none is universal: one of the other architecture would not start, or not load, at all
   WANT_LIPO="${CARRIER_ARCH:-arm64}"
-  for f in carrier sqlite.node; do
+  for f in carrier "${NATIVE[@]}"; do
     [ "$(lipo -archs "$ENGINE_SRC/$f")" = "$WANT_LIPO" ] || { echo "error: $ENGINE_SRC/$f is $(lipo -archs "$ENGINE_SRC/$f"), the app is $WANT_LIPO" >&2; exit 1; }
   done
 fi

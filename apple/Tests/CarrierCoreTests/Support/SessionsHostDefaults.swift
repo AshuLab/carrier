@@ -53,6 +53,9 @@ extension SessionsHost {
     func offers() async throws -> HostOffers { HostOffers(rev: "", agents: try await agents()) }
     func harnessModels(_ harness: String) async throws -> [ModelOption] { throw NotFaked(request: "harnessModels") }
     func stopTask(_ id: String, task: String) async throws { throw NotFaked(request: "stopTask") }
+    func deleteProjectFolder(path: String) async throws -> [ProjectDeleteBlocker] { throw NotFaked(request: "deleteProjectFolder") }
+    func endedWork(_ id: String) async throws -> EndedWork { throw NotFaked(request: "endedWork") }
+    func clearWork(_ id: String, ids: [String]) async throws { throw NotFaked(request: "clearWork") }
     func close(_ id: String) async throws { throw NotFaked(request: "close") }
     func retryPreparation(_ id: String) async throws { throw NotFaked(request: "retryPreparation") }
     func cancelPreparation(_ id: String) async throws -> SessionPlan? { throw NotFaked(request: "cancelPreparation") }

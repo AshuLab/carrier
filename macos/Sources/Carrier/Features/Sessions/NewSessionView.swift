@@ -23,6 +23,7 @@ struct NewSessionView: View {
     @State private var floating = CGRect.zero
     @State private var titleFrame = CGRect.zero
     @State private var subtitleFrame = CGRect.zero
+    @AppStorage(Preference.chatShowsContextUsage) private var showsContextUsage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -232,7 +233,7 @@ struct NewSessionView: View {
         MessageBox(
             text: $model.text, attachments: $model.files, placeholder: model.hasWorkspace == false ? Copy.newSessionPlaceholderNone() : model.quote == nil ? Copy.newSessionPlaceholderWrite() : Copy.chatReplyPlaceholder(),
             dimmed: model.hasWorkspace == false, canSend: model.canSend, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
-            focus: $boxFocused, commands: model.agentCommands, picked: $model.pickedReferences, quote: $model.quote, folder: model.folder, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, attachNotice: $attachNotice, floating: { floating = $0 }, send: send
+            focus: $boxFocused, commands: model.agentCommands, picked: $model.pickedReferences, quote: $model.quote, folder: model.folder, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, uploads: model.uploads, host: model.hostId, folderRefusal: model.folderAttachRefusal, attachNotice: $attachNotice, floating: { floating = $0 }, meter: showsContextUsage ? limitsMeter : nil, send: send
         ) {
             ComposerMenuButton(
                 host: model.hostId,
@@ -246,6 +247,14 @@ struct NewSessionView: View {
                 choose: { option, value in model.choose(option: option, value: value) }
             )
         }
+    }
+
+    /// The ring of the limits of the account that is chosen, on the usage of the host the session begins on.
+    private var limitsMeter: AnyView? {
+        guard let agent = model.agent, let connection = HostConnections.shared.connection(for: model.hostId) else { return nil }
+        return AnyView(ContextUsageButton(
+            context: nil, account: connection.offers?.account(of: agent) ?? agent, store: connection.usage,
+            hostName: connection.isLocal ? nil : connection.name, busy: false, isNew: true))
     }
 
     private func send() {

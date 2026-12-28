@@ -108,6 +108,8 @@ public struct SessionRow: Equatable {
     public var unprepared = false
     /// A scratch session (ADR 0105): it belongs to no project, so its `workspace` says "Scratch" and the lists group it by this flag, never by that word.
     public var scratch = false
+    /// Its turn ended and the host still says it works, for agent work it started (a subagent).
+    public var turnEnded = false
     /// The session of a voice call: only its own window shows it, so no list, count or notice has it.
     public var call = false
     /// Unsent composer draft kept on the session's host (ADR 0110); shown in the sidebar only while this session is not focused.
@@ -132,6 +134,9 @@ public struct SessionRow: Equatable {
     /// a background process does not hold it, and a session that waits for the person still waits.
     public var isWorking: Bool { state == .working || (state != .waiting && background.contains { $0.agentWork }) }
 
+    /// What it is drawn as: `state`, but idle once the turn ended and only agent work goes on, which `isWorking` tells apart. Notices and marks read `state`: the session is not done.
+    public var turnState: SessionState { state == .working && turnEnded ? .idle : state }
+
     /// What the working session waits for in a line, as `waitingOnText` says it: only agent work, since a process does not hold it and is not what
     /// the model is on; nil when it does not work or waits for nothing of the agent's.
     public func waitingOn(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
@@ -141,7 +146,7 @@ public struct SessionRow: Equatable {
     /// What the Sessions home's line under the title says: it keeps "Working" while a turn runs (what its icon's violet ring says) and names the agent
     /// work it also waits for beside it; the cyan line of "Waiting on ..." is for a turn that ended (the cyan ring).
     public func homeStatus(bundle: Bundle? = nil, locale: Locale = .current) -> SessionHomeStatus {
-        switch state {
+        switch turnState {
         case .waiting: .waitingForYou
         case .working: .working(waitingOn: waitingOnText(background.filter(\.agentWork), bundle: bundle, locale: locale))
         case .idle, .done:
@@ -217,7 +222,7 @@ public struct WorkingOrder: Equatable {
             let id = rows[index].key
             // a session that waits for the person keeps the place it had, and one that was never seen working has none to keep
             guard rows[index].isWorking || (rows[index].state == .waiting && began[id] != nil) else { continue }
-            let turn = rows[index].state == .working
+            let turn = rows[index].turnState == .working
             // the agent works where it did not (it was between turns, held by what it started): a new turn, not the one before
             let start = turn && working.contains(id) == false ? rows[index].updatedAt : began[id] ?? rows[index].updatedAt
             next[id] = start

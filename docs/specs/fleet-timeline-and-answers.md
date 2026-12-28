@@ -107,6 +107,6 @@ Close
 ## Out of scope
 
 - Onboarding and Settings.
-- The iPhone, the web page and the desktop app.
+- The iPhone. The web page and the desktop app have it too, over the same requests (`web/src/features/fleet`).
 - Writing to an agent while it works.
 - Merging from Fleet: Ready for test leads to the pull request.

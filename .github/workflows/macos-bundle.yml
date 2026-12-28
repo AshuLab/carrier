@@ -93,7 +93,8 @@ jobs:
         with:
           bun-download-url: https://github.com/oven-sh/bun/releases/download/bun-v${{ steps.bun.outputs.version }}/bun-darwin-x64.zip
       # The app carries the engine as one executable (ADR 0108): build-app.sh has build-engine-aot.sh compile it from the repo's own dependencies.
-      - run: pnpm install --frozen-lockfile
+      # the Intel speech addon too, though this runner is Apple Silicon
+      - run: pnpm install --frozen-lockfile --cpu arm64 --cpu x64
       # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
       - name: Fetch libghostty-vt
         working-directory: macos/terminal

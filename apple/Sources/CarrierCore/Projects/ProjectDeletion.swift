@@ -1,7 +1,19 @@
 import Foundation
 
 // Deleting a project from disk (docs/adr/0040): what the Remove question offers, what stops it and what the person must confirm, and the move to the Trash.
-// Every step refuses before it acts and nothing is ever removed outright (the Trash). Only a project of This Mac's server is deleted from the app: another host's projects are read-only here (docs/adr/server/0080).
+// Every step refuses before it acts and nothing is ever removed outright (the Trash). Another host deletes the folder itself and for good (`ProjectsModel.deleteFolderOnHost`), and refuses while anything in it is not saved.
+
+/// What stops a host from deleting a project's folder: where it is and what would be lost.
+public struct ProjectDeleteBlocker: Decodable, Equatable, Sendable {
+    public enum Reason: String, Decodable, Sendable { case uncommitted, notPushed, sessionOpen }
+
+    public let path: String
+    public let reason: Reason
+
+    public init(path: String, reason: Reason) {
+        (self.path, self.reason) = (path, reason)
+    }
+}
 
 /// Whether the Remove question offers deleting from disk: only a folder Carrier made (`cloned`, `created`), never one the person added.
 public func canDeleteFromDisk(origin: String) -> Bool { origin == "cloned" || origin == "created" }

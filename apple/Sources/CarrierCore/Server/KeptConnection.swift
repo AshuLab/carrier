@@ -8,11 +8,15 @@ import Foundation
 actor KeptConnection {
     private var current: (address: ServiceAddress, connection: ServiceConnection)?
     private var opening: (address: ServiceAddress, task: Task<ServiceConnection, Error>)?
+    /// Bumped by each `letGo`: a request that began before it does not open another connection.
+    private var farewells = 0
     private var slow: (connection: ServiceConnection, since: ContinuousClock.Instant)?
 
     /// Runs `work` on the connection to `address`.
     func perform<Value: Sendable>(_ address: ServiceAddress, _ work: @Sendable (ServiceConnection) async throws -> Value) async throws -> Value {
+        let farewell = farewells
         for attempt in 0..<2 {
+            try Task.checkCancellation() // nobody waits for it, so it opens nothing
             let (connection, reused) = try await connection(for: address)
             let started = ContinuousClock.now
             do {
@@ -36,7 +40,7 @@ actor KeptConnection {
                 }
                 drop(connection)
                 // a connection that had been idle may have been closed by a service that went away a moment ago
-                if let error = error as? ControlError, error == .closed, reused, attempt == 0 { continue }
+                if let error = error as? ControlError, error == .closed, reused, attempt == 0, farewell == farewells { continue }
                 throw error
             }
         }
@@ -54,6 +58,12 @@ actor KeptConnection {
             opening = nil
             Task { try? await stale.value.close() }
         }
+    }
+
+    /// Ends the connection for good, as when the person removes the host: a request that waits on it fails and is not made again. One that begins later opens another.
+    func letGo() {
+        farewells += 1
+        reset()
     }
 
     private func answered(_ connection: ServiceConnection) {

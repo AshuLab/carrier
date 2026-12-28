@@ -44,14 +44,14 @@ extension AccentSwatches where Custom == CustomAccentDisc {
     }
 }
 
-/// The Mac's disc for any color, the last of the accent's swatches: every hue, which opens the color panel; once a color is picked, it fills the middle.
+/// The Mac's disc for any color, the last of the accent's swatches: a plus, which opens the color panel; once a color is picked, it is filled with it.
 struct CustomAccentDisc: View {
     @Binding var accent: AccentColor?
 
     var body: some View {
         let chosen = accent?.isCustom == true
         return ColorDisc(Copy.appearanceCustomAccent(), help: Copy.appearanceCustomColor(), chosen: chosen) {
-            MulticolorFace(picked: accent.flatMap { chosen ? Color($0.color) : nil })
+            AnyColorFace(picked: accent.flatMap { chosen ? Color($0.color) : nil })
         } action: {
             ColorPanelOpener.shared.open(color: accent.map { NSColor(Color($0.color)) } ?? .controlAccentColor) { picked in
                 guard let rgb = picked.usingColorSpace(.sRGB) else { return }

@@ -26,6 +26,16 @@ export const serverDevicesPathOf = (folder = carrierHome()) => join(folder, 'ser
 export const serverBlockedPathOf = (folder = carrierHome()) => join(folder, 'server', 'blocked.json');
 export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server', 'logs', 'server.log');
 
+/** The port and the key of a running `carrier web`, readable by the user only, which a second one reads to open a tab of it; and its log. */
+export const webStatePathOf = (folder = carrierHome()) => join(folder, 'web', 'web.json');
+/** The other machines `carrier web` uses, with their tokens: readable by the user only. */
+export const webHostsPathOf = (folder = carrierHome()) => join(folder, 'web', 'hosts.json');
+/** What was dictated in the page, with its text, and the counters of it, which hold none: this client's own, apart from the Mac app's. */
+export const webDictationPathsOf = (folder = carrierHome()) => ({ history: join(folder, 'web', 'dictations.jsonl'), statistics: join(folder, 'web', 'dictation-statistics.json'), audio: join(folder, 'web', 'dictation-audio') });
+export const webLogPathOf = (folder = carrierHome()) => join(folder, 'web', 'logs', 'web.log');
+/** What the desktop app keeps: its own files (the browser inside it, with the page's preferences), the port of its page, the log of the `carrier web` it runs and the copies of the Carrier it brings, one for each version. */
+export const desktopPathsOf = (folder = carrierHome()) => ({ browser: join(folder, 'desktop', 'browser'), port: join(folder, 'desktop', 'port'), log: join(folder, 'desktop', 'logs', 'web.log'), programs: join(folder, 'desktop', 'programs') });
+
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */
 export const providersPathOf = (folder = carrierHome()) => join(folder, 'providers.json');
 
@@ -92,4 +102,22 @@ export function sessionsPlacesOf(folder = carrierHome()): SessionsPlaces {
   const dir = join(folder, 'sessions');
   const state = join(dir, 'state');
   return { dir, state, socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), scratch: join(dir, 'scratch'), calls: join(dir, 'calls'), pending: join(dir, 'pending'), data: join(dir, 'data'), icons: join(dir, 'project-icons') };
+}
+
+/** Where the audio core keeps what it owns. The Mac app reads whether a model is there, and nothing else but the core writes in `dir`. */
+export type AudioPlaces = {
+  /** `<folder>/audio`. */
+  dir: string;
+  /** `audio.sock` and the lock. */
+  state: string;
+  socket: string;
+  logs: string;
+  /** One folder a model: `<model>`, with `complete` in it once it is whole and checked. */
+  models: string;
+};
+
+export function audioPlacesOf(folder = carrierHome()): AudioPlaces {
+  const dir = join(folder, 'audio');
+  const state = join(dir, 'state');
+  return { dir, state, socket: join(state, 'audio.sock'), logs: join(dir, 'logs'), models: join(dir, 'models') };
 }

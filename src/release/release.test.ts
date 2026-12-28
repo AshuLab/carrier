@@ -106,7 +106,7 @@ describe('release.yml, the two architectures', () => {
     expect(check).toContain('Contents/Resources/engine');
     expect(check).toContain("find mount/Carrier.app -name 'claude-agent-sdk-*'");
     expect(check).toContain('-type f -name node');
-    expect(check).toContain('for f in carrier sqlite.node; do');
+    expect(check).toContain('for f in carrier sqlite.node sherpa-onnx.node libsherpa-onnx-c-api.dylib libonnxruntime.dylib; do');
     expect(check).toContain('lipo -archs "$ENGINE/$f")" = "$ARCH"');
   });
 
@@ -186,7 +186,7 @@ describe('release.yml, the two architectures', () => {
       expect(workflow).toContain(`- ${leg}`);
     }
     const compile = steps.find((step) => step.name === 'Compile the engine')?.text ?? '';
-    expect(compile, 'the Intel Mac executable is made by an x64 Bun under Rosetta').toContain('if [ "$TARGET" = darwin-x64 ]; then export CARRIER_BUN="arch -x86_64 bun"; fi');
+    expect(compile, 'the Intel Mac executable is made by an x64 Bun under Rosetta').toMatch(/if \[ "\$TARGET" = darwin-x64 \]; then\n\s+pnpm install --frozen-lockfile --cpu arm64 --cpu x64\n\s+export CARRIER_BUN="arch -x86_64 bun"\n/);
     expect(compile).toContain('scripts/build-engine-aot.sh --out "$RUNNER_TEMP/engine"');
     const pack = steps.find((step) => step.name === 'Pack')?.text ?? '';
     expect(pack).toContain('scripts/pack-server.sh --platform "${TARGET%-*}" --arch "${TARGET#*-}" --engine "$RUNNER_TEMP/engine" --out "out/carrier-server-$VERSION-$TARGET.tar.gz"');

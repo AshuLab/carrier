@@ -58,7 +58,7 @@ final class FeedListView: NSScrollView {
         documentView = document
         wantsLayer = true
         document.wantsLayer = true
-        edge.colors = [0, 0.06, 1].map { CGColor(gray: 0, alpha: $0) }
+        edge.colors = [0, 1].map { CGColor(gray: 0, alpha: $0) }
         layer?.mask = edge
         document.arrange = { [unowned self] in arrange() }
         document.ordered = { [unowned self] in geometry.ids.compactMap { hosts[$0] } + pill.views }
@@ -272,10 +272,10 @@ final class FeedListView: NSScrollView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         edge.frame = bounds
-        let (from, to) = (contentInsets.top * 0.7 / height, contentInsets.top * 1.4 / height)
+        let (from, to) = (contentInsets.top / height, contentInsets.top * 1.4 / height)
         let flipped = layer?.contentsAreFlipped() == true
         (edge.startPoint, edge.endPoint) = flipped ? (CGPoint(x: 0.5, y: 0), CGPoint(x: 0.5, y: 1)) : (CGPoint(x: 0.5, y: 1), CGPoint(x: 0.5, y: 0))
-        edge.locations = [0, from, to].map { NSNumber(value: $0) }
+        edge.locations = [from, to].map { NSNumber(value: $0) }
         CATransaction.commit()
     }
 

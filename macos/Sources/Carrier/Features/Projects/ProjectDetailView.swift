@@ -14,7 +14,7 @@ struct ProjectDetailHost {
 }
 
 /// One project's screen (docs/macos/projects.md): its header (icon, name, host, repository, tags), then the groups Location, New sessions, Worktrees and disk, Watching and Remove, all asked
-/// of the model of the project's host, which is not always This Mac's, and written only when that host is This Mac (`writes`: another host's project is shown and never changed). `answered` is false when that host has said nothing of the project (it does not answer and there is
+/// of the model of the project's host, which is not always This Mac's, and written to it. `answered` is false when that host has said nothing of the project (it does not answer and there is
 /// no last answer): the page is then the banner and the header, made from the list's row.
 struct ProjectDetailView: View {
     @Environment(\.pieceTheme) var theme
@@ -50,10 +50,10 @@ struct ProjectDetailView: View {
     var everywhereAgent: String { everywhere.agent }
     var everywhereModel: String { everywhere.model }
     var everywhereEffort: String { everywhere.effort }
+    /// Whether Locate… of a project of another host is open.
+    @State var locating = false
     /// The question asked before the Carrier switch goes off.
     @State var confirmingStop = false
-    /// Whether the page can change the project: only a project of This Mac's server. Every control that writes is off, with `writes.reason()` as its help, when it is another host's.
-    var writes: ProjectPageWrites { ProjectPageWrites(hostIsHere: model.hostIsHere, hostName: host.server.title) }
 
     var body: some View {
         let page = ProjectPage(for: row)
@@ -82,12 +82,14 @@ struct ProjectDetailView: View {
         }
         .confirmationDialog(Copy.projectsRemoveDialog(name: row.name), isPresented: $choosingRemove, titleVisibility: .visible) {
             Button(Copy.projectsRemoveFromCarrier()) { Task { if await model.remove(path: row.path) { close() } } }
-            Button(Copy.projectsAlsoDelete(), role: .destructive) { Task { await deleteFromDisk(confirmed: false) } }
+            Button(Copy.projectsAlsoDelete(), role: .destructive) { Task { await model.hostIsHere ? deleteFromDisk(confirmed: false) : deleteOnHost() } }
             Button(Copy.projectsCancel(), role: .cancel) {}
         } message: {
             Text(Copy.projectsRemoveDialogMessage(
                 words: projectRemovalWords(),
-                delete: deleteFromDiskWords(worktrees: refs.reply(nil)?.refs.count ?? 0, bytes: model.disk[hostFolder(row.path, home: model.home)]?.bytes)))
+                delete: model.hostIsHere
+                    ? deleteFromDiskWords(worktrees: refs.reply(nil)?.refs.count ?? 0, bytes: model.disk[hostFolder(row.path, home: model.home)]?.bytes)
+                    : Copy.projectsDeleteOnDisk(path: row.path, host: model.hostName)))
         }
         .alert(deletionAsk?.title ?? "", isPresented: Binding(get: { deletionAsk != nil }, set: { if $0 == false { deletionAsk = nil } }), presenting: deletionAsk) { ask in
             Button(ask.canConfirm ? Copy.projectsCancel() : Copy.projectsOk(), role: .cancel) {}
@@ -95,6 +97,7 @@ struct ProjectDetailView: View {
         } message: { ask in
             Text(ask.message)
         }
+        .sheet(isPresented: $locating) { HostFolderSheet(model: model, purpose: .locateProject(name: row.name), choose: move).themed() }
         .refDialog($pendingRef, model: refs, scope: nil)
         .alert(Copy.projectsStopWatchingQuestion(repo: row.repo ?? ""), isPresented: $confirmingStop) {
             Button(Copy.projectsCancel(), role: .cancel) {}
@@ -138,9 +141,17 @@ struct ProjectDetailView: View {
         Task { await model.setWatching(on, repo: repo) }
     }
 
-    /// The project's new place, chosen in this Mac's folder panel; the folder goes through the check for folders that cannot be projects before the path is replaced.
+    /// The project's new place, chosen in this Mac's folder panel, or among the folders of its host when that is another machine.
     func locate() {
-        guard let folder = chooseLocatedFolder(of: row.name) else { return }
+        if model.hostIsHere {
+            if let folder = chooseLocatedFolder(of: row.name) { move(to: folder) }
+        } else {
+            locating = true
+        }
+    }
+
+    /// The folder goes through the check for folders that cannot be projects before the path is replaced.
+    private func move(to folder: String) {
         let path = row.path
         Task { if await model.locate(path: path, to: folder) { moved(folder) } }
     }
@@ -152,8 +163,8 @@ struct ProjectDetailView: View {
         headerButtons?.set(owner, [
             (
                 SettingsHeaderButton(
-                    title: pinned ? Copy.projectsPinned() : Copy.projectsPin(), icon: pinned ? .pinFilled : .pin, enabled: host.isDown == false && writes.canChange,
-                    help: writes.reason() ?? (pinned ? Copy.projectsUnpinHelp() : Copy.projectsPinHelp()), active: pinned),
+                    title: pinned ? Copy.projectsPinned() : Copy.projectsPin(), icon: pinned ? .pinFilled : .pin, enabled: host.isDown == false,
+                    help: pinned ? Copy.projectsUnpinHelp() : Copy.projectsPinHelp(), active: pinned),
                 { Task { await model.setPinned(!pinned, path: path) } }
             ),
             (

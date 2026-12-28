@@ -85,7 +85,7 @@ private func mixed() throws -> [SessionRow] {
     #expect(SessionRowContent(rows[3], showsWorkspace: false, parts: SessionRowParts(), now: listNow).place == .scratchFolder)
     #expect(SessionRowContent(rows[0], showsWorkspace: false, parts: SessionRowParts(), now: listNow).place == .baseFolder)
     #expect(Copy.sessionScratchFolder(bundle: english.bundle, locale: english.locale) == "Scratch folder")
-    #expect(conversationSubtitle(rows[3]) == "Scratch")
+    #expect(rows[3].workspace == "Scratch" && conversationWorktree(rows[3]) == nil)
     // no place when the person switched the branch part off
     #expect(SessionRowContent(rows[3], showsWorkspace: false, parts: SessionRowParts(branch: false), now: listNow).place == nil)
 }

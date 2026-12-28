@@ -9,6 +9,7 @@ public extension RecognizerID {
         case .apple: Copy.choiceRecognizerApple(bundle: bundle, locale: locale)
         case .fluidAudio: Copy.choiceRecognizerFluidAudio(bundle: bundle, locale: locale)
         case .whisper: Copy.choiceRecognizerWhisper(bundle: bundle, locale: locale)
+        case .carrier: Copy.choiceRecognizerCarrier(bundle: bundle, locale: locale)
         }
     }
 }

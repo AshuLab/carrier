@@ -20,18 +20,27 @@ extension PanelView {
     }
 
     func header(pageItems: AnyView?) -> some View {
-        WindowHeader(leadingInset: HeaderMetrics.leadingInset(sidebarShown: model.shell.sidebarShown, fullScreen: chrome.isFullScreen)) {
+        WindowHeader(leadingInset: HeaderMetrics.leadingInset(sidebarShown: model.shell.sidebarShown, fullScreen: chrome.isFullScreen, cards: cards)) {
             navigationButtons
-            titleBlock
+            titleBlock.padding(.leading, HeaderMetrics.titleGap)
         } trailing: {
             HStack(spacing: HeaderMetrics.itemGap) {
                 trailingItems
-                pageItems
+                // SwiftUI can keep the last page's items when the sidebar moves as the page changes
+                if pageHasItems { pageItems }
             }
         }
     }
 
-    /// The title and the line under it: each screen says what it is; a subagent view says whose it is.
+    /// The pages that put items of their own in the header.
+    private var pageHasItems: Bool {
+        switch model.shell.selection {
+        case .sessions, .archive, .terminals, .terminal: true
+        default: false
+        }
+    }
+
+    /// The title and the quiet words after it: each screen says what it is; a subagent view says whose it is.
     @ViewBuilder private var titleBlock: some View {
         if let open = model.shell.subagentHeader {
             // a slice card's subagent view wears the same header as a conversation's, with the epic in its subtitle
@@ -40,7 +49,7 @@ extension PanelView {
         } else if agentId != nil, let epic {
             HeaderTitle(title: agentPage?.title ?? title, subtitle: Copy.epicsSessionAgentOf(title: epic.header.title))
         } else {
-            HeaderTitle(title: title, subtitle: subtitle)
+            HeaderTitle(title: title, subtitle: subtitle, of: openSession)
         }
     }
 
@@ -55,7 +64,7 @@ extension PanelView {
             inspectorToggle
         } else if let epic {
             if let open = shell.subagentHeader {
-                // a slice card's subagent view: its state in a glass capsule like the conversation's (the session's counts are not this epic's)
+                // a slice card's subagent view: its state like the conversation's (the session's counts are not this epic's)
                 SubagentStateSegment(header: open).glassSurface(in: .capsule)
             }
             inspectorToggle
@@ -79,7 +88,7 @@ extension PanelView {
         IconButton(icon: .sidebar, name: Copy.epicsToolbarSidebarHelp(), size: .large) { model.shell.toggleSidebar() }
             .padding(.leading, HeaderMetrics.sidebarToggleLeft(fullScreen: chrome.isFullScreen))
             .frame(height: HeaderMetrics.height)
-            .padding(.top, HeaderMetrics.top)
+            .padding(.top, HeaderMetrics.top(cards: cards))
             // an overlay keeps to the title bar's safe area, and this is measured from the window's top
             .ignoresSafeArea(.container, edges: .top)
     }
@@ -88,12 +97,12 @@ extension PanelView {
     /// open its own ‹ Back, one level up (two with the same name would be one too many).
     @ViewBuilder var navigationButtons: some View {
         let shell = model.shell
-        CarrierButtonGroup {
+        CarrierButtonGroup(size: .regular) {
             if shell.subagentHeader != nil {
-                IconButton(icon: .chevronLeft, name: epic == nil ? Copy.epicsToolbarBackToConversation() : Copy.epicsToolbarBackToSession(), size: .large) { shell.leaveSubagent() }
+                IconButton(icon: .chevronLeft, name: epic == nil ? Copy.epicsToolbarBackToConversation() : Copy.epicsToolbarBackToSession(), size: .header) { shell.leaveSubagent() }
             } else {
-                IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBack(), enabled: shell.history.canGoBack, size: .large) { shell.goBack() }
-                IconButton(icon: .chevronRight, name: Copy.epicsToolbarForward(), enabled: shell.history.canGoForward, size: .large) { shell.goForward() }
+                IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBack(), enabled: shell.history.canGoBack, size: .header) { shell.goBack() }
+                IconButton(icon: .chevronRight, name: Copy.epicsToolbarForward(), enabled: shell.history.canGoForward, size: .header) { shell.goForward() }
             }
         }
     }

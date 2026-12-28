@@ -5,11 +5,13 @@ import UniformTypeIdentifiers
 
 /// The shared sheet for choosing a folder or project (docs/macos/projects.md): one search/path field, a strip with Scratch, Open a folder… and New project…, the projects and then
 /// the person's repositories that are not projects, a pasted GitHub address or a search over the repositories, drag and drop and keyboard navigation. Open a folder… and New project…
-/// are deeper screens of the same frame (`PickerFrame`, `ProjectSheetScreen`; what each puts in it is in `AddProjectScreens`). Driven by `ProjectSheetMode`: in Settings (Add project, which is This Mac's) a choice acts at once; in New session
+/// are deeper screens of the same frame (`PickerFrame`, `ProjectSheetScreen`; what each puts in it is in `AddProjectScreens`). Driven by `ProjectSheetMode`: in Settings (Add project, on `settingsHost`) a choice acts at once; in New session
 /// (`newSession` is the draft) a choice only fills its plan, and nothing is cloned or written until the first message is sent, on the host the draft starts on (`projectSheetHosts`).
 struct AddProjectSheet: View {
     @Environment(\.pieceTheme) var theme
     let mode: ProjectSheetMode
+    /// The host Add project adds to.
+    var settingsHost = ServerChoice.thisMacID
     var openProject: (String) -> Void = { _ in }
     var newSession: NewSessionModel?
 
@@ -49,8 +51,8 @@ struct AddProjectSheet: View {
     /// The one field of the head, on every screen.
     @FocusState var fieldFocused: Bool
 
-    /// The projects of the host the sheet acts on: This Mac's in Add project, the draft's host's in New session.
-    var model: ProjectsModel { mode == .settings ? ProjectsModel.thisMac : (newSession?.projects ?? ProjectsModel.thisMac) }
+    /// The projects of the host the sheet acts on.
+    var model: ProjectsModel { (mode == .settings ? ProjectsHostsModel.shared.existing(forHost: settingsHost) : newSession?.projects) ?? ProjectsModel.thisMac }
 
     /// The projects folder of the host the sheet acts on: the draft's when it has read it, else the model's.
     var defaultParent: String {
@@ -107,7 +109,7 @@ struct AddProjectSheet: View {
                 switch screens.current {
                 case .list: footer(current)
                 case .newProject: newProjectStatus
-                case .folders(let browsing): folderStatus(browsing)
+                case .folders(let browsing): FolderBrowserStatus(browsing: browsing, model: model)
                 }
             }
             .overlay { if dropping { dropVeil } }
@@ -122,7 +124,7 @@ struct AddProjectSheet: View {
         }
         // read once for the sheet and again when the draft's host is changed in it: what was read stays while another screen is up
         .task(id: hostEpoch) {
-            // the model is the acting host's: This Mac's in Add project, so nothing here asks another host (the draft reloads itself when its host changes)
+            // the model is the acting host's: one host's in Add project, so nothing here asks another host (the draft reloads itself when its host changes)
             async let ready: Void = model.refresh()
             async let othersRead: Void = loadOtherHosts()
             async let repositories: Void = readRepositories()

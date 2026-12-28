@@ -55444,6 +55444,74 @@
         }
       }
     },
+    "phoneShareNoHostLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Carrier and add one, then share again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Carrier y añade uno, y comparte de nuevo."
+          }
+        }
+      }
+    },
+    "phoneShareNoHostTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No remote host yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay servidores"
+          }
+        }
+      }
+    },
+    "phoneShareReason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show your sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar tus sesiones"
+          }
+        }
+      }
+    },
+    "phoneShareTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar a una sesión"
+          }
+        }
+      }
+    },
     "phoneSnoozedLine %lld": {
       "extractionState": "manual",
       "localizations": {

@@ -16,6 +16,8 @@ import Observation
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
     /// Keeps the session cache with the servers and their lists (ADR 0094); none when the app has no cache folder (`SessionCache.appRoot`).
     let cacheKeeper = SessionCacheKeeper.app
+    /// None in fixture mode but with `--fixture-share`, which tells the share sheet of the fake servers.
+    @ObservationIgnored private var shareKeeper: ShareKeeper?
 
     /// Fixture mode's `--fixture-chat-down`.
     func stopFixtureHosts() { fixtureHosts?.stopAll() }
@@ -31,6 +33,7 @@ import Observation
             script = FixtureScript()
             sidebarStore = SidebarStore()
             cacheKeeper?.keep(with: connections, all: .shared)
+            shareKeeper = ShareKeeper(registry: registry)
             return
         }
         let fixtureDefaults = UserDefaults(suiteName: "dev.ashulab.carrier.ios.fixture") ?? .standard
@@ -68,6 +71,7 @@ import Observation
             FileHandle.standardError.write(Data("carrier: --fixture failed: \(error)\n".utf8))
             exit(1)
         }
+        if CommandLine.arguments.contains("--fixture-share") { shareKeeper = ShareKeeper(registry: registry) }
         cacheKeeper?.keep(with: connections, all: .shared)
     }
 }

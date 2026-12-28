@@ -60,7 +60,7 @@ Five rows, three agents and two programs (git and `gh`; `OnboardingToolRow`, `on
 `OnboardingTools` (`Carrier/Features/Onboarding/`) answers each row as its probe comes back, so git can be ready while the agents are still being looked at.
 It starts when the flow is on screen in an open window, not when the person reaches this step, so the rows are usually answered by then.
 
-**The agents** (Claude Code, Codex, Antigravity; one is enough) are This Mac's server's to say: the app asks it for the same `providers` request as Settings › Providers, and a row is read as that page reads it (`providersPage`).
+**The agents** (Claude, Codex, Antigravity; one is enough) are This Mac's server's to say: the app asks it for the same `providers` request as Settings › Providers, and a row is read as that page reads it (`providersPage`).
 
 | State | Means |
 | --- | --- |
@@ -95,7 +95,7 @@ The detail line is the version for an agent (its path, when it has no version), 
 
 | Tool | Not installed | Not signed in |
 | --- | --- | --- |
-| Claude Code | `curl -fsSL https://claude.ai/install.sh \| bash` | `claude auth login` |
+| Claude | `curl -fsSL https://claude.ai/install.sh \| bash` | `claude auth login` |
 | Codex | `npm install -g @openai/codex` | `codex login` |
 | Antigravity | none | none |
 | git | `xcode-select --install` | |

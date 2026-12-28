@@ -242,7 +242,7 @@ public struct ProvidersPage: Equatable {
     }
 }
 
-let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude Code", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity"), ("opencode", "OpenCode", "opencode"), ("copilot", "GitHub Copilot", "copilot"), ("kilo", "Kilo Code", "kilo"), ("goose", "Goose", "goose"), ("qwen", "Qwen Code", "qwen")]
+let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity"), ("opencode", "OpenCode", "opencode"), ("copilot", "GitHub Copilot", "copilot"), ("kilo", "Kilo Code", "kilo"), ("goose", "Goose", "goose"), ("qwen", "Qwen Code", "qwen")]
 /// Whether Fleet can give an account of this harness to a role; the others only chat (`chatHarnessNames` in `src/harnesses/names.ts`).
 func fleetRuns(_ harness: String) -> Bool { ["claude", "codex", "agy"].contains(harness) }
 /// Whether an account of this harness has a config folder, and so can be one of several logins.

@@ -46,13 +46,11 @@ afterEach(async () => {
 const clock = new FakeClock();
 const ports: UsagePorts = {
   clock,
-  http: async () => ({ status: 200, json: { five_hour: { utilization: 42.5, resets_at: new Date(NOW + 3 * 3_600_000 + 5 * 60_000).toISOString() } } }),
+  claudeUsage: async () => ({ account: {}, usage: { rate_limits_available: true, rate_limits: { five_hour: { utilization: 42.5, resets_at: new Date(NOW + 3 * 3_600_000 + 5 * 60_000).toISOString() } } } }),
   run: async () => ({ code: 0, stdout: '{}' }),
   spawnRpc: () => {
     throw new Error('no child in this test');
   },
-  files: { read: async (path) => (await import('node:fs/promises')).readFile(path, 'utf8') },
-  keychain: async () => undefined,
   localModels: async () => Promise.reject(new Error('down')),
 };
 const host = async () => {

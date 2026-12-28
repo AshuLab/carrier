@@ -52,7 +52,7 @@ import Testing
 
     @Test func everyToolHasAName() {
         let names = OnboardingToolID.allCases.map { onboardingToolTitle($0, bundle: english.bundle, locale: english.locale) }
-        #expect(names == ["Claude Code", "Codex", "Antigravity", "git", "GitHub CLI"])
+        #expect(names == ["Claude", "Codex", "Antigravity", "git", "GitHub CLI"])
     }
 
     @Test func spanishDetailsAreTranslated() {

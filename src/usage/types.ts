@@ -72,14 +72,11 @@ export interface RpcChild {
 /** Everything the probes touch on the machine; the unit tests replace all of it. */
 export interface UsagePorts {
   clock: Clock;
-  /** Rejects when the server cannot be reached. */
-  http(request: { url: string; method?: 'GET' | 'POST'; headers?: Record<string, string>; body?: string; timeoutMs: number }): Promise<{ status: number; json: unknown }>;
+  /** What the account's own `claude` says of itself and of its limits, with no message sent. Rejects with `code` `ENOENT` (no such binary) or `ETIMEDOUT`. */
+  claudeUsage(account: { configDir?: string; command?: string; timeoutMs: number }): Promise<{ account: unknown; usage: unknown }>;
   /** Runs a command to its end with stdin closed. Rejects with `code` `ENOENT` (no such binary) or `ETIMEDOUT`. */
   run(command: string, args: string[], options: { env: NodeJS.ProcessEnv; timeoutMs: number }): Promise<{ code: number; stdout: string }>;
   spawnRpc(command: string, args: string[], env: NodeJS.ProcessEnv): RpcChild;
-  files: { read(path: string): Promise<string> };
-  /** The text of a generic-password item of the macOS login Keychain, read and never written. `undefined` when there is no such item or this is not a Mac; rejects when the Keychain did not answer (denied, locked, timed out). */
-  keychain(service: string, account: string): Promise<string | undefined>;
   /** The models a local server has; rejects when it does not answer. */
   localModels(kind: LocalProvider): Promise<string[]>;
 }

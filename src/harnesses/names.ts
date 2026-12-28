@@ -16,7 +16,7 @@ export const isChatHarness = (harness: string): harness is ChatHarnessName => (c
 /** The environment variable that points each CLI at its config folder (what an option's `configDir` sets). Antigravity has none. */
 export const configDirVariable = { claude: 'CLAUDE_CONFIG_DIR', codex: 'CODEX_HOME' } as const;
 
-export const harnessLabel: Record<AccountHarness, string> = { claude: 'Claude Code', codex: 'Codex', agy: 'Antigravity', opencode: 'OpenCode', copilot: 'Copilot', kilo: 'Kilo', goose: 'Goose', qwen: 'Qwen' };
+export const harnessLabel: Record<AccountHarness, string> = { claude: 'Claude', codex: 'Codex', agy: 'Antigravity', opencode: 'OpenCode', copilot: 'Copilot', kilo: 'Kilo', goose: 'Goose', qwen: 'Qwen' };
 
 /** Who serves the model when the config names no provider. */
 export const nativeProvider: Record<HarnessName, string> = { claude: 'Anthropic', codex: 'OpenAI', agy: 'Antigravity' };

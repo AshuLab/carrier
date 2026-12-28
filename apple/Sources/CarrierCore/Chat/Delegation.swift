@@ -37,7 +37,7 @@ extension SessionReach {
     public var firstLine: String { detail?.split(separator: "\n").first.map(String.init) ?? "" }
 
     /// The agent the card badges: nil when the call chose none, or the chat's own account with nothing else, so the chat's own agent shows no badge. `words` are the provider with the model and the effort the call chose
-    /// ("Claude Code · Opus · high"), never the account's name, which reads as a person; `account` draws the mark. `harness` says which provider an account runs on.
+    /// ("Claude · Opus · high"), never the account's name, which reads as a person; `account` draws the mark. `harness` says which provider an account runs on.
     public func badge(own: String?, harness: (String) -> String) -> (account: String, words: String)? {
         guard let account = agent ?? own, (agent != nil && agent != own) || model != nil || effort != nil else { return nil }
         // an account whose harness the host did not say is not a provider: the lookup falls back to its name, which reads as a person

@@ -10,7 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Chat with OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code, with the CLI and login you already have.
   Settings › Providers offers to add them when it finds them.
-  Fleet still runs on Claude Code, Codex and Antigravity only.
+  Fleet still runs on Claude, Codex and Antigravity only.
+
+### Changed
+
+- The Usage page asks Claude itself for its limits, and Carrier no longer reads Claude's login: macOS does not ask for the Keychain any more.
+- Claude Code is called Claude in the app and the command line.
 
 ## [0.45.0] - 2026-12-28
 

@@ -99,7 +99,7 @@ export function normalizedConfigDir(text: string): string {
 
 /** A new account of Claude Code or Codex (Antigravity has one), with its config folder when given. */
 export function addAccount(account: { name: string; harness: AccountHarness; configDir?: string | undefined }, folder = carrierHome()) {
-  if (account.harness === 'agy' || isChatHarness(account.harness)) throw new ChatRefused('account.harnessTakesOne', 'Only Claude Code and Codex take more accounts.', { harness: account.harness });
+  if (account.harness === 'agy' || isChatHarness(account.harness)) throw new ChatRefused('account.harnessTakesOne', 'Only Claude and Codex take more accounts.', { harness: account.harness });
   const configDir = normalizedConfigDir(account.configDir ?? '');
   if (/[\u0000-\u001f\u007f]/.test(configDir)) throw new ChatRefused('config.problem', `providers.${account.name}.configDir: Config folder has a character that a path cannot have.`, { path: `providers.${account.name}.configDir`, problem: 'invalid_format' });
   const file = edit(folder, (file) => {

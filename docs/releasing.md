@@ -29,7 +29,7 @@ npm does not wait for the app or the formula: the engine is ready once its check
 
 What **Publish** does, in this order (each step needs the ones above it):
 
-1. **The GitHub Release, as a draft,** with the two disk images, their checksums and the two dSYM zips (Apple Silicon and `-intel`), and the four server tarballs with their checksums (`.github/scripts/github-release.sh draft`). The dSYMs are the symbols to symbolicate a crash report of that version. To symbolicate an address, unzip the dSYM of the crash's architecture and run `xcrun atos -o <Carrier.dSYM>/Contents/Resources/DWARF/Carrier -arch arm64 (x86_64 for the Intel dSYM) -l <load address> <address>`; the dSYM's UUID must equal the binary's, which the release already checks. The dSYM embeds the absolute path of the build folder (`/Users/runner` on the runner; a release by hand should be built from a clean clone in a neutral folder). A draft is never `releases/latest`, so the update feed still answers with the previous release.
+1. **The GitHub Release, as a draft,** with the two disk images, their checksums and the two dSYM zips (Apple Silicon and `-intel`), the two disk images of the desktop app and their checksums, and the four server tarballs with their checksums (`.github/scripts/github-release.sh draft`). The dSYMs are the symbols to symbolicate a crash report of that version. To symbolicate an address, unzip the dSYM of the crash's architecture and run `xcrun atos -o <Carrier.dSYM>/Contents/Resources/DWARF/Carrier -arch arm64 (x86_64 for the Intel dSYM) -l <load address> <address>`; the dSYM's UUID must equal the binary's, which the release already checks. The dSYM embeds the absolute path of the build folder (`/Users/runner` on the runner; a release by hand should be built from a clean clone in a neutral folder). A draft is never `releases/latest`, so the update feed still answers with the previous release.
 2. **The tap.** The formula and the cask are pushed to `AshuLab/homebrew-tap` as `carrier X.Y.Z`. From here `brew upgrade` finds the new version.
 3. **The appcasts** (`appcast.xml` and `appcast-intel.xml`) are attached to the draft (`github-release.sh attach`). It is still invisible to the apps.
 4. **Publish.** `github-release.sh publish` runs `gh release edit --draft=false`. Only now do `https://github.com/AshuLab/carrier/releases/latest/download/appcast.xml` (the Apple Silicon app's feed) and `.../appcast-intel.xml` (the Intel app's) answer with the new version. Right after the release is published that address may answer 404 for about ten seconds.
@@ -139,9 +139,17 @@ Never paste a certificate, a `.p12`, a `.p8` or a password into a chat, a file o
    The certificate lasts about thirteen months (the one made on 2026-12-11 expires on 2028-01-10; read its `notAfter` with `security find-certificate -c "Developer ID Application" -p | openssl x509 -noout -dates`) and the Developer Program renews every year; put both dates somewhere you will see them. The first release after the expiry fails at "Import the signing certificate".
    If a key or the `.p12` leaks, revoke the certificate at developer.apple.com or the API key at App Store Connect, and replace the secret.
 
+## The desktop app for the Mac
+
+The **App** job makes it after the native app, for the same architecture ([ADR 0120](adr/release/0120-the-desktop-app-for-the-mac-ships-as-a-disk-image-beside-the-native-one-and-says-when-there-is-a-new-version.md)).
+`scripts/build-desktop-mac.sh` packs it with the engine of the native app, signs it with `macos/sign-app.sh` and makes `Carrier-Desktop-X.Y.Z.dmg` (`-intel` for Intel) with `macos/make-dmg.sh`.
+The signed app is then opened, hidden, and its tests run on it (the Intel one under Rosetta), and the image is notarized after the native one.
+It has no appcast and is not in the cask: the installed app asks GitHub for the latest release and offers the image by its name, so do not change that name in one place only (`desktop/src/update/release-page.ts`).
+A pull request that changes the packaging does the same with an ad hoc signature (`macos-bundle.yml`).
+
 ## The desktop app for Linux, not released yet
 
-`release.yml` does not build it: the app has no design yet.
+`release.yml` does not build it: its installers were never tried on a real Linux desktop.
 What it needs is ready and is tried apart, with `gh workflow run desktop-linux.yml` (GitHub offers a workflow run by hand only once its file is on `main`).
 It builds both installers on a runner of each architecture, runs the real app of each, signs them with the update key in a job that uses the Environment `release`, and leaves them as files of the run.
 

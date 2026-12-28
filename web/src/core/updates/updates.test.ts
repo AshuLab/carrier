@@ -66,6 +66,16 @@ test('a release younger than the delay is held back, and is not downloaded, unle
   expect([isOldEnough('2026-12-17T00:00:00Z', 3, Date.now()), isOldEnough(undefined, 3, Date.now()), isOldEnough('2026-12-19T00:00:00Z', 5, Date.now())]).toEqual([true, true, true]);
 });
 
+test('one the person puts in place is never downloaded by itself', async () => {
+  const { updates, steps, says } = await open({ 'updates.install': true });
+  await says({ ...found, isByHand: true });
+  expect(steps).toEqual(['check']);
+  updates.press();
+  expect(steps).toEqual(['check', 'download']);
+  expect(updateWords(updates.state().phase, 'en')?.button).toBe('Download');
+  updates.stop();
+});
+
 test('each step has its words, and nothing new has none', () => {
   expect(updateWords({ is: 'none' }, 'en')).toBeUndefined();
   expect(updateWords({ is: 'downloading', version: '1.2.3', percent: 40 }, 'en')).toEqual({ says: 'Downloading Carrier 1.2.3, 40%', button: 'Update', isWorking: true });

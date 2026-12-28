@@ -1,4 +1,4 @@
-# A tag vX.Y.Z publishes @ashulab/carrier at X.Y.Z, puts the app's disk images (Apple Silicon and Intel, each with its dSYM) and the headless server's tarballs on the GitHub Release and rewrites the formula and the cask in the tap.
+# A tag vX.Y.Z publishes @ashulab/carrier at X.Y.Z, puts the app's disk images (Apple Silicon and Intel, each with its dSYM), the desktop app's and the headless server's tarballs on the GitHub Release and rewrites the formula and the cask in the tap.
 # The versions stay in sync (one tag), but the work is split in jobs that run side by side:
 #   pack (the npm tarball)  ->  npm (which also waits for verify, the engine checks)
 #   pack  ->  app (check, build with the engine inside, sign with the Developer ID, disk image, notarize and staple, appcast; once for Apple Silicon and once for Intel), and app-tests (the app's unit tests, the ones a PR runs) on their own
@@ -333,8 +333,8 @@ jobs:
     needs: pack
     environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
     runs-on: macos-26
-    # 45 was the build; notarization adds Apple's queue (CARRIER_NOTARY_TIMEOUT below is 30 minutes of it)
-    timeout-minutes: 75
+    # 45 was the build of the app; notarization adds Apple's queue (CARRIER_NOTARY_TIMEOUT below is 30 minutes of it, for each of the two images)
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -350,6 +350,7 @@ jobs:
       CARRIER_BUN: ${{ matrix.arch == 'x86_64' && 'arch -x86_64 bun' || 'bun' }}
       # the names of this architecture's files: Carrier-X.Y.Z<suffix>.dmg and appcast<suffix>.xml
       SUFFIX: ${{ matrix.suffix }}
+      DESKTOP_ARCH: ${{ matrix.arch == 'x86_64' && 'x64' || 'arm64' }} # as Electron calls it
       # build-app.sh and check-app.sh: empty is this runner's own architecture (Apple Silicon)
       CARRIER_ARCH: ${{ matrix.arch == 'x86_64' && 'x86_64' || '' }}
     steps:
@@ -459,6 +460,13 @@ jobs:
           # the symbols the release binary was stripped of: crash reports are symbolicated with it
           ditto -c -k --sequesterRsrc --keepParent macos/Carrier.dSYM "out/Carrier-$VERSION$SUFFIX.dSYM.zip"
 
+      # The desktop app (ADR 0120): the Electron window on Carrier's web page, with the engine of the app above, already signed, inside. It is signed by the same script, with the same identity.
+      - name: Desktop app
+        run: scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch "$DESKTOP_ARCH" --out "out/Carrier-Desktop-$VERSION$SUFFIX.dmg"
+      # The app as it is signed, hidden and over a throwaway Carrier folder: an entitlement it lacks shows here and not on a person's Mac. The Intel one runs under Rosetta.
+      - name: Try the desktop app
+        run: CARRIER_IT_DESKTOP=1 CARRIER_IT_DESKTOP_APP="$PWD/desktop/release/Carrier Desktop.app/Contents/MacOS/Carrier" pnpm exec vitest run --config vitest.integration.config.ts desktop
+
       # Apple's notary service looks at the disk image (and the app inside it), and the ticket is stapled to the image, so it opens with no network.
       # Stapling changes the file: the checksum and the Sparkle signature are made after this step and never before.
       # The API key is written to a file of this runner only for this step and removed when it ends, however it ends; it is never an argument or in the log.
@@ -477,12 +485,14 @@ jobs:
           KEY_PATH="$RUNNER_TEMP/carrier-notary-key.p8"
           trap 'rm -f "$KEY_PATH"' EXIT
           (umask 077; printf '%s' "$NOTARY_API_KEY_P8" | base64 --decode > "$KEY_PATH")
-          CARRIER_NOTARY_KEY_PATH="$KEY_PATH" CARRIER_NOTARY_KEY_ID="$NOTARY_API_KEY_ID" CARRIER_NOTARY_ISSUER="$NOTARY_API_ISSUER_ID" CARRIER_NOTARY_TIMEOUT=30m \
-            ./macos/notarize.sh "out/Carrier-$VERSION$SUFFIX.dmg"
+          for image in Carrier Carrier-Desktop; do
+            CARRIER_NOTARY_KEY_PATH="$KEY_PATH" CARRIER_NOTARY_KEY_ID="$NOTARY_API_KEY_ID" CARRIER_NOTARY_ISSUER="$NOTARY_API_ISSUER_ID" CARRIER_NOTARY_TIMEOUT=30m \
+              ./macos/notarize.sh "out/$image-$VERSION$SUFFIX.dmg"
+          done
 
       # After stapling: the checksum the cask and the Release carry is over the file as it is published.
       - name: Checksum
-        run: (cd out && shasum -a 256 "Carrier-$VERSION$SUFFIX.dmg" > "Carrier-$VERSION$SUFFIX.dmg.sha256")
+        run: (cd out && for image in Carrier Carrier-Desktop; do shasum -a 256 "$image-$VERSION$SUFFIX.dmg" > "$image-$VERSION$SUFFIX.dmg.sha256"; done)
 
       # The app a person drags out of the disk image is the one checked, and `check/Carrier.app` (a copy of it) is what the appcast reads.
       - name: Check the disk image
@@ -537,6 +547,20 @@ jobs:
           # and the binary in the image is the stripped one (the linker's own OPT marker is no debug map)
           STABS="$(nm -a check/Carrier.app/Contents/MacOS/Carrier | awk '$2 == "-" && $5 != "OPT"' | wc -l | tr -d ' ')"
           test "$STABS" = 0 || { echo "the app's binary in the image still has its debug map ($STABS STABs): it was not stripped" >&2; exit 1; }
+
+      # What it holds and its architecture were checked when it was made (build-desktop-mac.sh, make-dmg.sh).
+      - name: Check the desktop app's disk image
+        run: |
+          APP="desktop/release/Carrier Desktop.app"
+          PLIST_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
+          test "$PLIST_VERSION" = "$VERSION" || { echo "the desktop app's plist says $PLIST_VERSION, not $VERSION" >&2; exit 1; }
+          test "$(cat "$APP/Contents/Resources/carrier/VERSION")" = "$VERSION" || { echo "the engine of the desktop app is not $VERSION" >&2; exit 1; }
+          if [ "$SIGNING_MODE" = developer-id ]; then
+            xcrun stapler validate "out/Carrier-Desktop-$VERSION$SUFFIX.dmg"
+            spctl -a -t open --context context:primary-signature -vv "out/Carrier-Desktop-$VERSION$SUFFIX.dmg"
+            spctl -a -vv "$APP"
+            scripts/check-engine-aot.sh --exe "$PWD/$APP/Contents/Resources/carrier/carrier"
+          fi
 
       # The key only reaches the signing tool through the environment and its standard input: never a file, an argument or the log.
       # Sparkle 2 takes a disk image as the update's enclosure, and its signature is over the file as it is published: the stapled one, so this step is after "Notarize and staple".
@@ -651,6 +675,8 @@ jobs:
           .github/scripts/github-release.sh draft "$VERSION" \
           "out/Carrier-$VERSION.dmg" "out/Carrier-$VERSION.dmg.sha256" "out/Carrier-$VERSION.dSYM.zip" \
           "out/Carrier-$VERSION-intel.dmg" "out/Carrier-$VERSION-intel.dmg.sha256" "out/Carrier-$VERSION-intel.dSYM.zip" \
+          "out/Carrier-Desktop-$VERSION.dmg" "out/Carrier-Desktop-$VERSION.dmg.sha256" \
+          "out/Carrier-Desktop-$VERSION-intel.dmg" "out/Carrier-Desktop-$VERSION-intel.dmg.sha256" \
           "out/carrier-server-$VERSION-darwin-arm64.tar.gz" "out/carrier-server-$VERSION-darwin-arm64.tar.gz.sha256" \
           "out/carrier-server-$VERSION-darwin-x64.tar.gz" "out/carrier-server-$VERSION-darwin-x64.tar.gz.sha256" \
           "out/carrier-server-$VERSION-linux-arm64.tar.gz" "out/carrier-server-$VERSION-linux-arm64.tar.gz.sha256" \

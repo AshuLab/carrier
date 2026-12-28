@@ -35,8 +35,8 @@ export async function updatesStore({ bridge, preferences }: Parts) {
   const take = (now: DesktopUpdate) => {
     const chosen = preferences.state();
     const isHeld = now.is === 'available' && isAsked === false && isOldEnough(now.date, chosen['updates.delayDays'], Date.now()) === false;
-    set({ phase: isHeld ? { is: 'none' } : now, ...('checkedAt' in now && { checkedAt: now.checkedAt, isUnchecked: 'isUnchecked' in now && now.isUnchecked === true }) });
-    if (state().phase.is === 'available' && chosen['updates.install']) bridge.send({ do: 'update', step: 'download' });
+    set({ phase: isHeld ? { is: 'none', isByHand: now.isByHand } : now, ...('checkedAt' in now && { checkedAt: now.checkedAt, isUnchecked: 'isUnchecked' in now && now.isUnchecked === true }) });
+    if (state().phase.is === 'available' && chosen['updates.install'] && now.isByHand !== true) bridge.send({ do: 'update', step: 'download' });
   };
   const look = () => {
     if (preferences.state()['updates.check'] === false || ['none', 'available'].includes(state().phase.is) === false) return;
@@ -77,7 +77,7 @@ export function updateHelp(phase: Exclude<DesktopUpdate, { is: 'none' }>, locale
 export function updateWords(phase: DesktopUpdate, locale: string): { says: string; button: string; isWorking: boolean } | undefined {
   switch (phase.is) {
     case 'none': return undefined;
-    case 'available': return { says: copy.updatesAvailable(locale, phase), button: copy.updatesActionUpdate(locale), isWorking: false };
+    case 'available': return { says: copy.updatesAvailable(locale, phase), button: phase.isByHand ? copy.dictationDownload(locale) : copy.updatesActionUpdate(locale), isWorking: false };
     case 'downloading': return { says: copy.updatesDownloading(locale, phase), button: copy.updatesActionUpdate(locale), isWorking: true };
     case 'ready': return { says: copy.updatesDownloaded(locale, phase), button: copy.updatesActionRestart(locale), isWorking: false };
     case 'installing': return { says: copy.updatesRestarting(locale), button: copy.updatesActionRestart(locale), isWorking: true };

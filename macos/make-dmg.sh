@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The disk image Carrier ships as (ADR 0086): a volume named "Carrier" with Carrier.app and a link to /Applications, to drag one onto the other.
-#   macos/make-dmg.sh <path/to/Carrier.app> <out.dmg>
+# The disk image Carrier ships as (ADR 0086): a volume with the app's name, with the app and a link to /Applications, to drag one onto the other.
+#   macos/make-dmg.sh <path/to/Carrier.app | path/to/Carrier Desktop.app> <out.dmg>
 # Only what macOS ships is used (hdiutil, ditto, osascript): no brew, no third-party tool.
 # The window's layout (icon size, the app on the left, the link on the right, no toolbar, status bar or sidebar) is set through Finder, which needs a login session.
 # Where Finder cannot be scripted, or does not answer in time, the image is built without the layout and says so on stderr: it still works, it is only plainer.
@@ -29,7 +29,8 @@ OUT="$2"
 SAFE='^[A-Za-z0-9 ._/+@-]+$'
 [[ "$APP" =~ $SAFE ]] || fail "the app path has characters outside A-Z a-z 0-9 space . _ / + @ -"
 [[ "$OUT" =~ $SAFE ]] || fail "the output path has characters outside A-Z a-z 0-9 space . _ / + @ -"
-[[ "$(basename "$APP")" == "Carrier.app" ]] || fail "the app must be named Carrier.app, not $(basename "$APP")"
+NAME="$(basename "$APP")"
+case "$NAME" in Carrier.app | "Carrier Desktop.app") ;; *) fail "the app must be named Carrier.app or Carrier Desktop.app, not $NAME" ;; esac
 [ -d "$APP" ] && [ -f "$APP/Contents/Info.plist" ] || fail "$APP is not an app bundle"
 [ -x "$APP/Contents/MacOS/Carrier" ] || fail "$APP has no Contents/MacOS/Carrier"
 [[ "$OUT" == *.dmg ]] || fail "the output must end in .dmg"
@@ -39,7 +40,7 @@ OUT_DIR="$(dirname "$OUT")"
 OUT="$(cd "$OUT_DIR" && pwd)/$(basename "$OUT")"
 for tool in hdiutil ditto; do command -v "$tool" >/dev/null || fail "$tool is not here: this script runs on macOS"; done
 
-VOLUME="Carrier"
+VOLUME="${NAME%.app}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/carrier-dmg.XXXXXX")"
 # What this script mounted, to detach on the way out whatever happens.
 MOUNTS=()
@@ -115,7 +116,7 @@ tell application "Finder"
     set arrangement of options to not arranged
     set icon size of options to 112
     set text size of options to 13
-    set position of item "Carrier.app" of container window to {140, 170}
+    set position of item "$NAME" of container window to {140, 170}
     set position of item "Applications" of container window to {400, 170}
     close
     open
@@ -131,7 +132,7 @@ echo "make-dmg: staging $APP"
 STAGE="$WORK/stage"
 mkdir "$STAGE"
 # ditto keeps symlinks, modes, extended attributes and the code signature's files exactly.
-ditto "$APP" "$STAGE/Carrier.app"
+ditto "$APP" "$STAGE/$NAME"
 ln -s /Applications "$STAGE/Applications"
 
 RW="$WORK/rw.dmg"
@@ -189,8 +190,8 @@ hdiutil verify -quiet "$OUT" || fail "hdiutil verify failed for $OUT"
 CHECK="$WORK/check"
 mkdir "$CHECK"
 CHECK_MOUNT="$(attach -readonly -nobrowse -mountpoint "$CHECK" "$OUT")" || fail "could not mount $OUT to check it"
-[ -d "$CHECK_MOUNT/Carrier.app" ] || fail "$OUT has no Carrier.app"
-[ -f "$CHECK_MOUNT/Carrier.app/Contents/Info.plist" ] || fail "the Carrier.app in $OUT has no Info.plist"
+[ -d "$CHECK_MOUNT/$NAME" ] || fail "$OUT has no $NAME"
+[ -f "$CHECK_MOUNT/$NAME/Contents/Info.plist" ] || fail "the $NAME in $OUT has no Info.plist"
 [ -L "$CHECK_MOUNT/Applications" ] && [ "$(readlink "$CHECK_MOUNT/Applications")" = "/Applications" ] || fail "$OUT has no Applications link to /Applications"
 detach "$CHECK_MOUNT"
 forget "$CHECK_MOUNT"

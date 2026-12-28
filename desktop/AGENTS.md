@@ -22,6 +22,7 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
   `system.ts` puts them together.
 - `src/update/`: how an installed app replaces itself.
   `updates.ts` has the steps and nothing of Electron, `feed.ts` finds and downloads a release, `signature.ts` says whether it is ours, `install.ts` puts it in place and opens it again, and `this-app.ts` picks them for this copy.
+  On a Mac it only says there is one, and downloads it in the browser (`release-page.ts`).
   When to look and what to offer is in `web/src/core/updates`.
 - `electron-builder.ts`: the installers.
 - `assets/`: the icon of the app, `icon.png` and `icon-dev.png` for one run from a clone (`src/icon.ts` picks it for the window, `start.ts` for the Mac's Dock): to change it, replace the file.
@@ -59,6 +60,15 @@ It opens no window (`CARRIER_DESKTOP_HIDDEN=1`) and plays no sound.
 
 ## Installers
 
+For a Mac, on a Mac, with the engine that `macos/build-app.sh` left inside the native app or one of `build-engine-aot.sh` ([ADR 0120](../docs/adr/release/0120-the-desktop-app-for-the-mac-ships-as-a-disk-image-beside-the-native-one-and-says-when-there-is-a-new-version.md)):
+
+```bash
+scripts/build-desktop-mac.sh --engine /tmp/carrier-engine --arch arm64 --out /tmp/Carrier-Desktop.dmg   # or x64
+CARRIER_IT_DESKTOP=1 CARRIER_IT_DESKTOP_APP="$PWD/desktop/release/Carrier Desktop.app/Contents/MacOS/Carrier" pnpm exec vitest run --config vitest.integration.config.ts desktop
+```
+
+The release makes it too; what it may ask of macOS is in `mac.entitlements`.
+
 On a Linux machine, for its own architecture:
 
 ```bash
@@ -70,11 +80,4 @@ scripts/check-desktop.sh
 The last one installs the `.deb`, runs the tests above on both installers and removes it.
 The workflow `desktop-linux.yml`, run by hand, does the same on both architectures and signs what it made; it publishes nothing.
 
-A Mac cannot run them, but it can pack the same app for itself and try all that is not of Linux:
-
-```bash
-scripts/build-engine-aot.sh --out /tmp/carrier-engine
-pnpm --filter ./desktop build
-(cd desktop && CSC_IDENTITY_AUTO_DISCOVERY=false CARRIER_ENGINE_DIR=/tmp/carrier-engine pnpm exec electron-builder --config electron-builder.ts --mac dir --publish never)
-CARRIER_IT_DESKTOP=1 CARRIER_IT_DESKTOP_APP="$PWD"/desktop/release/mac-arm64/Carrier.app/Contents/MacOS/Carrier pnpm exec vitest run --config vitest.integration.config.ts desktop
-```
+A Mac cannot run them, and the app packed for the Mac tries all that is not of Linux.

@@ -43,7 +43,7 @@ export function AboutPage({ desktop, firstRun, preferences }: SettingsProps) {
 
 const LinkButton = ({ href, children }: { href: string; children: string }) => <Button size="sm" variant="secondary" nativeButton={false} render={<a href={href} target="_blank" rel="noreferrer noopener" />}>{children}</Button>;
 
-/** A build that is replaced by nothing (one of a clone, or on a Mac) has them too, off and saying so. */
+/** A build that is replaced by nothing (one of a clone) has them too, off and saying so. */
 function UpdatesGroup({ updates, preferences }: { updates?: Updates; preferences: SettingsProps['preferences'] }) {
   const { phase, checkedAt, isUnchecked } = useSyncExternalStore(updates?.subscribe ?? never, updates?.state ?? none);
   const chosen = usePreferences(preferences);
@@ -57,7 +57,7 @@ function UpdatesGroup({ updates, preferences }: { updates?: Updates; preferences
         {words ? <Button size="sm" disabled={words.isWorking} onClick={updates?.press}>{words.button}</Button> : <Button size="sm" variant="secondary" disabled={isOff} onClick={updates?.checkNow}>{copy.aboutCheckNow(locale)}</Button>}
       </Row>
       <SwitchRow preferences={preferences} name="updates.check" disabled={isOff} title={copy.aboutRowCheck(locale)} detail={copy.aboutRowCheckDetail(locale)} />
-      <SwitchRow preferences={preferences} name="updates.install" disabled={isOff || chosen['updates.check'] === false} title={copy.aboutRowInstall(locale)} detail={copy.aboutRowInstallDetail(locale)} />
+      {phase.isByHand !== true && <SwitchRow preferences={preferences} name="updates.install" disabled={isOff || chosen['updates.check'] === false} title={copy.aboutRowInstall(locale)} detail={copy.aboutRowInstallDetail(locale)} />}
       <Row title={copy.aboutRowDelay(locale)} detail={copy.aboutRowDelayDetail(locale)} below={<Segmented label={copy.aboutRowDelay(locale)} disabled={isOff} value={String(chosen['updates.delayDays'])} choices={updateDelays.map((days) => ({ value: String(days), words: copy.updatesDelay(locale, { days }) }))} choose={(days) => preferences.set('updates.delayDays', Number(days))} />} />
     </RowGroup>
   );

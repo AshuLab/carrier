@@ -104,6 +104,7 @@ if [ -d "$CONTENTS/Frameworks" ]; then
     [ "$framework" != "$SPARKLE" ] || continue
     while IFS= read -r binary; do
       [ -n "$binary" ] || continue
+      [ "$(basename "$binary")" != "$(basename "$framework" .framework)" ] || continue # signing its main binary signs the framework, which wants its other files signed first
       sign "$binary"
     done < <(macho_files "$framework")
     sign "$framework"

@@ -158,7 +158,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     app = await desktop.open();
     await app.page.until(connected);
     expect(await app.page.evaluate(`localStorage.getItem('kept')`)).toBe('yes');
-    await app.page.until(`document.body.innerText.includes('written just before leaving')`, 5000);
+    await app.page.until(`document.body.innerText.includes('written just before leaving')`);
   });
 
   test('one that is killed leaves no Carrier behind', async () => {

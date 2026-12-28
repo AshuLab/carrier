@@ -144,7 +144,7 @@ Never paste a certificate, a `.p12`, a `.p8` or a password into a chat, a file o
 
 The **Desktop app** job makes it, once for each architecture ([ADR 0120](adr/release/0120-the-desktop-app-for-the-mac-ships-as-a-disk-image-beside-the-native-one-and-says-when-there-is-a-new-version.md)).
 `scripts/build-desktop-mac.sh` packs it with an engine inside, signs it with `macos/sign-app.sh` and makes `Carrier-Desktop-X.Y.Z.dmg` (`-intel` for Intel) with `macos/make-dmg.sh`.
-The signed app is then opened, hidden, and its tests run on it (`scripts/check-desktop-mac.sh`, the Intel one under Rosetta), and the image is notarized.
+The signed app is then opened, hidden, and its tests run on it (`scripts/check-desktop-mac.sh`; the Intel one, under Rosetta, runs only the essential ones), and the image is notarized.
 **Publish does not wait for it.**
 When it is done and the Release is published, **Publish the desktop app** attaches the two images; when it failed, the version is out without them, and "Re-run failed jobs" adds them later.
 It has no appcast and is not in the cask: the installed app asks GitHub for the latest release and offers it only when its image is there.

@@ -188,6 +188,7 @@ const controls = (): ChatControls => ({
   // the real writing code, over a scratch Carrier folder
   ...createAllowedHosts({ folder: home(), connect: remoteHost.connect }).requests,
   createSession: async (args) => ({ args }),
+  firstTasks: (args) => ({ args }),
   getSessionsSettings: () => getSessionsSettings(home()),
   editSessionsSettings: ({ changes }) => editSessionsSettings(changes, home()),
   ...providersRequests(home()),
@@ -1423,5 +1424,14 @@ test('createSession takes what another host asks to create and nothing else', as
   expect(await c.ask(JSON.stringify({ id: 1, cmd: 'createSession', ...request }))).toEqual({ id: 1, ok: true, data: { args: request } });
   for (const bad of [{ options: { permissionMode: 'auto' } }, { folder: '/x' }, { origin: { serverId: 'mini', sessionId: 's' } }, { requestId: '' }, { account: undefined }]) {
     expect(await c.ask(JSON.stringify({ id: 2, cmd: 'createSession', ...request, ...bad })), JSON.stringify(bad)).toMatchObject({ ok: false, code: 'request.invalid' });
+  }
+});
+
+test('firstTasks takes the ids of the sessions another host asks about and nothing else', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"firstTasks","sessionIds":["a","b"]}')).toEqual({ id: 1, ok: true, data: { args: { sessionIds: ['a', 'b'] } } });
+  for (const bad of [{ sessionIds: [] }, { sessionIds: 'a' }, { sessionIds: [''] }, { sessionIds: ['x'.repeat(101)] }, { sessionIds: Array(1001).fill('a') }, { sessionIds: ['a'], answer: 'x' }]) {
+    expect(await c.ask(JSON.stringify({ id: 2, cmd: 'firstTasks', ...bad })), JSON.stringify(bad).slice(0, 80)).toMatchObject({ ok: false, code: 'request.invalid' });
   }
 });

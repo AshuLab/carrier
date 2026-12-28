@@ -31,7 +31,7 @@ export const sessionCreate = defineTool({
     'Only when the person asks for a new session; to hand a task to another account and wait for its answer, use provider_run_start. ' +
     'It runs on this session\'s account unless account names another (see account_list), and starts at the higher of this session\'s permission and the person\'s default for that account. Pass model and effort only when the person asked for them. ' +
     'host is optional: an allowed host of host_list creates the session there. Then project is required (one of project_list with that host), the account, model and project are that host\'s, it starts with the permissions set there for new sessions of that account whatever this session\'s are, and in a git repository it works in a new worktree cut from the default branch, which holds only what was pushed. ' +
-    'No answer comes back from another host: you are not woken, and session_wait, session_read, session_send and session_stop do not reach it, so tell the person to follow it in the app; what follows about waking is about this host. ' +
+    'From another host the answer comes back the same way, also when either host was off meanwhile, so never wait or poll for it; session_wait, session_read, session_send and session_stop do not reach that session. ' +
     'When its first task ends, well or not, you are woken once with its answer, as a message from that session\'s agent; to wait for several sessions at once, use session_wait. Pass wake: false when the person is moving a subject to that session to go on there: you are not woken and no answer comes back. At most four created sessions can be working at once, on all hosts together.',
   access: 'actsAsSession',
   delegation: true,
@@ -47,8 +47,8 @@ export const sessionCreate = defineTool({
 export const sessionWait = defineTool({
   name: 'session_wait',
   description:
-    'Waits for reachable sessions, usually ones you created, up to timeoutMs (1000 to 45000, default 30000), and answers as soon as none of them is working or being prepared; one that waits for the person to approve something counts as stopped. ' +
-    'Each session answers with its state: working, needs_approval, done (with message, its last assistant text up to 4000 characters), error (its preparation or its turn failed) or interrupted. Call again while one is working; never wait with sleep.',
+    'Waits for reachable sessions of this host, usually ones you created, up to timeoutMs (1000 to 45000, default 30000), and answers as soon as none of them is working or being prepared; one that waits for the person to approve something counts as stopped. ' +
+    'Each session answers with its state: working, needs_approval, done (with message, its last assistant text up to 4000 characters), error (its preparation or its turn failed) or interrupted. Call again while one is working; never wait with sleep. A session on another host cannot be waited for: its answer wakes you by itself.',
   access: 'readsAsSession',
   delegation: true,
   input: z.strictObject({ sessionIds: z.array(name).min(1).max(4), timeoutMs: z.int().min(1000).max(45000).optional() }),

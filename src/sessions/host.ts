@@ -129,6 +129,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
   // the last value read, not the file: a conversation names its session several times a second (`list` and the clock pass read the file)
   const idleCloseMs = () => (ages.idleCloseMinutes === undefined ? IDLE_CLOSE_MS : ages.idleCloseMinutes * 60_000);
   const sessions = createSessions({ db, otherHosts, serverId: () => serverId(serverIdPathOf(carrierHome())), agents: () => chatAgentsOf(settings.agents), idleCloseMs, clock: deps.clock, runners: deps.runners, env: deps.env, git: deps.git, shell: deps.shell, projects, binaryFound: deps.binaryFound, machine: deps.machine, ages: currentAges, pulls: deps.pulls, textGenerator: deps.textGenerator, onLiveChange: () => idle?.recheck(), mcp: { registry: mcpRegistry, url: () => mcpServer?.url, tools: mcpTools.map((tool) => tool.name) } });
+  allowedHosts.onChange(() => sessions.hostsChanged()); // a removed permission ends the waits, a new token is tried at once
   // What `engine.json` says depends on `providers.json` and `projects.json` too (the accounts and the projects the engine checks it against), so a write of any of the three tells the connections that subscribed to the engine config (ADR 0097); the hub tells each one only when the revision moved.
   const engineConfigWritten = () => sessions.changes.engineConfigChanged();
   // Each change of `projects.json` made through the host says so to the connections that subscribed to the projects once it is written (ADR 0081); a refused one wrote nothing, and one that changes nothing the app reads says nothing.
@@ -205,6 +206,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
         engineConfigWritten();
       }), ...engineRequests(carrierHome(), undefined, engineConfigWritten), ...skillRequests(carrierHome(), undefined, undefined, engineConfigWritten), ...notifyingEdits }, stop, clients })).close;
   } catch (error) {
+    await sessions.closeAll();
     close();
     throw error;
   }

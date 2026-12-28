@@ -442,6 +442,18 @@
   "host.blocked": {
     "params": {}
   },
+  "host.createUnknown": {
+    "params": {
+      "host": "example",
+      "requestId": "example"
+    }
+  },
+  "host.createdNothing": {
+    "params": {
+      "host": "example",
+      "reason": "example"
+    }
+  },
   "host.down": {
     "params": {}
   },
@@ -894,6 +906,9 @@
   "session.command.unknown": {
     "params": {}
   },
+  "session.create.callElsewhere": {
+    "params": {}
+  },
   "session.createdLimit": {
     "params": {
       "limit": 4
@@ -932,6 +947,11 @@
       "harness": "example"
     }
   },
+  "session.elsewhere": {
+    "params": {
+      "host": "example"
+    }
+  },
   "session.fetch.failed": {
     "params": {}
   },
@@ -954,6 +974,39 @@
   },
   "session.fork.unprepared": {
     "params": {}
+  },
+  "session.fromHost.accountNotFound": {
+    "params": {
+      "account": "example",
+      "accounts": "example"
+    }
+  },
+  "session.fromHost.accountUnknown": {
+    "params": {
+      "account": "example",
+      "accounts": "example"
+    }
+  },
+  "session.fromHost.defaultsUnread": {
+    "params": {
+      "account": "example"
+    }
+  },
+  "session.fromHost.noBranch": {
+    "params": {
+      "project": "example"
+    }
+  },
+  "session.fromHost.projectMissing": {
+    "params": {
+      "projects": "example"
+    }
+  },
+  "session.fromHost.projectUnknown": {
+    "params": {
+      "project": "example",
+      "projects": "example"
+    }
   },
   "session.gone": {
     "params": {}

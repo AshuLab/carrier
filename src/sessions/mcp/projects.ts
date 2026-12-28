@@ -20,7 +20,7 @@ const folderPresent = (folder: string) => statSync(folder, { throwIfNoEntry: fal
 export function resolveProject(project: string): string {
   const file = readProjectsFile();
   if (file.ok === false) throw refusal(file.errors[0]!);
-  const byFolder = file.projects.filter((entry) => folderOf(entry) === project);
+  const byFolder = file.projects.filter((entry) => folderOf(entry) === expandHome(project)); // another host names a folder as this one wrote it, `~` and all
   const found = byFolder.length > 0 ? byFolder : file.projects.filter((entry) => entry.hidden !== true && nameOf(entry) === project);
   if (found.length === 0) throw new ChatRefused('project.unknown', `There is no registered project named or located at "${project}"; list them with project_list`, { project });
   // two entries that spell one folder (`~/x` and its expansion) are one project

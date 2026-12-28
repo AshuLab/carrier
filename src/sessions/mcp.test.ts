@@ -15,7 +15,11 @@ import { mcpTools } from './mcp/tools.ts';
 import { sessionRead } from './mcp/read.ts';
 import { delegationRefusal } from './levels.ts';
 import { hostList } from './mcp/host.ts';
-import { FakeRemoteHost } from './fake.ts';
+import { chatAgentsOf } from './account.ts';
+import { openSessionsDatabase } from './db.ts';
+import { createElsewhere } from './elsewhere.ts';
+import { FakeChatRunner, FakeGit, FakeRemoteHost, fakeProjects } from './fake.ts';
+import { createSessions } from './sessions.ts';
 import { createOtherHosts } from './other-hosts.ts';
 import { sessionsPlacesOf } from '../config/places.ts';
 import { type AllowedHost, createAllowedHosts } from './allowed-hosts.ts';
@@ -89,7 +93,7 @@ beforeEach(async () => {
   liveOnes = new Set(['s1']);
   seen = [];
   started = [];
-  server = await startMcpServer({ registry, tools, sessions: { host: 'box', hosts: noHosts, exists: (id) => existing.has(id), showPage: async () => {}, live: (id) => liveOnes.has(id), snapshot: () => { throw new Error('not used'); }, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (parentId, args) => (started.push({ parentId, args }), { childId: 'child-1' }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] } });
+  server = await startMcpServer({ registry, tools, sessions: { host: 'box', hosts: noHosts, exists: (id) => existing.has(id), showPage: async () => {}, live: (id) => liveOnes.has(id), snapshot: () => { throw new Error('not used'); }, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (parentId, args) => (started.push({ parentId, args }), { childId: 'child-1' }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, createSessionOn: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] } });
 });
 afterEach(() => server.close());
 
@@ -285,7 +289,7 @@ test('capabilities is a readsAsSession tool that takes no arguments and answers 
   const own = await startMcpServer({
     registry,
     tools: [capabilities],
-    sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, snapshot: (id) => ({ ...view, id }), agents: () => [{ name: 'a', harness: 'claude', account: 'claude', found: true }], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
+    sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, snapshot: (id) => ({ ...view, id }), agents: () => [{ name: 'a', harness: 'claude', account: 'claude', found: true }], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, createSessionOn: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
   });
   try {
     const token = issue();
@@ -338,7 +342,7 @@ const store: McpSessions = {
   showPage: async () => {},
   waitChildren: async () => [],
   listChildren: () => [],
-  cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [],
+  cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, createSessionOn: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [],
   toolStatuses: (_id, callIds) => Object.fromEntries(callIds.flatMap((c): [string, 'ok' | 'err'][] => (c === 'c1' ? [[c, 'ok']] : c === 'c3' ? [[c, 'err']] : []))),
 };
 
@@ -772,7 +776,7 @@ test('provider_run_list and provider_run_stop speak of runs, and provider_run_st
 
 // ---- host ----
 
-test('session_list and session_create work on this host only, left out or by its name, and say so of any other', async () => {
+test('session_list works on this host only, and session_create on this one or an allowed one', async () => {
   const created: unknown[] = [];
   const own = await startMcpServer({
     registry,
@@ -791,8 +795,10 @@ test('session_list and session_create work on this host only, left out or by its
     for (const [name, args] of calls) {
       expect((await ask(name, args)).result.isError, name).toBe(false); // left out, it is this host
       expect((await ask(name, { ...args, host: 'box' })).result.isError, name).toBe(false);
-      expect((await ask(name, { ...args, host: 'elsewhere' })).result, name).toEqual({ content: [{ type: 'text', text: 'Sessions on another host cannot be listed or created yet: leave host out, or name this one, "box", not "elsewhere"' }], isError: true });
     }
+    const refusal = async (name: string, args: Record<string, unknown>) => (await ask(name, { ...args, host: 'elsewhere' })).result.content[0].text;
+    expect(await refusal('session_list', {})).toBe('Only the sessions of this host are listed: leave host out, or name this one, "box", not "elsewhere"');
+    expect(await refusal('session_create', { task: 'do it' })).toBe('This server may not use a host named "elsewhere"; the person can allow it by naming it with @');
     // the refused one created nothing, and `account` reaches the host as the agent it is
     expect(created).toHaveLength(2);
     await ask('session_create', { task: 'x', account: 'codex', host: 'box' });
@@ -810,7 +816,7 @@ const twinId = '22222222-2222-4222-8222-222222222222';
 const hostToken = 't'.repeat(64);
 
 const remoteHost = (serverId: string, answers: FakeRemoteHost['answers'] = {}) => Object.assign(new FakeRemoteHost(), { serverId, answers });
-const offering = (...agents: { name: string; harness: string; found: boolean }[]) => ({ offers: () => ({ rev: 'r', agents: agents.map((agent) => ({ ...agent, account: agent.name })), accounts: [] }) });
+const offering = (...agents: { name: string; harness: string; found: boolean }[]) => ({ offers: () => ({ rev: 'r', createSession: true, agents: agents.map((agent) => ({ ...agent, account: agent.name })), accounts: [] }) });
 
 /** The MCP server of a host called `box` that may use `fakes`, by the name each is under. */
 async function withHosts(fakes: Record<string, FakeRemoteHost>, options: { allowed?: AllowedHost[]; read?: () => AllowedHost[]; connect?: ConnectHost; ownId?: string } = {}) {
@@ -843,7 +849,9 @@ test('host_list answers this host and the allowed ones at once, a down, slow or 
   const older = Object.assign(remoteHost('d0000000-0000-4000-8000-000000000001'), { unreachable: 'incompatible' as const });
   const renewed = Object.assign(remoteHost('d0000000-0000-4000-8000-000000000002'), { unreachable: 'token' as const });
   const slow = remoteHost('d0000000-0000-4000-8000-000000000003', { offers: () => new Promise(() => {}) });
-  const h = await withHosts({ Slow: slow, Mini: mini, Down: down, Older: older, Renewed: renewed });
+  // one of the same protocol from before it took sessions of another host
+  const behind = remoteHost('d0000000-0000-4000-8000-000000000004', { offers: () => ({ rev: 'r', agents: [], accounts: [] }) });
+  const h = await withHosts({ Slow: slow, Mini: mini, Down: down, Older: older, Renewed: renewed, Behind: behind });
   try {
     const listing = h.answer('host_list');
     // the others are asked while the slow one, listed first, still has not answered
@@ -856,6 +864,7 @@ test('host_list answers this host and the allowed ones at once, a down, slow or 
       { name: 'Down', id: down.serverId, answers: false, problem: 'That host does not answer at this address' },
       { name: 'Older', id: older.serverId, answers: true, versionFits: false, problem: 'That host runs a version of Carrier that does not fit this one; update both' },
       { name: 'Renewed', id: renewed.serverId, answers: true, problem: '"Renewed" refused its token; ask the person to name it with @ again, which sends the new one' },
+      { name: 'Behind', id: behind.serverId, answers: true, versionFits: false, problem: 'That host runs a version of Carrier that does not fit this one; update both' },
     ]);
     expect([mini.connections, slow.connections]).toEqual([0, 0]);
     expect(mini.targets).toEqual([{ address: 'ws://Mini.ts.net', token: hostToken }]);
@@ -1009,6 +1018,71 @@ test('a damaged list of allowed hosts leaves this host usable and gives an agent
     for (const name of ['account_list', 'project_list']) expect(await h.ask(name, { host: 'Mini' })).toEqual({ isError: true, text: unreadable });
   } finally {
     await h.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---- session_create on another host ----
+
+test('session_create on another host creates there, and what is missing creates nothing and says what that host has instead', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'far-')));
+  vi.stubEnv('CARRIER_HOME', root);
+  const project = join(root, 'app');
+  mkdirSync(project);
+  writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: project, name: 'App', origin: 'added' }] }));
+  writeFileSync(join(root, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude' }, codex: { harness: 'codex' } } }));
+  // the other host is a real sessions service behind the fake connection, answering as its socket does
+  const claude = new FakeChatRunner();
+  claude.setup = (conversation) => void (conversation.options = [{ id: 'model', label: 'Model', values: [{ id: 'opus', label: 'Opus' }], current: 'opus' }]);
+  const farDb = openSessionsDatabase(join(root, 'far.db'));
+  const git = new FakeGit();
+  const far = createSessions({ db: farDb, agents: () => chatAgentsOf(undefined), clock, runners: { claude }, env: {}, git, projects: fakeProjects(git, clock), binaryFound: (command) => command === 'claude', ages: () => ({ archiveAfterDays: 15, deleteAfterDays: 30 }), onLiveChange: () => {} });
+  const mini = remoteHost(miniId, {
+    offers: () => far.offers(),
+    createSession: (fields) =>
+      far.createSession(fields as Parameters<typeof far.createSession>[0]).catch((error: ChatRefused) => {
+        throw new RequestRefused(error.message, error.code, error.params);
+      }),
+  });
+  const allowed = [{ serverId: miniId, name: 'Mini', address: 'ws://mini.ts.net', token: hostToken }];
+  const hosts = createOtherHosts({ clock, name: 'box', allowed: () => allowed, connect: mini.connect });
+  const nearDb = openSessionsDatabase(join(root, 'near.db'));
+  const elsewhere = createElsewhere({ db: nearDb, hosts, ownId: () => twinId, limit: 4, workingHere: () => 0, guard: () => {} });
+  const own = await startMcpServer({ registry, tools: [sessionCreate], sessions: { ...store, hosts, delegationRefusal: () => undefined, createSessionOn: (host, caller, { account = 'claude', ...args }) => elsewhere.create(caller, host, { ...args, account }) } });
+  const token = issue(['read', 'act']);
+  const ask = async (args: object) => {
+    const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'session_create', arguments: { task: 'do it', host: 'Mini', project: 'App', ...args } } }) })).json()) as any;
+    return { isError: res.result.isError as boolean, text: res.result.content[0].text as string };
+  };
+  const nothing = async (args: object) => {
+    const { isError, text } = await ask(args);
+    expect(isError, text).toBe(true);
+    expect(text).not.toContain(hostToken);
+    return text.replace('Nothing was created on "Mini": ', '');
+  };
+  try {
+    expect(await nothing({ account: 'astra' })).toBe('There is no account named "astra" on that host; it has: claude, codex');
+    expect(await nothing({ account: 'codex' })).toBe('The program of the account "codex" is not found on that host; the accounts whose program is there: claude');
+    expect(await nothing({ model: 'gpt' })).toBe('"gpt" is not a model of the agent "claude"; it lists: opus');
+    expect(await nothing({ effort: 'high' })).toBe('"high" is not a reasoning effort of the agent "claude"; it lists: none');
+    expect(await nothing({ project: 'Site' })).toBe(`That host has no registered project named or located at "Site"; it has: App (${project})`);
+    expect(await nothing({ project: undefined })).toBe(`With no project nothing is created: name one of the projects of that host: App (${project})`);
+    mini.unreachable = 'unreachable';
+    expect(await nothing({})).toBe('That host does not answer at this address; host_list says which hosts can take it');
+    mini.unreachable = 'incompatible';
+    expect(await nothing({})).toBe('That host runs a version of Carrier that does not fit this one; update both; host_list says which hosts can take it');
+    expect(farDb.$client.prepare('select count(*) n from sessions').get()).toEqual({ n: 0 });
+    mini.unreachable = undefined;
+    const { text } = await ask({});
+    expect(JSON.parse(text)).toEqual({ sessionId: expect.any(String), host: 'Mini' });
+    expect(far.list({}).sessions).toEqual([expect.objectContaining({ id: JSON.parse(text).sessionId, folder: project, origin: { serverId: twinId, sessionId: 's1' } })]);
+    await vi.waitFor(() => expect(claude.conversations.at(-1)!.sent).toHaveLength(1));
+  } finally {
+    await own.close();
+    await far.closeAll();
+    farDb.$client.close();
+    nearDb.$client.close();
+    vi.unstubAllEnvs();
     rmSync(root, { recursive: true, force: true });
   }
 });

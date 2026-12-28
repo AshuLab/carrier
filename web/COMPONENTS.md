@@ -32,7 +32,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `InfoTip` | More about the words beside it, for who wants it | What everyone has to read (`detail` of a `Row`) |
 | `ChoiceSelect` | One of a list | A few short ones that fit side by side (`Segmented`) |
 | `SearchSelect` | One of a long list, found by typing; with `takesTyped`, also a name that is not in it | A short list (`ChoiceSelect`) |
-| `Segmented` | One of a few short ones, all in sight: a range, a metric; `isWide` fills its place, and `tone` colors the chosen one when it says how safe it is | More than five, or long words (`ChoiceSelect`) |
+| `Segmented` | One of a few short ones, all in sight: a range, a metric; `isWide` fills its place, `isQuiet` has no edge, for the tabs of a list or of a band, and `tone` colors the chosen one when it says how safe it is | More than five, or long words (`ChoiceSelect`) |
 | `SaveField` | A text that is saved when it is left | A form with its own Save |
 | `Badge` | A short word that says a state, a count or a tag; its color is its `variant` | A state with no word (`Dot`) |
 | `Dot` | A state as a color, with its words beside it or in `label`; for who asked for it in Settings, as a shape too | |
@@ -46,6 +46,8 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `tones.ts`, `marks.ts` | The colors and the marks a project, a host or an account can be given | The state of something (`Dot`) |
 | `Tile` | The icon at the left of a row | An icon in a line of text |
 | `Figure`, `Bars`, `Meter`, `Slots` | A number with its name, columns over time, how much is used, places taken or steps done, with how the `next` one is | |
+| `CodePanel` | Code, output or a drawing in a box with a band: what it is, a `note`, its `actions` and Copy | Code among words (`chipLook`) |
+| `chipLook` | Code and links among the words of a chat | A state or a tag (`Badge`) |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |
 | `CopyLine`, `QrCode` | Something to take to another device | |
 | `useAsk` | A question that stops the person before something is lost; `other` offers a second way to do it | |
@@ -59,6 +61,8 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 - `WebLink` opens only `http` and `https`: with any other address the button is not drawn and the tag is only words.
 - With nothing inside yet, a `FoldCard` keeps the place of its chevron, so nothing moves when the first step comes.
 - An icon is one line of `icons.tsx` with its drawing in Tabler and in Lucide; a component shadcn just wrote imports `lucide-react` and is changed to import from there.
+- A `Meter` turns orange by itself from 90 %, and draws in stripes what the next reset gives back.
+- What is in the bar that moves the window takes the clicks for the window unless `index.css` says otherwise: a whole `Capsule` is left out, for the light of `isWorking` is over its buttons.
 - `look.ts` is what the pieces are drawn with; `features/look/Look.tsx` gives it.
 - `web/src/structure.test.ts` checks that a screen draws no empty state and no notice of its own, and that no piece and no screen writes a raw `<button>`, `<input>`, `<table>` or the like.
 - A `RowGroup` gives its rows the color of their line: an `Item` has a border with no color, that would hide it.

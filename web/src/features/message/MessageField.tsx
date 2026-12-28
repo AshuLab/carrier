@@ -5,6 +5,7 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import { putPaste } from '../../core/message/pasted.ts';
 import type { Recall } from '../../core/message/recall.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import { HistoryRail, placeWords } from './HistoryRail.tsx';
 
 type Props = {
   ref?: Ref<HTMLTextAreaElement>;
@@ -30,6 +31,7 @@ const isMac = navigator.platform.startsWith('Mac');
 /** Where a message is written: a long text pasted in it goes as a block, and Up and Down on its first line walk the messages sent before. */
 export function MessageField({ ref, label, text, setText, walk, chosen, moved, pasteFiles, send, before, escape, controls }: Props) {
   const [note, setNote] = useState('');
+  const [nudges, setNudges] = useState(0);
   const field = useRef<HTMLTextAreaElement>(null);
   const [cursor, setCursor] = useState<number>();
   useImperativeHandle(ref, () => field.current!);
@@ -37,15 +39,15 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
     if (cursor !== undefined) field.current!.setSelectionRange(cursor, cursor);
     setCursor(undefined);
   }, [cursor]);
-  const place = () => {
-    const at = walk?.place();
-    return at === undefined ? '' : at.back === 0 ? copy.chatRecallLatest(locale) : copy.chatRecallBack(locale, { count: at.back });
-  };
+  const place = walk?.place();
   const older = () => {
     if (walk === undefined) return;
     const isTyped = walk.place() === undefined && text.trim() !== '';
     const slow = setTimeout(() => setNote(copy.chatRecallReading(locale)), 300);
-    void walk.older().then((moved) => setNote(moved ? place() : isTyped ? copy.chatRecallNoMatch(locale) : copy.chatRecallOldest(locale)), () => setNote(copy.chatRecallFailed(locale))).finally(() => clearTimeout(slow));
+    void walk.older().then((moved) => {
+      setNote(moved || isTyped === false ? '' : copy.chatRecallNoMatch(locale));
+      setNudges(moved ? 0 : nudges + 1);
+    }, () => setNote(copy.chatRecallFailed(locale))).finally(() => clearTimeout(slow));
   };
   const press = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return; // the key is of who writes with an input method
@@ -61,7 +63,8 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
     } else if (event.key === 'ArrowDown' && walk?.place() !== undefined) {
       event.preventDefault();
       walk.newer();
-      setNote(place());
+      setNudges(0);
+      setNote('');
     } else if (event.key === 'Escape') {
       event.stopPropagation();
       if (walk?.place() === undefined) escape?.();
@@ -99,6 +102,8 @@ export function MessageField({ ref, label, text, setText, walk, chosen, moved, p
         }}
         onKeyDown={press}
       />
+      {place && <HistoryRail {...place} nudges={nudges} />}
+      {place && <p role="status" className="sr-only">{nudges > 0 ? copy.chatRecallOldest(locale) : placeWords(place.back)}</p>}
       {note && <p role="status" className="w-full px-4 text-xs text-muted-foreground">{note}</p>}
     </>
   );

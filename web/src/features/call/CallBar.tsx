@@ -1,7 +1,7 @@
-import { PhoneIcon } from '@/components/icons';
+import { cn } from 'cn';
 import { useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
-import { Button } from '@/components/ui/button';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
 import type { Calls } from '../../core/call/call.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { CallFace } from './CallFace.tsx';
@@ -10,7 +10,7 @@ import { CallRequest } from './CallRequest.tsx';
 const locale = navigator.language;
 
 /** At the sidebar's foot, a button that becomes the call. */
-export function CallBar({ calls, open }: { calls: Calls; open(sessionId: string): void }) {
+export function CallBar({ calls, open, openSettings }: { calls: Calls; open(sessionId: string): void; openSettings(): void }) {
   const { phase, request } = useSyncExternalStore(calls.subscribe, calls.state);
   const ask = useAsk();
   const mayDownload = async (megabytes: number) => {
@@ -22,11 +22,17 @@ export function CallBar({ calls, open }: { calls: Calls; open(sessionId: string)
     if (sessionId !== undefined) open(sessionId);
   };
   if (calls.isAvailable === false) return <span className="flex-1" />;
-  if (phase === 'off') return <span className="flex flex-1 justify-center"><Button variant="secondary" size="sm" className="rounded-full px-4" title={copy.callsStart(locale)} aria-label={copy.callsStart(locale)} onClick={() => void calls.start(mayDownload)}><PhoneIcon />{copy.callsCall(locale)}</Button></span>;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
-      {request && <CallRequest calls={calls} request={request} see={see} />}
-      <CallFace calls={calls} see={see} className="bg-muted" />
-    </div>
+    <ContextMenu>
+      <ContextMenuTrigger render={<div className={cn('flex min-w-0 flex-1 flex-col rounded-2xl', request && 'bg-foreground/9')} />}>
+        {request && <CallRequest key={request.approvalId} calls={calls} request={request} see={see} />}
+        <CallFace calls={calls} start={() => void calls.start(mayDownload)} see={see} isBare={request !== undefined} />
+      </ContextMenuTrigger>
+      <ContextMenuContent className="w-56">
+        <ContextMenuItem disabled={calls.sessionId() === undefined} onClick={see}>{phase === 'off' ? copy.callsSeeLast(locale) : copy.callsSeeConversation(locale)}</ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={openSettings}>{copy.callsSettings(locale)}</ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }

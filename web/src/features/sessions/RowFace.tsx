@@ -8,6 +8,7 @@ import type { Preferences } from '../../core/preferences/preferences.generated.t
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { ProjectIcon } from '../projects/ProjectIcon.tsx';
 import { PlaceName } from './PlaceName.tsx';
+import { ProcessMark } from './ProcessMark.tsx';
 import { ProviderMarks } from './ProviderMarks.tsx';
 import { draftWords, statusWords } from './session-words.ts';
 import { CallingWords, TimeLabel } from './TimeLabel.tsx';
@@ -30,7 +31,9 @@ export function RowFace({ row, host, chosen, now, showsProject, hasDraft, title 
   const isCalling = hasAge === false && (status === 'needsYou' || status === 'unread'); // with no time to stand in for, its words are the second line
   const pr = chosen['sidebar.row.pullRequest'] ? session.pr : null;
   const diff = chosen['sidebar.row.diff'] ? session.diff : null;
-  const marks = chosen['sidebar.row.providers'] && session.providers.length > 0 && <ProviderMarks names={session.providers} host={host} />;
+  const hasProcess = session.background.some(({ agentWork }) => agentWork === false);
+  const hasProviders = chosen['sidebar.row.providers'] && session.providers.length > 0;
+  const marks = (hasProcess || hasProviders) && <span className="ml-auto flex shrink-0 items-center gap-1 pl-1"><ProcessMark session={session} />{hasProviders && <ProviderMarks names={session.providers} host={host} />}</span>;
   const hasThird = pr !== null || diff !== null;
   return (
     <div className={cn('flex min-w-0 flex-1 items-start gap-3', answers || 'opacity-50')}>

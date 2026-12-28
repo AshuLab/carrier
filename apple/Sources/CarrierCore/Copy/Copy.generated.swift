@@ -12918,6 +12918,14 @@ public enum Copy {
         String(localized: "usageContext", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func usageContextFree(count: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageContextFree \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func usageLimitsOf(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLimitsOf \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func usageContextUnknown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "usageContextUnknown", bundle: bundle ?? carrierResources, locale: locale)
     }

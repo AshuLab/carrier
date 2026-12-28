@@ -2,9 +2,7 @@ import { CircleAlertIcon, EraserIcon, InfoIcon, OctagonPauseIcon, ShieldCheckIco
 import type { ReactNode } from 'react';
 import type { Glow } from '@/components/GlowEdge';
 import { Problem } from '@/components/Notice';
-import { Bubble, BubbleContent } from '@/components/ui/bubble';
 import { Button } from '@/components/ui/button';
-import { Message, MessageContent, MessageHeader } from '@/components/ui/message';
 import type { FeedRow, Row, TurnSummary } from '../../core/chat/feed/rows.ts';
 import { codedWords } from '../../core/copy/coded.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -12,12 +10,12 @@ import type { HostConnection } from '../../core/host/host.ts';
 import { answerMessage } from '../../core/chat/feed/handed.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 import { modelWords } from '../fleet/epic/timeline-agents.ts';
-import { SentMessage } from '../message/SentMessage.tsx';
 import { AgentMessage, type FilesOfMessage } from './AgentMessage.tsx';
 import { Cut } from './Cut.tsx';
 import { durationWords, tokenWords } from './figures.ts';
 import { HandedBack, HandedOver } from './HandedRow.tsx';
 import { PageCard } from './PageCard.tsx';
+import { PersonRow } from './PersonRow.tsx';
 import { ToolRun } from './ToolRun.tsx';
 import type { TitleOf } from './tool-words.ts';
 
@@ -45,14 +43,7 @@ export function FeedItem({ row, turn, isLast, live, chosen, actions }: Props): R
   const { host, sessionId, agent = '', files, isBusy, quote, fork, send, openSession, openSubagent, titleOf } = actions;
   switch (row.row) {
     case 'user':
-      return (
-        <Message align="end">
-          <MessageContent>
-            {row.event.from && <MessageHeader><Button variant="link" size="xs" onClick={() => openSession(row.event.from!.sessionId)}>{copy.chatReferenceSentFrom(locale, { title: row.event.from.title })}</Button></MessageHeader>}
-            <Bubble align="end" variant="secondary"><BubbleContent><SentMessage host={host} openHere={files.folder === undefined ? undefined : files.openHere} message={row.event.command ? `/${row.event.command} ${row.event.text}`.trim() : row.event.text} /></BubbleContent></Bubble>
-          </MessageContent>
-        </Message>
-      );
+      return <PersonRow row={row} openHere={files.folder === undefined ? undefined : files.openHere} {...{ host, chosen, quote, openSession }} />;
     case 'agent':
       return <AgentMessage row={row} turn={turn} isLast={isLast} chosen={chosen} quote={quote} fork={fork && row.forkAt !== undefined ? () => fork(row.forkAt!) : undefined} {...files} />;
     case 'tools':

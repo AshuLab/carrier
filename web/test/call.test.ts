@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { FakeConversation } from '../../src/sessions/fake.ts';
 import { callStore } from '../src/core/call/call.ts';
+import { SILENCE } from '../src/core/audio/bands.ts';
 import type { CallEngine, Heard } from '../src/core/call/engine.ts';
 import { callLog } from '../src/core/call/log.ts';
 import { conversationStore } from '../src/core/chat/conversation.ts';
@@ -30,6 +31,7 @@ function silentEngine({ missing = 0 } = {}) {
         hush: () => (soundsSince = undefined),
         duck: () => {},
         soundingSince: () => soundsSince,
+        voice: () => SILENCE,
         close: () => void done.push('closed'),
       };
     },

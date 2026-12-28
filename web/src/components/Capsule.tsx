@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { Children, Fragment, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Separator } from '@/components/ui/separator';
 import { GlowEdge } from './GlowEdge.tsx';
@@ -10,7 +10,7 @@ export function Capsule({ isWorking, className, children }: { /** Something of i
   if (parts.length === 0) return null;
   return (
     <ButtonGroup className={cn('relative shrink-0 items-center rounded-full bg-secondary p-0.5 *:data-[slot=button]:rounded-full!', className)}>
-      {parts.map((part, at) => <Fragment key={at}>{at > 0 && <Separator orientation="vertical" className="my-2 bg-foreground/15" />}{part}</Fragment>)}
+      {parts.map((part, at) => <Fragment key={isValidElement(part) ? part.key : at}>{at > 0 && <Separator orientation="vertical" className="my-2 bg-foreground/15" />}{part}</Fragment>)}
       {isWorking && <GlowEdge is="working" />}
     </ButtonGroup>
   );

@@ -1,12 +1,17 @@
-import { useSyncExternalStore } from 'react';
+import { cn } from 'cn';
+import { useState, useSyncExternalStore } from 'react';
+import { Meter as MeterBar } from '@/components/Meter';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Progress, ProgressLabel, ProgressValue } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
 import * as copy from '../../core/copy/copy.generated.ts';
-import { accountUsage } from '../../core/usage/quotas.ts';
+import { accountUsage, NEAR, type Meter } from '../../core/usage/quotas.ts';
 import type { UsageStore } from '../../core/usage/usage.ts';
-import { NEAR, noLimitsWords, ringWords } from './context-words.ts';
+import { useNow } from '@/hooks/use-now';
+import { percent, resetWords } from '../usage/usage-words.ts';
+import { noLimitsWords, ringWords } from './context-words.ts';
 import { tokenWords } from './figures.ts';
 
 const locale = navigator.language;
@@ -14,31 +19,49 @@ type Props = { /** A session that is still to begin has no context to tell. */ i
 
 /** How full the context is and, inside, how much of the account's shortest limit was used; open, all of them. */
 export function ContextRing({ isNew, context, usage, account, otherHost, openUsage }: Props) {
+  const [isOpen, setOpen] = useState(false);
   const state = useSyncExternalStore(usage.subscribe, usage.state);
   const limits = accountUsage(state.quotas, account);
+  const name = state.quotas.find((one) => one.account === account)?.displayName ?? account;
+  const now = useNow(isOpen);
   const first = limits?.meters[0]?.meter;
   const full = context?.window ? Math.min(1, context.tokens / context.window) : undefined;
   const said = ringWords(full, limits);
   const words = context && (context.window ? copy.chatContextOf(locale, { used: tokenWords(context.tokens), window: tokenWords(context.window) }) : copy.chatContextTokens(locale, { count: tokenWords(context.tokens) }));
   return (
-    <Popover>
+    <Popover open={isOpen} onOpenChange={setOpen}>
       <PopoverTrigger render={<InputGroupButton size="icon-sm" aria-label={said} title={said} />}>
         <svg viewBox="0 0 20 20" className="size-5 -rotate-90" fill="none" strokeWidth="2" aria-hidden>
           <Ring radius={9} share={full} />
           <Ring radius={5} share={first && first.solid + first.refilling} isOld={limits?.stale} />
         </svg>
       </PopoverTrigger>
-      <PopoverContent className="w-72 gap-4" align="end">
-        {words === undefined && isNew !== true && <p className="text-sm text-muted-foreground">{copy.usageContextUnknown(locale)}</p>}
-        {words && <Progress value={(full ?? 0) * 100}><ProgressLabel>{copy.usageContext(locale)}</ProgressLabel><span className="ml-auto text-sm text-muted-foreground tabular-nums">{words}</span></Progress>}
-        {limits?.meters.map(({ kind, meter }) => (
-          <Progress key={kind} value={Math.round((meter.solid + meter.refilling) * 100)}><ProgressLabel>{copy.usageWindowName(locale, { which: kind })}</ProgressLabel><ProgressValue /></Progress>
-        ))}
-        {limits === undefined && <p className="text-sm text-muted-foreground">{noLimitsWords(state, account, otherHost)}</p>}
-        {limits?.stale && <p className="text-xs text-muted-foreground">{copy.usageRingStale(locale)}</p>}
-        {openUsage && <Button variant="outline" size="sm" className="self-end" onClick={openUsage}>{copy.usageOpen(locale)}</Button>}
+      <PopoverContent className="w-76 gap-3 p-3.5" align="end">
+        {context && (full === undefined ? <p className="text-xs text-muted-foreground">{words}</p> : <UsageLine label={copy.usageContext(locale)} meter={{ solid: full, refilling: 0 }} detail={[words, copy.usageContextFree(locale, { count: tokenWords(Math.max(0, context.window! - context.tokens)) })].join(' · ')} />)}
+        {context === undefined && isNew !== true && <p className="text-xs text-muted-foreground">{copy.usageContextUnknown(locale)}</p>}
+        {isNew !== true && <Separator />}
+        {limits === undefined ? <p className="text-xs text-muted-foreground">{noLimitsWords(state, account, otherHost)}</p> : (
+          <section className={cn('flex flex-col gap-2.5', limits.stale && 'opacity-70')}>
+            <h3 className="flex items-center justify-between text-xs font-medium">{copy.usageLimitsOf(locale, { name })}{limits.stale && <Badge variant="warning" title={copy.usageRingStale(locale)}>{copy.usageStale(locale)}</Badge>}</h3>
+            {limits.meters.map(({ kind, meter }) => <UsageLine key={kind} label={copy.usageWindowName(locale, { which: kind })} meter={meter} detail={resetWords(meter, now)} />)}
+          </section>
+        )}
+        {openUsage && <><Separator /><Button variant="outline" size="sm" className="self-end" onClick={openUsage}>{copy.usageOpen(locale)}</Button></>}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** What is used of something, on a line: its name, how much, and under it what more there is to say. */
+function UsageLine({ label, meter, detail }: { label: string; meter: Meter; detail?: string }) {
+  const used = meter.solid + meter.refilling;
+  return (
+    <div className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-x-2 gap-y-0.5 text-xs">
+      <span className="truncate text-muted-foreground">{label}</span>
+      <MeterBar solid={meter.solid} refilling={meter.refilling} />
+      <span className={cn('text-right font-medium tabular-nums', used >= NEAR && 'text-amber-700 dark:text-amber-400')}>{percent(used)}</span>
+      {detail && <span className="col-span-2 col-start-2 text-[0.6875rem] text-muted-foreground tabular-nums">{detail}</span>}
+    </div>
   );
 }
 

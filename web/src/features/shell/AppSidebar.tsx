@@ -51,7 +51,7 @@ export function AppSidebar({ all, fleet, epics, calls, updates: found, variant, 
       <FleetSection {...{ fleet, epics, where, preferences }} host={app.hosts.find(LOCAL)!} isOpen={open === 'carrier'} press={go('fleet')} />
       <div className="flex shrink-0 items-end gap-2 p-2">
         <Button variant="ghost" size="icon" aria-label={copy.sidebarSettings(locale)} title={copy.sidebarSettings(locale)} onClick={() => where.settings.show()}><SettingsIcon /></Button>
-        <CallBar calls={calls} open={(sessionId) => where.open(LOCAL, { sessionId })} />
+        <CallBar calls={calls} open={(sessionId) => where.open(LOCAL, { sessionId })} openSettings={() => where.settings.show('calls')} />
         <Button variant={isUsage ? 'secondary' : 'ghost'} size="icon" aria-label={copy.sidebarUsage(locale)} title={copy.sidebarUsage(locale)} aria-pressed={isUsage} onClick={() => (isUsage ? (where.hasBack() ? where.back() : where.write()) : where.show('usage'))}><ChartNoAxesColumnIcon /></Button>
       </div>
       <SidebarResizer preferences={preferences} />

@@ -2,6 +2,8 @@ import type { SessionsReplies } from '../../connection/protocol.ts';
 
 export type Quota = SessionsReplies['usage']['quotas'][number];
 export type QuotaWindow = Quota['windows'][number];
+/** From this share a limit, or the context, is about to run out. */
+export const NEAR = 0.9;
 export type WindowKind = 'fiveHour' | 'weekly' | 'monthly';
 const kinds: WindowKind[] = ['fiveHour', 'weekly', 'monthly'];
 

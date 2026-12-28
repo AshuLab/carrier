@@ -110831,6 +110831,23 @@
         }
       }
     },
+    "usageContextFree %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ free"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ libres"
+          }
+        }
+      }
+    },
     "usageContextUnknown": {
       "extractionState": "manual",
       "localizations": {
@@ -111449,6 +111466,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ no tiene límites que mostrar para esta cuenta."
+          }
+        }
+      }
+    },
+    "usageLimitsOf %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limits of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límites de %1$@"
           }
         }
       }

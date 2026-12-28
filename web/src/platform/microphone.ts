@@ -2,6 +2,7 @@
 import { HEARD_RATE, type Microphone } from '../core/audio/devices.ts';
 import { resampler } from '../core/audio/resample.ts';
 import * as copy from '../core/copy/copy.generated.ts';
+import { voiceMeter } from './voice-meter.ts';
 // a file of its own: the page's policy loads no script from a `data:` or `blob:` address
 import worklet from './capture.worklet.js?url&no-inline';
 
@@ -31,10 +32,11 @@ export const openMicrophone: Microphone = async (device, on) => {
     const node = new AudioWorkletNode(context, 'carrier-capture', { numberOfOutputs: 0 });
     const resample = resampler(context.sampleRate, HEARD_RATE);
     node.port.onmessage = ({ data }: MessageEvent<Float32Array>) => on.sound(resample(data));
-    context.createMediaStreamSource(stream).connect(node);
+    const source = context.createMediaStreamSource(stream);
+    source.connect(node);
     for (const track of stream.getAudioTracks()) track.onended = on.lost;
     await context.resume();
-    return { close };
+    return { bands: voiceMeter(context, source), close };
   } catch (error) {
     close();
     throw microphoneError(error);

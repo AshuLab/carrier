@@ -1,10 +1,14 @@
-import { memo, useMemo, useRef, type ComponentProps, type MouseEvent } from 'react';
+import { memo, useMemo, useRef, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { chipLook } from '@/components/chip-look';
+import { FileMark } from '@/components/FileMark';
+import { Button } from '@/components/ui/button';
 import { FoldCard } from '@/components/FoldCard';
+import { ArrowUpRightIcon } from '@/components/icons';
 import { textParts } from '../../core/chat/text-parts.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { isAlert, markAlerts, type AlertKind } from './alerts.ts';
@@ -32,16 +36,18 @@ const plain: Components = {
     const language = /language-(\S+)/.exec(className ?? '')?.[1];
     const isBlock = language !== undefined || value.endsWith('\n') || node?.position?.start.line !== node?.position?.end.line;
     if (language === 'mermaid') return <Diagram source={value.trim()} />;
-    return isBlock ? <Code value={value.replace(/\n$/, '')} language={language ?? 'text'} /> : <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.9em]">{children}</code>;
+    return isBlock ? <Code value={value.replace(/\n$/, '')} language={language ?? 'text'} /> : <code className={`font-mono ${chipLook}`}>{children}</code>;
   },
   // what an agent names is not asked for by the page: that would tell its address to whoever has it
-  img: ({ src, alt }) => (typeof src === 'string' && isWeb(src) ? <a href={src} target="_blank" rel="noreferrer noopener">{alt || src}</a> : <>{alt}</>),
+  img: ({ src, alt }) => (typeof src === 'string' && isWeb(src) ? <Web href={src}>{alt || src}</Web> : <>{alt}</>),
   thead: ({ children }) => <TableHeader>{children}</TableHeader>,
   tbody: ({ children }) => <TableBody>{children}</TableBody>,
   tr: ({ children }) => <TableRow>{children}</TableRow>,
   th: ({ children, style }) => <TableHead style={style}>{children}</TableHead>,
   td: ({ children, style }) => <TableCell className="whitespace-normal" style={style}>{children}</TableCell>,
 };
+/** The arrow says that it leaves the app. */
+const Web = ({ href, children }: { href: string; children: ReactNode }) => <a className={`font-medium hover:underline ${chipLook}`} href={href} target="_blank" rel="noreferrer noopener">{children}<ArrowUpRightIcon aria-hidden className="ml-0.5 inline size-[0.95em] align-[-0.1em]" /></a>;
 const urlOf = (url: string) => (url.startsWith(FILE) ? url : defaultUrlTransform(url));
 
 // MathML, which the browser draws by itself: with no styles nor fonts of its own
@@ -71,8 +77,9 @@ function Part({ text, files = [], openFile }: Written) {
     ...plain,
     table: ({ children, node }) => <CopiedTable written={() => whole.current.slice(node?.position?.start.offset, node?.position?.end.offset)}>{children}</CopiedTable>,
     a: ({ href = '', children }) => {
-      if (href.startsWith(FILE)) return <button type="button" className="cursor-pointer text-left underline underline-offset-3" onClick={(event) => openFile?.(decodeURIComponent(href.slice(FILE.length)), event)}>{children}</button>;
-      return isWeb(href) ? <a className="underline underline-offset-3" href={href} target="_blank" rel="noreferrer noopener">{children}</a> : <>{children}</>;
+      if (href.startsWith(FILE) === false) return isWeb(href) ? <Web href={href}>{children}</Web> : <>{children}</>;
+      const name = decodeURIComponent(href.slice(FILE.length));
+      return <Button variant="link" className="inline h-auto cursor-pointer rounded-sm border-0 p-0 text-left text-[length:inherit] font-[inherit] whitespace-normal text-inherit" onClick={(event) => openFile?.(name, event)}><FileMark path={name.replace(/:\d+(-\d+)?$/, '')} className="mr-1 inline size-[1.05em] align-[-0.15em]" />{children}</Button>;
     },
   }), [openFile]);
   return <ReactMarkdown remarkPlugins={plugins} rehypePlugins={formulas} components={components} urlTransform={urlOf}>{text}</ReactMarkdown>;

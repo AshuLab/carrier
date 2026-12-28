@@ -33,3 +33,11 @@ export function timeAgoWords(at: number, now: number, chosen: Chosen, locale: st
   const words = timeWords(at, now, chosen, locale);
   return chosen['display.timeStyle'] === 'relative' && now - at >= MINUTE ? copy.timeAgo(locale, { duration: words }) : words;
 }
+
+const spans = [['day', 86_400_000], ['hour', 3_600_000], ['minute', 60_000]] as const;
+/** How long ago it was, in whole words: "5 minutes ago". */
+export function spokenAge(at: number, now: number, locale: string): string {
+  const ago = Math.max(0, now - at);
+  const [unit, ms] = spans.find(([, span]) => ago >= span) ?? ['second', 1000];
+  return new Intl.RelativeTimeFormat(locale).format(-Math.floor(ago / ms), unit);
+}

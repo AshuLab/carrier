@@ -1,4 +1,5 @@
 import type { Speaker } from '../core/audio/devices.ts';
+import { voiceMeter } from './voice-meter.ts';
 
 const DUCKED = 0.5;
 
@@ -41,6 +42,7 @@ export const openSpeaker: Speaker = async (device) => {
     },
     endsAt: () => heardAt(end),
     soundingSince: () => (sources.size > 0 ? since : undefined),
+    bands: voiceMeter(context, gain),
     hush,
     duck: (on) => void (gain.gain.value = on ? DUCKED : 1),
     close: () => {

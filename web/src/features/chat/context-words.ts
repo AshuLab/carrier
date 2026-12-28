@@ -1,10 +1,8 @@
 import * as copy from '../../core/copy/copy.generated.ts';
-import type { AccountUsage } from '../../core/usage/quotas.ts';
+import { NEAR, type AccountUsage } from '../../core/usage/quotas.ts';
 import type { UsageState } from '../../core/usage/usage.ts';
 
 const locale = navigator.language;
-/** From here a limit or the context is about to run out. */
-export const NEAR = 0.9;
 
 /** The two rings in words: the context, and the shortest limit of the account. */
 export function ringWords(context: number | undefined, limits: AccountUsage | undefined): string {

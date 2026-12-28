@@ -3501,6 +3501,8 @@
   "usageMapOptional": "opcional",
   "usageMapRateLabel": "{rate}, dólares por millón de tokens",
   "usageContext": "Contexto",
+  "usageContextFree": "{count} libres",
+  "usageLimitsOf": "Límites de {name}",
   "usageContextUnknown": "El contexto se conoce después de la primera respuesta.",
   "usageOpen": "Abrir Uso",
   "usageLimitsSignedOut": "{name} no tiene la sesión iniciada.",

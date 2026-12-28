@@ -1,15 +1,43 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import type { ChatCommand, Reference } from '../../connection/protocol.ts';
+import * as copy from '../../core/copy/copy.generated.ts';
 import type { CatalogState } from '../../core/host/catalog.ts';
 import { agentMatches, commandMatches, putWord, sessionMatches, tokenFor, wordAt } from '../../core/message/composing.ts';
+import { spokenAge } from '../../core/preferences/time.ts';
+import { activityOf } from '../../core/sessions/activity.ts';
+import { baseOf } from '../../core/sessions/rows.ts';
 import type { ListedSession } from '../../core/sessions/sessions.ts';
 import { titleOf } from '../sessions/session-words.ts';
 
 const MOST = 20;
 export type SuggestionKind = 'skill' | 'command' | 'agent' | 'session';
-export type Suggestion = { id: string; kind: SuggestionKind; words: string; detail?: string; take(): void };
+export type Suggestion = {
+  id: string;
+  kind: SuggestionKind;
+  /** What the word began with, quieter before the name. */
+  prefix: '/' | '@';
+  name: string;
+  /** What a command takes after its name. */
+  hint?: string;
+  detail?: string;
+  /** Whose mark goes before an agent. */
+  account?: { name: string; harness: string };
+  /** What a session does now, when it does something. */
+  does?: 'working' | 'waiting' | 'preparing' | 'background';
+  take(): void;
+};
 type Box = { setText(text: string): void; pick(reference: Reference): void };
 type Has = { text: string; references: Reference[]; commands: ChatCommand[]; offers: CatalogState['offers']; sessions: ListedSession[]; current?: string; folder?: string };
+
+const locale = navigator.language;
+const doing = { working: copy.chatReachWorking(locale), background: copy.chatReachWorking(locale), waiting: copy.chatReachWaiting(locale), preparing: copy.chatReachPreparing(locale) };
+const harnessWords = (harness: string) => harness.charAt(0).toUpperCase() + harness.slice(1);
+/** What tells one session from another: what it does, where it is, its id and when it moved. */
+function sessionFacts(session: ListedSession): Pick<Suggestion, 'detail' | 'does'> {
+  const activity = activityOf(session);
+  const does = activity === 'idle' ? undefined : activity;
+  return { does, detail: [does && doing[does], baseOf(session).split('/').filter(Boolean).at(-1), session.id.slice(0, 8), spokenAge(session.lastActiveAt, Date.now(), locale)].filter(Boolean).join(' · ') };
+}
 
 /** What the word at the cursor can be: a command after `/`, an agent or a session after `@`. The keys act on it while it shows. */
 export function useSuggestions(box: Box, { text, references, commands, offers, sessions, current, folder }: Has) {
@@ -31,10 +59,10 @@ export function useSuggestions(box: Box, { text, references, commands, offers, s
     put(reference.token);
   };
   const items: Suggestion[] = word === undefined ? [] : command
-    ? commandMatches(commands, command.query).map(({ id, kind, name, description }) => ({ id, kind, words: `/${name}`, detail: description, take: () => put(`/${name}`) }))
+    ? commandMatches(commands, command.query).map(({ id, kind, name, description, argumentHint }) => ({ id, kind, prefix: '/', name, hint: argumentHint, detail: description, take: () => put(`/${name}`) }))
     : [
-        ...agentMatches(offers?.agents ?? [], mention!.query).map(({ name, harness }) => ({ id: `agent ${name}`, kind: 'agent' as const, words: name, detail: harness, take: () => refer({ kind: 'agent', agent: name, token: tokenFor(name, name, references) }) })),
-        ...sessionMatches(sessions, mention!.query, { current, folder }).map((session) => ({ id: session.id, kind: 'session' as const, words: titleOf(session), detail: session.agent, take: () => refer({ kind: 'session', sessionId: session.id, token: tokenFor(titleOf(session), session.id, references) }) })),
+        ...agentMatches(offers?.agents ?? [], mention!.query).map(({ name, harness, account }): Suggestion => ({ id: `agent ${name}`, kind: 'agent', prefix: '@', name, detail: harnessWords(harness), account: offers?.accounts.find((one) => one.name === (account ?? name)) ?? { name, harness }, take: () => refer({ kind: 'agent', agent: name, token: tokenFor(name, name, references) }) })),
+        ...sessionMatches(sessions, mention!.query, { current, folder }).map((session): Suggestion => ({ id: session.id, kind: 'session', prefix: '@', name: titleOf(session), ...sessionFacts(session), take: () => refer({ kind: 'session', sessionId: session.id, token: tokenFor(titleOf(session), session.id, references) }) })),
       ];
   const key = word && `${command ? '/' : '@'}${word.start}`;
   const isOpen = key !== undefined && key !== closed && (command === undefined || commands.length > 0);
@@ -65,6 +93,8 @@ export function useSuggestions(box: Box, { text, references, commands, offers, s
   };
   return {
     list,
+    /** What was typed of it, to light it up in the names. */
+    query: word?.query ?? '',
     isOpen,
     /** What the list can be narrowed to, and what it is. */
     tabs,

@@ -1,3 +1,4 @@
+import { SILENCE } from '../audio/bands.ts';
 import { audioChoice } from '../audio/choices.ts';
 import { store } from '../base/store.ts';
 import type { ConversationStore } from '../chat/conversation.ts';
@@ -148,6 +149,8 @@ export function callStore({ host, preferences, locale, engine, isShown }: Parts)
     },
     /** Hangs up, and takes away why one stopped. */
     hangUp: () => end(),
+    /** What sounds in it now, asked for each time it is drawn. */
+    voice: () => call?.audio?.voice() ?? SILENCE,
     setMuted: (muted: boolean) => call?.live?.mute(muted),
     /** Allows what its agent asks for, or not. A question is answered in the conversation. */
     answer: async (allow: boolean) => {

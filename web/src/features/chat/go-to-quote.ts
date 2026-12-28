@@ -1,6 +1,6 @@
 import { findQuote } from '../../core/message/quote-source.ts';
 
-/** On an agent's text: what is selected in it can be answered, and a quote is looked for there. */
+/** On what was said: what is selected in it can be answered, and a quote is looked for there. */
 export const SAID = 'data-said';
 const SHOWN_MS = 3000;
 

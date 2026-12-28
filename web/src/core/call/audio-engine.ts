@@ -1,5 +1,6 @@
 import type { Heard as CoreHeard, ModelStatus } from '../../connection/protocol.ts';
 import { Refused } from '../../connection/service.ts';
+import { SILENCE } from '../audio/bands.ts';
 import type { AudioClient } from '../audio/client.ts';
 import type { Microphone, Speaker } from '../audio/devices.ts';
 import { lease } from '../audio/lease.ts';
@@ -121,6 +122,7 @@ export function speechEngine({ client, microphone, speaker, preferences, locale 
         hush,
         duck: out.duck,
         soundingSince: out.soundingSince,
+        voice: () => (out.soundingSince() !== undefined ? { bands: out.bands(), isAgent: true } : isMuted ? SILENCE : { bands: mic.bands(), isAgent: false }),
         close: () => {
           held.renew();
           close();

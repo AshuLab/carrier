@@ -30,7 +30,7 @@ export function fakeDevices() {
   let sounding: number | undefined;
   const microphone: Microphone = async (_device, on) => {
     heard.push(on);
-    return { close: () => void done.push('microphone') };
+    return { bands: () => [], close: () => void done.push('microphone') };
   };
   const speaker: Speaker = async () => ({
     play: (samples) => {
@@ -39,6 +39,7 @@ export function fakeDevices() {
     },
     endsAt: () => 99,
     soundingSince: () => sounding,
+    bands: () => [],
     hush: () => (sounding = undefined),
     duck: () => {},
     close: () => void done.push('speaker'),

@@ -12,7 +12,7 @@ export function ProviderMarks({ names, host: { catalog } }: { names: string[]; h
   });
   const words = accounts.map((account) => ('displayName' in account && account.displayName) || account.name).join(', ');
   return (
-    <span role="img" aria-label={words} title={words} className="ml-auto flex shrink-0 items-center gap-0.5 pl-1">
+    <span role="img" aria-label={words} title={words} className="flex shrink-0 items-center gap-0.5">
       {accounts.slice(0, 3).map((account) => <span key={account.name} className="flex size-4 items-center justify-center rounded-full bg-foreground/10 text-muted-foreground"><AccountMark account={account} className="size-2.5!" /></span>)}
     </span>
   );

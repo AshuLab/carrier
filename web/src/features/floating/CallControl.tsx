@@ -23,7 +23,7 @@ export function CallControl({ calls, showsWords, hide, openCall }: Props) {
         </div>
       )}
       <div className="flex items-center">
-        <CallFace calls={calls} see={openCall} className="min-w-0 flex-1" />
+        <CallFace calls={calls} see={openCall} isBare className="flex-1" />
         <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={copy.callsWidgetHide(locale)} title={copy.callsWidgetHide(locale)} onClick={hide}><EyeOffIcon /></Button>
       </div>
     </div>

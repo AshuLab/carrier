@@ -1,3 +1,4 @@
+import type { VoiceNow } from '../audio/bands.ts';
 import type { AudioChoice } from '../audio/choices.ts';
 import type { CallLanguage } from './language.ts';
 
@@ -24,6 +25,8 @@ export type CallAudio = {
   duck(on: boolean): void;
   /** Since when the voice sounds; undefined while it does not. */
   soundingSince(): number | undefined;
+  /** What sounds now, the agent's voice or the person's. */
+  voice(): VoiceNow;
   close(): void;
 };
 export type CallEngine = {

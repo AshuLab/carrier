@@ -64,6 +64,15 @@ export function turningOf({ session, status }: SessionRow): Turning | undefined 
   return pendingWork(session) === 'background' ? 'background' : 'working';
 }
 
+const looks = { working: 'font-medium text-violet-700 dark:text-violet-300', background: 'font-medium text-sky-700 dark:text-sky-300' };
+/** The color of those words; none for what is at rest. */
+export function stateLook(row: SessionRow): string | undefined {
+  if (row.status === 'needsYou') return 'font-medium text-amber-700 dark:text-amber-400';
+  if (row.status === 'unread') return 'font-medium text-green-700 dark:text-green-400';
+  const turning = turningOf(row);
+  return turning && turning !== 'finished' ? looks[turning] : undefined;
+}
+
 export type PullRequest = NonNullable<ListedSession['pr']>;
 /** A pull request in a few words: its state, or how the checks of an open one go. */
 export function pullRequestLook({ number: count, state, checks }: PullRequest): { tone: Tone; words: string; spoken: string } {

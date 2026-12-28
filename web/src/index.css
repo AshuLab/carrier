@@ -167,12 +167,14 @@
 @keyframes glow { to { --glow-at: 360deg; } }
 .glow { background: conic-gradient(from var(--glow-at), transparent 60%, var(--arc) 82%, transparent); animation: glow 3.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .glow { animation: none; } }
-/* what the window is moved by, but for what is pressed in it and what opens over it */
+/* there is no older message (`features/message/HistoryRail.tsx`) */
+@keyframes nudge { 26% { translate: 0 calc(-50% - 3px); } 70% { translate: 0 calc(-50% + 1px); } }
+/* what the window is moved by, but for what is pressed in it and what opens over it; a whole capsule is not, for the light that goes round it would take its clicks */
 /* The app moves its floating window by what drags it, and the buttons are not that. */
 .floating { -webkit-app-region: drag; user-select: none; }
 .floating button { -webkit-app-region: no-drag; }
 [data-window='inset'] .window-bar { -webkit-app-region: drag; user-select: none; }
-[data-window='inset'] :is(.toggle-room, [data-sidebar='trigger']), [data-window='inset'] .window-bar :is(button, a, input, [role='button']), [data-window='inset'] :is([data-base-ui-portal] > *, dialog) { -webkit-app-region: no-drag; }
+[data-window='inset'] :is(.toggle-room, [data-sidebar='trigger']), [data-window='inset'] .window-bar :is(button, a, input, [role='button'], [data-slot='button-group']), [data-window='inset'] :is([data-base-ui-portal] > *, dialog) { -webkit-app-region: no-drag; }
 /* what Base UI puts in the page by itself where the policy lets it */
 .base-ui-disable-scrollbar {
   scrollbar-width: none;

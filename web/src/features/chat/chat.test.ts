@@ -53,7 +53,7 @@ test('the files a message names are links, in its words and its code spans, but 
   linkFiles(['src/a.ts'])()(tree);
   const [paragraph] = tree.children;
   expect(paragraph!.children.map(({ type }) => type)).toEqual(['text', 'link', 'text', 'link', 'link']);
-  expect(paragraph!.children[1]).toEqual({ type: 'link', url: 'carrier-file:src%2Fa.ts', children: [text('src/a.ts')] });
+  expect(paragraph!.children[1]).toEqual({ type: 'link', url: 'carrier-file:src%2Fa.ts', children: [{ type: 'inlineCode', value: 'src/a.ts' }] });
   expect(paragraph!.children[2]).toEqual(text(' and lib/src/a.ts.'));
 });
 

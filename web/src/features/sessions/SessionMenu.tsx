@@ -1,6 +1,5 @@
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { sessionMenu, type SessionMenuItem } from '../../core/sessions/menu.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
@@ -27,33 +26,25 @@ function lineOf(item: SessionMenuItem, row: SessionRow, deeds: SessionDeeds, now
   return { words: plain[item.do](locale), off, why, destructive: item.do === 'delete', run: deeds[item.do] };
 }
 
-const parts = {
-  context: { Item: ContextMenuItem, Line: ContextMenuSeparator, Sub: ContextMenuSub, SubTrigger: ContextMenuSubTrigger, SubContent: ContextMenuSubContent },
-  button: { Item: DropdownMenuItem, Line: DropdownMenuSeparator, Sub: DropdownMenuSub, SubTrigger: DropdownMenuSubTrigger, SubContent: DropdownMenuSubContent },
-};
-
-function Lines({ lines, as }: { lines: Line[]; as: keyof typeof parts }) {
-  const { Item, Sub, SubTrigger, SubContent } = parts[as];
-  return lines.map(({ words, end, run, why, off, destructive, more }) =>
+const Lines = ({ lines }: { lines: Line[] }) =>
+  lines.map(({ words, end, run, why, off, destructive, more }) =>
     more === undefined ? (
-      <Item key={words} disabled={off} title={why} variant={destructive ? 'destructive' : 'default'} onClick={run}>{words}{end && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{end}</span>}</Item>
+      <ContextMenuItem key={words} disabled={off} title={why} variant={destructive ? 'destructive' : 'default'} onClick={run}>{words}{end && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{end}</span>}</ContextMenuItem>
     ) : (
-      <Sub key={words}>
-        <SubTrigger disabled={off} title={why}>{words}</SubTrigger>
-        <SubContent><Lines lines={more} as={as} /></SubContent>
-      </Sub>
+      <ContextMenuSub key={words}>
+        <ContextMenuSubTrigger disabled={off} title={why}>{words}</ContextMenuSubTrigger>
+        <ContextMenuSubContent><Lines lines={more} /></ContextMenuSubContent>
+      </ContextMenuSub>
     ));
-}
 
 type Props = { row: SessionRow; deeds: SessionDeeds; looking: boolean; inList: boolean; now: number };
 /** What can be done with a session now, in the parts of `sessionMenu`. */
-function Menu({ row, deeds, looking, inList, now, as }: Props & { as: keyof typeof parts }) {
-  const { Line: Separator } = parts[as];
+function Menu({ row, deeds, looking, inList, now }: Props) {
   const { projects, home } = deeds.place();
   return sessionMenu(row, { looking, inList, canFilter: deeds.filterBy !== undefined, projects, home }, now).map((part, at) => (
     <div key={part[0]!.do} role="none">
-      {at > 0 && <Separator />}
-      <Lines lines={part.map((item) => lineOf(item, row, deeds, now))} as={as} />
+      {at > 0 && <ContextMenuSeparator />}
+      <Lines lines={part.map((item) => lineOf(item, row, deeds, now))} />
     </div>
   ));
 }
@@ -63,17 +54,7 @@ export function SessionContextMenu({ children, trigger, ...menu }: Props & { tri
   return (
     <ContextMenu>
       <ContextMenuTrigger render={trigger}>{children}</ContextMenuTrigger>
-      <ContextMenuContent className="w-60"><Menu {...menu} as="context" /></ContextMenuContent>
+      <ContextMenuContent className="w-60"><Menu {...menu} /></ContextMenuContent>
     </ContextMenu>
-  );
-}
-
-/** The same behind a button. */
-export function SessionMenuButton({ children, trigger, ...menu }: Props & Pick<ComponentProps<typeof SessionContextMenu>, 'trigger' | 'children'>) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={trigger}>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent className="w-60" align="end"><Menu {...menu} as="button" /></DropdownMenuContent>
-    </DropdownMenu>
   );
 }

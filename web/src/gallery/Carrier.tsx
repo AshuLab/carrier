@@ -10,6 +10,8 @@ import { Dot, type Tone } from '@/components/Dot';
 import { Facts } from '@/components/Facts';
 import { EmptyLine, EmptyState } from '@/components/EmptyState';
 import { Capsule } from '@/components/Capsule';
+import { chipLook } from '@/components/chip-look';
+import { CodePanel } from '@/components/CodePanel';
 import { FoldCard, FoldRow } from '@/components/FoldCard';
 import { KindChip } from '@/components/KindChip';
 import { StepNode, StepNodes } from '@/components/StepNode';
@@ -82,7 +84,8 @@ export function Carrier() {
           </RowGroup>
         </div>
       </Piece>
-      <Piece name="Segmented"><Segmented label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /><div className="w-80"><Segmented isWide tone="warning" label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></div></Piece>
+      <Piece name="Segmented"><Segmented label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /><div className="w-80"><Segmented isWide tone="warning" label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></div><Segmented isQuiet label="Pace" value={pace} choices={[{ value: 'normal', words: 'Normal' }, { value: 'fast', words: 'Fast' }]} choose={(next) => setPace(next)} /></Piece>
+      <Piece name="CodePanel, chipLook"><div className="w-96"><CodePanel title="Shell" copies="pnpm test"><pre className="p-3 font-mono text-xs">pnpm test</pre></CodePanel></div><p className="text-sm">Run <code className={chipLook}>pnpm test</code> first.</p></Piece>
       <Piece name="Dot, Badge">
         {tones.map((tone) => <span key={tone} className="flex items-center gap-2 text-sm"><Dot tone={tone} />{tone}</span>)}
         <Badge variant="info">Running</Badge><Badge variant="success">Ready</Badge><Badge variant="warning">Needs you</Badge><Badge variant="destructive">Failed</Badge><Badge variant="secondary">Idle</Badge>
@@ -100,6 +103,7 @@ export function Carrier() {
         <Figure name="Tokens" value="1.2M" note="Input, cache and output" />
         <Bars label="Words by day" className="h-16 w-60" bars={[3, 5, 0, 8].map((value, at) => ({ key: String(at), words: `Day ${at}: ${value}`, value, detail: <Facts facts={[{ label: 'Day', value: at }, { label: 'Words', value }]} /> }))} />
         <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.4} refilling={0.2} />60%</span>
+        <span className="flex w-40 items-center gap-2 text-sm"><Meter solid={0.94} />94%</span>
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={2} total={3} />2/3</span>
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={1} total={4} next="stopped" />Review</span>
       </Piece>

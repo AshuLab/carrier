@@ -40,7 +40,7 @@ export function invokedCommand(message: string, commands: ChatCommand[]): { comm
 }
 
 /** The sessions to offer for what is typed after `@`: those of the same folder first, then the latest used. */
-export function sessionMatches(sessions: SessionSummary[], query: string, { current, folder }: { current?: string; folder?: string } = {}): SessionSummary[] {
+export function sessionMatches<Session extends SessionSummary>(sessions: Session[], query: string, { current, folder }: { current?: string; folder?: string } = {}): Session[] {
   const needle = query.toLowerCase();
   const here = (session: SessionSummary) => Number(('base' in session.workspace ? session.workspace.base : session.folder) === folder);
   return sessions

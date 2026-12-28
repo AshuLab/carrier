@@ -21761,6 +21761,20 @@ export function usageContext(locale: string): string {
   }
 }
 
+export function usageContextFree(locale: string, args: { count: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.count + " free";
+    case 'es': return args.count + " libres";
+  }
+}
+
+export function usageLimitsOf(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Limits of " + args.name;
+    case 'es': return "Límites de " + args.name;
+  }
+}
+
 export function usageContextUnknown(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "The context is known after the first answer.";

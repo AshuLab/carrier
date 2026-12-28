@@ -14,7 +14,7 @@ const Icon = ({ words, why, ...props }: ComponentProps<typeof Button> & { words:
 /** What a row shows when it is pointed at: what was written in it thrown away, pin, put off and archive, or what brings it back. */
 export function RowActions({ row, deeds, now, isFilled = false, hasDraft = false }: { row: SessionRow; deeds: SessionDeeds; now: number; /** It shows what was written in it. */ hasDraft?: boolean; /** Round and with a fill, over a row of a page. */ isFilled?: boolean }) {
   const { session, snoozed } = row;
-  const look = isFilled ? ({ variant: 'secondary', className: 'rounded-full [&_svg]:size-3.5!' } as const) : undefined;
+  const look = isFilled ? ({ variant: 'secondary', size: 'icon', className: 'size-8.5 rounded-full bg-foreground/10 hover:bg-foreground/18 [&_svg]:size-4!' } as const) : undefined;
   if (session.archived) return <Icon {...look} words={copy.sessionRestore(locale)} onClick={deeds.restore}><Undo2Icon /></Icon>;
   return (
     <>

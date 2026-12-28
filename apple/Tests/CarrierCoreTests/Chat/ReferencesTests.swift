@@ -267,3 +267,11 @@ private func ended(_ id: Int, _ call: String, _ output: [String], status: String
     #expect(groups[3].calls.map(\.status) == [.ok, .ok, .failed] && groups[3].failed == 1)
     #expect(groups[3].summary(bundle: english.bundle, locale: english.locale) == "2 thoughts · 3 sessions read")
 }
+
+@Test func aDraftKeepsAHostsTag() throws {
+    let host = MessageReference.host("0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d", name: "Mac mini", token: "@Mac mini")
+    let record = SessionDraftRecord(text: "on @Mac mini", references: [DraftReferenceRecord(host)])
+    let read = try JSONDecoder().decode(SessionDraftRecord.self, from: JSONEncoder().encode(record))
+    #expect(read.references.map(\.messageReference) == [host])
+    #expect(sentReferences(in: read.text, picked: read.references.map(\.messageReference)) == [host])
+}

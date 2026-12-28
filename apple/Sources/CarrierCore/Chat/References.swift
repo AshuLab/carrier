@@ -1,12 +1,12 @@
 import Foundation
 import Observation
 
-// What a message names beside its words, after an `@`: another session or the agent that does the work (files may come after). The box writes a token in the text
+// What a message names beside its words, after an `@`: another session, the agent that does the work or another host (files may come after). The box writes a token in the text
 // and keeps what it stands for beside it; the send carries both, and the host never reads one out of the words
 // (docs/specs/sessions-an-agent-can-reach.md).
 
 public struct MessageReference: Codable, Equatable, Hashable, Sendable {
-    public enum Kind: String, Codable, Sendable { case session, agent }
+    public enum Kind: String, Codable, Sendable { case session, agent, host }
 
     public let kind: Kind
     /// What stands for it in the text.
@@ -16,14 +16,20 @@ public struct MessageReference: Codable, Equatable, Hashable, Sendable {
     /// What an agent runs with for this message; nil is the agent's own.
     public var model: String?
     public var effort: String?
+    /// A host's: the id its server says of itself (the app's own means nothing to another server), and its name.
+    public var serverId: String? = nil
+    public var name: String? = nil
 
     public static func session(_ id: String, token: String) -> Self { .init(kind: .session, token: token, sessionId: id, agent: nil) }
     public static func agent(_ name: String, token: String, model: String? = nil, effort: String? = nil) -> Self {
         .init(kind: .agent, token: token, sessionId: nil, agent: name, model: model, effort: effort)
     }
+    public static func host(_ serverId: String, name: String, token: String) -> Self {
+        .init(kind: .host, token: token, sessionId: nil, agent: nil, serverId: serverId, name: name)
+    }
 
-    /// The session or the agent it names.
-    public var target: String { sessionId ?? agent ?? "" }
+    /// The session, the agent or the host it names.
+    public var target: String { sessionId ?? agent ?? serverId ?? "" }
 }
 
 /// The word under the caret when it starts with `@`: its range (UTF-16) and what is typed after the symbol.
@@ -201,6 +207,15 @@ public struct AgentTuning: Equatable {
     public func fill(_ references: [MessageReference]) async {
         for agent in references.compactMap(\.agent) where offers[agent] == nil { await loadOffer(agent) }
     }
+
+    /// Every host the app draws, as the `@` list sees them.
+    private var linkedHosts: [HostChoice] { connections.shown.map(HostChoice.init) }
+
+    /// The hosts a typed `@` leads to in a box of this host (`hostChoices`).
+    public func hosts(matching query: String) -> [HostChoice] { hostChoices(linkedHosts, session: host, query: query) }
+
+    /// The host a tag names, as the app has it now; nil when this device does not link it.
+    public func linkedHost(_ serverId: String) -> HostChoice? { linkedHosts.first { $0.serverId == serverId } }
 
     /// The title the session has now; nil when the host does not list it.
     public func title(of sessionId: String) -> String? {

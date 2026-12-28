@@ -41,6 +41,10 @@ final class RemoteHostServer: @unchecked Sendable {
     private var offerListeners: Set<ObjectIdentifier> = []
     /// What `usage` answers, as the JSON of its quotas.
     private var usageQuotas = "[]"
+    /// Its allowed hosts, as the JSON array of `allowedHosts`, the code `allowHost` is refused with, and each `allowHost` it was asked.
+    private var allowed = "[]"
+    private var allowRefusal: String?
+    private var allows: [[String: String]] = []
     /// The id of its server that `hostInfo` says; nil is a host that never ran `carrier server`.
     private var serverId: String?
     /// The protocol its hello says to each connection that opens from now on.
@@ -116,6 +120,15 @@ final class RemoteHostServer: @unchecked Sendable {
 
     /// What the host offers from now on: the JSON of the `agents` and `accounts` members of the reply. Its revision is a digest of it, so the same words are the same revision.
     func setOffers(agents: String, accounts: String) { lock.withLock { offered = #""agents":\#(agents),"accounts":\#(accounts)"# } }
+    /// It takes the requests of allowed hosts from now on, holding `hosts` and refusing `allowHost` with `refusal`.
+    func setAllowed(_ hosts: String = "[]", refusal: String? = nil) {
+        lock.withLock {
+            (allowed, allowRefusal) = (hosts, refusal)
+            offered = #""agents":[],"accounts":[],"allowedHosts":true"#
+        }
+    }
+    /// The `allowHost` requests, in order, without their `cmd` and `id`.
+    var allowRequests: [[String: String]] { lock.withLock { allows } }
     /// The id `hostInfo` says from now on (nil: none); the app reads it when it connects, or when it looks at the host again.
     func set(serverId: String?) { lock.withLock { self.serverId = serverId } }
     /// What `usage` answers from now on: the JSON array of its accounts' quotas.
@@ -206,6 +219,15 @@ final class RemoteHostServer: @unchecked Sendable {
                 if command == "harnessModels" {
                     let (body, fail) = lock.withLock { (models, modelsFail) }
                     say(connection, fail ? #"{"id":\#(id),"ok":false,"error":"The models of agy could not be listed","code":"models.failed","params":{"harness":"agy"}}"# : ok(id, #"{"harness":"agy","models":\#(body)}"#))
+                    receive(connection)
+                    return
+                }
+                if command == "allowedHosts" || command == "allowHost" {
+                    let (hosts, refusal) = lock.withLock { () -> (String, String?) in
+                        if command == "allowHost" { allows.append(request.compactMapValues { $0 as? String }.filter { $0.key != "cmd" }) }
+                        return (allowed, command == "allowHost" ? allowRefusal : nil)
+                    }
+                    say(connection, refusal.map { #"{"id":\#(id),"ok":false,"error":"refused","code":"\#($0)","params":{}}"# } ?? ok(id, #"{"hosts":\#(hosts)}"#))
                     receive(connection)
                     return
                 }

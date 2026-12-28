@@ -4891,6 +4891,23 @@ describe('reaching other sessions', () => {
     expect(JSON.stringify(s.sessions.list({}))).not.toContain('reaches');
   });
 
+  test('naming a host sends the agent its name and server id, and the message and both drafts keep the tag', async () => {
+    const s = delegation();
+    const me = await s.parent();
+    const serverId = '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d';
+    const host = { kind: 'host' as const, token: '@Mac mini', serverId, name: 'Mac mini' };
+    const references = [{ kind: 'host' as const, serverId, name: 'Mac mini', label: '@Mac mini' }];
+
+    s.sessions.setDraft({ sessionId: me.id, draft: { text: 'on @Mac mini', references } });
+    expect(s.sessions.list({}).sessions.find((one) => one.id === me.id)!.draft).toMatchObject({ references });
+    s.sessions.saveNewDraft({ text: 'on @Mac mini', references, plan: { workspaceKind: 'none' } });
+    expect(s.sessions.list({}).newDrafts).toMatchObject([{ references }]);
+
+    await s.sessions.send({ sessionId: me.id, text: 'build it on @Mac mini', references: [host] });
+    expect(s.claude.conversations.at(-1)!.sent).toEqual([`build it on the host "Mac mini" (id ${serverId})`]);
+    expect(eventsOf(s, me.id).find((event) => event.kind === 'user')).toMatchObject({ text: 'build it on @Mac mini', references: [host] });
+  });
+
   test('a message that names a session or an agent that is not there is refused and grants nothing', async () => {
     const s = delegation();
     const other = await s.parent();

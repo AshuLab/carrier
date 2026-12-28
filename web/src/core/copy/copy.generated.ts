@@ -7642,6 +7642,20 @@ export function chatSuggestionsSessions(locale: string): string {
   }
 }
 
+export function chatSuggestionsHosts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Hosts";
+    case 'es': return "Hosts";
+  }
+}
+
+export function chatSuggestionsHost(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Remote host";
+    case 'es': return "Host remoto";
+  }
+}
+
 export function chatSuggestionsNoCommand(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "No command matches";
@@ -7653,6 +7667,13 @@ export function chatSuggestionsNoReference(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "No agent or session matches";
     case 'es': return "Ningún agente ni sesión coincide";
+  }
+}
+
+export function chatSuggestionsNoReferenceOrHost(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No agent, session or host matches";
+    case 'es': return "Ningún agente, sesión ni host coincide";
   }
 }
 
@@ -7793,6 +7814,62 @@ export function chatReachGone(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "a session that is gone";
     case 'es': return "una sesión que ya no está";
+  }
+}
+
+export function chatHostAllowTitle(locale: string, args: { server: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Let agents on " + args.server + " use " + args.host + "?";
+    case 'es': return "¿Permitir que los agentes de " + args.server + " usen " + args.host + "?";
+  }
+}
+
+export function chatHostAllowMessage(locale: string, args: { server: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Agents on " + args.server + " get full use of " + args.host + ", with the permissions set there.";
+    case 'es': return "Los agentes de " + args.server + " tendrán uso completo de " + args.host + ", con los permisos configurados allí.";
+  }
+}
+
+export function chatHostAllow(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Allow";
+    case 'es': return "Permitir";
+  }
+}
+
+export function chatHostSendWithout(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Send Without Access";
+    case 'es': return "Enviar sin acceso";
+  }
+}
+
+export function chatHostCancel(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Cancel";
+    case 'es': return "Cancelar";
+  }
+}
+
+export function chatHostFailedTitle(locale: string, args: { server: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Agents on " + args.server + " can’t use " + args.host;
+    case 'es': return "Los agentes de " + args.server + " no pueden usar " + args.host;
+  }
+}
+
+export function chatHostFailedOk(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "OK";
+    case 'es': return "OK";
+  }
+}
+
+export function chatHostTrying(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Checking access to the host…";
+    case 'es': return "Comprobando el acceso al host…";
   }
 }
 

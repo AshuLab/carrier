@@ -1,4 +1,4 @@
-import CarrierCore
+@testable import CarrierCore
 import Foundation
 import Testing
 
@@ -12,8 +12,44 @@ struct SuggestionsTests {
     @Test func tabsFollowTheSymbol() {
         let command = SuggestionWord.command(commandToken(in: "/", cursor: 1)!)
         let reference = SuggestionWord.reference(referenceWord(in: "@", cursor: 1)!)
-        #expect(command.tabs == [nil, .skill, .command])
-        #expect(reference.tabs == [nil, .agent, .session])
+        #expect(command.tabs() == [nil, .skill, .command])
+        #expect(command.tabs(hosts: true) == [nil, .skill, .command])
+        #expect(reference.tabs() == [nil, .agent, .session])
+        #expect(reference.tabs(hosts: true) == [nil, .agent, .session, .host])
+    }
+
+    @Test func theHostsOfferedAreTheLinkedOnesThatTakeTheRequestsAndNotTheSessionsOwn() {
+        let hosts = [
+            HostChoice(id: ServerChoice.thisMacID, serverId: "0", name: "This Mac"),
+            HostChoice(id: "studio", serverId: "1", name: "Studio"),
+            HostChoice(id: "mini", serverId: "2", name: "Mac mini"),
+            HostChoice(id: "asleep", serverId: "3", name: "Asleep", answers: false, takes: nil),
+            HostChoice(id: "older", serverId: "4", name: "Older", takes: false),
+            HostChoice(id: "reading", serverId: "5", name: "Reading", takes: nil),
+            HostChoice(id: "nameless", serverId: nil, name: "Nameless"),
+            HostChoice(id: "again", serverId: "1", name: "Studio again"),
+        ]
+        #expect(hostChoices(hosts, session: "studio", query: "").map(\.id) == ["mini", "asleep"])
+        #expect(hostChoices(hosts, session: ServerChoice.thisMacID, query: "mini").map(\.id) == ["mini"])
+        // the session's own host takes no allowed hosts, or is not there: it would refuse the reference
+        #expect(hostChoices(hosts, session: "older", query: "").isEmpty)
+        #expect(hostChoices(hosts, session: "gone", query: "").isEmpty)
+    }
+
+    @Test func aPickedHostGoesOnTheWireWithItsServerIdAndOneThatDoesNotAnswerIsNotTaken() throws {
+        let serverId = "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d"
+        let word = SuggestionWord.reference(referenceWord(in: "on @ma", cursor: 6)!)
+        var picked: [MessageReference] = []
+        let mini = Suggestion.host(HostChoice(id: "a", serverId: serverId, name: "Mac mini"))
+        let taken = try #require(taking(mini, over: word, in: "on @ma", picked: &picked))
+        #expect(taken.text == "on @Mac mini ")
+        let wire = try JSONSerialization.jsonObject(with: Data(referencesJSON(sentReferences(in: taken.text, picked: picked)).utf8)) as? NSArray
+        #expect(wire == [["kind": "host", "token": "@Mac mini", "serverId": serverId, "name": "Mac mini"]] as NSArray)
+
+        let asleep = Suggestion.host(HostChoice(id: "b", serverId: "b", name: "Asleep", answers: false))
+        #expect(asleep.selectable == false && mini.selectable)
+        #expect(taking(asleep, over: word, in: "on @ma", picked: &picked) == nil)
+        #expect(picked.count == 1)
     }
 
     @Test func aTabKeepsItsKind() {

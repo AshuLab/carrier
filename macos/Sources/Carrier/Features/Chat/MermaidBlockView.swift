@@ -29,6 +29,8 @@ struct MermaidBlockView: View {
     }
 
     var shown: Diagram?
+    /// The page of the agent being looked at large, and the conversation it is in.
+    var page: (page: ChatPage, model: ConversationModel)?
 }
 
 private struct ViewsDiagrams: ViewModifier {
@@ -37,13 +39,38 @@ private struct ViewsDiagrams: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(viewer)
+            .environment(\.opensPage) { viewer.page = ($0, $1) }
             .sheet(item: $viewer.shown) { DiagramSheet(image: $0.image).themed() }
+            .sheet(isPresented: Binding(get: { viewer.page != nil }, set: { if $0 == false { viewer.page = nil } })) {
+                if let shown = viewer.page { PageSheet(page: shown.page, model: shown.model).themed() }
+            }
     }
 }
 
 extension View {
     /// On the root of a window: its diagrams open large over it.
     func viewsDiagrams() -> some View { modifier(ViewsDiagrams()) }
+}
+
+/// The agent's page large: it scrolls by itself.
+private struct PageSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let page: ChatPage
+    let model: ConversationModel
+
+    var body: some View {
+        VStack(spacing: Tokens.Space.none) {
+            HStack(spacing: Tokens.Space.s8) {
+                Text(page.title).scaledFont(13, weight: .medium).lineLimit(1)
+                Spacer(minLength: 0)
+                IconButton(icon: .close, name: Copy.chatClose()) { dismiss() }.keyboardShortcut(.cancelAction)
+            }
+            .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s10)
+            Divider()
+            PageContent(page: page, model: model)
+        }
+        .windowSheetSize(maxWidth: 1200)
+    }
 }
 
 /// The diagram large: it opens fitted, the slider, shortcuts or a pinch zooms it and it scrolls.

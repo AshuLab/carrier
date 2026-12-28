@@ -20,6 +20,7 @@ extension FixtureServer {
         guard let session = request["sessionId"] as? String, locked({ chatSessions.contains { $0["id"] as? String == session } }) else {
             return Self.refused(id, "session.unknown", "There is no such session")
         }
+        if request["cmd"] as? String == "sessionPage" { return Self.pageReply(id, request["page"] as? String ?? "", in: locked { chatConversations[session]?.0 ?? [] }) }
         let own = (chatExplorer["sessions"] as? [String: [String: Any]])?[session] ?? [:]
         if let unanswered = explorerNoAnswer(id, own) { return unanswered }
         if request["cmd"] as? String == "sessionRoot" {

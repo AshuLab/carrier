@@ -9,6 +9,8 @@ public enum FeedRow: Equatable, Identifiable {
     case handedOver(id: String, SessionReach)
     /// What came back from one of them, in the order it happened: its answer, its failure or an approval it waits for.
     case handedBack(id: String, HandBack)
+    /// An HTML page the agent shows.
+    case page(id: String, ChatPage)
     /// What the agent wrote, as markdown; `inProgress` is the message still being written, which is not stored yet: its row holds no text, the text is `ConversationModel.streamed`.
     case agent(id: String, text: String, inProgress: Bool)
     /// The line that closes a turn: the model, how long it took and the usage the provider reported.
@@ -42,7 +44,7 @@ public enum FeedRow: Equatable, Identifiable {
     public var id: String {
         switch self {
         case .user(let id, _), .agent(let id, _, _), .turnEnd(let id, _), .tools(let id, _), .approval(let id, _), .decided(let id, _, _),
-            .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _), .handedOver(let id, _), .handedBack(let id, _): id
+            .line(let id, _), .forked(let id, _, _, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _), .handedOver(let id, _), .handedBack(let id, _), .page(let id, _): id
         }
     }
 }
@@ -67,6 +69,8 @@ public enum FeedRow: Equatable, Identifiable {
     public var opened = false
     /// What the person chose for a fold that opens and closes by itself (a delegation card): nil while they have not.
     public var choice: Bool?
+    /// How tall the page of the row is, once it said it.
+    public var pageHeight: CGFloat?
 
     public init() {}
 }

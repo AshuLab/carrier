@@ -37,6 +37,7 @@ import { sessionChanges as readChanges, sessionFile as readFileContent, sessionF
 import { deleteSnapshots, inRepository, restoreSnapshot, takeSnapshot, takeStartState } from './snapshot.ts';
 import { noTextGenerator, TEXT_GENERATOR_LIMIT_MS, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
 import { titleSystemMessage, titleText } from './title-prompt.ts';
+import { keepPage, readKeptPage } from './pages.ts';
 import { boundEvent, chatCaps, previewOf, titleOf } from './transcript.ts';
 import { checkName, checkWorktreeClash, samePath, suggestName } from './names.ts';
 import { checkDeletableProject } from './project-delete.ts';
@@ -89,7 +90,7 @@ const DAY = 86_400_000;
 /** A page of `events` is cut when its serialized events pass this many bytes (a message can hold 64,000 characters, so 200 of them are megabytes). */
 const PAGE_BYTES = 1024 * 1024;
 /** The kinds the service stores, which `events` can be asked for (`delta`, `turn_start`, `title` and `background` are never stored; `inherited` is a fork's copy of the history, never sent as such). */
-const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'handback', 'step'];
+const STORED_KINDS = ['user', 'assistant', 'reasoning', 'tool_start', 'tool_end', 'task', 'process', 'approval', 'approval_answered', 'option', 'turn_end', 'compact', 'error', 'notice', 'wake', 'handback', 'page', 'step'];
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
 export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'scratchArchiveAfterDays' | 'scratchDeleteAfterDays' | 'callDeleteAfterDays' | 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession' | 'instructions'>>;
 /** The two ages that rule a session: a scratch session's own (ADR 0105), a voice call's one for both (ADR 0115), or the common pair; settings that name none have the defaults. */
@@ -2455,9 +2456,16 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     sessionLinks: async ({ sessionId, names }: { sessionId: string; names: string[] }) => readLinks(exploredFolder(sessionId), names),
     sessionSearch: async ({ sessionId, query }: { sessionId: string; query: string }) => readSearch(git, exploredFolder(sessionId), query),
 
+    /** A page the agent showed in the session, from the copy kept with it. */
+    sessionPage: async ({ sessionId, page }: { sessionId: string; page: string }) => readKeptPage(row(sessionId).id, page),
+
     /** What the sessions MCP asks of the host. */
     mcpView: {
       exists,
+      showPage: async (sessionId: string, title: string, source: { html: string } | { path: string }) => {
+        const page = await keepPage(sessionId, row(sessionId).folder, source);
+        store(sessionId, { kind: 'page', page, title });
+      },
       host: hostname(),
       live: (sessionId: string) => lives.has(sessionId),
       snapshot: (sessionId: string) => {

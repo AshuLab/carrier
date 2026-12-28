@@ -437,6 +437,22 @@
       "harness": "example"
     }
   },
+  "page.missing": {
+    "params": {}
+  },
+  "page.outside": {
+    "params": {
+      "address": "https://cdn.example.com/chart.js"
+    }
+  },
+  "page.tooBig": {
+    "params": {
+      "megabytes": 5
+    }
+  },
+  "page.unreadable": {
+    "params": {}
+  },
   "project.ambiguous": {
     "params": {
       "folders": "example",

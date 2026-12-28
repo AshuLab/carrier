@@ -203,10 +203,13 @@ final class FixtureChats: @unchecked Sendable {
 
     /// The reply to a request of a conversation; nil for any other request.
     func reply(_ command: String, id requested: Int, request: [String: Any]) -> String? {
-        guard ["events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask"].contains(command) else { return nil }
+        guard ["events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "sessionPage"].contains(command) else { return nil }
         guard let id = request["sessionId"] as? String, let listed = session(id) else { return FixtureNewSession.refused(requested, "session.unknown", "There is no such session") }
         switch command {
         case "events": return events(requested, id, listed, request)
+        case "sessionPage":
+            let events = lock.withLock { chats[id]?.events ?? [] }
+            return String(decoding: FixtureServer.pageReply(requested, request["page"] as? String ?? "", in: events), as: UTF8.self).trimmingCharacters(in: .newlines)
         case "send": return send(requested, id, listed, request)
         case "stopTask": return stopTask(requested, id, listed, request["taskId"] as? String ?? "")
         case "interrupt":

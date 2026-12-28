@@ -1,0 +1,57 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-000000000010",
+  "events": [
+    {
+      "id": 1,
+      "at": 1792300000000,
+      "kind": "user",
+      "text": "Show me the sales in a chart."
+    },
+    {
+      "id": 2,
+      "at": 1792300002000,
+      "kind": "page",
+      "title": "Sales by month",
+      "html": "<!doctype html><html><head><meta charset=\"utf-8\"><style>\nbody{margin:0;padding:24px;font:15px system-ui;background:#0f172a;color:#e2e8f0}h1{font-size:20px;margin:0 0 4px}p{color:#94a3b8;margin:0 0 20px}\n.tabs button{border:0;border-radius:8px;padding:6px 14px;margin-right:6px;background:#1e293b;color:#e2e8f0;font:inherit}.tabs .on{background:#6366f1}\n.bars{display:flex;gap:12px;align-items:flex-end;height:220px;margin:20px 0}.bars div{flex:1;border-radius:8px 8px 0 0;background:linear-gradient(#818cf8,#4f46e5);transition:height .4s;text-align:center;padding-top:6px;box-sizing:border-box}\n</style></head><body><h1>Sales by month</h1><p>Click a year: the bars move.</p><div class=\"tabs\"><button class=\"on\">2025</button><button>2026</button></div><div class=\"bars\"></div><a style=\"color:#a5b4fc\" href=\"https://example.com/\">A link opens in the browser</a>\n<script>const d=[[40,65,90,55,70,82],[60,72,85,95,78,100]],b=document.querySelector('.bars'),t=[...document.querySelectorAll('button')];\nconst draw=i=>{t.forEach((x,j)=>x.className=i===j?'on':'');d[i].forEach((v,k)=>{let e=b.children[k]||b.appendChild(document.createElement('div'));e.style.height=v+'%';e.textContent=v})};t.forEach((x,i)=>x.onclick=()=>draw(i));draw(0)</script></body></html>",
+      "page": "d0000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": 3,
+      "at": 1792300004000,
+      "kind": "assistant",
+      "text": "June was the best month of 2026."
+    },
+    {
+      "id": 4,
+      "at": 1792300006000,
+      "kind": "turn_end",
+      "outcome": "ok"
+    },
+    {
+      "id": 5,
+      "at": 1792300008000,
+      "kind": "user",
+      "text": "And the whole report."
+    },
+    {
+      "id": 6,
+      "at": 1792300010000,
+      "kind": "page",
+      "title": "A long report",
+      "html": "<!doctype html><html><body style=\"font:16px Georgia;margin:32px;background:#fffaf0;color:#3b2f2f\"><h1>A long report</h1><h2>Section 1</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 2</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 3</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 4</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 5</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 6</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 7</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 8</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 9</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 10</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 11</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p><h2>Section 12</h2><p>Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. Its own look, whatever the theme of the app is. </p></body></html>",
+      "page": "d0000000-0000-4000-8000-000000000002"
+    },
+    {
+      "id": 7,
+      "at": 1792300012000,
+      "kind": "assistant",
+      "text": "It has twelve sections: Expand shows all of it."
+    },
+    {
+      "id": 8,
+      "at": 1792300014000,
+      "kind": "turn_end",
+      "outcome": "ok"
+    }
+  ]
+}

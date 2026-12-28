@@ -125,6 +125,8 @@ struct FeedRowView: View, Equatable {
             DelegationCard(reach: reach, host: host, rowId: row.id)
         case .handedBack(_, let back):
             HandBackRow(back: back, rowId: row.id, arrives: arrives) { AnyView(MarkdownView(text: $0, ended: true)) }
+        case .page(_, let page):
+            PageCard(page: page, rowId: row.id)
         case .forked(_, let from, let turn, let filesRewound):
             ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
                               detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)

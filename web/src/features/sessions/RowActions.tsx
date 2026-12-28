@@ -1,11 +1,11 @@
 import { AlarmClockIcon, AlarmClockOffIcon, ArchiveIcon, PinIcon, PinOffIcon } from '@/components/icons';
 import type { ComponentProps, ReactElement } from 'react';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { snoozeOffers } from '../../core/sessions/snooze.ts';
-import { blockWords, snoozeWords } from './session-words.ts';
+import { blockWords, offerTime, snoozeWords } from './session-words.ts';
 import type { SessionDeeds } from './useSessionDeeds.ts';
 
 const locale = navigator.language;
@@ -22,8 +22,10 @@ export function RowActions({ row, deeds, now }: { row: SessionRow; deeds: Sessio
       ) : (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Icon words={copy.sessionSnooze(locale)} why={blockWords(session, 'snooze')} />}><AlarmClockIcon /></DropdownMenuTrigger>
-          <DropdownMenuContent className="w-44" align="end">
-            {snoozeOffers(now).map(({ option, until }) => <DropdownMenuItem key={option} onClick={() => deeds.snooze(until)}>{snoozeWords[option]}</DropdownMenuItem>)}
+          <DropdownMenuContent className="w-56" align="end">
+            {snoozeOffers(now).map(({ option, until }) => <DropdownMenuItem key={option} onClick={() => deeds.snooze(until)}>{snoozeWords[option]}<span className="ml-auto text-xs text-muted-foreground tabular-nums">{offerTime(until, now, deeds.chosen())}</span></DropdownMenuItem>)}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={deeds.snoozeUntil}>{copy.snoozeCustom(locale)}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}

@@ -14,6 +14,8 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
 import { archivePage, counts, sessionsPage } from '../../core/sessions/lists.ts';
 import { keyOf, type SessionRow } from '../../core/sessions/rows.ts';
+import { FilterChips } from './FilterChips.tsx';
+import { NewScratch } from './NewScratch.tsx';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { clearWords, groupTitle } from './session-words.ts';
 import { SessionLine } from './SessionLine.tsx';
@@ -27,6 +29,8 @@ const words = {
   archive: { title: copy.archiveTitle, search: copy.archiveSearchSessions, none: copy.emptyNothingArchivedTitle, line: copy.emptyNothingArchivedLine },
 };
 const archiveSorts = { dateArchived: copy.archiveSortDateArchived(locale), project: copy.archiveSortProject(locale) };
+
+const filteredWords = (shown: number, { open: active, waiting }: { open: number; waiting: number }) => (waiting > 0 ? copy.sessionsSubtitleFilteredWaiting(locale, { shown, active, waiting }) : copy.sessionsSubtitleFiltered(locale, { shown, active }));
 
 /** The sessions of every host, the ones put off or the archived ones. */
 export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; list: SessionsListName }) {
@@ -42,13 +46,15 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
   const sort = chosenSort(preferences, listed.length);
   const groups = list === 'archive' ? archivePage(rows, listed, chosen['sidebar.archiveSort'], search) : sessionsPage(rows, listed, sort, { ...search, filter });
   const { title, search: searchWords, none, line } = words[list];
-  const subtitle = { sessions: copy.sessionsSubtitleActiveWaiting(locale, { active: count.open, waiting: count.waiting }), archive: copy.archiveCount(locale, { count: count.archived }) }[list];
+  const shown = groups.reduce((sum, group) => sum + group.rows.length, 0);
+  const subtitle = { sessions: query.trim() !== '' ? copy.sessionsResultCount(locale, { count: shown }) : isFiltering(filter) ? filteredWords(shown, count) : count.waiting > 0 ? copy.sessionsSubtitleActiveWaiting(locale, { active: count.open, waiting: count.waiting }) : copy.sessionsSubtitleActive(locale, { active: count.open }), archive: copy.archiveCount(locale, { count: count.archived }) }[list];
   const isNarrowed = query.trim() !== '' || (list === 'sessions' && isFiltering(filter));
   const hostName = (row: SessionRow) => (listed.length > 1 ? listed.find(({ id }) => id === row.hostId)?.name : undefined);
   const tools: Record<SessionsListName, ReactNode> = {
     sessions: (
       <>
         <SortMenu sort={sort} setSort={(next) => preferences.set('sidebar.sessionSort', next)} filter={filter} setFilter={setFilter} rows={rows} hosts={listed} />
+        <NewScratch {...app} />
         <Button size="sm" onClick={where.write}><PlusIcon />{copy.sessionsNew(locale)}</Button>
       </>
     ),
@@ -68,6 +74,7 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-6">
           <Input type="search" autoFocus={list === 'archive'} aria-label={searchWords(locale)} placeholder={searchWords(locale)} value={query} onChange={({ target }) => setQuery(target.value)} />
+          {list === 'sessions' && <FilterChips filter={filter} setFilter={setFilter} hosts={listed} />}
           {groups.map((group) => (
             <section key={`${group.of} ${group.title}`}>
               <h2 className="px-3 pb-1 text-xs font-medium text-muted-foreground">{groupTitle(group)}</h2>

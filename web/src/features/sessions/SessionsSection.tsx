@@ -14,7 +14,9 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
 import { counts, type HostSection } from '../../core/sessions/lists.ts';
 import { DraftsList } from './DraftsList.tsx';
+import { FilterChips } from './FilterChips.tsx';
 import { HostHeader } from './HostHeader.tsx';
+import { NewScratch } from './NewScratch.tsx';
 import { SidebarGroups } from './SidebarGroups.tsx';
 import { SortMenu } from './SortMenu.tsx';
 import type { App } from './useSessionDeeds.ts';
@@ -30,7 +32,7 @@ export function SessionsSection({ all, isOpen, press, ...app }: App & { all: All
   const [query, setQuery] = useState<string>();
   const [ticked, setFilter] = useState(noFilter);
   const filter = withHostsOf(ticked, listed.hosts);
-  const { pinned, sections, groups, shown } = personSidebar(listed, preferences, query, filter);
+  const { pinned, sections, groups, shown, hidden, notAnswering } = personSidebar(listed, preferences, query, filter);
   const isNarrowed = Boolean(query?.trim()) || isFiltering(filter);
   const { open } = counts(listed.rows);
   const sort = chosenSort(preferences, listed.hosts.length);
@@ -57,16 +59,24 @@ export function SessionsSection({ all, isOpen, press, ...app }: App & { all: All
       tools={(
         <>
           <SortMenu sort={sort} setSort={(next) => preferences.set('sidebar.sessionSort', next)} filter={filter} setFilter={setFilter} rows={listed.rows} hosts={listed.hosts} />
+          <NewScratch {...app} />
           <Button variant="ghost" size="icon-sm" aria-label={copy.sessionsNew(locale)} title={copy.sessionsNew(locale)} onClick={where.write}><PlusIcon /></Button>
         </>
       )}
     >
+      <div className="px-3 pt-1 empty:hidden"><FilterChips filter={filter} setFilter={setFilter} hosts={listed.hosts} /></div>
       {isNarrowed || hosts.state().hosts.map((host) => <DraftsList key={host.id} host={host} where={where} />)}
       <SidebarGroups {...list} groups={pinned} showsProject />
       {sections.map(section)}
       <SidebarGroups {...list} groups={groups} showsProject={sort !== 'workspace'} />
       {shown === 0 && (isNarrowed || hosts.find(LOCAL)!.sessions.state().loaded) && <EmptyLine>{isNarrowed ? copy.emptyNoSessionsMatchTitle(locale) : copy.emptyNoSessionsTitle(locale)}</EmptyLine>}
-      {isFiltering(filter) && <Button variant="link" size="sm" className="mx-2" onClick={() => setFilter(noFilter)}>{copy.sessionsClearFilters(locale)}</Button>}
+      {notAnswering.map(({ id, name }) => <p key={id} role="status" className="px-4 pt-2 text-xs text-muted-foreground">{copy.hostStrip(locale, { name })}</p>)}
+      {hidden.length > 0 && (
+        <p className="flex items-center justify-between px-4 pt-2 text-xs text-muted-foreground">
+          {copy.hostHiddenCount(locale, { count: hidden.length })}
+          <Button variant="link" size="xs" onClick={() => preferences.set('sidebar.hiddenHosts', '')}>{copy.hostShowHidden(locale)}</Button>
+        </p>
+      )}
     </SidebarSection>
   );
 }

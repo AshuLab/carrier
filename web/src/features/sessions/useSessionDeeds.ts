@@ -6,6 +6,7 @@ import type { Navigation } from '../../core/app/navigation.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
+import { momentText, snoozeOffers } from '../../core/sessions/snooze.ts';
 import { deleteWords, titleOf } from './session-words.ts';
 
 const locale = navigator.language;
@@ -37,13 +38,24 @@ export function useSessionDeeds({ hosts, where, preferences }: App) {
       const title = await ask({ title: copy.alertRenameTitle(locale), action: copy.alertRenameButton(locale), text: session.title ?? '' });
       if (title !== undefined) await actions.rename(id, title);
     };
+    const snoozeUntil = async () => {
+      const now = Date.now();
+      const usual = snoozeOffers(now).find(({ option }) => option === 'tomorrow')!.until;
+      const said = await ask({ title: copy.snoozeMenuTitle(locale), action: copy.snoozeCustomConfirm(locale), text: momentText(usual), from: momentText(now) });
+      if (said === undefined) return;
+      const until = new Date(said).getTime();
+      if (until > Date.now()) await actions.snooze(id, until);
+      else throw new Error(copy.snoozeCustomPast(locale)); // the minute that was picked can pass while the question is open
+    };
     return {
+      chosen: preferences.state,
       open: () => where.open(row.hostId, { sessionId: id }),
       place: () => ({ projects: catalog.state().projects, home: catalog.state().info?.home }),
       stop: () => told(actions.stop(id)),
       pin: () => told(actions.pin(id, true)),
       unpin: () => told(actions.pin(id, false)),
       snooze: (until: number) => told(actions.snooze(id, until)),
+      snoozeUntil: () => told(snoozeUntil()),
       bringBack: () => told(actions.snooze(id, null)),
       markRead: () => told(actions.markRead(session)),
       markUnread: () => told(actions.markUnread(id)),

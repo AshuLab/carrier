@@ -1,5 +1,7 @@
 import type { Tone } from '@/components/Dot';
 import * as copy from '../../core/copy/copy.generated.ts';
+import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import { clockWords } from '../../core/preferences/time.ts';
 import type { Losses } from '../../core/sessions/actions.ts';
 import type { SessionGroup, SessionSort } from '../../core/sessions/groups.ts';
 import type { SessionRow, SessionStatus } from '../../core/sessions/rows.ts';
@@ -23,6 +25,30 @@ export const sortWords: Record<SessionSort, string> = { host: copy.sessionSortBy
 export const snoozeWords: Record<SnoozeOption, string> = {
   thisEvening: copy.snoozeThisEvening(locale), inOneHour: copy.snoozeInOneHour(locale), inThreeHours: copy.snoozeInThreeHours(locale), tomorrow: copy.snoozeTomorrow(locale), nextWeek: copy.snoozeNextWeek(locale),
 };
+
+/** When something put off comes back: the day by its name while it is near. */
+export function comesBackWords(at: number, now: number, chosen: Preferences): string {
+  const time = clockWords(at, chosen, locale);
+  const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (days < 1) return copy.snoozeToday(locale, { time });
+  if (days === 1) return copy.snoozeTomorrowAt(locale, { time });
+  return `${new Intl.DateTimeFormat(locale, days < 7 ? { weekday: 'short' } : { month: 'short', day: 'numeric' }).format(at)} ${time}`;
+}
+
+/** When an offer brings it back, short enough to stand beside its name. */
+export function offerTime(until: number, now: number, chosen: Preferences): string {
+  const time = clockWords(until, chosen, locale);
+  return until - now < 36 * 3_600_000 ? time : `${new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(until)} ${time}`;
+}
+
+/** What it does now, in a line. */
+export function stateWords(session: ListedSession, status: SessionStatus): string {
+  const pending = pendingWork(session);
+  if (pending === 'waiting') return copy.sessionWaitingForYou(locale);
+  if (pending === 'working') return copy.sessionWorking(locale);
+  if (pending === 'background') return copy.chatPeekWaitingBackground(locale);
+  return status === 'unread' ? copy.sessionDone(locale) : statusWords[status];
+}
 
 export type PullRequest = NonNullable<ListedSession['pr']>;
 /** A pull request in a few words: its state, or how the checks of an open one go. */

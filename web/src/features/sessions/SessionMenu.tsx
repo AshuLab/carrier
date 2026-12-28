@@ -5,10 +5,10 @@ import * as copy from '../../core/copy/copy.generated.ts';
 import { sessionMenu, type SessionMenuItem } from '../../core/sessions/menu.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import type { SessionDeeds } from './useSessionDeeds.ts';
-import { blockWords, snoozeWords } from './session-words.ts';
+import { blockWords, offerTime, snoozeWords } from './session-words.ts';
 
 const locale = navigator.language;
-type Line = { words: string; run?(): void; why?: string; off?: boolean; destructive?: boolean; more?: Line[] };
+type Line = { words: string; end?: string; run?(): void; why?: string; off?: boolean; destructive?: boolean; more?: Line[] };
 
 const plain = {
   stop: copy.sessionMenuStop, pin: copy.sessionPin, unpin: copy.sessionUnpin, bringBack: copy.sessionUnsnooze, markRead: copy.sessionMenuMarkRead, markUnread: copy.sessionMenuMarkUnread,
@@ -16,9 +16,9 @@ const plain = {
 };
 const copied = { path: copy.sessionMenuPath, branch: copy.sessionMenuBranchName, id: copy.sessionMenuSessionId };
 
-function lineOf(item: SessionMenuItem, row: SessionRow, deeds: SessionDeeds): Line {
+function lineOf(item: SessionMenuItem, row: SessionRow, deeds: SessionDeeds, now: number): Line {
   const off = item.off !== undefined;
-  if (item.do === 'snooze') return { words: copy.sessionSnooze(locale), off, why: blockWords(row.session, 'snooze'), more: item.offers.map(({ option, until }) => ({ words: snoozeWords[option], run: () => deeds.snooze(until) })) };
+  if (item.do === 'snooze') return { words: copy.sessionSnooze(locale), off, why: blockWords(row.session, 'snooze'), more: [...item.offers.map(({ option, until }) => ({ words: snoozeWords[option], end: offerTime(until, now, deeds.chosen()), run: () => deeds.snooze(until) })), { words: copy.snoozeCustom(locale), run: deeds.snoozeUntil }] };
   if (item.do === 'copy') return { words: copy.sessionMenuCopy(locale), more: item.of.map(({ what, words }) => ({ words: copied[what](locale), run: () => void navigator.clipboard.writeText(words) })) };
   if (item.do === 'newSession') return { words: item.branch === undefined ? copy.sessionMenuNewInProject(locale) : copy.sessionMenuNewOnBranch(locale, { branch: item.branch }), run: deeds.newSession };
   if (item.do === 'projectSettings') return { words: copy.sessionMenuProjectSettings(locale), run: deeds.projectSettings };
@@ -34,9 +34,9 @@ const parts = {
 
 function Lines({ lines, as }: { lines: Line[]; as: keyof typeof parts }) {
   const { Item, Sub, SubTrigger, SubContent } = parts[as];
-  return lines.map(({ words, run, why, off, destructive, more }) =>
+  return lines.map(({ words, end, run, why, off, destructive, more }) =>
     more === undefined ? (
-      <Item key={words} disabled={off} title={why} variant={destructive ? 'destructive' : 'default'} onClick={run}>{words}</Item>
+      <Item key={words} disabled={off} title={why} variant={destructive ? 'destructive' : 'default'} onClick={run}>{words}{end && <span className="ml-auto text-xs text-muted-foreground tabular-nums">{end}</span>}</Item>
     ) : (
       <Sub key={words}>
         <SubTrigger disabled={off} title={why}>{words}</SubTrigger>
@@ -53,7 +53,7 @@ function Menu({ row, deeds, looking, inList, now, as }: Props & { as: keyof type
   return sessionMenu(row, { looking, inList, canFilter: deeds.filterBy !== undefined, projects, home }, now).map((part, at) => (
     <div key={part[0]!.do} role="none">
       {at > 0 && <Separator />}
-      <Lines lines={part.map((item) => lineOf(item, row, deeds))} as={as} />
+      <Lines lines={part.map((item) => lineOf(item, row, deeds, now))} as={as} />
     </div>
   ));
 }

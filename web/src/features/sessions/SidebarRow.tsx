@@ -6,6 +6,7 @@ import type { SessionRow } from '../../core/sessions/rows.ts';
 import { RowActions } from './RowActions.tsx';
 import { RowFace } from './RowFace.tsx';
 import { SessionContextMenu } from './SessionMenu.tsx';
+import { SessionPeek } from './SessionPeek.tsx';
 import { titleOf } from './session-words.ts';
 import type { SessionDeeds } from './useSessionDeeds.ts';
 
@@ -19,7 +20,7 @@ export function SidebarRow({ row, deeds, looking, now, ...face }: Props) {
   const title = <RowButton aria-current={looking || undefined} className="block truncate font-[inherit]" onClick={deeds.open}>{titleOf(row.session)}</RowButton>;
   return (
     <SessionContextMenu row={row} deeds={deeds} looking={looking} inList now={now} trigger={<SidebarMenuItem className="group/row" />}>
-      <SidebarMenuButton isActive={looking} className={rowLook} render={<div />}><RowFace {...face} row={row} now={now} title={title} /></SidebarMenuButton>
+      <SessionPeek row={row} chosen={face.chosen} now={now} trigger={<SidebarMenuButton isActive={looking} className={rowLook} render={<div />} />}><RowFace {...face} row={row} now={now} title={title} /></SessionPeek>
       <div className="absolute top-1 right-1 z-10 flex rounded-md bg-sidebar-accent opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-popup-open:opacity-100"><RowActions row={row} deeds={deeds} now={now} /></div>
     </SessionContextMenu>
   );

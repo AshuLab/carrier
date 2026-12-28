@@ -16,6 +16,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `EmptyState` | Nothing to show, or its content on its way (`isLoading`): what it is, why, and what can be done | One line inside a list, a picker or the sidebar (`EmptyLine`) |
 | `FoldCard` | A thing that happened, in one line of fixed slots that folds its detail: a run of steps, a delegation, a preparation, an execution | A row of Settings (`Row`), a row that opens a page of Settings (`LinkRow`) |
 | `FoldRow` | A step inside a `FoldCard`, that can open too | |
+| `Facts` | What is known of something, each with its name before it, in a card or a popover | A setting (`Row`), a figure (`Figure`) |
 | `Notice`, `Problem` | What the person should know, or what went wrong, over what it is about | The problem of one row (its `problem`), a word that goes away (`toast`), a question (`useAsk`) |
 | `RowGroup`, `Row`, `LinkRow` | A titled card of rows, a row with its control, a row that opens a screen | |
 | `PickLine` | One thing to pick in a list: its icon, its words, what says more of it and its badges at the `end` | A menu (`DropdownMenu`), a list with a filter (`Combobox`) |

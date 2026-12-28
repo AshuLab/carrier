@@ -99,6 +99,8 @@ export function draftKeeper({ host, catalog, state, set, subscribe, endWalk }: P
     discard,
     /** Deletes one kept on the host; the one being written goes with its copy, or it would be saved again. */
     remove: async (draftId: string) => void (draftId === state().draftId ? await discard() : await host.ask('deleteNewDraft', { draftId })),
+    /** Keeps again one that was deleted. */
+    putBack: async ({ id, text, files, references, plan }: NewSessionDraft) => void (await host.ask('saveNewDraft', { draftId: id, text, files, references, plan })),
     /** Goes on with a draft kept on the host; what was being written is kept there too. */
     open: async (draft: NewSessionDraft) => {
       if (draft.id === state().draftId || state().sending) return;

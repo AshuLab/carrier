@@ -6,7 +6,7 @@ import { archiveList, archivePage, counts, sessionsPage, sidebar, snoozedPage } 
 import { seenToSend } from './owed.ts';
 import { sessionRows, type RowsHost } from './rows.ts';
 import type { ListedSession } from './sessions.ts';
-import { snoozeOffers } from './snooze.ts';
+import { momentText, snoozeOffers } from './snooze.ts';
 
 const at = (day: number, hour = 12) => new Date(2026, 11, day, hour).getTime();
 const now = at(23); // a Wednesday
@@ -91,6 +91,7 @@ test('when a session can come back: not this evening after six, and next Monday 
   expect(offers(at(28, 19)).map(([option]) => option)).not.toContain('thisEvening');
   expect(offers(at(28, 8)).at(-1)).toEqual(['nextWeek', 4, 9]);
   expect(offers(at(27, 8)).at(-1)).toEqual(['nextWeek', 28, 9]);
+  expect(new Date(momentText(at(28, 9))).getTime()).toBe(at(28, 9));
 });
 
 test('what was seen is owed when the turn ends, when it is left, and once', () => {

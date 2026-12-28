@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import * as copy from '../core/copy/copy.generated.ts';
 
-type Question = { title: string; detail?: string; /** What its main button says. */ action: string; /** Another way to do it, answered with `OTHER`. */ other?: string; destructive?: boolean; /** Asks for words too, starting with these. */ text?: string };
+type Question = { title: string; detail?: string; /** What its main button says. */ action: string; /** Another way to do it, answered with `OTHER`. */ other?: string; destructive?: boolean; /** Asks for words too, starting with these. */ text?: string; /** Asks for a day and an hour instead, not before this one; the answer is written as the field does. */ from?: string };
 export const OTHER = 'other';
 /** Answers the words, empty when it asks for none; undefined when the person said no. */
 export type Ask = (question: Question) => Promise<string | undefined>;
@@ -44,7 +44,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
               <AlertDialogTitle>{question?.title}</AlertDialogTitle>
               {question?.detail && <AlertDialogDescription className="whitespace-pre-line">{question.detail}</AlertDialogDescription>}
             </AlertDialogHeader>
-            {question?.text !== undefined && <Input name="words" aria-label={question.title} defaultValue={question.text} autoFocus onFocus={({ target }) => target.select()} />}
+            {question?.text !== undefined && <Input name="words" type={question.from === undefined ? 'text' : 'datetime-local'} min={question.from} required={question.from !== undefined} aria-label={question.title} defaultValue={question.text} autoFocus onFocus={({ target }) => question.from === undefined && target.select()} />}
             <AlertDialogFooter className={question?.other && 'sm:flex-col-reverse'}>
               <AlertDialogCancel type="button">{copy.alertCancel(navigator.language)}</AlertDialogCancel>
               {question?.other && <Button type="button" variant={question.destructive ? 'destructive' : 'outline'} onClick={() => say(OTHER)}>{question.other}</Button>}

@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { Dot } from '@/components/Dot';
 import { BellOffIcon, ChevronRightIcon, EllipsisIcon, ServerIcon } from '@/components/icons';
+import { iconMark } from '@/components/mark-choices';
 import { markOf } from '@/components/marks';
 import { RowButton } from '@/components/RowButton';
 import { colorNames, isColor, tintOf, type ColorName } from '@/components/tones';
@@ -10,6 +11,7 @@ import { chosenHosts, setHostChoice, setHostColor } from '../../core/app/host-ch
 import { LOCAL } from '../../core/app/hosts.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import type { HostSection } from '../../core/sessions/lists.ts';
+import { hostIcons } from '../settings/machine/host-icons.ts';
 import type { App } from './useSessionDeeds.ts';
 
 const locale = navigator.language;
@@ -28,7 +30,7 @@ export function HostHeader({ section: { host: { id, name }, folded, attention },
       <ChevronRightIcon aria-hidden className={cn('size-3.5 shrink-0 text-muted-foreground', folded || 'rotate-90')} />
       <Mark aria-hidden className={cn('size-4 shrink-0 text-muted-foreground', isColor(color) && 'text-(--tint-text) dark:text-(--tint-text-dark)')} />
       <RowButton className="block truncate font-semibold" aria-expanded={folded === false} aria-label={folded ? copy.hostUnfold(locale, { name }) : copy.hostFold(locale, { name })} onClick={() => setHostChoice(preferences, 'sidebar.foldedHosts', all, id, folded === false)}>{name}</RowButton>
-      {isMuted && <BellOffIcon role="img" aria-label={copy.hostMuted(locale)} className="size-3 shrink-0 text-muted-foreground" />}
+      {isMuted && <span role="img" aria-label={copy.hostMuted(locale)} title={copy.hostMutedHelp(locale)} className="relative"><BellOffIcon className="size-3 shrink-0 text-muted-foreground" /></span>}
       {attention && <Dot tone="attention" label={copy.sessionStatusNeedsYou(locale)} />}
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" className="relative ml-auto opacity-0 group-focus-within/host:opacity-100 group-hover/host:opacity-100 data-popup-open:opacity-100 pointer-coarse:opacity-100" aria-label={`${copy.hostMore(locale)}: ${name}`} title={copy.hostMore(locale)} />}><EllipsisIcon /></DropdownMenuTrigger>
@@ -40,6 +42,14 @@ export function HostHeader({ section: { host: { id, name }, folded, attention },
               <DropdownMenuRadioGroup value={isColor(color) ? color : NONE} onValueChange={(next: string) => setHostColor(preferences, all, id, next || undefined)}>
                 <DropdownMenuRadioItem value={NONE}>{copy.hostColorAuto(locale)}</DropdownMenuRadioItem>
                 {colorNames.map((one) => <DropdownMenuRadioItem key={one} value={one}><span aria-hidden className="size-3 rounded-full bg-(--tint) dark:bg-(--tint-dark)" style={tintOf(one)} />{colorWords(one)}</DropdownMenuRadioItem>)}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger disabled={isHere} title={isHere ? copy.hostIconThisMacNote(locale) : undefined}>{copy.serversIconTitle(locale)}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup value={record?.icon ?? 'server'} onValueChange={(next: string) => void hosts.edit(id, { icon: hostIcons.find(([icon]) => icon === next)![0] })}>
+                {hostIcons.map(([icon, words]) => <DropdownMenuRadioItem key={icon} value={icon}>{iconMark(icon)}{words}</DropdownMenuRadioItem>)}
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>

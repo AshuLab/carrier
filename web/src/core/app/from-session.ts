@@ -14,6 +14,15 @@ export function beginFrom({ hosts, where }: App, { hostId, session: { workspace,
   void draft.chooseFolder(base, workspace.kind === 'worktree' ? workspace.branch : undefined);
 }
 
+/** Writes a new session in the project of this one, or a scratch one. */
+export function beginInProject({ hosts, where }: App, { hostId, session: { scratch }, base }: SessionRow): void {
+  const draft = hosts.find(hostId)?.newSession;
+  if (draft === undefined) return;
+  where.chooseHost(hostId);
+  if (scratch) draft.chooseScratch();
+  else void draft.chooseFolder(base);
+}
+
 /** The same, to ask about something it said: it is quoted, and the session is named so that the new one can read it. */
 export function askApart(app: App, row: SessionRow, words: string): void {
   const draft = app.hosts.find(row.hostId)?.newSession;

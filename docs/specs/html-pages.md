@@ -13,7 +13,7 @@ It is a tool and not a fenced block, so a page is never confused with code the a
 
 The host copies the page to `sessions/data/<session>/pages/<id>.html` (`src/sessions/pages.ts`), so the file it came from can change or go, and stores a `page` event `{ page, title }`.
 The copy goes when the session is deleted.
-It is kept as it was written, not redacted: it is a file of the person's, as an attachment is.
+It is kept as it was written but for a UTF-8 mark (BOM) at its start, without which Safari reads the accents of a file that declares no charset wrong, and not redacted: it is a file of the person's, as an attachment is.
 A page is at most 5 MiB.
 One whose script or stylesheet comes from an address or a file is refused with that address, so the agent puts it inside instead of showing a broken page.
 So is one that imports from an address, or maps an import to one.
@@ -42,6 +42,12 @@ The menu of a link only copies, on the Mac and the iPhone, and there is no previ
 The page is always read in standards mode (a doctype goes before it), as in quirks mode its body is as tall as the view and the row could not shrink.
 A viewport of the device's width goes before it too, as without one a phone draws the page 980 px wide and shrinks it; the page's own wins.
 A page that grows only as much as its view did (`100vh` and a margin) is not followed, and each web view measures from the same 240 points (`PageSpace`), or the row would grow each time it came back.
+
+## In the browser
+
+On the Mac, a page of a session of This Mac has "Open in the browser" beside Expand and in the large view (`PageBrowserButton`).
+It opens the host's copy (`ConversationModel.file(of:)`) in the default browser, and is there only while that file can be read: a session of another host and the iPhone do not have it.
+The browser opens the file as it is, without the policy and the rules above, so the page has a network there: an alert says so and asks before it opens.
 
 ## Not done
 

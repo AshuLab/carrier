@@ -3182,7 +3182,7 @@ test('a page an agent shows is an event of its conversation that names the kept 
   const shown = eventsOf().find((event) => event.kind === 'page')!;
   expect(shown).toMatchObject({ title: 'Sales', page: expect.any(String) });
   const page = String(shown.page);
-  expect(Buffer.from((await s.sessions.sessionPage({ sessionId: me.id, page })).data, 'base64').toString()).toBe('<p>hi</p>');
+  expect(Buffer.from((await s.sessions.sessionPage({ sessionId: me.id, page })).data, 'base64').toString()).toBe('\uFEFF<p>hi</p>');
   const other = await s.parent();
   await expect(s.sessions.sessionPage({ sessionId: other.id, page })).rejects.toMatchObject({ code: 'page.missing' });
   const kept = join(dir, 'home/sessions/data', me.id, 'pages');

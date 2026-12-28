@@ -77,7 +77,7 @@ import Observation
         return view
     }
 
-    /// Puts the title bar as tall as twice the distance of the row's middle from the top, and the three buttons in the middle of it: the first one in line with the header's first item (`HeaderMetrics.trafficLights`), the others after it at a fixed
+    /// Puts the title bar as tall as twice the distance of the row's middle from the top, and the three buttons in the middle of it: the first one in line with the header's first item (`HeaderMetrics.trafficLightsLeft`), the others after it at a fixed
     /// pitch. Not in full screen: the title bar is the system's there. AppKit answers a button set in place by putting some of them back where it has them, each time with a
     /// frame change that comes here again; that is how the three end up in place (`depth` only stops it should AppKit never settle). A button set while AppKit is laying the
     /// window out is put back with no word of it, so what is still out of place is tried again on the next turn of the run loop, a few times at most.
@@ -85,13 +85,13 @@ import Observation
         guard let window, window.styleMask.contains(.fullScreen) == false, depth < 8 else { return }
         depth += 1
         defer { depth -= 1 }
-        let place = HeaderMetrics.trafficLights
+        let (left, centerY) = (HeaderMetrics.trafficLightsLeft, HeaderMetrics.trafficLightsCenterY(cards: LayoutMetrics.stored().cards))
         let buttons = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }
         func origin(_ index: Int, _ button: NSButton) -> NSPoint {
-            NSPoint(x: place.left + CGFloat(index) * (button.frame.width + HeaderMetrics.trafficLightsGap), y: ((button.superview?.bounds.height ?? 0) - button.frame.height) / 2)
+            NSPoint(x: left + CGFloat(index) * (button.frame.width + HeaderMetrics.trafficLightsGap), y: ((button.superview?.bounds.height ?? 0) - button.frame.height) / 2)
         }
         func wanted(_ container: NSView) -> NSRect {
-            let height = place.centerY * 2
+            let height = centerY * 2
             return NSRect(x: 0, y: (container.superview?.bounds.height ?? height) - height, width: container.superview?.bounds.width ?? 0, height: height)
         }
         if let container = titlebarContainer, container.frame != wanted(container) {

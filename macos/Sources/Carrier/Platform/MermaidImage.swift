@@ -7,11 +7,11 @@ import MermaidRender
 /// ponytail: drawn on the main thread, and a failure or a very large image is not cached; `MermaidRenderer.renderImage` is the async way if a transcript hitches.
 func mermaidImage(_ source: String, dark: Bool, accent: NSColor) -> NSImage? {
     guard isDrawableDiagram(source) else { return nil }
-    // the library's own light or dark, with the app's accent
+    // the library's own light or dark, with the app's accent; its quieter words and its lines are too faint to read on a chat, so they are its ink with less of it
     let base = DiagramTheme(prefersDark: dark)
     let theme = DiagramTheme(
-        ink: base.ink, secondaryTextColor: base.secondaryTextColor, tertiaryTextColor: base.tertiaryTextColor,
-        canvas: base.canvas, accent: accent, hairline: base.hairline, prefersDark: dark
+        ink: base.ink, secondaryTextColor: base.ink.withAlphaComponent(0.85), tertiaryTextColor: base.ink.withAlphaComponent(0.7),
+        canvas: base.canvas, accent: accent, hairline: base.ink.withAlphaComponent(0.45), prefersDark: dark
     )
     return MermaidRenderer.image(source: source, theme: theme)
 }

@@ -17,6 +17,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Carrier installs nothing.
 - Free, an access step for every agent: it does the work without asking, and still brings you its questions and its plans.
 - Chat on a model of LM Studio or Ollama with Claude, Codex or OpenCode: choose it in the message box, under On this machine, when the session starts.
+- `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
+  Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
+  Settings opens over what you look at, and closes with Esc.
+  Settings › Appearance has the Mac app's themes, layouts, backgrounds, icons and code fonts, and Settings › Sidebar what each session shows: its project's icon, its pull request, the lines it changed and the accounts it used.
+  Settings › Server stops the server, keeps it running after you log in, and has the map of who connects to whom.
+  Settings › Calls lets you hear each voice, and the desktop app's dictation widget has the Mac app's sizes and themes.
+  A project's page removes several worktrees and branches at once, and Settings › Roles draws the path of an epic and writes a new skill from a template.
+  Settings › Behavior shows where Carrier keeps its files, and Settings › Server says whether macOS takes SSH here and gives the line that tests the tunnel.
+  A table in the chat can be copied as Markdown or for a spreadsheet.
+  An answer in the chat shows its diagrams, formulas and notes, what it folds and its reports as the Mac app does; words selected in it can be answered, also in another session or by another agent, and a long conversation has its marks at the left.
+  An agent named with `@` can be given its model and its reasoning for that message.
+  The files of a session can fill the window; a Markdown file is drawn, a folder shows what it has, and what is picked in a file can be copied or put in the message.
+  Stopping on a session or an epic of the sidebar opens a card with more of it, a session can be put off until any day and hour, and each project has a button that begins a session in it.
+  Usage shows what each day used, provider by provider, and errors and notifications are in the language of the browser.
+  Fleet has the timeline of each epic, its answers and its right panel, as in the Mac app.
+  An HTML page an agent shows is drawn in the conversation and opens large; a browser tab asks before it draws one, since it cannot keep it wholly off the network as the desktop app does.
+  In the Sessions page ↑ and ↓ go from row to row and Enter opens one, ⌘S puts a message aside, and a right click on a draft deletes it.
+  The message box has one button for the account, the model, its reasoning and its access, and beside Send the drafts, what the account used and the microphone, in a new session too.
+  While you dictate, a light goes round the message box and the dictation widget with your voice, as in the Mac app.
+  The work of a subagent opens in the place of the conversation with its brief and its result, and a turn that failed can be tried again from the conversation.
+  The box that answers an epic takes dictation and drafts too.
+  What is written in a new session goes to the sidebar as a draft when you leave its page.
+  A session in a list says what it does as the Mac app does: a light round its project's icon and a clock while it works, and "Needs you" or "Done" in the place of its time.
+  The chat, its header and the message box are drawn as the Mac app's: a run of steps with an icon for each kind and a light while it works, the agents and processes in one capsule, and the microphone always beside Send.
+  A session with something written and not sent says Draft in the sidebar, and its text can be thrown away from there.
+  Its buttons and the row on screen take the accent you chose, the theme's, or the system's.
+  A message you sent shows its time and can be answered or copied, code and links stand out from the words, a command and its output have a box each, and a diagram has its code and opens large with zoom.
+  A session that left a process running has a mark in the lists, the lists of `/` and `@` say what each thing is, and the call, the marks of a long conversation and the walk through what you sent look and move as in the Mac app.
+  Its chats and lists are kept in the browser to open fast and to read with no connection, and Settings › General says how much they take, limits them and clears them.
+  Usage has the Mac app's cards, chart and tables, and Settings › About the updates of the desktop app.
+  Settings › Identities and Roles show the GitHub picture of who signs.
+  It has no terminals.
+- New session in the Mac app has the ring of the limits of the account you chose, beside the microphone.
+- A row of the Archive shows the session's pull request and the lines it changed, and a pull request merged after the session was archived says so.
+- Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
+  They are downloaded when you ask for them, into `audio/models` of the Carrier folder.
+  Supertonic 3 speaks every language of the calls.
+- The Mac app can use those models too, as Built-in: one more recognizer in Dictation and one more choice to hear and to speak in Calls; FluidAudio, WhisperKit and Apple stay the defaults.
+- Settings in `carrier web` and in the desktop app is drawn page by page as the Mac app's: the icons and states of its rows, the previews, the tables of speech models, the pictures of roles and projects, and one button for an account, its model and its reasoning.
+- An HTML page an agent shows opens in your browser from the Mac app and `carrier web`, when the session runs on that machine.
+  In the browser the page has internet access, which it does not have inside Carrier, so it asks first.
 
 ### Changed
 
@@ -25,6 +66,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Codex has the same access steps as the other agents, in place of its approvals and its sandbox.
 - The Usage page asks Claude itself for its limits, and Carrier no longer reads Claude's login: macOS does not ask for the Keychain any more.
 - Claude Code is called Claude in the app and the command line.
+- A project of another host can be changed from the Mac app, as from the web page: its name, icon, tags, what its sessions start with, its actions, its worktrees and whether Fleet watches it, with a notice that says whose it is.
+  Its folder can be located again among the folders of that host, or deleted from its disk after a question that names the host, and a project can be added there.
+- What a conversation notes in one line, such as a question that no longer waits, is in the text font and no longer in the code one.
+- The top of the Mac app's window is one thinner line, with the project and the title together, and with Cards off the page reaches the window's edges.
+- In the Sessions page a scratch session begins from the arrow of New session, in place of a pencil alone.
+- The ring beside the microphone says how much of the context is free, and when each limit of the account resets.
+- In the Sessions page the buttons of a row are larger, and its words fade out under them.
+- The light round the counts of a session's header also turns while a process, a provider run or a session it started goes on.
+- The words and the lines of a diagram in the chat are easier to read.
+- The rows of Settings › Dictation in the Mac app have an icon each, as in Server and Providers, and the titles of a project's page are written as everywhere else, no longer in capitals.
+- The projects in Settings › Projects of the Mac app show their color at rest, not only under the pointer.
+- Settings › Appearance names the theme's own accent and keeps it apart from the other colors, and the disc for any color is no longer multicolored.
+
+### Fixed
+
+- In the web page, a project whose folder could not be deleted, as it holds work that is not saved or an open session, says why and stays, where before the page closed as if it was gone.
+- The subagents and processes of a session that ended are counted over all of it, with the same number in every app, and Clear is kept by the server: before, each app counted only the part of the conversation it had read, and what was cleared came back.
+- A session whose turn ended while its agents go on shows its clock and its ring in blue, and in violet only while a turn runs.
+- A host that is removed while it was being asked something is no longer connected to again.
+- The Usage page of the Mac app fits in a narrow window: its search shrinks, where before the page was cut at the right.
 
 ## [0.45.0] - 2026-12-28
 

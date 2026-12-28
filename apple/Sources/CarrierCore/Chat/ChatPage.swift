@@ -41,6 +41,14 @@ extension ConversationModel {
         return cache
     }()
 
+    /// The host's copy of the page on this Mac's disk; nil for a session of another host, or when it cannot be read.
+    public func file(of page: ChatPage, places: CarrierPlaces = CarrierPlaces()) -> URL? {
+        // both ids end up in a path
+        guard key.host == ServerChoice.thisMacID, UUID(uuidString: key.id) != nil, UUID(uuidString: page.id) != nil else { return nil }
+        let path = "\(places.sessionsData)/\(key.id)/pages/\(page.id).html"
+        return FileManager.default.isReadableFile(atPath: path) ? URL(fileURLWithPath: path) : nil
+    }
+
     /// The page's HTML, or why there is none in words for the person.
     public func html(of page: ChatPage) async -> Result<String, PageProblem> {
         if let known = Self.pages.object(forKey: page.id as NSString) { return .success(known as String) }

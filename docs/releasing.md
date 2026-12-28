@@ -138,3 +138,16 @@ Never paste a certificate, a `.p12`, a `.p8` or a password into a chat, a file o
 8. **Keep it going.**
    The certificate lasts about thirteen months (the one made on 2026-12-11 expires on 2028-01-10; read its `notAfter` with `security find-certificate -c "Developer ID Application" -p | openssl x509 -noout -dates`) and the Developer Program renews every year; put both dates somewhere you will see them. The first release after the expiry fails at "Import the signing certificate".
    If a key or the `.p12` leaks, revoke the certificate at developer.apple.com or the API key at App Store Connect, and replace the secret.
+
+## The desktop app for Linux, not released yet
+
+`release.yml` does not build it: the app has no design yet.
+What it needs is ready and is tried apart, with `gh workflow run desktop-linux.yml` (GitHub offers a workflow run by hand only once its file is on `main`).
+It builds both installers on a runner of each architecture, runs the real app of each, signs them with the update key in a job that uses the Environment `release`, and leaves them as files of the run.
+
+To release it, `release.yml` takes the steps of that workflow and attaches these to the draft, with the appcasts and before it is published:
+
+- the AppImage and the `.deb` of each architecture;
+- `latest-linux.yml` and `latest-linux-arm64.yml`, the lists the installed apps read from `releases/latest/download`, already signed (`.github/scripts/sign-desktop.mjs`).
+
+Two things to keep in mind: the version comes from `package.json`, so the job sets the tag's there first, as the others do; and the files are signed after they are built and never changed again.

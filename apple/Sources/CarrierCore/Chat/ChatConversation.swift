@@ -173,8 +173,10 @@ import Observation
     /// What the events say, for the lists above, rebuilt with the feed: the processes that ended, and every subagent's `taskId`.
     public internal(set) var ended: [EndedProcess] = []
     var subagentTasks: Set<String> = []
-    /// The ids Clear hid (finished subagents by their call, ended processes by their task) for this open conversation; not asked of the host and not kept.
+    /// The ids Clear hid (finished subagents by their call, ended processes by their task) in this conversation and the ones its host keeps.
     public internal(set) var cleared: Set<String> = []
+    /// What ended in the whole session, as the host said it, and the revision it was read at (`readEndedWork`).
+    @ObservationIgnored var endedWork: (events: [ChatEvent], revision: Int?) = ([], nil)
     /// The message whose send or resume the host refused, for the banner's Try again; nil with no refusal or when it was not a send.
     public internal(set) var refusedText: String?
     /// Those words are the person's, not the app's own ("Continue", an answer handed back).

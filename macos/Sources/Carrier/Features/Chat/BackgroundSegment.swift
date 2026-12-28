@@ -22,18 +22,18 @@ struct BackgroundSegment: View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s5) {
                 SegmentGlyph(icon: icon, running: counts.isRunning)
-                Text("\(counts.running)").scaledFont(14, weight: .medium).monospacedDigit().foregroundStyle(counts.isRunning ? .primary : .secondary)
+                Text("\(counts.running)").scaledFont(13, weight: .medium).monospacedDigit().foregroundStyle(counts.isRunning ? .primary : .secondary)
                 if counts.finished > 0 {
                     HStack(spacing: Tokens.Space.s1) {
                         Glyph(.check, size: 10, bold: true)
-                        Text("\(counts.finished)").scaledFont(12, weight: .medium).monospacedDigit()
+                        Text("\(counts.finished)").scaledFont(11, weight: .medium).monospacedDigit()
                     }
                     .foregroundStyle(.tertiary)
                 }
                 if counts.showsFailure { FailedMark() }
             }
-            .padding(.horizontal, Tokens.Space.s14)
-            .frame(height: ToolbarPillButton.toolbarHeight)
+            .padding(.horizontal, Tokens.Space.s10)
+            .frame(height: HeaderMetrics.itemHeight)
             .background(Capsule().fill(Color.primary.opacity((hovered || open) && enabled ? 0.1 : 0)))
             .contentShape(Capsule())
         }
@@ -54,7 +54,7 @@ private struct SegmentGlyph: View {
     @Environment(\.pieceTheme) private var theme
 
     var body: some View {
-        Glyph(icon, size: ToolbarPillButton.toolbarGlyph).foregroundStyle(running ? theme.accent : Color.secondary)
+        Glyph(icon, size: 16).foregroundStyle(running ? theme.accent : Color.secondary)
     }
 }
 

@@ -49,6 +49,7 @@ struct SidebarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Whether the window is full screen, which has no buttons, so the sidebar's button and the logo after it start further left.
     @Environment(WindowChrome.self) private var chrome
+    @AppStorage(Preference.appearanceCards) private var cards
 
     private var sidebarEpicCount: Int { snapshot.map { sidebarGroups($0, by: groupBy).reduce(0) { $0 + $1.count } } ?? 0 }
 
@@ -170,13 +171,15 @@ struct SidebarView: View {
         let hasSnoozed = snoozedCount(sessions.rows) > 0
         VStack(spacing: Tokens.Space.none) {
             // the top row, as tall as the window's header and at the same height: the window's buttons and the sidebar's button over its left end (the window puts the one, the
-            // window's overlay the other), then the logo, centred in the sidebar's width (`SidebarTopRow`), and the update at the right edge; it drags the window
-            SidebarTopRow(leading: HeaderMetrics.afterSidebarToggle(fullScreen: chrome.isFullScreen) - inset) {
+            // window's overlay the other), then the logo, and the update at the right edge; it drags the window
+            HStack(spacing: HeaderMetrics.itemGap) {
                 BrandLogo().allowsHitTesting(false)
+                Spacer(minLength: 0)
                 UpdatePill(updater: AppUpdater.shared)
             }
+            .padding(.leading, HeaderMetrics.afterSidebarToggle(fullScreen: chrome.isFullScreen) - inset).padding(.trailing, HeaderMetrics.edge)
             .windowDragArea()
-            .padding(.top, HeaderMetrics.top)
+            .padding(.top, HeaderMetrics.top(cards: cards))
             VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 ForEach(above, id: \.self) { slot($0, epicCount: epicCount) }
             }
@@ -289,28 +292,5 @@ private struct PinnedSectionHeader: ViewModifier {
                     .opacity(scrolled ? 1 : 0)
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: scrolled)
-    }
-}
-
-/// The sidebar's top row: the logo in the middle of the sidebar's width, the update pill (when there is one) at the right edge. The logo never goes nearer the window's buttons than
-/// `leading` (what they and the sidebar's button take), nor under the pill: in a sidebar too narrow to centre it, it keeps to the room that is left, and gives up its badge when that
-/// is not enough (`BrandLogo` is asked for that room).
-private struct SidebarTopRow: Layout {
-    let leading: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        CGSize(width: proposal.width ?? 0, height: subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let logo = subviews.first else { return }
-        let pill = subviews.count > 1 ? subviews[1] : nil
-        let pillWidth = pill?.sizeThatFits(.unspecified).width ?? 0
-        let right = bounds.maxX - HeaderMetrics.edge - (pillWidth > 0 ? pillWidth + HeaderMetrics.itemGap : 0)
-        let start = bounds.minX + leading
-        let size = logo.sizeThatFits(ProposedViewSize(width: max(0, right - start), height: nil))
-        let x = min(max(start, bounds.midX - size.width / 2), max(start, right - size.width))
-        logo.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
-        pill?.place(at: CGPoint(x: bounds.maxX - HeaderMetrics.edge, y: bounds.midY), anchor: .trailing, proposal: .unspecified)
     }
 }

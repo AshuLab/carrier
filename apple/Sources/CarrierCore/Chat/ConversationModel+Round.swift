@@ -7,6 +7,7 @@ extension ConversationModel {
         let signpost = Signposts.poll.beginInterval("conversation poll", id: Signposts.poll.makeSignpostID())
         let eventsBefore = events.count
         var changed = answered == false
+        var clearedWork: Int?
         defer { Signposts.poll.endInterval("conversation poll", signpost, "\(self.events.count - eventsBefore) new events, changed \(changed)") }
         let sendsBefore = sends
         if opened == false {
@@ -39,6 +40,7 @@ extension ConversationModel {
             // a full page that brought nothing new does not move the cursor: asking again would only get the same page; the tail is the newest there is
             } while tail == false && reply.events.count >= Self.page && fresh.isEmpty == false
             let first = answered == false
+            clearedWork = reply.facts?.clearedWork
             if let facts = reply.facts {
                 // the summary of the reply says it, and the session answered: no list is asked
                 if let named = facts.agent { assign(\.agent, named) }
@@ -113,6 +115,7 @@ extension ConversationModel {
         remakeGroups()
         if changed { await remake() }
         if answered { assign(\.loaded, true) }
+        await readEndedWork(clearedWork)
         if answered, switchTargetsAsked == false {
             switchTargetsAsked = true
             if let agents = try? await owner().agents() { assign(\.switchTargets, agentChoices(agents)) }

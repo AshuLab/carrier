@@ -12,9 +12,10 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `config.ts`: that file's schema, its defaults and the paths of the folder.
 - `host.ts`: its lifecycle (lock, `sessions.db`, socket).
 - `attachments.ts`: the files of a message (`claimAttachments`, `releaseAttachments`, `sweepPending`); `attachment-uploads.ts`: how a client that cannot write to `pending` puts a file there, one handle per connection ([spec](../../docs/specs/sessions-service.md#attachments)).
-  A chunk must stay under the 1 MiB frame of `src/connection/remote/gateway.ts`.
+  A chunk must stay under the 1 MiB frame of `src/connection/join.ts`.
   A new refusal needs its code in `design/copy` (`text.attachment.*`, en and es) and `UPDATE_FIXTURES=1 pnpm vitest run src/sessions/text-codes.test.ts`.
 - `server.ts`: the socket (`sessions.sock`, a strict request union and a hello like the engine's).
+- `replies.ts`: the types of the replies for a client in TypeScript (`web/`), taken from the code that answers.
 - `offers.ts`: what the host offers and its revision ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md), [spec](../../docs/specs/sessions-service.md#offers)); `changes.ts` says it changed (`subscribe { offers }`).
 - `projects-rev.ts`: the revision of the projects list ([ADR 0081](../../docs/adr/server/0081-a-host-says-when-its-projects-change.md), [spec](../../docs/specs/sessions-service.md#projects-notices)); `changes.ts` says it changed (`subscribe { projects }`).
   A new writer of `projects.json` in the service calls `changes.projectsChanged()` after it writes, or no client hears it.
@@ -25,6 +26,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
   `filesChanged(id)` is the explorer's `files` notice (`subscribe { fileSessionIds }`): `file-watch.ts` and a turn that ends call it; it keeps nothing awake.
 - `pages.ts`: the HTML pages an agent shows with `html_show`, a copy of each in its session's folder ([spec](../../docs/specs/html-pages.md)).
 - `idle.ts`: the rule that ends the host.
+- `ended-work.ts`: the subagents and processes that ended in a whole session, and what Clear hid of them.
 - `sessions.ts`: what the requests do (open, send, events, close, the idle close, `openPlan`, `fork`, children, `switchAgent`; [spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests)).
   An archive of a live idle session does not wait for its agent to end; a delete does: its worktree cannot go under a running agent.
   `openPlan` turns a plan into a `preparing` session whose steps run in the background and are stored as `step` events (ADR 0018, [spec](../../docs/specs/session-prepared-on-first-message.md)); a project's actions (ADR 0039, `runActions`) are read from `projects.json` at each preparation ([projects spec](../../docs/specs/projects.md)).
@@ -38,7 +40,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `plan.ts`: the plan's request schema and step types.
 - `references.ts`: the `@` tags.
 - `shell.ts`: the port a project's actions run through (`realShell`, its own process group); `FakeShell` in `fake.ts`, and no test runs a real command.
-- `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters; `acp.ts`: the one of every other agent, a table entry each (ADR 0117).
+- `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters; `acp.ts`: the one of every other agent, a table entry each (ADR 0121).
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `apple/Tests/Fixtures/project-folder.json`), and `sameRepository` (`apple/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the service brings onto the Mac with the person's `gh` login (ADR 0015, 0063): `cloneRepo`, `githubRepos`, `repoBranches`, the projects requests ([spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests), [worktrees](../../docs/specs/worktree-state-in-projects.md)).
   A preparation that succeeded registers its folder in `projects.json` if a project can be there.
@@ -52,8 +54,8 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools, the person's own; how to speak in a voice call), on every non-probe open; a new MCP tool must be named here or its test fails.
   Claude runs on the `claude_code` preset with this after any `--append-system-prompt[-file]` launch args; Codex, after `developer_instructions`.
 - `handoff.ts`: `buildHandoff`, a switched session's handoff (16,000 bytes at most), appended at the end of those instructions.
-- `levels.ts`: the five permission levels as pure data (`levelOf`, `childOptions`, `createdOptions`; ADR 0036, 0100, 0119).
-- `access.ts`: the access scale over every runner: `withFree` answers what an agent asks in a free session, `currentOptions` reads the options from before the scale (ADR 0119).
+- `levels.ts`: the five permission levels as pure data (`levelOf`, `childOptions`, `createdOptions`; ADR 0036, 0100, 0122).
+- `access.ts`: the access scale over every runner: `withFree` answers what an agent asks in a free session, `currentOptions` reads the options from before the scale (ADR 0122).
 - `local-models.ts`: the models of LM Studio and Ollama under Claude, Codex and OpenCode: `withLocalModels` lists them, `withLocal` points the agent at the server and never falls back to the cloud (ADR 0120).
 - `git.ts`: the port to git (`realGit`, `FakeGit` in `fake.ts`); `retryingOnLock` redoes a fetch or prune once on a `.lock` (`execution/git-lock.ts`, shared with the engine).
 - `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (a fork is another).

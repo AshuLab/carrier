@@ -23,7 +23,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     static let shared = CallModels()
-    @ObservationIgnored private var listener: (model: String, load: Task<CallListener, Error>)?
+    @ObservationIgnored private var listener: (model: String, load: Task<any CallEars, Error>)?
     @ObservationIgnored private var voice: (choice: CallVoice.Choice, load: Task<CallVoice, Error>)?
     /// Only of the ones being got ready, ready or failed; the rest is read from the disk.
     @ObservationIgnored private var loadBegan: [CallVoice.Choice: Date] = [:]
@@ -32,7 +32,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     func state(_ model: CallVoiceModel, _ language: CallLanguage) -> State {
         _ = deleted
         let choice = Self.choice(model, language)
-        return states[choice] ?? (Self.exists(Self.mark(choice)) ? .onDisk : .absent)
+        return states[choice] ?? (Self.there(choice) ? .onDisk : .absent)
     }
 
     private var loading = 0
@@ -55,17 +55,24 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     func hasLoaded(_ model: CallVoiceModel) -> Bool {
         _ = deleted
         let languages: [CallLanguage?] = [nil] + CallLanguage.allCases.map { $0 }
-        return languages.contains { Self.exists(Self.mark(.init(model: model, language: $0))) }
+        return languages.contains { Self.there(.init(model: model, language: $0)) }
     }
 
     /// Frees what a voice takes; the call that needs it again downloads it.
-    func delete(_ model: CallVoiceModel) throws {
+    func delete(_ model: CallVoiceModel) async throws {
         guard busy == false else { return }
         CallSample.shared.stop()
         release()
         states = [:]
         defer { deleted += 1 }
-        try model.delete()
+        guard model == .supertonic else { return try model.delete() }
+        do {
+            let core = try await connectAudioCore()
+            defer { core.close() }
+            try await core.delete(AudioCatalog.speakingID)
+        } catch {
+            throw DictationFailure.audioCore(error)
+        }
     }
 
     /// The same for one that hears, which dictation loses too; the one dictation uses stays.
@@ -91,13 +98,13 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     /// Whether a call can start with nothing to download.
-    func onDisk(_ language: CallLanguage, of model: CallVoiceModel? = nil) -> Bool { hears && Self.exists(Self.mark(Self.choice(model ?? Self.chosen, language))) }
+    func onDisk(_ language: CallLanguage, of model: CallVoiceModel? = nil) -> Bool { hears && Self.there(Self.choice(model ?? Self.chosen, language)) }
 
     /// About how much a call would start to download now: not what is on its way, whoever asked for it.
     func missingMegabytes(_ language: CallLanguage) -> Int {
         let voice = switch state(Self.chosen, language) {
         case .absent: true
-        case .failed: Self.exists(Self.mark(Self.choice(Self.chosen, language))) == false
+        case .failed: Self.there(Self.choice(Self.chosen, language)) == false
         case .downloading, .activating, .ready, .onDisk: false
         }
         let ears = switch store.state(of: Self.ear) {
@@ -150,7 +157,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         states = states.filter { if case .ready = $0.value { false } else { true } }
     }
 
-    func ears() async throws -> CallListener {
+    func ears() async throws -> any CallEars {
         used()
         loading += 1
         defer { loading -= 1 }
@@ -166,7 +173,8 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
                 default: throw DictationFailure(Copy.callsDownloadCancelled())
                 }
             }
-            return try await CallListener(model)
+            guard model.recognizer == .carrier else { return try await CallListener(model) as any CallEars }
+            return try await CarrierCallEars(model, connect: connectAudioCore)
         }
         listener = (model.id, load)
         unloaded = nil
@@ -189,7 +197,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         if let voice, voice.choice == choice { return try await voice.load.value }
         // the one it takes the place of is only on the disk again; one still downloading goes on
         if let voice { switch states[voice.choice] { case .ready, .activating: states[voice.choice] = nil; default: break } }
-        let known = Self.exists(Self.mark(choice))
+        let known = Self.there(choice)
         let speaker = AppPreferences().value(Preference.callVoice)
         states[choice] = known ? .activating(Self.loading(choice)) : .downloading(0)
         let load = Task {
@@ -224,7 +232,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     static var chosen: CallVoiceModel { CallVoiceModel(rawValue: AppPreferences().value(Preference.callVoiceModel)) ?? .kokoro }
-    private static func choice(_ model: CallVoiceModel, _ language: CallLanguage) -> CallVoice.Choice { .init(model: model, language: model == .qwen ? nil : language) }
+    private static func choice(_ model: CallVoiceModel, _ language: CallLanguage) -> CallVoice.Choice { .init(model: model, language: model == .kokoro ? language : nil) }
 
     private static func loading(_ choice: CallVoice.Choice) -> Loading {
         let last = (try? String(contentsOf: mark(choice), encoding: .utf8)).flatMap(Double.init) ?? 0
@@ -232,6 +240,11 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     private static func exists(_ file: URL) -> Bool { FileManager.default.fileExists(atPath: file.path) }
+
+    /// Whether it is on disk: the core says so for its own, which others download and delete too.
+    private static func there(_ choice: CallVoice.Choice) -> Bool {
+        choice.model == .supertonic ? AudioCatalog.isThere(AudioCatalog.speakingID, hears: false, in: audioModelsRoot()) : exists(mark(choice))
+    }
 
     /// Written when a model has loaded, with the seconds it took, so one half downloaded is not taken for a whole one.
     private static func mark(_ choice: CallVoice.Choice) -> URL { callModelsFolder.appending(path: "ready-\(choice.model.rawValue)\(choice.language?.rawValue ?? "")") }

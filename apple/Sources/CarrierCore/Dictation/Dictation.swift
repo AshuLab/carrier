@@ -4,7 +4,7 @@ import Observation
 // Dictation (docs/specs/dictation-in-the-app.md): the boundary every recognizer sits behind and the registry that lists them. The session
 // that drives one dictation is `DictationSession`, the text it writes is `TentativeText`, what the message box draws is `dictationPresentation`.
 
-public enum RecognizerID: String, Sendable, CaseIterable { case apple, fluidAudio, whisper }
+public enum RecognizerID: String, Sendable, CaseIterable { case apple, fluidAudio, whisper, carrier }
 
 /// How a speech model gives the words while the person still speaks.
 public enum PartialText: Sendable { case native, chunked, atTheEnd }
@@ -96,6 +96,7 @@ public struct DictationFailure: Error, Equatable, Sendable {
         case appleCouldNotConvert
         case cannotDownload(String)
         case fixtureNoMicrophone
+        case audioCore(Refusal)
 
         public func words(bundle: Bundle? = nil, locale: Locale = .current) -> String {
             switch self {
@@ -118,9 +119,15 @@ public struct DictationFailure: Error, Equatable, Sendable {
             case .appleCouldNotConvert: Copy.dictationFailAppleCouldNotConvert(bundle: bundle, locale: locale)
             case .cannotDownload(let model): Copy.dictationFailCannotDownload(model: model, bundle: bundle, locale: locale)
             case .fixtureNoMicrophone: Copy.dictationFailFixtureNoMicrophone(bundle: bundle, locale: locale)
+            case .audioCore(let refusal): refusal.shown(bundle: bundle, locale: locale)
             }
         }
     }
+}
+
+/// So that what shows an error says the reason.
+extension DictationFailure: LocalizedError {
+    public var errorDescription: String? { shown() }
 }
 
 /// What a capture heard for a moment: mono samples.

@@ -292,6 +292,7 @@ test('a start that cannot come up prints the end of the log and exits 1 once the
 
 test('--help lists chat and sessions-host, and neither takes --config', () => {
   const out = run('--help').stdout;
+  expect(out).toContain('carrier audio-host');
   expect(out).toContain('carrier chat ');
   expect(out).toContain('carrier sessions-host');
   for (const line of out.split('\n').filter((l) => l.includes('carrier chat'))) expect(line).not.toContain('--config');
@@ -354,7 +355,7 @@ test('chat --list starts a real detached host from the Carrier folder alone, a s
 test('chat and sessions-host take no --config, and a sessions.json that is wrong stops sessions-host with the file and the key, and no socket', () => {
   const folder = mkdtempSync(join(tmpdir(), 'cm-'));
   try {
-    for (const command of ['chat', 'sessions-host']) {
+    for (const command of ['chat', 'sessions-host', 'audio-host']) {
       const refused = chatRun(folder, command, '--list', '--config', join(dir, 'ok.json'));
       expect(refused.status).toBe(2);
       expect(refused.stderr).toContain('takes no --config');

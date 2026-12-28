@@ -36,6 +36,15 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
         if let refusal { throw ControlError.remote(refusal) }
         return try JSONDecoder().decode(ProjectsChanged.self, from: JSONSerialization.data(withJSONObject: data ?? [:]))
     }
+    /// What blocks `deleteProjectFolder`, and the paths it was asked for.
+    var blockers: [ProjectDeleteBlocker] = []
+    private(set) var deletesAsked: [String] = []
+    func deleteProjectFolder(path: String) async throws -> [ProjectDeleteBlocker] {
+        lock.withLock { deletesAsked.append(path) }
+        if let failure { throw failure }
+        if blockers.isEmpty, let writes { try fixtureEditProjects(home: writes) { $0.removeAll { $0["path"] as? String == path } } }
+        return blockers
+    }
     /// The images `setProjectIconImage` was given, by path; it writes the entry as the host does, under a name of its own, with the colour and the mark cleared.
     private(set) var images: [(path: String, image: ProjectIconImage)] = []
     func setProjectIconImage(path: String, image: ProjectIconImage) async throws {

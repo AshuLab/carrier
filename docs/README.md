@@ -110,6 +110,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 
 ### macOS app: window and sidebar
 
+- [web-client-parity](research/web-client-parity.md): what a web client needs to do everything the macOS app does (2026-12-25).
 - [macos-app](specs/macos-app.md): the first macOS app, a menu bar item and a window over the control socket. Implemented (v0.1.0), superseded in part by macos-app-redesign.
 - [macos-app-redesign](specs/macos-app-redesign.md): the redesigned window and the data behind it. Implemented (v0.1.0), superseded in part by sidebar-home-sessions-carrier.
 - [sidebar-rows-title-first](specs/sidebar-rows-title-first.md): a sidebar row names its epic by title. Implemented (v0.1.0).
@@ -232,7 +233,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [0025 Usage collection and serving run inside the chat host](adr/usage/0025-usage-runs-inside-the-chat-host.md)
 - [0026 Claude's usage reads the login from the macOS Keychain, and never refreshes it](adr/usage/0026-claude-usage-reads-the-login-from-the-keychain-and-never-refreshes-it.md)
 - [0118 Claude's usage is asked to Claude itself, and Carrier never reads its login](adr/usage/0118-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md)
-- [0119 Every chat has one access scale, and a new session starts free](adr/sessions/0119-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)
+- [0122 Every chat has one access scale, and a new session starts free](adr/sessions/0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)
 - [0120 A local model is one more model of the agent that runs it](adr/sessions/0120-a-local-model-is-one-more-model-of-the-agent-that-runs-it.md)
 
 ### The macOS app, install and updates

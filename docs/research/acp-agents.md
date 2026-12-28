@@ -1,6 +1,6 @@
 # Agents over the Agent Client Protocol
 
-> Research of 2026-12-28, for [ADR 0117](../adr/sessions/0117-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md).
+> Research of 2026-12-28, for [ADR 0121](../adr/sessions/0121-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md).
 > OpenCode and Copilot were driven over stdio with a script: a turn that runs a command and edits a file, a cancel, a tool of an HTTP MCP server, instructions of the host, and a resume in a new process.
 > Versions: OpenCode 1.16.2 and 2.6.7 (`opencode acp`), Copilot CLI 1.0.129 (`copilot --acp`).
 

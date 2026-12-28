@@ -12,6 +12,11 @@ public struct ContextUse: Equatable {
     /// The share of the window in use, `0...1`; nil without a window.
     public var share: Double? { window.flatMap { $0 > 0 ? min(tokens / $0, 1) : nil } }
 
+    /// `137.1K of 1M · 862.9K free`; nil without a window.
+    public func roomText(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        window.map { text(bundle: bundle, locale: locale) + " · " + Copy.usageContextFree(count: tokenCount(Int(max(0, $0 - tokens).rounded()), bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
+    }
+
     /// `45.7K of 1M`; just the count when the window is not known.
     public func text(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         let count = { (value: Double) in tokenCount(Int(value.rounded()), bundle: bundle, locale: locale) }

@@ -23,7 +23,7 @@ public struct ComposerMenu: Equatable {
     public let models: [OptionRow.Choice]
     /// Nil for a model with no reasoning levels, or while the provider lists none.
     public let reasoning: OptionScale?
-    /// What the agent may do without asking: one scale, the same for every agent (ADR 0119); empty while the provider lists none.
+    /// What the agent may do without asking: one scale, the same for every agent (ADR 0122); empty while the provider lists none.
     public let access: [OptionScale]
     /// The rest the provider lists (a switch such as Fast Mode, or a menu of its own), in its order: the phone draws them as rows, the Mac does not draw them.
     public let others: [OptionRow]

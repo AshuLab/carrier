@@ -11,6 +11,7 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [logging-panel](logging-panel.md): logging without breaking the terminal panel (2026-10-15).
 - [shared-root](shared-root.md): a root folder shared with Solve (2026-10-15).
 - [antigravity](antigravity.md): Antigravity (`agy`) as a third harness (2026-10-17).
+- [web-client-parity](web-client-parity.md): what a web client needs to do everything the macOS app does (2026-12-25).
 - [macos-app](macos-app.md): slice progress, finding Node, notifications, stop and the control socket for the first macOS app (2026-10-19).
 - [claude-subagent-attribution](claude-subagent-attribution.md): tying a Claude subagent message to a lane and a slice (2026-10-19).
 - [antigravity-stream](antigravity-stream.md): Antigravity's `stream-json` event shapes (2026-10-21).

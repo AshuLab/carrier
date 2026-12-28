@@ -17,7 +17,7 @@ import SwiftUI
         let capture = MicrophoneCapture()
         let controller = DictationController(
             registry: .shared, capture: capture, microphone: .system, log: DictationLog(carrierFolder: currentCarrierFolder()),
-            modelsRoot: dictationModelsRoot(), downloader: RealDownloads(), recordsFolder: currentCarrierFolder()
+            modelsRoot: dictationModelsRoot(), downloader: RealDownloads(), hosted: AudioModelHost(root: audioModelsRoot(), connect: connectAudioCore), recordsFolder: currentCarrierFolder()
         )
         capture.onLevel = { levels in Task { @MainActor in controller.voice = levels } }
         return controller
@@ -60,7 +60,7 @@ import SwiftUI
         log: DictationLog? = nil, preferences: AppPreferences = AppPreferences(),
         // a fixture build keeps its pretend downloads in a temporary folder, away from the person's own
         modelsRoot: URL? = nil,
-        downloader: any ModelDownloader = FixtureModelDownloader(), cleanupClient: any TextModelClient = LocalModelClient(),
+        downloader: any ModelDownloader = FixtureModelDownloader(), hosted: (any HostedModels)? = nil, cleanupClient: any TextModelClient = LocalModelClient(),
         // a fixture build, like a test, keeps its history in a temporary folder, never in the person's Carrier folder
         recordsFolder: String? = nil,
         sleep: ((Duration) async throws -> Void)? = nil, now: @escaping () -> Date = Date.init, launch: LaunchPhases? = nil
@@ -98,7 +98,7 @@ import SwiftUI
         store = ModelStore(
             root: resolvedModelsRoot, models: { registry.recognizers.flatMap(\.models) },
             downloader: downloader, inUse: { preferences.dictationModel(among: registry.recognizers.flatMap(\.models))?.id },
-            log: { log?.append($0) }, announce: { AccessibilityNotification.Announcement($0).post() }
+            log: { log?.append($0) }, announce: { AccessibilityNotification.Announcement($0).post() }, hosted: hosted
         )
         session = DictationSession(capture: capture, sleep: sleep, announce: { AccessibilityNotification.Announcement($0).post() }, log: { log?.append($0) },
             timed: { log?.append($0) }, now: now, keepAudio: { preferences.dictationKeepAudio })
@@ -387,7 +387,8 @@ private struct RealDownloads: ModelDownloader {
         switch model.recognizer {
         case .fluidAudio: try await FluidAudioDownloader().download(model, into: folder, progress: progress)
         case .whisper: try await WhisperKitDownloader().download(model, into: folder, progress: progress)
-        case .apple: throw DictationFailure(.cannotDownload(model.name))
+        // the core's own are downloaded by it (`AudioModelHost`)
+        case .apple, .carrier: throw DictationFailure(.cannotDownload(model.name))
         }
     }
 }

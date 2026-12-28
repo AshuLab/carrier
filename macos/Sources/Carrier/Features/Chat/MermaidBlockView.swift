@@ -63,6 +63,7 @@ private struct PageSheet: View {
             HStack(spacing: Tokens.Space.s8) {
                 Text(page.title).scaledFont(13, weight: .medium).lineLimit(1)
                 Spacer(minLength: 0)
+                PageBrowserButton(page: page, model: model)
                 IconButton(icon: .close, name: Copy.chatClose()) { dismiss() }.keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s10)

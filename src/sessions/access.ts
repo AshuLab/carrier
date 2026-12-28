@@ -2,7 +2,7 @@ import { lstatSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import type { ChatConversation, ChatEvent, ChatRunner } from './runner.ts';
 
-// The access scale every chat has (ADR 0119), under one option, `permissionMode`: plan, default (asks), acceptEdits, auto, free.
+// The access scale every chat has (ADR 0122), under one option, `permissionMode`: plan, default (asks), acceptEdits, auto, free.
 // An adapter offers the steps its agent has. `free` is given here to every agent whose adapter has none of its own: Carrier answers its requests.
 
 export const ACCESS = 'permissionMode';

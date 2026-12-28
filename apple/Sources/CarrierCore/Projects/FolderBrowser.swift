@@ -115,6 +115,8 @@ public enum FolderBrowserPurpose: Equatable, Sendable {
     case newProjectParent
     /// Locate… for the new place of the project called `name`, whose folder is gone.
     case locateProject(name: String)
+    /// Change… for the folder the clones and new projects of a host go in.
+    case projectsFolder
 
     /// What the filter at the head of the browser's screen says: the screen has no title on screen, so it starts with what is being chosen.
     public func placeholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -135,6 +137,7 @@ public enum FolderBrowserPurpose: Equatable, Sendable {
         case .cloneParent(let repo): Copy.projectsCloneIntoMessage(repo: repo, bundle: bundle, locale: locale)
         case .newProjectParent: Copy.projectsNewPanelMessage(bundle: bundle, locale: locale)
         case .locateProject(let name): Copy.projectsLocateMessage(name: name, bundle: bundle, locale: locale)
+        case .projectsFolder: Copy.projectsClonesGoTo(bundle: bundle, locale: locale)
         }
     }
 
@@ -142,7 +145,7 @@ public enum FolderBrowserPurpose: Equatable, Sendable {
     public func primaryTitle(folder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
         case .openFolder(let mode) where mode.actsAtOnce: Copy.projectsBrowseAdd(name: folder, bundle: bundle, locale: locale)
-        case .openFolder, .cloneParent, .newProjectParent: Copy.projectsBrowseUse(name: folder, bundle: bundle, locale: locale)
+        case .openFolder, .cloneParent, .newProjectParent, .projectsFolder: Copy.projectsBrowseUse(name: folder, bundle: bundle, locale: locale)
         case .locateProject: Copy.projectsLocatePrompt(bundle: bundle, locale: locale)
         }
     }
@@ -152,7 +155,7 @@ public enum FolderBrowserPurpose: Equatable, Sendable {
     public func refusal(of path: String, carrierFolder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         switch self {
         case .openFolder, .locateProject: nil
-        case .cloneParent, .newProjectParent: projectsFolderRefusal(path, carrierFolder: carrierFolder)?.shown(bundle: bundle, locale: locale)
+        case .cloneParent, .newProjectParent, .projectsFolder: projectsFolderRefusal(path, carrierFolder: carrierFolder)?.shown(bundle: bundle, locale: locale)
         }
     }
 }

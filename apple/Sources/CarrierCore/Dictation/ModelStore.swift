@@ -61,6 +61,7 @@ public enum ModelState: Equatable, Sendable {
     @ObservationIgnored private let models: @MainActor () -> [SpeechModel]
     @ObservationIgnored private let downloader: any ModelDownloader
     @ObservationIgnored private let inUse: @MainActor () -> String?
+    @ObservationIgnored private let hosted: (any HostedModels)?
     @ObservationIgnored private let log: @MainActor (DictationFailure) -> Void
     @ObservationIgnored private let announce: @MainActor (String) -> Void
     @ObservationIgnored private let freeSpace: @MainActor (URL) -> Int64?
@@ -76,8 +77,9 @@ public enum ModelState: Equatable, Sendable {
         root: URL, models: @escaping @MainActor () -> [SpeechModel], downloader: any ModelDownloader, inUse: @escaping @MainActor () -> String?,
         log: @escaping @MainActor (DictationFailure) -> Void = { _ in }, announce: @escaping @MainActor (String) -> Void = { _ in },
         freeSpace: @escaping @MainActor (URL) -> Int64? = ModelStore.availableBytes,
-        count: (@Sendable (URL) async -> Int64)? = nil, bundle: Bundle? = nil, locale: Locale = .current
+        count: (@Sendable (URL) async -> Int64)? = nil, hosted: (any HostedModels)? = nil, bundle: Bundle? = nil, locale: Locale = .current
     ) {
+        self.hosted = hosted
         self.root = root
         self.models = models
         self.downloader = downloader
@@ -93,7 +95,9 @@ public enum ModelState: Equatable, Sendable {
     }
 
     /// `<root>/<recognizer>/<model>`, the model being the id without its recognizer's prefix.
-    public func folder(for model: SpeechModel) -> URL { Self.folder(in: root, for: model) }
+    public func folder(for model: SpeechModel) -> URL { host(of: model)?.folder(for: model) ?? Self.folder(in: root, for: model) }
+
+    private func host(of model: SpeechModel) -> (any HostedModels)? { model.recognizer == .carrier ? hosted : nil }
 
     /// The same folder for whoever loads the model: a recognizer reads from where the store downloaded to.
     public nonisolated static func folder(in root: URL, for model: SpeechModel) -> URL {
@@ -132,6 +136,13 @@ public enum ModelState: Equatable, Sendable {
     @discardableResult
     public func delete(_ id: String) -> Bool {
         guard let model = models().first(where: { $0.id == id }), state(of: model) == .downloaded, model.bytes != nil, inUse() != id else { return false }
+        if let host = host(of: model) {
+            Task {
+                do { try await host.delete(model) } catch { log(DictationFailure("Deleting \(model.name) failed: \(DictationFailure.audioCore(error).cause)")) }
+                refresh()
+            }
+            return true
+        }
         do {
             try FileManager.default.removeItem(at: folder(for: model))
         } catch {
@@ -152,20 +163,26 @@ public enum ModelState: Equatable, Sendable {
 
     private func run(_ model: SpeechModel) async {
         let folder = folder(for: model)
+        let host = host(of: model)
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try await downloader.download(model, into: folder) { [weak self] fraction in self?.progressed(model.id, fraction) }
-            try Task.checkCancellation()
-            try Data().write(to: folder.appending(path: Self.marker))
+            let progress: @MainActor @Sendable (Double) -> Void = { [weak self] fraction in self?.progressed(model.id, fraction) }
+            if let host {
+                try await host.download(model, progress: progress)
+            } else {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try await downloader.download(model, into: folder, progress: progress)
+                try Task.checkCancellation()
+                try Data().write(to: folder.appending(path: Self.marker))
+            }
             inFlight[model.id] = nil
             announce(Copy.dictationDownloaded(model: model.name, bundle: bundle, locale: locale))
         } catch {
             // a folder that holds the marker is a model that is there: whatever this run did, it never removes one
-            if hasMarker(model) == false { try? FileManager.default.removeItem(at: folder) }
+            if host == nil, hasMarker(model) == false { try? FileManager.default.removeItem(at: folder) }
             if Task.isCancelled || error is CancellationError {
                 inFlight[model.id] = nil
             } else {
-                fail(model, error as? ModelDownloadFailure ?? .other(error.localizedDescription))
+                fail(model, error as? ModelDownloadFailure ?? .other(host == nil ? error.localizedDescription : DictationFailure.audioCore(error).shown(bundle: bundle, locale: locale)))
             }
         }
         tasks[model.id] = nil
@@ -178,7 +195,7 @@ public enum ModelState: Equatable, Sendable {
     }
 
     private func hasMarker(_ model: SpeechModel) -> Bool {
-        FileManager.default.fileExists(atPath: folder(for: model).appending(path: Self.marker).path)
+        host(of: model)?.isThere(model) ?? FileManager.default.fileExists(atPath: folder(for: model).appending(path: Self.marker).path)
     }
 
     /// What the volume that holds `url` has free for the person's use, from the nearest folder that exists.
@@ -213,15 +230,19 @@ public enum ModelState: Equatable, Sendable {
         defer { Signposts.launch.endInterval("model store refresh", signpost) }
         revision += 1
         measurement += 1
-        usedBytes = Self.bytes(under: root)
+        usedBytes = Self.bytes(under: root) + (hosted.map { Self.bytes(under: $0.root) } ?? 0)
     }
 
     /// The same count, off the main thread, for the init: walking the folder of every model is not the first frame's to wait for.
     private func measureInBackground() {
         measurement += 1
-        let mine = measurement, root = root, count = count
+        let mine = measurement, roots = [root, hosted?.root].compactMap(\.self), count = count
         measuring = Task { [weak self] in
-            let bytes = await Task.detached { await count(root) }.value
+            let bytes = await Task.detached {
+                var total: Int64 = 0
+                for root in roots { total += await count(root) }
+                return total
+            }.value
             guard let self, measurement == mine else { return }
             usedBytes = bytes
         }

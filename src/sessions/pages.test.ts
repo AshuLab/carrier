@@ -16,16 +16,18 @@ afterEach(() => {
 });
 
 const textOf = async (page: string) => Buffer.from((await readKeptPage('s1', page)).data, 'base64').toString();
+const marked = (html: string) => `\uFEFF${html}`;
 
 test('a page is a copy in the session\'s folder: the file it came from can go', async () => {
   const file = join(dir, 'chart.html');
   writeFileSync(file, '<p>año</p>');
   const [absolute, relative] = [await keepPage('s1', '/nowhere', { path: file }), await keepPage('s1', dir, { path: 'chart.html' })];
   rmSync(file);
-  expect(await textOf(absolute)).toBe('<p>año</p>');
-  expect(await textOf(relative)).toBe('<p>año</p>');
+  expect(await textOf(absolute)).toBe(marked('<p>año</p>'));
+  expect(await textOf(relative)).toBe(marked('<p>año</p>'));
   expect(existsSync(join(dir, 'home/sessions/data/s1/pages', `${absolute}.html`))).toBe(true);
-  expect(await textOf(await keepPage('s1', dir, { html: '<b>hi</b>' }))).toBe('<b>hi</b>');
+  expect(await textOf(await keepPage('s1', dir, { html: '<b>hi</b>' }))).toBe(marked('<b>hi</b>'));
+  expect(await textOf(await keepPage('s1', dir, { html: marked('<b>hi</b>') }))).toBe(marked('<b>hi</b>'));
 });
 
 test('what cannot be a page is refused in words: no file, a folder, one too big, and a page that is gone', async () => {
@@ -54,7 +56,7 @@ test('a script or a stylesheet the page would have to load is refused, naming it
   const fine = '<link rel="icon" href="https://x.test/i.png"><script src="data:text/javascript,1"></script><script>let src = "https://x.test"</script><a href="https://x.test">x</a>';
   const quoted = '<!-- <script src="https://x.test/a.js"></script> --><script>const s = \'<script src="https://x.test/a.js">\'</script><link rel="icon" data-href="stylesheet" href="i.png">';
   const samples = '<script type="module">// import x from "https://x.test/a.js"\nconst s = \'from "https://x.test"\'</script><textarea><script src="a.js"></script></textarea><template><link rel="stylesheet" href="a.css"></template><script data-note=" src=none">1</script><script type="application/json">{"a":"https://x.test"}</script>';
-  for (const html of [fine, quoted, samples]) expect(await textOf(await keepPage('s1', dir, { html }))).toBe(html);
+  for (const html of [fine, quoted, samples]) expect(await textOf(await keepPage('s1', dir, { html }))).toBe(marked(html));
 });
 
 test('a page of tags that never close is read in one pass', async () => {

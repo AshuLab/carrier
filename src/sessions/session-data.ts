@@ -29,6 +29,8 @@ export const DISCOVER_EVERY_MS = 180_000;
 /** The same two, for an idle session whose last activity has not moved since they were read: nothing the agent did can have changed them. */
 export const IDLE_DIFF_TTL_MS = 600_000;
 export const IDLE_DISCOVER_EVERY_MS = 1_800_000;
+/** The same for the pull requests that were open when their session was archived. */
+export const ARCHIVED_EVERY_MS = 600_000;
 const GIT_TIMEOUT_MS = 10_000;
 
 /** What runs from the repository's own configuration (an external diff, a text filter) stays out of a read that only counts lines. */
@@ -60,6 +62,7 @@ export function createSessionData({ db, git, pulls, clock, changed }: { db: Sess
   const discoveredAt = new Map<string, { at: number; activeAt: number }>();
   let sweptAt = Number.NEGATIVE_INFINITY;
   let sweeping = false;
+  let archivedAt = Number.NEGATIVE_INFINITY;
 
   const out = async (folder: string, args: string[]) => {
     const result = await git.run(folder, args, { timeoutMs: GIT_TIMEOUT_MS });
@@ -193,6 +196,14 @@ export function createSessionData({ db, git, pulls, clock, changed }: { db: Sess
       void sweep(rows.slice(0, MAX_SESSIONS))
         .catch((error) => log.error('reading the work of the sessions failed', error))
         .finally(() => (sweeping = false));
+    },
+
+    /** The archived ones were listed: a pull request that was open when its session was put away may be merged by now. One request for all of them, at most every so often. */
+    kickArchived(rows: Found[]) {
+      const now = clock.now();
+      if (now - archivedAt < ARCHIVED_EVERY_MS || rows.some(({ prState }) => isOpen(prState)) === false) return;
+      archivedAt = now;
+      void refreshStates(rows).catch((error) => log.error('reading the pull requests of the archived sessions failed', error));
     },
 
     /**

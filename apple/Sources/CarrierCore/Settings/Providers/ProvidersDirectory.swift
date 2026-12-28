@@ -17,6 +17,8 @@ public struct AccountUsage: Equatable {
     public var reset: String?
     /// The numbers are the last known ones: a later probe was refused.
     public var stale: Bool
+    /// The same words for each window that has them.
+    public var resets: [QuotaKind: String] = [:]
 
     public var nearLimit: Bool { (five?.used ?? 0) >= nearLimitShare }
 }
@@ -32,13 +34,16 @@ public func accountUsage(_ account: String, in quotas: [UsageQuota], now: Int, b
     let weeks = main.filter { quotaKind($0) == .weekly }
     let months = main.filter { quotaKind($0) == .monthly }
     guard fives.isEmpty == false || weeks.isEmpty == false || months.isEmpty == false else { return nil }
-    let timed = fives.isEmpty ? (weeks.isEmpty ? months : weeks) : fives
-    // the soonest reset still ahead (a pool whose reset has passed does not hide the countdown of another), or the provider's words when none has a time
-    let next = timed.filter { ($0.resetsAt ?? 0) > now }.min { ($0.resetsAt ?? 0) < ($1.resetsAt ?? 0) } ?? timed.first { $0.resetsAt == nil }
+    func reset(_ timed: [UsageWindow]) -> String? {
+        // the soonest reset still ahead (a pool whose reset has passed does not hide the countdown of another), or the provider's words when none has a time
+        let next = timed.filter { ($0.resetsAt ?? 0) > now }.min { ($0.resetsAt ?? 0) < ($1.resetsAt ?? 0) } ?? timed.first { $0.resetsAt == nil }
+        return next.flatMap { resetText(resetsAt: $0.resetsAt, label: $0.resetLabel, now: now, bundle: bundle, locale: locale) }
+    }
     return AccountUsage(
         five: fives.isEmpty ? nil : meterShape(fives), weekly: weeks.isEmpty ? nil : meterShape(weeks),
         monthly: months.isEmpty ? nil : meterShape(months),
-        reset: next.flatMap { resetText(resetsAt: $0.resetsAt, label: $0.resetLabel, now: now, bundle: bundle, locale: locale) }, stale: quota.stale
+        reset: reset(fives.isEmpty ? (weeks.isEmpty ? months : weeks) : fives), stale: quota.stale,
+        resets: [.fiveHour: reset(fives), .weekly: reset(weeks), .monthly: reset(months)].compactMapValues(\.self)
     )
 }
 

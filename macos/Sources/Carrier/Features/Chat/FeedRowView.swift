@@ -116,7 +116,7 @@ struct FeedRowView: View, Equatable {
             ApprovalDecidedView(text: text, allow: allow)
         case .line(_, let text):
             HStack(spacing: Tokens.Space.s8) {
-                Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
+                Text(text).scaledFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
                 if let session = mention?.session {
                     Button(Copy.chatReferenceOpen()) { actions.open(session) }.buttonStyle(.carrier(.link))
                 }

@@ -29,6 +29,28 @@ private func notPushed(_ name: String) -> ProjectWorktree {
     ProjectWorktree(path: "/w/\(name)", branch: nil, session: nil, lastActiveAt: 0, integration: .notPushed)
 }
 
+// MARK: a project of another host
+
+@MainActor @Test func theFolderOfAnotherHostsProjectGoesOnlyWhenNothingHoldsWorkAndItsPageSaysWhoseItIs() async throws {
+    let carrier = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(atPath: carrier) }
+    try Data(#"{"projects":[{"path":"/srv/app","origin":"cloned"},{"path":"/srv/mine","origin":"added"}]}"#.utf8).write(to: ProjectsFile(folder: carrier).url)
+    let host = CloneHost(writing: carrier)
+    host.worktrees = ["/srv/app": listed()]
+    host.blockers = [.init(path: "/srv/app", reason: .uncommitted), .init(path: "/w/a-fix", reason: .sessionOpen), .init(path: "/w/a-spike", reason: .notPushed)]
+    let model = projectsModel(host, repo: { _ in nil }, local: false)
+    #expect(model.changesNotice == "You are changing a project of Mac." && projectsModel(CloneHost()).changesNotice == nil)
+    await model.refresh()
+    #expect(try await model.deleteFolderOnHost(path: "/srv/app") == ["app has uncommitted changes", "A session of a-fix is open", "a-spike has commits that are not pushed"])
+    #expect(model.rows.map(\.path) == ["/srv/app", "/srv/mine"])
+    host.blockers = []
+    #expect(try await model.deleteFolderOnHost(path: "/srv/app").isEmpty)
+    #expect(model.rows.map(\.path) == ["/srv/mine"] && host.deletesAsked == ["/srv/app", "/srv/app"])
+    // a folder Carrier did not make is never asked to go
+    await #expect(throws: ProjectTrashError.self) { _ = try await model.deleteFolderOnHost(path: "/srv/mine") }
+    #expect(host.deletesAsked.count == 2)
+}
+
 // MARK: worktrees, in one request
 
 @MainActor @Test func theUnpushedWorkOfEveryProjectIsOneRequestAndAFolderTheHostRefusesKeepsWhatWasKnown() async throws {

@@ -392,6 +392,23 @@
         }
       }
     },
+    "aboutWelcomeAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run it again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a hacerla"
+          }
+        }
+      }
+    },
     "aboutWelcomeDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -1678,6 +1695,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los iconos de la app. SF Symbols son los que usa macOS"
+          }
+        }
+      }
+    },
+    "appearanceIconSetOwn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The icons of the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los iconos de la app"
           }
         }
       }
@@ -5293,6 +5327,23 @@
         }
       }
     },
+    "callsBestFor.alternative": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternative"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternativa"
+          }
+        }
+      }
+    },
     "callsBestFor.natural": {
       "extractionState": "manual",
       "localizations": {
@@ -5870,13 +5921,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "German, Italian, Portuguese and Russian need the Qwen3 voice model. A change starts with the next call."
+            "value": "German, Italian, Portuguese and Russian need the Qwen3 or the Supertonic 3 voice model. A change starts with the next call."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alemán, italiano, portugués y ruso necesitan el modelo de voz Qwen3. Un cambio se aplica en la próxima llamada."
+            "value": "Alemán, italiano, portugués y ruso necesitan el modelo de voz Qwen3 o Supertonic 3. Un cambio se aplica en la próxima llamada."
           }
         }
       }
@@ -5989,13 +6040,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dictation and calls share these files. The one dictation uses cannot be deleted here."
+            "value": "Dictation and calls share these files. The one dictation uses cannot be deleted here. The built-in ones run on the processor and work the same on Mac, Linux and the web."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí."
+            "value": "El dictado y las llamadas comparten estos archivos. El que usa el dictado no se puede borrar aquí. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web."
           }
         }
       }
@@ -7053,13 +7104,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider."
+            "value": "Each model has its own voices. The voice and what you say are processed on this Mac; the text of what you say goes to the provider. The built-in ones run on the processor and work the same on Mac, Linux and the web."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor."
+            "value": "Cada modelo tiene sus voces. La voz y lo que dices se procesan en este Mac; el texto de lo que dices va al proveedor. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web."
           }
         }
       }
@@ -10635,6 +10686,40 @@
         }
       }
     },
+    "chatGoneDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was read of it stays here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se leyó de ella queda aquí."
+          }
+        }
+      }
+    },
+    "chatGoneTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session was deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta sesión se borró"
+          }
+        }
+      }
+    },
     "chatGroupChanged": {
       "extractionState": "manual",
       "localizations": {
@@ -11451,6 +11536,40 @@
         }
       }
     },
+    "chatPageBrowserNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the browser the page has internet access, which it does not have in Carrier: it could send out what it contains."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el navegador la página tiene acceso a internet, que en Carrier no tiene: podría enviar afuera lo que contiene."
+          }
+        }
+      }
+    },
+    "chatPageBrowserTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the page in the browser?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Abrir la página en el navegador?"
+          }
+        }
+      }
+    },
     "chatPageExpand": {
       "extractionState": "manual",
       "localizations": {
@@ -11566,6 +11685,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo dibujar la página"
+          }
+        }
+      }
+    },
+    "chatPageOnline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This browser cannot keep the page wholly off the network: it can still look up the name of a site. Carrier’s desktop app can."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este navegador no puede dejar la página sin red del todo: todavía puede buscar el nombre de un sitio. La app de escritorio de Carrier sí puede."
+          }
+        }
+      }
+    },
+    "chatPageShow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la página"
           }
         }
       }
@@ -18336,6 +18489,23 @@
         }
       }
     },
+    "choiceRecognizerCarrier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integrado"
+          }
+        }
+      }
+    },
     "choiceRecognizerFluidAudio": {
       "extractionState": "manual",
       "localizations": {
@@ -20416,6 +20586,23 @@
         }
       }
     },
+    "dictationAnyAppCopies %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ opens a small window over any app and copies what you said"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ abre una ventana pequeña sobre cualquier app y copia lo que dijiste"
+          }
+        }
+      }
+    },
     "dictationAnyAppDetail %@": {
       "extractionState": "manual",
       "localizations": {
@@ -20852,6 +21039,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hora"
+          }
+        }
+      }
+    },
+    "dictationChooseModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a model"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un modelo"
           }
         }
       }
@@ -23537,13 +23741,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The selected model is the one dictation uses. Download a model to select it."
+            "value": "The selected model is the one dictation uses. Download a model to select it. The built-in ones run on the processor and work the same on Mac, Linux and the web."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo."
+            "value": "El modelo marcado es el que usa el dictado. Descarga un modelo para poder marcarlo. Los integrados usan el procesador y funcionan igual en Mac, Linux y la web."
           }
         }
       }
@@ -23578,6 +23782,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prueba con otra palabra u otro filtro."
+          }
+        }
+      }
+    },
+    "dictationNoModelHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictation needs a speech model, and none is downloaded yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dictado necesita un modelo de voz y todavía no hay ninguno descargado."
           }
         }
       }
@@ -24142,6 +24363,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Texto pegado"
+          }
+        }
+      }
+    },
+    "dictationPause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar"
           }
         }
       }
@@ -25199,6 +25437,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pulsa las teclas nuevas, o Escape para cancelar"
+          }
+        }
+      }
+    },
+    "dictationShortcutAnyApp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut for any app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajo para cualquier app"
           }
         }
       }
@@ -41673,6 +41928,40 @@
         }
       }
     },
+    "generalOpenAtLogin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at login"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir al iniciar sesión"
+          }
+        }
+      }
+    },
+    "generalOpenAtLoginDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier opens by itself when you log in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier se abre solo cuando inicias sesión"
+          }
+        }
+      }
+    },
     "generalTimeClock": {
       "extractionState": "manual",
       "localizations": {
@@ -42703,6 +42992,23 @@
         }
       }
     },
+    "keybindingsBrowsers %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The browser keeps %1$@ for itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El navegador se queda con %1$@"
+          }
+        }
+      }
+    },
     "keybindingsDefault %@": {
       "extractionState": "manual",
       "localizations": {
@@ -42886,6 +43192,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El servicio de sesiones no se inició"
+          }
+        }
+      }
+    },
+    "lifecycleAudioCoreName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The audio core"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El núcleo de audio"
           }
         }
       }
@@ -59014,6 +59337,23 @@
         }
       }
     },
+    "projectsChangesOnHost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are changing a project of %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estás cambiando un proyecto de %1$@."
+          }
+        }
+      }
+    },
     "projectsChoose": {
       "extractionState": "manual",
       "localizations": {
@@ -59371,6 +59711,23 @@
         }
       }
     },
+    "projectsDeleteBlocked %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n\nSave or push it and close the sessions, then try again. Nothing was deleted."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n\nGuárdalo o súbelo y cierra las sesiones, y vuelve a intentarlo. No se borró nada."
+          }
+        }
+      }
+    },
     "projectsDeleteFromDisk %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -59530,6 +59887,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ tiene commits sin subir"
+          }
+        }
+      }
+    },
+    "projectsDeleteOnDisk %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes %1$@ and its worktrees from the disk of %2$@, permanently. This can’t be undone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra %1$@ y sus worktrees del disco de %2$@, para siempre. No se puede deshacer."
           }
         }
       }
@@ -59955,6 +60329,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esa carpeta ya es un proyecto"
+          }
+        }
+      }
+    },
+    "projectsFolderClash %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its worktrees would share a folder with the ones of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus worktrees compartirían carpeta con los de %1$@"
+          }
+        }
+      }
+    },
+    "projectsFolderIsWorktree": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That folder is a worktree linked to another project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa carpeta es un worktree de otro proyecto"
           }
         }
       }
@@ -61733,23 +62141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "último push ayer"
-          }
-        }
-      }
-    },
-    "projectsReadOnlyOnHost %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This project is on %1$@. Change it on that host."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este proyecto está en %1$@. Cámbialo en ese host."
           }
         }
       }
@@ -63778,6 +64169,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su sesión está abierta. Primero se detiene y lo que el agente está haciendo se pierde."
+          }
+        }
+      }
+    },
+    "projectsRefsScope.all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos"
+          }
+        }
+      }
+    },
+    "projectsRefsScope.epics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epics"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épicas"
+          }
+        }
+      }
+    },
+    "projectsRefsScope.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros"
+          }
+        }
+      }
+    },
+    "projectsRefsScope.sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
           }
         }
       }
@@ -102120,6 +102579,227 @@
         }
       }
     },
+    "text.audio.couldNotLoad %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model %1$@ could not be loaded: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo %1$@ no se pudo cargar: %2$@"
+          }
+        }
+      }
+    },
+    "text.audio.didNotCheck": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was downloaded is not the file it should be. Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se descargó no es el archivo que debería ser. Vuelve a intentarlo"
+          }
+        }
+      }
+    },
+    "text.audio.downloadFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model could not be downloaded: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo no se pudo descargar: %1$@"
+          }
+        }
+      }
+    },
+    "text.audio.modelInUse %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is being used now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ se está usando ahora"
+          }
+        }
+      }
+    },
+    "text.audio.noConnection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión"
+          }
+        }
+      }
+    },
+    "text.audio.noSpace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is not enough space on the disk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay suficiente espacio en el disco"
+          }
+        }
+      }
+    },
+    "text.audio.notDownloaded %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not downloaded"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no está descargado"
+          }
+        }
+      }
+    },
+    "text.audio.stopped %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The speech model stopped: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de voz se detuvo: %1$@"
+          }
+        }
+      }
+    },
+    "text.audio.streamTaken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That name is already in use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese nombre ya se está usando"
+          }
+        }
+      }
+    },
+    "text.audio.unknownModel %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no model named %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ningún modelo llamado %1$@"
+          }
+        }
+      }
+    },
+    "text.audio.unknownStream": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is no longer listening"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya no está escuchando"
+          }
+        }
+      }
+    },
+    "text.audio.unknownVoice %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has no voice named %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no tiene una voz llamada %2$@"
+          }
+        }
+      }
+    },
+    "text.audio.wrongModel %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ does not do that"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no hace eso"
+          }
+        }
+      }
+    },
     "text.config.invalid": {
       "extractionState": "manual",
       "localizations": {
@@ -110457,6 +111137,23 @@
         }
       }
     },
+    "usageContextFree %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ free"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ libres"
+          }
+        }
+      }
+    },
     "usageContextUnknown": {
       "extractionState": "manual",
       "localizations": {
@@ -111092,6 +111789,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ no tiene límites que mostrar para esta cuenta."
+          }
+        }
+      }
+    },
+    "usageLimitsOf %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limits of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límites de %1$@"
           }
         }
       }
@@ -115580,6 +116294,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cada repositorio sigue la página Roles salvo que tenga su propia configuración."
+          }
+        }
+      }
+    },
+    "webConnecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectando…"
+          }
+        }
+      }
+    },
+    "webHostStatus.blocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host blocked this machine."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host bloqueó esta máquina."
+          }
+        }
+      }
+    },
+    "webHostStatus.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page has no access. Run `carrier web` again to open it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta página no tiene acceso. Ejecuta `carrier web` otra vez para abrirla."
+          }
+        }
+      }
+    },
+    "webHostStatus.needsToken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host did not accept its token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host no aceptó su token."
+          }
+        }
+      }
+    },
+    "webHostStatus.noService": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions server is not running. Trying again…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de sesiones no está corriendo. Intentando de nuevo…"
+          }
+        }
+      }
+    },
+    "webHostStatus.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier does not answer. Trying again…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier no responde. Intentando de nuevo…"
+          }
+        }
+      }
+    },
+    "webHostStatus.otherVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page is from another version of Carrier. Reload it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta página es de otra versión de Carrier. Vuelve a cargarla."
+          }
+        }
+      }
+    },
+    "webHostStatus.unknownHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host is not in the list any more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host ya no está en la lista."
+          }
+        }
+      }
+    },
+    "webHostStatus.unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host does not answer. Trying again…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host no responde. Intentando de nuevo…"
           }
         }
       }

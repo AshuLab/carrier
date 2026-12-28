@@ -20,7 +20,7 @@ struct SubagentView: View {
     /// What scrolls: the brief first, then the subagent's flow and its result.
     var flow: some View {
         VStack(alignment: .leading, spacing: messageSpacing.gap) {
-            // the brief is the first thing of the flow, not part of the header: it goes up with the scroll, under the header's blur like the rest
+            // the brief is the first thing of the flow, not part of the header: it goes up with the scroll like the rest
             if let brief = work.brief {
                 SubagentBriefCard(text: brief)
                     .id(brief)

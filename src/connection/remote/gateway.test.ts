@@ -7,7 +7,8 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
 import { isBlockedDevice } from '../access/devices.ts';
 import type { RemoteDevice } from '../access/tailscale.ts';
-import { startGateway, type ServiceSockets } from './gateway.ts';
+import type { ServiceSockets } from '../join.ts';
+import { startGateway } from './gateway.ts';
 
 let dir: string;
 let closers: (() => void)[];
@@ -339,4 +340,9 @@ test('a client that sends messages is alive, pong or not', async () => {
   await new Promise((resolve) => setTimeout(resolve, 700));
   clearInterval(sending);
   expect(busy.client.readyState).toBe(WebSocket.OPEN);
+});
+
+test('the server does not offer the audio core: its path is unknown', async () => {
+  const g = await gateway();
+  expect(await open(g.port, '/audio').refused).toBe(404);
 });

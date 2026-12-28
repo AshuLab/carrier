@@ -60,6 +60,14 @@ extension SessionsClient {
         return ",\"folder\":\(jsonString(folder))"
     }
 
+    public func deleteProjectFolder(path: String) async throws -> [ProjectDeleteBlocker] {
+        if path.isEmpty || path.count > 4096 { throw ControlError.remote(.folderUnusable) }
+        struct Reply: Decodable { let blockers: [ProjectDeleteBlocker]? }
+        let target = address()
+        // the host reads git and its sessions before it deletes, and removing a folder with its dependencies takes a while
+        return (try await sessionsRequest(target, "deleteProjectFolder", fields: ",\"path\":\(jsonString(path))", timeout: 300) as Reply).blockers ?? []
+    }
+
     public func setProjectIconImage(path: String, image: ProjectIconImage) async throws {
         if path.isEmpty || path.count > 4096 { throw ControlError.remote(.folderUnusable) }
         let fields = ",\"path\":\(jsonString(path)),\"mime\":\"\(image.mime.rawValue)\",\"data\":\"\(image.data.base64EncodedString())\""

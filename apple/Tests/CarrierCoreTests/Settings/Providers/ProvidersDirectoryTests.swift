@@ -26,7 +26,7 @@ private func quota(_ account: String, five: Double, provider: String = "claude")
     let json = #"{"account":"codex-free","provider":"codex","status":"ok","windows":[{"id":"codex:primary","label":"30d","usedPercent":100,"resetsAt":\#(now + 3_600_000)}]}"#
     let free = try JSONDecoder().decode(UsageQuota.self, from: Data(json.utf8))
     let usage = try #require(accountUsage("codex-free", in: [free], now: now, bundle: english.bundle, locale: english.locale))
-    #expect(usage.five == nil && usage.weekly == nil && usage.monthly?.used == 1 && usage.reset == "Resets in 1h 00m")
+    #expect(usage.five == nil && usage.weekly == nil && usage.monthly?.used == 1 && usage.reset == "Resets in 1h 00m" && usage.resets == [.monthly: "Resets in 1h 00m"])
 }
 
 @Test func moreThanOneAccountOfAProviderCountsAndAHealthyProviderIsAllSignedIn() throws {

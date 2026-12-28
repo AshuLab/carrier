@@ -75,6 +75,9 @@ import Observation
     /// The server's name as the person knows it (This Mac, or what they called a remote one): what a question about its disk says.
     public var hostName: String { name() }
 
+    /// What the page of a project of another host says over it, as what is changed there is of that machine; nil on This Mac's.
+    public var changesNotice: String? { hostIsHere ? nil : Copy.projectsChangesOnHost(host: hostName, bundle: bundle, locale: locale) }
+
     /// `isLocal` says whether `host` is this Mac's and `name` what it is called, which only the one that made the host knows.
     public init(host: SessionsHost, bundle: Bundle? = nil, locale: Locale = .current, isLocal: @escaping () -> Bool, name: @escaping () -> String, reachable: @escaping () -> Bool = { true }) {
         self.bundle = bundle
@@ -188,6 +191,27 @@ import Observation
         guard isLocal(), let info else { throw ProjectTrashError(words: Copy.projectsDeleteOnlyHere(bundle: bundle, locale: locale)) }
         try moveProjectToTrash(path: path, worktrees: worktrees, carrierFolder: info.carrierFolder, home: info.home, trash: trash, bundle: bundle, locale: locale)
         await remove(path: path)
+    }
+
+    /// Deletes the folder of the project at `path` from the disk of its host for good, for a host that is not this Mac (this Mac's goes to the Trash, `deleteFromDisk`), and takes the project out of the list.
+    /// Answers a line for each thing that stopped it (work that is not saved, a session that is open), and then nothing was touched; none when it is gone.
+    public func deleteFolderOnHost(path: String) async throws -> [String] {
+        guard let entry = rows.first(where: { $0.path == path }), canDeleteFromDisk(origin: entry.origin) else {
+            throw ProjectTrashError(words: Copy.projectsDeleteOnlyMade(bundle: bundle, locale: locale))
+        }
+        // the host looks at the worktrees' sessions; one that works in the folder itself is only in its list
+        let (check, _) = try await deletionCheck(of: path)
+        guard check.canGoOn else { return check.refusals }
+        let blockers = try await host.deleteProjectFolder(path: path)
+        await refresh()
+        return blockers.map { blocker in
+            let name = projectFolderName(blocker.path)
+            return switch blocker.reason {
+            case .uncommitted: Copy.projectsDeleteUncommitted(name: name, bundle: bundle, locale: locale)
+            case .notPushed: Copy.projectsDeleteNotPushed(name: name, bundle: bundle, locale: locale)
+            case .sessionOpen: Copy.projectsDeleteWorktreeSessionOpen(branch: name, bundle: bundle, locale: locale)
+            }
+        }
     }
 
     /// Adds `folder` as a project, or says it already is one and writes nothing: a folder that is a clone of a repository that is a project already is that project

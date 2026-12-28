@@ -4,7 +4,7 @@ The Sessions home and the Archive; a session's conversation is in [chat](chat.md
 
 ## Sessions home
 
-Selecting the Sessions row shows the Sessions home (`Carrier/Features/Sessions/SessionsHomeView.swift`; the values are `CarrierCore/Sessions/SessionsHome.swift` and `sessionGroups`): the title with its count ("5 active · 1 waits for you", "1 of 5 · …" with a filter on, "N results" with a search), one glass group with Search and Filter, a scratch session's button (a pencil alone on its own glass capsule, between Filter and New session, shown only while a host has scratch sessions) and New session, which follows the Sessions flag and opens the New session draft.
+Selecting the Sessions row shows the Sessions home (`Carrier/Features/Sessions/SessionsHomeView.swift`; the values are `CarrierCore/Sessions/SessionsHome.swift` and `sessionGroups`): the title with its count ("5 active · 1 waits for you", "1 of 5 · …" with a filter on, "N results" with a search), one glass group with Search and Filter, and New session (with an arrow for a scratch session, shown only while a host has them), which follows the Sessions flag and opens the New session draft.
 The list is grouped by workspace (or by age or status), one row per session with the state glyph, title, agent, the branch of a worktree session and the age; a session that waits for the person is yellow and a click selects it.
 Search is a field in the group (Escape or ✕ closes and clears it) that finds by title, workspace and agent across active and archived sessions, flat, with the workspace as a tag and archived matches dimmed and tagged.
 Filter is one native menu, the sidebar's too (`sessionViewMenu` in `Carrier/Features/Sessions/SessionFilterMenu.swift`): the sort (`sidebar.sessionSort`, shared, so both agree), then what to show by status, by agent and, with two or more hosts, by host, each a submenu of ticks with how many sessions it has.
@@ -19,6 +19,7 @@ Selecting the Archive row shows the Archive page (`Carrier/Features/Sessions/Arc
 Filter only sorts, by date archived (Last 30 days, Older) or by project, remembered in `SidebarStore.archiveSort` (the host does not say when a session was archived, so the date is the session's last activity).
 Search finds by title, workspace and agent.
 Nothing archived says "Nothing archived" ("Archived sessions are kept here."), a search with no result "No sessions match".
+A row also has the session's pull request and the lines it changed, as in the Sessions page; the host asks GitHub for the ones that were open when the session was archived, at most every ten minutes (`kickArchived`).
 On hover a row shows Open (selects the session's conversation, read only: the session stays archived and the message box gives way to a notice with Resume), Resume (`archive` with false, then opens it) and Delete (asks first, then `delete`).
 Clear sessions asks with an alert that names the count ("Delete all 5 archived sessions?", Cancel is the default button) and deletes all of them, not only what a search shows; a refusal of the host is told in an alert in its words.
 Under each archived row a line says when the session will be deleted ("Deletes in 12 days", "Deletes soon" once it is due) or, for a session the clock spares because its worktree holds unsaved work, "Kept because its worktree has unsaved work" (`archiveNote`, `ArchivePage.notes`): the host's `list` rows carry `kept` and `deleteAt`, and a host that leaves them out reads as not kept and no date, so the row has no line.
@@ -68,7 +69,7 @@ Its menu has no "New session in this project": its folder is no project and the 
 
 Each opens New session with Scratch chosen, the line about the new empty folder under the sentence and the cursor in the message ([new session](new-session.md#scratch)), and is shown only while a host that answers says it has scratch sessions (`HostOffers.scratch`); with none, none of them is drawn:
 - **The sidebar's Sessions row** shows a pencil (`ProjectIcon.scratchMark`, "New scratch session", tooltip with ⌥⌘N) among its hover actions, before the + (`SessionsRows.header`, `IconButton`).
-- **The Sessions page's header** has the same pencil between Filter and New session, an `IconButton(size: .toolbar)` on a `.glassSurface(in: .capsule)`, the glass of the header's round buttons (`SessionsHomeView.headerItems`).
+- **The Sessions page's header** has it behind the arrow of New session, by its name (`NewSessionButton`).
 - **The Scratch group's +** in the sidebar (by workspace) starts one on the host of the group's rows when that host answers and offers it, and is not drawn otherwise; it replaces the project + the other groups have, which would have started a session in the scratch folder (`SessionsRows.scratchAdd`).
 - **⌥⌘N** (`ShortcutCommand.newScratch`, in the Sessions group of Settings › Keybindings; the person may change it) runs `ShortcutAction.newScratch`, which asks the app (`WindowShell.scratchRequested`) to do the same as the buttons; ⌘N still opens New session.
   The **File menu** item "New Scratch Session" carries the key and is hidden, key included, while no host offers scratch (`menuNeedsUpdate`); the **Dock menu** and the **menu bar item's menu** list "New Scratch Session" only while one does (`AppDelegate.dockMenu`, `StatusMenuGroups`).
@@ -114,6 +115,7 @@ Its ring and its clock go on, in cyan and not in the violet of one that writes, 
 The Claude adapter decides which task is agent work, and the app only reads the `agentWork` of each `BackgroundTask`; a host that does not send it reads as agent work, as before.
 A task with `agentWork` false is a background process (a command, a monitor, a dev server): it does not hold the session, so one left with only processes is Done while unread and idle after, with no ring and no clock, in its age group and not in Working (`SessionRow.processes` lists them, for the views that show them).
 A session that waits for the person is still waiting whatever it runs, and one in a turn is working whatever its tasks are.
+The host says `working` in both cases and tells them apart with `turn`: the views draw `SessionRow.turnState`, and the notices and the seen marks read `state`, since the session is not done.
 A session with only processes can be archived or deleted: `processesStopped(row)` (`ChatArchive.swift`) names what that stops, the app asks first ("This stops pnpm dev", up to three names and "+n more", as the hover card does) wherever the archive or the delete is started (the row's Archive button, the context menu, the Sessions home and the archive page, and the delete's own confirmation, which gains the line), and the host stops each process through `stopTask` before it closes the session; a session with no process is archived without asking, as before.
 `archiveBlock` reads agent work alone, so a session with a subagent still cannot be archived.
 
@@ -131,6 +133,7 @@ With Reduce Motion the list does not move and the lines fade.
 Put to sleep, a snooze or any other way a row leaves takes this same transition, since it is on the row and not on the action.
 
 A row of the Sessions home says what the sidebar's row does (`SessionHomeRow`): the icon with its violet ring while the session writes and its cyan one while it waits for something it started, what takes the time's place at the right (`SessionTimeLabel`, shared with the sidebar: "Needs you", the stopwatch, "Done" or the age), and, on the line of where it works, the branch in monospace, its turns and model, its pull request's chip and the lines it changed.
+Under the pointer its words fade out before the buttons, so nothing behind them competes.
 Under the title it says what the agent last wrote, in up to two lines, or what the session is doing (`SessionRow.homeStatus`, tested in `SessionRowsTests`): "Working" in violet while a turn runs, as its icon says, with the agent work it also waits for beside it in cyan ("Working · Waiting on review"); "Waiting on review" alone in cyan once the turn ended and a subagent still runs (the cyan ring); "Waiting for you" in yellow while it waits for an answer.
 A background process is never named there, it has its own mark.
 The home shows the pull request and the lines whatever the Sidebar switches say: those are for the sidebar's rows.

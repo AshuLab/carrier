@@ -3,7 +3,7 @@
 **Dictation** - Speaking to write: the app listens through the microphone and puts the recognized text where the person is typing. It starts from the button in a message box, which fills that box, or from the global shortcut ([0029](../adr/dictation/0029-global-dictation-is-a-widget-that-pastes-once-and-falls-back-to-the-clipboard.md)).
 _Avoid_: voice input, transcription (a recording turned into text afterwards), speech-to-text (that is what a recognizer does).
 
-**Recognizer** - The piece of software that turns audio into text, each with its own list of speech models: Apple's SpeechAnalyzer, FluidAudio (Parakeet, Nemotron) and Whisper. A person picks a recognizer and then one of its models. It runs inside the app, not in the engine.
+**Recognizer** - The piece of software that turns audio into text, each with its own list of speech models: Apple's SpeechAnalyzer, FluidAudio (Parakeet, Nemotron), Whisper and Built-in. A person picks a recognizer and then one of its models. It runs inside the app, not in the engine; Built-in is the audio core, a process of its own.
 _Avoid_: engine (that is Carrier's orchestrator, and the app has an Engine page), backend, provider (that is who serves an agent's model), ASR or STT engine.
 
 **Speech model** - What a recognizer runs, taken from one fixed list in the app: its name, recognizer, size, languages, how it gives partial text and its licence. It is downloaded by the person from the app, never bundled with it and never fetched from a free URL; Apple's are managed by the system.

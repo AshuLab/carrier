@@ -1,7 +1,7 @@
 import CarrierCore
 import SwiftUI
 
-/// A group of a tab: a small uppercase title over a card of rows, or a section of a native `Form`. `footer` is the longer word about the whole
+/// A group of a tab: a title over a card of rows, or a section of a native `Form`. `footer` is the longer word about the whole
 /// group, under it, so a row's own line can stay short. `card: false` leaves the content on the panel's own background, for content that is
 /// cards itself (the statistics' figures).
 public struct SettingsGroup<Content: View, Accessory: View>: View {
@@ -99,7 +99,7 @@ public struct SettingsGroup<Content: View, Accessory: View>: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 if title.isEmpty == false {
                     HStack {
-                        titleLabel.sectionLabel()
+                        titleLabel.scaledFont(13, weight: .semibold).accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 8)
                         accessory
                     }

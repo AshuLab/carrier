@@ -79,7 +79,7 @@ _Avoid_: failover, subagent call, handover (the parent keeps the session).
 **Session reference** - The `@` tag in a message of the person that names another session. It holds that session's id, shows its current title, and is what lets the agent read and drive it ([0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
 _Avoid_: mention, link.
 
-**Permission level** - Carrier's scale for what a chat session may do without asking, from reading only to `free`, the same option (`permissionMode`, "Access" in the app) on every harness ([0119](../adr/sessions/0119-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)).
+**Permission level** - Carrier's scale for what a chat session may do without asking, from reading only to `free`, the same option (`permissionMode`, "Access" in the app) on every harness ([0122](../adr/sessions/0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)).
 Levels 0 to 4 are the steps plan, asks, edits, the agent decides and free.
 It exists to keep a provider run from having more privilege than its parent ([0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md), [0036](../adr/sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md)).
 _Avoid_: permission mode (Claude's own option), sandbox (Codex's own option), access level (what a sessions MCP tool declares, [0024](../adr/sessions/0024-the-chat-mcp-lives-in-the-chat-host-and-is-injected-per-session.md)).

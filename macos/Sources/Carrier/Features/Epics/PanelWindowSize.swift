@@ -28,7 +28,7 @@ struct DrawerCeiling<Content: View>: View {
 
 extension View {
     /// With no cards the panels rest on the window, so their corners that meet the window's are drawn by the content itself: clipped concentric with the window's
-    /// own corner (the gap the content stands from the edge is what makes it smaller than the window's), and never under `layout.radius`. A card is its own shape.
+    /// own corner, and never under `layout.radius`. A card is its own shape.
     @ViewBuilder func windowCorners(_ layout: LayoutMetrics) -> some View {
         if layout.cards {
             self

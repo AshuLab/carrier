@@ -1,7 +1,7 @@
 import Foundation
 
 public enum SuggestionKind: CaseIterable, Sendable {
-    case skill, command, agent, session
+    case skill, command, agent, session, host
 
     public func tab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
@@ -9,6 +9,7 @@ public enum SuggestionKind: CaseIterable, Sendable {
         case .command: ChatCommand.Kind.command.plural(bundle: bundle, locale: locale)
         case .agent: Copy.chatSuggestionsAgents(bundle: bundle, locale: locale)
         case .session: Copy.chatSuggestionsSessions(bundle: bundle, locale: locale)
+        case .host: Copy.chatSuggestionsHosts(bundle: bundle, locale: locale)
         }
     }
 }
@@ -34,14 +35,20 @@ public enum SuggestionWord: Equatable {
         }
     }
 
-    public var tabTitles: [String] { tabs.map { $0?.tab() ?? Copy.chatSuggestionsAll() } }
+    /// `hosts` says the box has hosts to offer (`ReferenceCatalog.hosts`), which give the `@` list its third group.
+    public func tabTitles(hosts: Bool = false) -> [String] { tabs(hosts: hosts).map { $0?.tab() ?? Copy.chatSuggestionsAll() } }
 
-    public var emptyText: String { tabs.contains(.skill) ? Copy.chatSuggestionsNoCommand() : Copy.chatSuggestionsNoReference() }
+    public func emptyText(hosts: Bool = false) -> String {
+        switch self {
+        case .command: Copy.chatSuggestionsNoCommand()
+        case .reference: hosts ? Copy.chatSuggestionsNoReferenceOrHost() : Copy.chatSuggestionsNoReference()
+        }
+    }
 
-    public var tabs: [SuggestionKind?] {
+    public func tabs(hosts: Bool = false) -> [SuggestionKind?] {
         switch self {
         case .command: [nil, .skill, .command]
-        case .reference: [nil, .agent, .session]
+        case .reference: hosts ? [nil, .agent, .session, .host] : [nil, .agent, .session]
         }
     }
 }
@@ -50,12 +57,14 @@ public enum Suggestion: Identifiable, Equatable {
     case command(ChatCommand)
     case agent(ChatAgent)
     case session(SessionChoice)
+    case host(HostChoice)
 
     public var id: String {
         switch self {
         case .command(let command): "command:\(command.name)"
         case .agent(let agent): "agent:\(agent.name)"
         case .session(let session): "session:\(session.id)"
+        case .host(let host): "host:\(host.id)"
         }
     }
 
@@ -64,14 +73,20 @@ public enum Suggestion: Identifiable, Equatable {
         case .command(let command): command.kind == .skill ? .skill : .command
         case .agent: .agent
         case .session: .session
+        case .host: .host
         }
+    }
+
+    /// Whether it may be taken: all but a host that does not answer.
+    public var selectable: Bool {
+        if case .host(let host) = self { host.answers } else { true }
     }
 
     public var prefix: String {
         switch self {
         case .command(let command): "/" + (command.source.map { "\($0):" } ?? "")
         case .agent: "@"
-        case .session: ""
+        case .session, .host: ""
         }
     }
 
@@ -80,6 +95,7 @@ public enum Suggestion: Identifiable, Equatable {
         case .command(let command): command.shortName
         case .agent(let agent): agent.name
         case .session(let session): session.title
+        case .host(let host): host.name
         }
     }
 }
@@ -91,14 +107,16 @@ public func suggestionWord(in text: String, cursor: Int, commands: [ChatCommand]
     return taken ? nil : .reference(word)
 }
 
-@MainActor public func suggestions(for word: SuggestionWord, tab: Int, commands: [ChatCommand], catalog: ReferenceCatalog, sessionId: String?, folder: String?) -> [Suggestion] {
+@MainActor public func suggestions(for word: SuggestionWord, tab: Int, commands: [ChatCommand], catalog: ReferenceCatalog, sessionId: String?, folder: String?, hosts: Bool = false) -> [Suggestion] {
     let found: [Suggestion] = switch word {
     case .command(let token): commandMatches(commands, query: token.query).map(Suggestion.command)
     case .reference(let reference):
         agentChoices(catalog.agents, query: reference.query).map(Suggestion.agent)
             + sessionChoices(catalog.sessions, current: sessionId, folder: folder, query: reference.query).map(Suggestion.session)
+            + (hosts ? catalog.hosts(matching: reference.query).map(Suggestion.host) : [])
     }
-    return suggestionRows(found, tab: word.tabs[tab], recent: RecentSuggestions.standard.ids, query: word.query)
+    let tabs = word.tabs(hosts: hosts)
+    return suggestionRows(found, tab: tabs.indices.contains(tab) ? tabs[tab] : nil, recent: RecentSuggestions.standard.ids, query: word.query)
 }
 
 public func taking(_ suggestion: Suggestion, over word: SuggestionWord, in text: String, picked: inout [MessageReference]) -> (text: String, cursor: Int)? {
@@ -107,6 +125,9 @@ public func taking(_ suggestion: Suggestion, over word: SuggestionWord, in text:
     case (.command(let command), .command(let token)): return inserting(command, over: token, in: text)
     case (.agent(let agent), .reference): reference = .agent(agent.name, token: referenceToken(name: agent.name, target: agent.name, among: picked))
     case (.session(let session), .reference): reference = .session(session.id, token: referenceToken(name: session.title, target: session.id, among: picked))
+    case (.host(let host), .reference):
+        guard host.answers, let serverId = host.serverId else { return nil }
+        reference = .host(serverId, name: host.name, token: referenceToken(name: host.name, target: serverId, among: picked))
     default: return nil
     }
     guard case .reference(let typed) = word else { return nil }

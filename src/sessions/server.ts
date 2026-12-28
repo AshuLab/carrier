@@ -37,9 +37,11 @@ const draftAttachment = z.strictObject({
   size: z.number().int().min(0),
 });
 const draftReference = z.strictObject({
-  kind: z.enum(['session', 'agent']),
+  kind: z.enum(['session', 'agent', 'host']),
   sessionId: z.string().min(1).max(128).optional(),
   agent: z.string().min(1).max(200).optional(),
+  serverId: z.guid().optional(),
+  name: z.string().min(1).max(200).optional(),
   label: z.string().min(1).max(1000),
 });
 const sessionDraftInput = z.strictObject({

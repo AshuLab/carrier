@@ -29,21 +29,29 @@ public struct DraftAttachmentRecord: Codable, Equatable, Hashable, Sendable {
 
 /// An `@` reference stored in a draft on its host (ADR 0110).
 public struct DraftReferenceRecord: Codable, Equatable, Hashable, Sendable {
-    public enum Kind: String, Codable, Equatable, Hashable, Sendable { case session, agent }
+    public enum Kind: String, Codable, Equatable, Hashable, Sendable { case session, agent, host }
 
     public let kind: Kind
     public let sessionId: String?
     public let agent: String?
+    public let serverId: String?
+    public let name: String?
     public let label: String
 
-    public init(kind: Kind, sessionId: String? = nil, agent: String? = nil, label: String) {
-        (self.kind, self.sessionId, self.agent, self.label) = (kind, sessionId, agent, label)
+    public init(kind: Kind, sessionId: String? = nil, agent: String? = nil, serverId: String? = nil, name: String? = nil, label: String) {
+        (self.kind, self.sessionId, self.agent, self.serverId, self.name, self.label) = (kind, sessionId, agent, serverId, name, label)
     }
 
     public init(_ reference: MessageReference) {
-        self.kind = reference.kind == .session ? .session : .agent
+        self.kind = switch reference.kind {
+        case .session: .session
+        case .agent: .agent
+        case .host: .host
+        }
         self.sessionId = reference.sessionId
         self.agent = reference.agent
+        self.serverId = reference.serverId
+        self.name = reference.name
         self.label = reference.token
     }
 
@@ -51,6 +59,7 @@ public struct DraftReferenceRecord: Codable, Equatable, Hashable, Sendable {
         switch kind {
         case .session: .session(sessionId ?? "", token: label)
         case .agent: .agent(agent ?? "", token: label)
+        case .host: .host(serverId ?? "", name: name ?? "", token: label)
         }
     }
 }

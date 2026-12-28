@@ -60,7 +60,7 @@ final class PillAttachment: PlainTextAttachment {
         return image
     }
 
-    /// A session wears the session icon in the accent; an agent, the mark and the colour the person gave its account.
+    /// A session wears the session icon in the accent; a host, its own icon in the accent; an agent, the mark and the colour the person gave its account.
     @MainActor static func image(for pill: ReferencePill) -> NSImage {
         let tint: NSColor
         let icon: NSImage
@@ -68,6 +68,9 @@ final class PillAttachment: PlainTextAttachment {
             let look = ProviderIdentityStore.shared.markLook(of: agent, icon: nil, host: pill.host)
             tint = NSColor(look.color?.color ?? AppTheme.shared.accent)
             icon = mark(look, tint: tint)
+        } else if let host = pill.hostIcon {
+            tint = NSColor(AppTheme.shared.accent)
+            icon = host.appIcon.map { IconImages.image($0, bold: true).tinted(tint) } ?? BrandLogo.markImage(side: 12).tinted(tint)
         } else {
             tint = NSColor(AppTheme.shared.accent)
             icon = IconImages.image(.message, bold: true).tinted(tint)
@@ -114,10 +117,17 @@ struct ReferencePill: Equatable {
     let label: String
     /// The host whose account an agent's tag names, which gives its mark and colour.
     let host: String
+    /// Set for a host's tag: the icon the person gave it.
+    var hostIcon: HostIcon? = nil
 }
 
 @MainActor func referencePills(_ references: [MessageReference], catalog: ReferenceCatalog, host: String) -> [ReferencePill] {
     references.map { reference in
+        if reference.kind == .host {
+            // as the app has the host now; one this Mac does not link keeps the name it was sent with
+            let linked = reference.serverId.flatMap { catalog.linkedHost($0) }
+            return ReferencePill(reference: reference, label: linked?.name ?? reference.name ?? String(reference.token.dropFirst()), host: host, hostIcon: linked?.icon ?? .server)
+        }
         if let agent = reference.agent {
             let summary = catalog.offers[agent].map { AgentTuning(offer: $0, reference: reference).summary } ?? ""
             let name = ProviderIdentityStore.shared.shortName(of: agent, host: host)

@@ -52,7 +52,7 @@ export function sessionMatches<Session extends SessionSummary>(sessions: Session
 export const agentMatches = <Agent extends { name: string; harness: string; found: boolean }>(agents: Agent[], query: string): Agent[] =>
   agents.filter(({ name, harness, found }) => found && harness !== 'agy' && name.toLowerCase().includes(query.toLowerCase()));
 
-const targetOf = (reference: Reference) => (reference.kind === 'session' ? reference.sessionId : reference.agent);
+const targetOf = (reference: Reference) => (reference.kind === 'session' ? reference.sessionId : reference.kind === 'host' ? reference.serverId : reference.agent);
 
 /** The words that name a session or an agent in the text; two with one name are told apart by the beginning of their id. */
 export function tokenFor(name: string, target: string, picked: Reference[]): string {

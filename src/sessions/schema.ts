@@ -13,9 +13,11 @@ export type DraftAttachment = {
 };
 
 export type DraftReference = {
-  kind: 'session' | 'agent';
+  kind: 'session' | 'agent' | 'host';
   sessionId?: string;
   agent?: string;
+  serverId?: string;
+  name?: string;
   label: string;
 };
 

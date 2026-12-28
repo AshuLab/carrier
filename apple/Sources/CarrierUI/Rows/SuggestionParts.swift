@@ -10,6 +10,7 @@ extension Suggestion {
         var hint: String?
         let detail: String
         var mono = false
+        var disabled = false
         switch self {
         case .command(let command): (hint, detail, mono) = (command.argumentHint, command.summary, true)
         case .agent(let agent): detail = agent.harness.capitalized
@@ -22,8 +23,10 @@ extension Suggestion {
             }
             let ago = agoText(session.lastActiveAt, now: Int(Date().timeIntervalSince1970 * 1000))
             detail = ([state].compactMap { $0 } + [session.repository, session.shortId, ago]).joined(separator: " · ")
+        case .host(let host):
+            (detail, disabled) = (host.answers ? Copy.chatSuggestionsHost() : Copy.serversReachUnreachable(), host.answers == false)
         }
-        return SuggestionRow(id: id, prefix: prefix, name: name, hint: hint, detail: detail, mono: mono)
+        return SuggestionRow(id: id, prefix: prefix, name: name, hint: hint, detail: detail, mono: mono, disabled: disabled)
     }
 }
 
@@ -44,6 +47,18 @@ public struct SuggestionMark: View {
         case .session(let session):
             Avatar(size: .sm, fill: .tone(.accent), badge: session.state == .idle ? nil : .dot(session.state == .waitingApproval ? Color.attention : Color.green)) { _ in
                 Glyph(.message, size: 12)
+            }
+        case .host(let choice):
+            Avatar(size: .sm, fill: .tone(.accent)) { _ in
+                if let app = choice.icon.appIcon {
+                    Glyph(app, size: 12)
+                } else {
+                    #if os(macOS)
+                    Image(nsImage: BrandLogo.markImage(side: 12)).renderingMode(.template)
+                    #else
+                    Glyph(.server, size: 12)
+                    #endif
+                }
             }
         }
     }

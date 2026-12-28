@@ -14,6 +14,8 @@ final class WindowController: NSObject, NSWindowDelegate {
     let model: PanelModel
     /// Whether the first-run flow covers the window. Made with the controller, before the first launch's setup detection saves what says Carrier ran before.
     let onboarding: OnboardingPresenter
+    /// The question this window's message boxes raise before a message names a host.
+    let hostPermissions: HostPermissions
     var window: NSWindow?
     /// The window's transparent title bar and where its three buttons are; kept with the window.
     private var chrome: WindowChrome?
@@ -27,6 +29,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         let model = PanelModel()
         self.model = model
         onboarding = MainActor.assumeIsolated { OnboardingPresenter.atLaunch(shell: model.shell) }
+        hostPermissions = MainActor.assumeIsolated { HostPermissions() }
         super.init()
     }
 
@@ -333,6 +336,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         refreshPace(windowShown: false)
         MainActor.assumeIsolated {
             DictationController.shared.stopBoxDictation()
+            hostPermissions.close()
             // a first-run flow that is left on screen stops probing while the window is closed
             onboarding.windowDidClose()
         }

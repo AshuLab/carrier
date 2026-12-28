@@ -226,7 +226,7 @@ export type LiveSessionsDeps = {
   idleCloseMs?: () => number;
   /** Called when a session becomes or stops being live, so the host can start or cancel its own countdown. */
   onLiveChange: () => void;
-  /** The models of the local servers (ADR 0120); a host that is given none has none. */
+  /** The models of the local servers (ADR 0123); a host that is given none has none. */
   localModels?: LocalModels;
   /** What writes a session's title (ADR 0038); a host that is given none refuses the request in words. */
   textGenerator?: TextGenerator;

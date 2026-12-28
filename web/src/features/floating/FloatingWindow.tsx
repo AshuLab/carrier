@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { Calls } from '../../core/call/call.ts';
+import type { Calls } from '../../../../src/client/call/call.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { Floating } from '../../core/floating/floating.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { FLOATING, type DesktopBridge } from '../../platform/desktop-bridge.ts';
 import { CallControl } from './CallControl.tsx';
 import { DictationWidget } from './DictationWidget.tsx';

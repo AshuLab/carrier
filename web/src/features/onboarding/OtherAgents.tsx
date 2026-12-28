@@ -4,7 +4,7 @@ import { CopyLine } from '@/components/CopyLine';
 import { Row, RowGroup } from '@/components/Rows';
 import { SearchField } from '@/components/SearchField';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { Agent } from '../../core/onboarding/agents.ts';
 import { harnesses, installOf } from '../settings/providers/account-words.ts';
 import { InstallPage } from '../settings/providers/InstallGroup.tsx';

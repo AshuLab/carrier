@@ -1,12 +1,12 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { StepPage } from '@/components/StepPage';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { toolRows, type Checks } from '../../core/machine/checks.ts';
 import { agentsOf } from '../../core/onboarding/agents.ts';
 import { accessesOf, agentShown, type Choices } from '../../core/onboarding/choices.ts';
 import { onboardingSteps, type Onboarding } from '../../core/onboarding/onboarding.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { CarrierMark } from '../shell/CarrierMark.tsx';
 import { AccessStep } from './AccessStep.tsx';
 import { AgentsStep } from './AgentsStep.tsx';

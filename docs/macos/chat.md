@@ -375,7 +375,7 @@ Pressed, it says how much of the context is taken and how much is free, and each
 The context is the last turn that told it (`contextUse(rows)`: `context_tokens` over `context_window`, so a turn cut short leaves the one before); the limits are those of the session's account on the session's own host (`accountUsage`, with the account `HostOffers.account(of:)` gives the agent).
 The quotas are the answer of that host's `usage` request, kept by its connection (`HostConnection.usage`, found from the session's `host/id` key: `HostConnections.connection(for: key.host)`), so a session of Mac Studio never shows This Mac's numbers, even when both have an account with the same name.
 The quotas are asked of the host when the ring appears, when a turn ends and when the popover opens, and never more than once a minute (`UsageStore.loadUnlessRecent`: the host keeps the quotas that long, and each ask also reads the history of what was used); the page's own minute timer is not on in a conversation.
-A session on a local model (`runsOnLocalModel`, ADR 0120) has the context ring alone, over the context its server loaded the model with, and the popover says it has no usage limits.
+A session on a local model (`runsOnLocalModel`, ADR 0123) has the context ring alone, over the context its server loaded the model with, and the popover says it has no usage limits.
 A usage limit that stops a turn asks that session's host again.
 A session whose host does not send the window shows the tokens and no ring share; an account that is signed out says so instead of showing meters.
 New session has the ring too, for the account that is chosen on the host the session begins on: only its limits, as there is no context yet.

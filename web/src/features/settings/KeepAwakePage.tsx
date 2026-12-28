@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { awakeLengths, graceLengths } from '../../core/keep-awake/rules.ts';
 import { batteryWords, graceWords, lengthWords, statusWords, toggleWords } from '../../core/keep-awake/words.ts';
 import { GlobalKeyRow } from './GlobalKeyRow.tsx';

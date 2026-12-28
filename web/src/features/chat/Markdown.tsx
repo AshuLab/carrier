@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { FoldCard } from '@/components/FoldCard';
 import { ArrowUpRightIcon } from '@/components/icons';
 import { textParts } from '../../core/chat/text-parts.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { isAlert, markAlerts, type AlertKind } from './alerts.ts';
 import { Code } from './Code.tsx';
 import { CopiedTable } from './CopiedTable.tsx';

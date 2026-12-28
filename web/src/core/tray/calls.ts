@@ -1,5 +1,5 @@
-import { phaseWords } from '../call/call.ts';
-import * as copy from '../copy/copy.generated.ts';
+import { phaseWords } from '../../../../src/client/call/call.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { comboWords, globalComboOf } from '../preferences/global-keys.ts';
 import type { TrayActions, TrayFacts } from './facts.ts';
 import type { TrayItem, TrayLine } from './item.ts';

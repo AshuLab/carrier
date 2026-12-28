@@ -1,5 +1,5 @@
-import * as copy from '../copy/copy.generated.ts';
-import type { Preferences } from '../preferences/preferences.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 import { lengthOf, type AwakeBlock, type AwakeDecision } from './rules.ts';
 
 export function lengthWords(minutes: number, locale: string): string {

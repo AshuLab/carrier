@@ -1,9 +1,9 @@
 import { cn } from 'cn';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import type { Calls } from '../../core/call/call.ts';
+import type { Calls } from '../../../../src/client/call/call.ts';
 import { approvalTitle } from '../../core/chat/approval-words.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 

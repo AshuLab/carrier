@@ -1,5 +1,5 @@
-import type { AudioChoice } from '../core/audio/choices.ts';
-import type { AudioSide, Hardware } from '../core/audio/devices.ts';
+import type { AudioChoice } from '../../../src/client/audio/choices.ts';
+import type { AudioSide, Hardware } from '../../../src/client/audio/devices.ts';
 
 /** Chromium also lists the system's own one under these names, beside the device itself. */
 const aliases = ['default', 'communications'];

@@ -60,7 +60,7 @@ public struct ModelOption: Equatable, Identifiable, Codable {
     }
 }
 
-/// A local model by its id alone (`lmstudio:qwen/qwen3-4b`, ADR 0120), for when its server is off and the host does not list it; nil for a model of the cloud.
+/// A local model by its id alone (`lmstudio:qwen/qwen3-4b`, ADR 0123), for when its server is off and the host does not list it; nil for a model of the cloud.
 func unlistedLocalModel(_ id: String) -> ChatOption.Value? {
     let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
     guard parts.count == 2, let server = localServers.first(where: { $0.id == parts[0] }) else { return nil }

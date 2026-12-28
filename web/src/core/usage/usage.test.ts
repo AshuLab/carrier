@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { fakeService, settled } from '../base/fake.ts';
-import { hostConnection } from '../host/host.ts';
+import { fakeService, settled } from '../../../../src/client/base/fake.ts';
+import { hostConnection } from '../../../../src/client/host/host.ts';
 import { usageStore } from './usage.ts';
 
 test('the quotas are of every account whatever the filter is, and the answer of an older filter is dropped', async () => {

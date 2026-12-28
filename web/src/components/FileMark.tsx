@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { useContext, useSyncExternalStore } from 'react';
-import { store } from '../core/base/store.ts';
+import { store } from '../../../src/client/base/store.ts';
 import { fileIconName, type FileIconTable } from '../core/files/file-icon.ts';
 import { FileIcon, FolderIcon } from './icons.tsx';
 import { PieceLook } from './look.ts';

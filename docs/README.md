@@ -232,9 +232,9 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 
 - [0025 Usage collection and serving run inside the chat host](adr/usage/0025-usage-runs-inside-the-chat-host.md)
 - [0026 Claude's usage reads the login from the macOS Keychain, and never refreshes it](adr/usage/0026-claude-usage-reads-the-login-from-the-keychain-and-never-refreshes-it.md)
-- [0118 Claude's usage is asked to Claude itself, and Carrier never reads its login](adr/usage/0118-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md)
+- [0124 Claude's usage is asked to Claude itself, and Carrier never reads its login](adr/usage/0124-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md)
 - [0122 Every chat has one access scale, and a new session starts free](adr/sessions/0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)
-- [0120 A local model is one more model of the agent that runs it](adr/sessions/0120-a-local-model-is-one-more-model-of-the-agent-that-runs-it.md)
+- [0123 A local model is one more model of the agent that runs it](adr/sessions/0123-a-local-model-is-one-more-model-of-the-agent-that-runs-it.md)
 
 ### The macOS app, install and updates
 

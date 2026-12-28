@@ -449,7 +449,7 @@ export function createHistory(ports: HistoryPorts, deps: { db: SessionsDb; engin
       const account = r.agent === null ? undefined : accountOf.get(r.agent);
       const harness = r.harness!; // the migration fills it for the turns that predate it
       if (isChatHarness(harness)) return []; // Copilot says no count of a turn, and neither has a table of prices here
-      const local = localModel(r.model ?? undefined); // chosen in the session (ADR 0120), so the account it ran under spent nothing
+      const local = localModel(r.model ?? undefined); // chosen in the session (ADR 0123), so the account it ran under spent nothing
       return [{ key: r.nativeId === null ? undefined : `${harness}:${r.nativeId}`, at: r.at, source: 'chat', harness, model: local?.model ?? r.model ?? 'unknown', workspace: r.folder, ...(account !== undefined && local === undefined && { account }), isLocal: local !== undefined || account !== undefined && accounts[account]?.provider !== undefined, tokens: chatTokens(harness, r.usage ?? {}), reportedCostUsd: null }];
     });
     return { turns: turns.filter((t) => spent(t.tokens) > 0), keys };

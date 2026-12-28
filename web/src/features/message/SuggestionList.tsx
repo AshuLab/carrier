@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { useEffect } from 'react';
 import { Segmented } from '@/components/Segmented';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { SuggestionMark } from './SuggestionMark.tsx';
 import type { Suggestion, SuggestionKind, Suggestions } from './useSuggestions.ts';
 

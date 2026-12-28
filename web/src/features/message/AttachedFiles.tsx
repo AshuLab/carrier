@@ -2,8 +2,8 @@ import { FileMark } from '@/components/FileMark';
 import { RotateCwIcon, XIcon } from '@/components/icons';
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentMedia, AttachmentTitle } from '@/components/ui/attachment';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
-import { uploaded, uploading, type AttachedFile, type Attachments } from '../../core/message/attachments.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import { uploaded, uploading, type AttachedFile, type Attachments } from '../../../../src/client/message/attachments.ts';
 
 const locale = navigator.language;
 

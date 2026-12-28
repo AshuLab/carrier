@@ -1,7 +1,7 @@
-import { store } from '../core/base/store.ts';
+import { store } from '../../../src/client/base/store.ts';
 import type { Power } from '../core/keep-awake/rules.ts';
 import type { PermissionName, Permissions } from '../core/onboarding/onboarding.ts';
-import type { PreferencesStore } from '../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../src/client/preferences/preferences.ts';
 import type { TrayFace } from '../core/tray/icon.ts';
 import type { TrayItem } from '../core/tray/item.ts';
 import type { Delivered } from '../core/dictation/dictation.ts';

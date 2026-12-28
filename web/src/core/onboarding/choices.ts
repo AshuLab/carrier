@@ -1,6 +1,6 @@
-import type { Ask } from '../../connection/service.ts';
-import type { SessionsReplies } from '../../connection/protocol.ts';
-import { store } from '../base/store.ts';
+import type { Ask } from '../../../../src/client/connection/service.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import { startAccount, type Agents } from './agents.ts';
 
 type NewSession = SessionsReplies['getSessionsSettings']['settings']['newSession'];

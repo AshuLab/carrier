@@ -1,7 +1,7 @@
 import { CopyLine } from '@/components/CopyLine';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { harnesses, installOf, type Harness } from './account-words.ts';
 
 const locale = navigator.language;

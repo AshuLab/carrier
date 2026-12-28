@@ -1,4 +1,4 @@
-import type { EngineReplies, TranscriptEvent } from '../../connection/protocol.ts';
+import type { EngineReplies, TranscriptEvent } from '../../../../src/client/connection/protocol.ts';
 
 // When a quota ran out, which is when the numbers on screen are old.
 

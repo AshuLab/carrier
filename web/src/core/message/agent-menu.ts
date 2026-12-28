@@ -1,4 +1,4 @@
-import type { ChatOption } from '../../connection/protocol.ts';
+import type { ChatOption } from '../../../../src/client/connection/protocol.ts';
 
 // What the menu of a message box shows of the options of its agent.
 

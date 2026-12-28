@@ -1,5 +1,5 @@
-import type { WorkspaceInfo } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
+import type { WorkspaceInfo } from '../../../../src/client/connection/protocol.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
 import { hasOrigin, keptPick, offersWorktree, projectAt, projectOfClone, worktreeClash } from '../projects/workspace.ts';
 import type { AgentChoice } from './agent.ts';
 import { found, nowhere, toClone, type Draft, type NewSessionState, type Place, type Wanted } from './state.ts';

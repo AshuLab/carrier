@@ -3,7 +3,7 @@
 The quotas and the history of what was used ([ADR 0025](../../docs/adr/usage/0025-usage-runs-inside-the-sessions-host.md), [spec](../../docs/specs/usage-and-limits.md)), composed by the sessions service (`sessions/host.ts`) and read by nothing else.
 
 - `types.ts`: the ports (`UsagePorts`), `QuotaSnapshot` and its statuses.
-- `probes.ts`: one probe per provider, each through the person's own CLI and never with its login ([ADR 0118](../../docs/adr/usage/0118-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md): the Agent SDK's usage call; `codex app-server`; `agy -p /usage`; the local servers).
+- `probes.ts`: one probe per provider, each through the person's own CLI and never with its login ([ADR 0124](../../docs/adr/usage/0124-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md): the Agent SDK's usage call; `codex app-server`; `agy -p /usage`; the local servers).
 - `quotas.ts`: one probe per account at a time, kept a minute, the last good one marked stale on a rate limit.
   A snapshot's `message` has `messageCode` and `messageParams` beside it (`ProbeError` takes its code first after the status), and `PriceOverrideInvalid` carries its code the same way.
 - `history.ts`: the rollup of epic runs (`carrier.db`, read-only), chat turns (`sessions.db`) and the CLIs' own logs (incremental, cached between calls and kept in `sessions.db`'s `usage_scan_files` across host restarts, with `SCAN_VERSION` to bump when a parser changes; a log not written since the range began is not read, and a call for one account leaves the cache of the other roots alone), a session counted once in epic, chat, external.

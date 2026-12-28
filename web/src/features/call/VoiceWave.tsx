@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { SILENCE, type VoiceNow } from '../../core/audio/bands.ts';
+import { SILENCE, type VoiceNow } from '../../../../src/client/audio/bands.ts';
 
 const [STEP, THICK, HEIGHT, AIR] = [5, 3, 24, 6];
 /** Between two drawings while a voice sounds, and while none does. */

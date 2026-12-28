@@ -1,6 +1,6 @@
 import type { AppMenu, AppMenuRow } from '../../platform/desktop-bridge.ts';
 import type { Command } from '../app/commands.ts';
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 // The menu bar of the desktop app and the menu of its Dock icon, the Mac app's (`App/MainMenu.swift`) but for terminals.
 

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { settled } from '../base/fake.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
-import type { DevicesNow } from './devices.ts';
+import { settled } from '../../../../src/client/base/fake.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
+import type { DevicesNow } from '../../../../src/client/audio/devices.ts';
 import { deviceList } from './device-list.ts';
 import { deviceTest, levelOf } from './device-test.ts';
-import { fakeDevices } from './fake.ts';
+import { fakeDevices } from '../../../../src/client/audio/fake.ts';
 import { toneSamples } from './tones.ts';
 
 beforeEach(() => void vi.useFakeTimers({ now: 0 }));

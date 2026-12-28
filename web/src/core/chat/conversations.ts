@@ -1,8 +1,8 @@
-import { conversationStore, type ConversationStore } from './conversation.ts';
+import { conversationStore, type ConversationStore } from '../../../../src/client/chat/conversation.ts';
 import { endedWork, type EndedWork } from './ended-work.ts';
-import type { HostConnection } from '../host/host.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 import { limitWatch } from '../usage/limits.ts';
-import type { HostCopies } from '../base/copies.ts';
+import type { HostCopies } from '../../../../src/client/base/copies.ts';
 import type { Memory } from '../base/memory.ts';
 import { fileExplorer, type FileExplorer } from '../files/explorer.ts';
 import { fileLinks, type FileLinks } from '../files/links.ts';

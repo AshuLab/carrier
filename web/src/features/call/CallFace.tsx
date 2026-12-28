@@ -2,9 +2,9 @@ import { cn } from 'cn';
 import { MicIcon, MicOffIcon, PhoneIcon, XIcon } from '@/components/icons';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
-import { phaseWords, type Calls } from '../../core/call/call.ts';
+import { phaseWords, type Calls } from '../../../../src/client/call/call.ts';
 import { useNow } from '@/hooks/use-now';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { clockOf } from './call-clock.ts';
 import { VoiceWave } from './VoiceWave.tsx';
 

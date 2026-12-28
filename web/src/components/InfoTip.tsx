@@ -1,7 +1,7 @@
 import { InfoIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import * as copy from '../core/copy/copy.generated.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 
 /** More about the words beside it, for who wants it. */
 export const InfoTip = ({ children }: { children: string }) => (

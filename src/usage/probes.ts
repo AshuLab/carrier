@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { localKinds } from '../harnesses/local.ts';
 import { ProbeError, type ExtraUsage, type QuotaSnapshot, type QuotaTarget, type QuotaWindow, type UsagePorts } from './types.ts';
 
-// What each probe asks the provider, always through the person's own CLI: no probe reads a login or calls a provider itself (ADR 0118). Nothing a CLI says is copied into an error: a message is ours, never theirs.
+// What each probe asks the provider, always through the person's own CLI: no probe reads a login or calls a provider itself (ADR 0124). Nothing a CLI says is copied into an error: a message is ours, never theirs.
 
 const PROBE_LIMIT_MS = 15_000;
 

@@ -1,4 +1,4 @@
-import type { EngineReplies } from '../../../connection/protocol.ts';
+import type { EngineReplies } from '../../../../../src/client/connection/protocol.ts';
 
 // The epics of a snapshot as rows of a list, each with where it is. Rows say what happened, never words: those are the page's.
 

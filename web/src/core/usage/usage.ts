@@ -1,8 +1,8 @@
-import type { SessionsReplies, SessionsRequest } from '../../connection/protocol.ts';
-import { Disconnected } from '../../connection/service.ts';
-import type { HostConnection } from '../host/host.ts';
-import { saver } from '../base/saver.ts';
-import { store } from '../base/store.ts';
+import type { SessionsReplies, SessionsRequest } from '../../../../src/client/connection/protocol.ts';
+import { Disconnected } from '../../../../src/client/connection/service.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { saver } from '../../../../src/client/base/saver.ts';
+import { store } from '../../../../src/client/base/store.ts';
 
 /** How often it is read again while it is on screen: the host does not say when it changes. */
 export const USAGE_MS = 60_000;

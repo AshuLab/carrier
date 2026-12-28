@@ -1,4 +1,4 @@
-import type { CatalogState } from './catalog.ts';
+import type { CatalogState } from '../../../../src/client/host/catalog.ts';
 
 export type AgentAccount = { name: string; harness: string; label: string; icon?: string; color?: string };
 

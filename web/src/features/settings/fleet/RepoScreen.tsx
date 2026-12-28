@@ -6,7 +6,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LOCAL } from '../../../core/app/hosts.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { expand } from '../../../core/projects/workspace.ts';
 import { timeAgoWords } from '../../../core/preferences/time.ts';
 import { roleRows, type FleetConfig, type RoleName, type RoleRow } from '../../../core/settings/roles.ts';

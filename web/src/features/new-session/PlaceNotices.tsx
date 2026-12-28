@@ -1,7 +1,7 @@
 import { Notice, Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { CatalogState } from '../../core/host/catalog.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { CatalogState } from '../../../../src/client/host/catalog.ts';
 import type { NewSessionStore } from '../../core/new-session/new-session.ts';
 import { startOf, type NewSessionState } from '../../core/new-session/state.ts';
 import { branchChange, offersWorktree } from '../../core/projects/workspace.ts';

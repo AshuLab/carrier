@@ -5,9 +5,9 @@ import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuAction, Sideba
 import { toast } from '@/components/ui/toast';
 import type { Host } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { DraftBadge } from './RowFace.tsx';
-import type { NewSessionDraft } from '../../core/sessions/sessions.ts';
+import type { NewSessionDraft } from '../../../../src/client/sessions/sessions.ts';
 
 /** The new sessions of a host that were written and not sent. */
 export function DraftsList({ host: { id, sessions, newSession }, where }: { host: Host; where: Navigation }) {

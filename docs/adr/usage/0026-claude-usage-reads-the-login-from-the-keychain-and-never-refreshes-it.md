@@ -1,6 +1,6 @@
 # 0026 - Claude's usage reads the login from the macOS Keychain, and never refreshes it
 
-- Status: superseded by [0118](0118-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md)
+- Status: superseded by [0124](0124-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md)
 - Date: 2026-11-13
 
 ## Context

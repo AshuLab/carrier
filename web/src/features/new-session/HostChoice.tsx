@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { LOCAL, shownHosts, type Host, type Hosts } from '../../core/app/hosts.ts';
 import type { Navigation } from '../../core/app/navigation.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { moveNewSession } from '../../core/new-session/move.ts';
 
 const locale = navigator.language;

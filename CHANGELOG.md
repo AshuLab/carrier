@@ -19,6 +19,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Chat on a model of LM Studio or Ollama with Claude, Codex or OpenCode: choose it in the message box, under On this machine, when the session starts.
 - The first run asks two things: the agent to start with, of all the ones on your machine, and how much it can do, with Free recommended.
   It adds the agents it finds, shows how to sign in or install the others, and ends on a new session.
+- Call Carrier from the iPhone and iPad, with the phone button on a host's page: you talk and hear on the phone, and the host does the rest.
+  An eclipse shows how the call goes; tap it to read what Carrier says, and write instead of talking when you prefer.
+  The host needs this version of Carrier too.
+- Choose what the calls from a phone are like (provider, model, language, voice and message box) in each host's Edit host › Calls; that host keeps it for every device.
+- On the iPhone and iPad, Carrier is in the share sheet: send a screenshot, a video or a file to a session, with a message if you want, without opening Carrier.
+- On the iPhone and iPad, paste a picture, a video, a PDF or a zip in the message box, or drag it there from another app, to attach it.
+- The Supertonic 3 voices have names and say what each is like.
+- On the iPhone and iPad, a host with no projects says how to add one.
 - The desktop app can be downloaded for a Mac: `Carrier-Desktop-X.Y.Z.dmg`, for Apple Silicon and for Intel, signed and notarized, from macOS 13.
   It goes beside the Mac app as Carrier Desktop, and tells you when there is a new version to download.
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.

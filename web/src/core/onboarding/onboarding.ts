@@ -1,6 +1,6 @@
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import type { Checks } from '../machine/checks.ts';
-import type { Preferences, PreferencesStore } from '../preferences/preferences.ts';
+import type { Preferences, PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 // The first run, the rules of the Mac app's (docs/macos/onboarding.md): five steps that take the whole window, until the person ends or skips them.
 

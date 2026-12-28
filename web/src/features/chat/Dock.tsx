@@ -2,9 +2,9 @@ import { ArchiveIcon, ChevronLeftIcon, SleepIcon, Trash2Icon } from '@/component
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Notice, Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
-import { Refused } from '../../connection/service.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
 import type { OpenConversation } from '../../core/chat/conversations.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { ApprovalCard } from './ApprovalCard.tsx';
 import { Composer } from './Composer.tsx';
 import type { ConversationProps } from './ConversationPage.tsx';

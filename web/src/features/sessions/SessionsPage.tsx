@@ -11,7 +11,7 @@ import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { clearArchive } from '../../core/app/clear-archive.ts';
 import { LOCAL } from '../../core/app/hosts.ts';
 import { chosenSort } from '../../core/app/person-sidebar.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
 import { archivePage, counts, sessionsPage } from '../../core/sessions/lists.ts';
 import { keyOf, type SessionRow } from '../../core/sessions/rows.ts';

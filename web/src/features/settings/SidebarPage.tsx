@@ -4,7 +4,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import { LOCAL, shownHosts } from '../../core/app/hosts.ts';
 import { chosenSort } from '../../core/app/person-sidebar.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { sampleRows } from '../../core/sessions/samples.ts';
 import { RowFace } from '../sessions/RowFace.tsx';
 import { sortWords, titleOf } from '../sessions/session-words.ts';

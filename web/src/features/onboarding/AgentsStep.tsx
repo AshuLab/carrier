@@ -7,7 +7,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { ToolRow } from '../../core/machine/checks.ts';
 import { localAgents, type Agent, type Agents } from '../../core/onboarding/agents.ts';
 import { commandOf, harnesses } from '../settings/providers/account-words.ts';

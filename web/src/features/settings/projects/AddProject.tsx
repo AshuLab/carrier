@@ -2,7 +2,7 @@ import { Problem } from '@/components/Notice';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Host } from '../../../core/app/hosts.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { Projects } from '../../../core/projects/projects.ts';
 import { FolderBrowser } from '../../new-session/FolderBrowser.tsx';
 import { GitHubList } from '../../new-session/GitHubList.tsx';

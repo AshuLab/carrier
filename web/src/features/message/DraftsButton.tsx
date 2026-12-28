@@ -5,7 +5,7 @@ import { InputGroupButton } from '@/components/ui/input-group';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 
 const locale = navigator.language;

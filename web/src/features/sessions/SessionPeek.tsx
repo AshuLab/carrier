@@ -6,7 +6,7 @@ import { GitBranchIcon, TerminalIcon } from '@/components/icons';
 import { LineCounts } from '@/components/LineCounts';
 import { PeekCard } from '@/components/PeekCard';
 import type { Host } from '../../core/app/hosts.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { spokenAge } from '../../core/preferences/time.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { modelWords } from '../fleet/epic/timeline-agents.ts';

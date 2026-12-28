@@ -1,8 +1,8 @@
-import type { Ask } from '../../connection/service.ts';
-import type { SessionsReplies, SessionsRequest } from '../../connection/protocol.ts';
-import type { HostConnection } from '../host/host.ts';
+import type { Ask } from '../../../../src/client/connection/service.ts';
+import type { SessionsReplies, SessionsRequest } from '../../../../src/client/connection/protocol.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 import { resource } from '../base/resource.ts';
-import { saver } from '../base/saver.ts';
+import { saver } from '../../../../src/client/base/saver.ts';
 
 /** The requests that change a setting, each with the fields of its own. */
 export type SettingChange = Extract<

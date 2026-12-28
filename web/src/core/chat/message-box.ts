@@ -1,16 +1,16 @@
-import type { Reference } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
+import type { Reference } from '../../../../src/client/connection/protocol.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
 import type { Memory } from '../base/memory.ts';
-import { store } from '../base/store.ts';
-import type { HostConnection } from '../host/host.ts';
-import { attachments, messageWith, splitMessage, uploading } from '../message/attachments.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { attachments, messageWith, splitMessage, uploading } from '../../../../src/client/message/attachments.ts';
 import { recall } from '../message/recall.ts';
-import { invokedCommand, joined, quoted, referencesIn, sendAction, unquoted, type SendAction, type WhileWorking } from '../message/composing.ts';
+import { invokedCommand, joined, quoted, referencesIn, sendAction, unquoted, type SendAction, type WhileWorking } from '../../../../src/client/message/composing.ts';
 import { sentBefore } from './feed/around.ts';
 import { boxDraft } from './box-draft.ts';
 import type { MessageBoxState } from './box-state.ts';
-import { activityOf } from '../sessions/activity.ts';
-import { unansweredMessage, type ConversationStore } from './conversation.ts';
+import { activityOf } from '../../../../src/client/sessions/activity.ts';
+import { unansweredMessage, type ConversationStore } from '../../../../src/client/chat/conversation.ts';
 import { nextAgent } from './next-agent.ts';
 
 /** A command waits alone: it cannot be joined to another message. */

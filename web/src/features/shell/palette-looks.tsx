@@ -1,5 +1,5 @@
 import { ArchiveIcon, ChartBarIcon, CircleStopIcon, CopyIcon, FolderIcon, ListChevronsDownUpIcon, MessageCircleIcon, MessagesSquareIcon, MicIcon, PaintbrushIcon, PauseIcon, PlayIcon, PlusIcon, RefreshCwIcon, SearchIcon, SettingsIcon, SquareIcon, WorkflowIcon, type Icon } from '@/components/icons';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { FleetWork } from '../../core/fleet/standing.ts';
 import type { PaletteEntry, PaletteProject } from '../../core/palette/entries.ts';
 import type { ShortcutCommand } from '../../core/preferences/shortcuts.ts';

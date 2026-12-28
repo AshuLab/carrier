@@ -56,7 +56,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `handoff.ts`: `buildHandoff`, a switched session's handoff (16,000 bytes at most), appended at the end of those instructions.
 - `levels.ts`: the five permission levels as pure data (`levelOf`, `childOptions`, `createdOptions`; ADR 0036, 0100, 0122).
 - `access.ts`: the access scale over every runner: `withFree` answers what an agent asks in a free session, `currentOptions` reads the options from before the scale (ADR 0122).
-- `local-models.ts`: the models of LM Studio and Ollama under Claude, Codex and OpenCode: `withLocalModels` lists them, `withLocal` points the agent at the server and never falls back to the cloud (ADR 0120).
+- `local-models.ts`: the models of LM Studio and Ollama under Claude, Codex and OpenCode: `withLocalModels` lists them, `withLocal` points the agent at the server and never falls back to the cloud (ADR 0123).
 - `git.ts`: the port to git (`realGit`, `FakeGit` in `fake.ts`); `retryingOnLock` redoes a fetch or prune once on a `.lock` (`execution/git-lock.ts`, shared with the engine).
 - `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (a fork is another).
 - `names.ts` and `words.ts`: the worktree name, where a worktree lives and `checkWorktreeClash` (shared table: `apple/Tests/Fixtures/worktree-clash.json`).

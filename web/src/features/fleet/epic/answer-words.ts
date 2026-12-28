@@ -1,4 +1,4 @@
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { blockedBy, type AnswerState, type Asked, type Side } from '../../../core/fleet/epics/answers.ts';
 import type { Run } from '../../../core/fleet/epics/history.ts';
 import type { ActiveEpic } from '../../../core/fleet/epics/rows.ts';

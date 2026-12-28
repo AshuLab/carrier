@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import type { EpicDetail, Run } from '../../../core/fleet/epics/history.ts';
 import { epicRows, type ActiveEpic, type EpicRow, type Snapshot } from '../../../core/fleet/epics/rows.ts';
-import { preferenceDefaults as chosen } from '../../../core/preferences/preferences.generated.ts';
+import { preferenceDefaults as chosen } from '../../../../../src/client/preferences/preferences.generated.ts';
 import { agentSession, askerOf } from './agent-session.ts';
 import { questionOf } from './answer-words.ts';
 import { epicPanel } from './panel-words.ts';

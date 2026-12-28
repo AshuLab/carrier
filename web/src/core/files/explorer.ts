@@ -1,8 +1,8 @@
-import type { SessionsReplies } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
-import { oneAtATime, store } from '../base/store.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
+import { oneAtATime, store } from '../../../../src/client/base/store.ts';
 import type { Memory } from '../base/memory.ts';
-import type { HostConnection } from '../host/host.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 import { keepExplorer, keptExplorer } from './kept.ts';
 import { sessionFiles } from './readings.ts';
 import { changedRows, foldersOf, nameOf, parentOf, treeRows, treeStep, type Changes, type Folder, type TreeKey, type TreeRow } from './tree.ts';

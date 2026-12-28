@@ -1,4 +1,4 @@
-import type { Preferences } from '../preferences/preferences.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 import { noticeKinds, type Notice, type Reading, type Waiting } from './notices.ts';
 
 /** Whether the time is inside the quiet hours; the start is in and the end is out. */

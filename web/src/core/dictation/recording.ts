@@ -1,9 +1,9 @@
 import type { AskMachine } from '../../connection/machine.ts';
-import { audioChoice } from '../audio/choices.ts';
-import { HEARD_RATE, type Speaker } from '../audio/devices.ts';
-import { decodeSound } from '../audio/pcm.ts';
-import { store } from '../base/store.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import { audioChoice } from '../../../../src/client/audio/choices.ts';
+import { HEARD_RATE, type Speaker } from '../../../../src/client/audio/devices.ts';
+import { decodeSound } from '../../../../src/client/audio/pcm.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 /** The most sound in one request, in characters. */
 const MOST = 700_000;

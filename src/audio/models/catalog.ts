@@ -41,8 +41,19 @@ const whisperTurbo: HearingModel = {
 const supertonic: SpeakingModel = {
   id: 'supertonic-3', does: 'speaks', engine: 'sherpa', name: 'Supertonic 3', maker: 'Supertone', licence: 'OpenRAIL-M', card: 'https://huggingface.co/Supertone/supertonic-3',
   languages: ['en', 'ko', 'ja', 'ar', 'bg', 'cs', 'da', 'de', 'el', 'es', 'et', 'fi', 'fr', 'hi', 'hr', 'hu', 'id', 'it', 'lt', 'lv', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk', 'vi'],
-  // in the order `voice.bin` has them, which is what the engine names them by
-  voices: ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'].map((name) => ({ id: name.toLowerCase(), name, female: name.startsWith('F') })),
+  // in the order `voice.bin` has them, which is what the engine names them by; the names and what each is like are Supertone's own, of its demo
+  voices: [
+    { id: 'f1', name: 'Sarah', female: true, trait: 'mellow' },
+    { id: 'f2', name: 'Lily', female: true, trait: 'playful' },
+    { id: 'f3', name: 'Jessica', female: true, trait: 'announcer' },
+    { id: 'f4', name: 'Olivia', female: true, trait: 'confident' },
+    { id: 'f5', name: 'Emily', female: true, trait: 'gentle' },
+    { id: 'm1', name: 'Alex', female: false, trait: 'dynamic' },
+    { id: 'm2', name: 'James', female: false, trait: 'deep' },
+    { id: 'm3', name: 'Robert', female: false, trait: 'polished' },
+    { id: 'm4', name: 'Sam', female: false, trait: 'youthful' },
+    { id: 'm5', name: 'Daniel', female: false, trait: 'gentle' },
+  ],
   files: huggingFace('csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11', 'cca5a0e6c96e1d2c720986bf7e75fcc81dee3ae4', [
     ['vector_estimator.int8.onnx', 78_400_833, '20cd86fa5c6effedfda0e7cffe5b0569ca401c440a0c3a1d72bf39286c0db3fd'],
     ['text_encoder.int8.onnx', 36_416_150, 'c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff'],

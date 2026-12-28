@@ -1,5 +1,5 @@
-import type { WorkspaceInfo } from '../../connection/protocol.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import type { WorkspaceInfo } from '../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { startWarning, type StartPoint } from '../../core/projects/workspace.ts';
 
 const locale = navigator.language;

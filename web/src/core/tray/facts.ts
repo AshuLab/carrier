@@ -1,10 +1,10 @@
-import type { CallState } from '../call/call.ts';
+import type { CallState } from '../../../../src/client/call/call.ts';
 import type { DictationEntry } from '../dictation/history.ts';
 import type { ListHost } from '../sessions/lists.ts';
 import type { EpicKey, Snapshot } from '../fleet/epics/rows.ts';
 import type { Standing } from '../fleet/standing.ts';
 import type { AwakeState } from '../keep-awake/keep-awake.ts';
-import type { Preferences } from '../preferences/preferences.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 import type { SessionRow } from '../sessions/rows.ts';
 
 /** What the tray is drawn from. */

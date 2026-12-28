@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Dot } from '@/components/Dot';
 import { RowGroup } from '@/components/Rows';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../../core/copy/copy.generated.ts';
-import type { PreferencesStore } from '../../../core/preferences/preferences.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../../src/client/preferences/preferences.ts';
 import { SwitchRow } from '../preference-rows.tsx';
 import { Preview } from '../Preview.tsx';
 

@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
 import type { FakeConversation } from '../../src/sessions/fake.ts';
-import { callStore } from '../src/core/call/call.ts';
-import { SILENCE } from '../src/core/audio/bands.ts';
-import type { CallEngine, Heard } from '../src/core/call/engine.ts';
-import { callLog } from '../src/core/call/log.ts';
-import { conversationStore } from '../src/core/chat/conversation.ts';
-import { preferencesStore } from '../src/core/preferences/preferences.ts';
-import { sessionsStore } from '../src/core/sessions/sessions.ts';
+import { callStore } from '../../src/client/call/call.ts';
+import { SILENCE } from '../../src/client/audio/bands.ts';
+import type { CallEngine, Heard } from '../../src/client/call/engine.ts';
+import { callLog } from '../../src/client/call/log.ts';
+import { conversationStore } from '../../src/client/chat/conversation.ts';
+import { preferencesStore } from '../../src/client/preferences/preferences.ts';
+import { sessionsStore } from '../../src/client/sessions/sessions.ts';
 import { conversation, ends, eventually } from './carrier.fixture.ts';
 
 /** Ears and a voice with no sound: what is said is a list, and a sentence lasts until the test ends it. */

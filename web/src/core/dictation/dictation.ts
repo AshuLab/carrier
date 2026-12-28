@@ -1,7 +1,7 @@
 import type { AskMachine } from '../../connection/machine.ts';
 import { resource } from '../base/resource.ts';
-import { store } from '../base/store.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { sendRecording } from './recording.ts';
 import { dictationSession, type DictationField, type Dictated, type Listen } from './session.ts';
 import type { Range } from './tentative-text.ts';

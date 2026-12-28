@@ -1,14 +1,14 @@
 import type { Tone } from '@/components/Dot';
 import type { Turning } from '@/components/WorkingRing';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.generated.ts';
 import { clockWords } from '../../core/preferences/time.ts';
 import type { Losses } from '../../core/sessions/actions.ts';
 import type { SessionGroup, SessionSort } from '../../core/sessions/groups.ts';
 import type { SessionRow, SessionStatus } from '../../core/sessions/rows.ts';
 import type { SnoozeOption } from '../../core/sessions/snooze.ts';
-import { pendingWork } from '../../core/sessions/activity.ts';
-import type { ListedSession } from '../../core/sessions/sessions.ts';
+import { pendingWork } from '../../../../src/client/sessions/activity.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 
 const locale = navigator.language;
 

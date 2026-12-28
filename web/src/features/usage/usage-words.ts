@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { ProviderUsage, Quota } from '../../core/usage/quotas.ts';
 import { spanWords } from '../span-words.ts';
 

@@ -3,7 +3,7 @@ import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { NumberField } from '@/components/NumberField';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { FleetConfig } from '../../../core/settings/roles.ts';
 import { SwitchRow } from '../preference-rows.tsx';
 import type { SettingsProps } from '../settings-props.ts';

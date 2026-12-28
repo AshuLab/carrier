@@ -7132,6 +7132,23 @@
         }
       }
     },
+    "callsVoiceTrait.announcer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear, announcer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clara, de locución"
+          }
+        }
+      }
+    },
     "callsVoiceTrait.bright": {
       "extractionState": "manual",
       "localizations": {
@@ -7179,6 +7196,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alegre, clara"
+          }
+        }
+      }
+    },
+    "callsVoiceTrait.confident": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crisp, confident"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nítida, segura"
+          }
+        }
+      }
+    },
+    "callsVoiceTrait.deep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep, serious"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profunda, seria"
           }
         }
       }
@@ -7281,6 +7332,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Juguetona"
+          }
+        }
+      }
+    },
+    "callsVoiceTrait.polished": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polished, assured"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulida, firme"
           }
         }
       }
@@ -51631,6 +51699,91 @@
         }
       }
     },
+    "phoneCallBoxDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It shows as the call opens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparece al abrir la llamada"
+          }
+        }
+      }
+    },
+    "phoneCallHideWords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide what Carrier says"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar lo que dice Carrier"
+          }
+        }
+      }
+    },
+    "phoneCallSettingsNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept on this host, for every phone and tablet that calls it. A change starts with the next call."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda en este host, para cada teléfono y tableta que lo llame. Un cambio vale desde la próxima llamada."
+          }
+        }
+      }
+    },
+    "phoneCallShowWords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show what Carrier says"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar lo que dice Carrier"
+          }
+        }
+      }
+    },
+    "phoneCallVoiceNotThere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host downloads its voice with the first call. Then you can listen to each one here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host descarga su voz con la primera llamada. Después puedes escuchar cada una aquí."
+          }
+        }
+      }
+    },
     "phoneCameraRefused": {
       "extractionState": "manual",
       "localizations": {
@@ -52860,6 +53013,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leyendo los límites…"
+          }
+        }
+      }
+    },
+    "phoneHostNoProjects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a folder of this host or start a new project, and it shows here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre una carpeta de este host o crea un proyecto nuevo, y aparecerá aquí."
           }
         }
       }
@@ -55729,6 +55899,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajustes"
+          }
+        }
+      }
+    },
+    "phoneShareNoHostLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Carrier and add one, then share again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Carrier y añade uno, y comparte de nuevo."
+          }
+        }
+      }
+    },
+    "phoneShareNoHostTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No remote host yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay servidores"
+          }
+        }
+      }
+    },
+    "phoneShareReason": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show your sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar tus sesiones"
+          }
+        }
+      }
+    },
+    "phoneShareTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar a una sesión"
           }
         }
       }
@@ -102796,6 +103034,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ no hace eso"
+          }
+        }
+      }
+    },
+    "text.call.noSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service does not answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no responde"
+          }
+        }
+      }
+    },
+    "text.call.taken": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another device is in a call with this host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro dispositivo está en una llamada con este host"
           }
         }
       }

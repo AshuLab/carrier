@@ -1,5 +1,5 @@
-import { pendingWork } from './activity.ts';
-import type { ListedSession } from './sessions.ts';
+import { pendingWork } from '../../../../src/client/sessions/activity.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 
 type Facts = Pick<ListedSession, 'state' | 'turn' | 'live' | 'archived' | 'snoozedUntil' | 'background'>;
 

@@ -1,4 +1,4 @@
-import type { ModelStatus } from '../../connection/protocol.ts';
+import type { ModelStatus } from '../../../../src/client/connection/protocol.ts';
 import type { PermissionRow } from '../onboarding/onboarding.ts';
 
 type Mark = 'good' | 'attention' | 'quiet';

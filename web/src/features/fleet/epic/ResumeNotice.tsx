@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { Notice, Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { epicName, RESUME, type EpicActions } from '../../../core/fleet/epics/actions.ts';
 import { attentionOf, type ActiveEpic } from '../../../core/fleet/epics/rows.ts';
 import { resumeDoes, resumeRefusal, stopNotice } from './resume-words.ts';

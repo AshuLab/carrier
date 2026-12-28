@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { onboarding, onboardingSteps, permissionsInTheWay, type Permissions } from './onboarding.ts';
 
 function setUp({ memory = new Map<string, string>(), permissions = {} }: { memory?: Map<string, string>; permissions?: Partial<Permissions> } = {}) {

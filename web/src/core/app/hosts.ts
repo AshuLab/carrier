@@ -1,9 +1,9 @@
 import type { AskMachine } from '../../connection/machine.ts';
-import type { HostRecord } from '../../connection/protocol.ts';
-import type { OpenTransport } from '../../connection/transport.ts';
-import { saver } from '../base/saver.ts';
-import type { HostCopies, OfflineCopies } from '../base/copies.ts';
-import { store } from '../base/store.ts';
+import type { HostRecord } from '../../../../src/client/connection/protocol.ts';
+import type { OpenTransport } from '../../../../src/client/connection/transport.ts';
+import { saver } from '../../../../src/client/base/saver.ts';
+import type { HostCopies, OfflineCopies } from '../../../../src/client/base/copies.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import { conversations } from '../chat/conversations.ts';
 import type { Memory } from '../base/memory.ts';
 import { projectImages } from '../projects/icon-images.ts';
@@ -12,9 +12,9 @@ import { startNow } from '../new-session/start-now.ts';
 import { sessionActions } from '../sessions/actions.ts';
 import { owedMarks } from '../sessions/owed.ts';
 import { usageStore } from '../usage/usage.ts';
-import { sessionsStore } from '../sessions/sessions.ts';
-import { catalogStore } from '../host/catalog.ts';
-import { hostConnection } from '../host/host.ts';
+import { sessionsStore } from '../../../../src/client/sessions/sessions.ts';
+import { catalogStore } from '../../../../src/client/host/catalog.ts';
+import { hostConnection } from '../../../../src/client/host/host.ts';
 
 /** This machine, which is always the first host. */
 export const LOCAL = 'local';

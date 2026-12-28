@@ -1,7 +1,7 @@
-import { Refused } from '../../connection/service.ts';
-import type { HostConnection } from '../host/host.ts';
-import type { ListedSession, SessionsStore } from './sessions.ts';
-import { pendingWork } from './activity.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import type { ListedSession, SessionsStore } from '../../../../src/client/sessions/sessions.ts';
+import { pendingWork } from '../../../../src/client/sessions/activity.ts';
 
 type Owed = { sessionId: string; at: number };
 

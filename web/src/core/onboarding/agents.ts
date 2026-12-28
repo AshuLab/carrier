@@ -1,5 +1,5 @@
 import { accountHarnessNames, localProvidersOf, plainAcpAgents } from '../../../../src/harnesses/names.ts';
-import type { SessionsReplies } from '../../connection/protocol.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
 import type { ChecksState } from '../machine/checks.ts';
 
 type Providers = SessionsReplies['providers'];

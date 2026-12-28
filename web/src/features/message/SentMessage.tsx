@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import type { HostConnection } from '../../core/host/host.ts';
-import { splitQuote } from '../../core/message/composing.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { splitQuote } from '../../../../src/client/message/composing.ts';
 import { sentMessage } from '../../core/message/sent.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { goToQuote, SAID } from '../chat/go-to-quote.ts';
 import { SentFiles, type OpenHere } from './SentFiles.tsx';
 import { SentWords, type Named } from './SentWords.tsx';

@@ -1,5 +1,5 @@
 import { SILENT, type VoiceLevels } from '../audio/levels.ts';
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import { tentativeText, type Heard, type Range } from './tentative-text.ts';
 
 /** What listens and turns it into text. It listens from the call on, and keeps the audio until its model is ready, so the first words are not lost. */

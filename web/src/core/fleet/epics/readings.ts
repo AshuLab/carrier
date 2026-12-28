@@ -1,7 +1,7 @@
-import type { ExecEvent } from '../../../connection/protocol.ts';
-import { Refused } from '../../../connection/service.ts';
+import type { ExecEvent } from '../../../../../src/client/connection/protocol.ts';
+import { Refused } from '../../../../../src/client/connection/service.ts';
 import { resource } from '../../base/resource.ts';
-import { oneAtATime, store } from '../../base/store.ts';
+import { oneAtATime, store } from '../../../../../src/client/base/store.ts';
 import type { Fleet } from '../fleet.ts';
 import type { EpicKey } from './rows.ts';
 

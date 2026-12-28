@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { DownloadIcon, RefreshCwIcon, TriangleAlertIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { updateHelp, updateWords, type Updates } from '../../core/updates/updates.ts';
 
 const locale = navigator.language;

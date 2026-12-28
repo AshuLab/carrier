@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { epicGroups } from '../../core/fleet/epics/groups.ts';
 import { epicRows, type EpicState, type Snapshot } from '../../core/fleet/epics/rows.ts';
-import { preferenceDefaults as chosen } from '../../core/preferences/preferences.generated.ts';
+import { preferenceDefaults as chosen } from '../../../../src/client/preferences/preferences.generated.ts';
 import { fleetControl, startSteps, type Known } from './control-words.ts';
 import { homeLine, progressLine, roomWords, stopLine, turnAction } from './home-words.ts';
 import { besideWords, detailWords, groupCount, groupTitle, progressOf, toolsOf } from './sidebar-words.ts';

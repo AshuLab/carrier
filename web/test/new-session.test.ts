@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { conversationStore } from '../src/core/chat/conversation.ts';
+import { conversationStore } from '../../src/client/chat/conversation.ts';
 import { hostsStore } from '../src/core/app/hosts.ts';
-import { sessionsStore } from '../src/core/sessions/sessions.ts';
+import { sessionsStore } from '../../src/client/sessions/sessions.ts';
 import { carrier, ends, eventually } from './carrier.fixture.ts';
 
 test('a session in a new worktree with a file: nothing is made before it is sent, and a step that fails is tried again', async () => {

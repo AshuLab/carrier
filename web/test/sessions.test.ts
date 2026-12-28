@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { sessionActions } from '../src/core/sessions/actions.ts';
 import { owedMarks } from '../src/core/sessions/owed.ts';
 import { statusOf } from '../src/core/sessions/rows.ts';
-import { sessionsStore } from '../src/core/sessions/sessions.ts';
+import { sessionsStore } from '../../src/client/sessions/sessions.ts';
 import { conversation, ends, eventually } from './carrier.fixture.ts';
 
 test('what the person does to a session is seen at once and kept by the host; what it refuses is put back', async () => {

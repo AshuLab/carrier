@@ -2,7 +2,7 @@ import type { AccountHarness } from '../harnesses/names.ts';
 import { claudeLocalEnv, localKinds, localLabel, localUrl, type LocalProvider } from '../harnesses/local.ts';
 import { ChatRefused, type ChatConversation, type ChatEvent, type ChatOption, type ChatOptionValue, type ChatRunner } from './runner.ts';
 
-// The models of LM Studio and Ollama in a chat (ADR 0120): the agent is the same, and its model is asked to this machine's server.
+// The models of LM Studio and Ollama in a chat (ADR 0123): the agent is the same, and its model is asked to this machine's server.
 // A local model's id is `<server>:<the server's id>`, so a session, a default and a plan name it like any other model and it is never taken for one of the cloud.
 
 /** What a server says of its models: which it has, and the context a loaded one has. Both reject when it does not answer. */

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MonitorSmartphoneIcon, OctagonPauseIcon, ServerIcon } from '@/components/icons';
 import { markOf } from '@/components/marks';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { flows, MAP_WIDTH, mapLayout, needsAttention, type Box, type Machine, type MapLink, type NetworkMap } from '../../../core/machine/network-map.ts';
 import { CarrierMark } from '../../shell/CarrierMark.tsx';
 

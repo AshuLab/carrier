@@ -1,5 +1,5 @@
-import type { ListedSession } from '../sessions/sessions.ts';
-import type { TranscriptEvent } from '../../connection/protocol.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
+import type { TranscriptEvent } from '../../../../src/client/connection/protocol.ts';
 import { endedProcesses, type EndedProcess } from './feed/around.ts';
 import { handedOut, type HandedOut } from './feed/handed.ts';
 import { launchedSubagents } from './feed/launched.ts';

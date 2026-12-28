@@ -1,8 +1,8 @@
-import { store } from '../base/store.ts';
-import type { Calls, CallState } from '../call/call.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { Calls, CallState } from '../../../../src/client/call/call.ts';
 import { ANYWHERE, type Delivered, type Dictation } from '../dictation/dictation.ts';
 import type { DictationState } from '../dictation/session.ts';
-import type { Preferences, PreferencesStore } from '../preferences/preferences.ts';
+import type { Preferences, PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 export type Floats = 'dictation' | 'call' | undefined;
 /** How long it says where the text went; why it was not pasted stays until it is read. */

@@ -3,7 +3,7 @@ import { FileMark } from '@/components/FileMark';
 import { Row } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { ToolRow } from '../../core/machine/checks.ts';
 import { toolDetail, toolState } from './words.ts';
 

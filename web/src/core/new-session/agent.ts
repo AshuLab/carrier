@@ -1,4 +1,4 @@
-import { chooseAll, type Chosen } from '../message/agent-options.ts';
+import { chooseAll, type Chosen } from '../../../../src/client/message/agent-options.ts';
 import { projectAt } from '../projects/workspace.ts';
 import { found, type Draft, type NewSessionState } from './state.ts';
 

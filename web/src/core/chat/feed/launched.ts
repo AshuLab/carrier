@@ -1,4 +1,4 @@
-import type { TranscriptEvent } from '../../../connection/protocol.ts';
+import type { TranscriptEvent } from '../../../../../src/client/connection/protocol.ts';
 import { applyInside, applyTask, field, stopCalls, subagentOf } from './calls.ts';
 import { feedRows } from './feed.ts';
 import type { FeedRow, Subagent } from './rows.ts';

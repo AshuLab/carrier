@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from '@/components/ui/context-menu';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { sessionMenu, type SessionMenuItem } from '../../core/sessions/menu.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import type { SessionDeeds } from './useSessionDeeds.ts';

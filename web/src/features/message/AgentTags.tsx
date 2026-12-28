@@ -1,8 +1,8 @@
-import type { Reference } from '../../connection/protocol.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { HostConnection } from '../../core/host/host.ts';
-import { shownOptions } from '../../core/message/agent-options.ts';
-import { referencesIn } from '../../core/message/composing.ts';
+import type { Reference } from '../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { shownOptions } from '../../../../src/client/message/agent-options.ts';
+import { referencesIn } from '../../../../src/client/message/composing.ts';
 import { notRead, useAgentOptions } from '../useAgentOptions.ts';
 import { OptionPick } from './OptionPick.tsx';
 

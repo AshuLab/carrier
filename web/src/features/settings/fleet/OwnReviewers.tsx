@@ -3,7 +3,7 @@ import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { identityKey, identityOfProfile, type Identity } from '../../../core/settings/identities.ts';
 import { keyFor, repoExtras, type FleetConfig } from '../../../core/settings/roles.ts';
 import type { SettingsProps } from '../settings-props.ts';

@@ -1,6 +1,6 @@
 import { PencilIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { useScratch } from './useScratch.ts';
 import type { App } from './useSessionDeeds.ts';
 

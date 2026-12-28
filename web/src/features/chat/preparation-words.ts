@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { Preparation, PreparationStep } from '../../core/chat/feed/preparations.ts';
 
 const locale = navigator.language;

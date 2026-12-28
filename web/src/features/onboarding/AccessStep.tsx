@@ -2,7 +2,7 @@ import { Problem } from '@/components/Notice';
 import { Badge } from '@/components/ui/badge';
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { detailOf, shortOf } from '../message/option-words.ts';
 
 const locale = navigator.language;

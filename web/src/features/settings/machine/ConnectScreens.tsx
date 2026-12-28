@@ -8,8 +8,8 @@ import { QrCode } from '@/components/QrCode';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import type { Sharing } from '../../../connection/protocol.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import type { Sharing } from '../../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { tunnel, type SharingStore } from '../../../core/machine/sharing.ts';
 
 const locale = navigator.language;

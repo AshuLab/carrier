@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { Disconnected, Refused } from '../../../connection/service.ts';
-import { fakeMemory, settled } from '../../base/fake.ts';
-import type { HostConnection } from '../../host/host.ts';
-import type { AttachedFile } from '../../message/attachments.ts';
+import { Disconnected, Refused } from '../../../../../src/client/connection/service.ts';
+import { fakeMemory, settled } from '../../../../../src/client/base/fake.ts';
+import type { HostConnection } from '../../../../../src/client/host/host.ts';
+import type { AttachedFile } from '../../../../../src/client/message/attachments.ts';
 import type { Fleet } from '../fleet.ts';
 import { blockedBy, canSend, epicAnswers, type AnswerState, type Asked } from './answers.ts';
 import type { EpicDetail } from './history.ts';

@@ -1,4 +1,4 @@
-import type { TranscriptEvent } from '../../../connection/protocol.ts';
+import type { TranscriptEvent } from '../../../../../src/client/connection/protocol.ts';
 import type { Call, Of, Subagent, ToolKind } from './rows.ts';
 
 // The calls of tools, of the agent and of its subagents.

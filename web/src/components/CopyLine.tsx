@@ -2,7 +2,7 @@ import { CheckIcon, CopyIcon } from '@/components/icons';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
-import * as copy from '../core/copy/copy.generated.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 

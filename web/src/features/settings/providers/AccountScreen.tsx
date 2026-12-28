@@ -8,7 +8,7 @@ import { colorMark, iconMark, noColorMark } from '@/components/mark-choices';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { roleEfforts } from '../../../core/settings/roles.ts';
 import { useProblem } from '../fleet/FleetSettings.tsx';
 import { useRoleModels } from '../fleet/role-rows.tsx';

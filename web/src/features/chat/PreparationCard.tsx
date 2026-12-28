@@ -2,8 +2,8 @@ import { FoldCard, FoldRow } from '@/components/FoldCard';
 import { Notice } from '@/components/Notice';
 import { useNow } from '@/hooks/use-now';
 import type { Preparation, PreparationStep } from '../../core/chat/feed/preparations.ts';
-import { codedWords } from '../../core/copy/coded.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import { codedWords } from '../../../../src/client/copy/coded.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { durationWords } from './figures.ts';
 import { titleOfPreparation, wordsOfStep } from './preparation-words.ts';
 

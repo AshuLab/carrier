@@ -19,8 +19,8 @@ public final class FixtureHosts: @unchecked Sendable {
         public let thisMac: [[String: Any]]
         let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?, book: [String: Any])]
 
-        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list; `empty` leaves every host with none, for the empty list.
-        public init(fixtures: String, generated: Int = 0, empty: Bool = false) throws {
+        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list; `empty` leaves every host with none, for the empty list, and `noProjects` with no project.
+        public init(fixtures: String, generated: Int = 0, empty: Bool = false, noProjects: Bool = false) throws {
             let path = fixtures + "/hosts.json"
             guard let file = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any], let hosts = file["hosts"] as? [[String: Any]]
             else { throw FixtureError.unreadable(path) }
@@ -30,7 +30,7 @@ public final class FixtureHosts: @unchecked Sendable {
                 guard let name = host["name"] as? String else { return nil }
                 let given = empty ? [] : host["sessions"] as? [[String: Any]] ?? []
                 let sessions = (given + (host["access"] as? String == "down" || empty ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], Self.relativeUsage(host["usage"] as? [String: Any] ?? [:], nowMs: now), host["serverId"] as? String, host["access"] as? String, host)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], Self.relativeUsage(host["usage"] as? [String: Any] ?? [:], nowMs: now), host["serverId"] as? String, host["access"] as? String, noProjects ? host.filter { $0.key != "projects" } : host)
             }
         }
 
@@ -147,6 +147,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var followers: [(connection: NWConnection, ids: Set<String>)] = []
     /// The revision of the list: `subscribe` says 1, each mark makes the next.
     private var revision = 1
+    /// What is chosen for the calls of phones (FixtureHosts+Call.swift), under `lock`.
+    private var calls = FixtureCallSettings()
     /// How many worktree names were suggested, so each ask is another name.
     private var suggestions = 0
     /// What the host says of its agents and accounts (`hosts.json`'s `offers`), with the revision it works out.
@@ -161,6 +163,9 @@ private final class FixtureHostServer: @unchecked Sendable {
     /// What the host's entry of `hosts.json` says of its projects and folders (`projects`, `workspaces`), which a new session reads (FixtureHosts+NewSession.swift).
     private let book: [String: Any]
     private let projectPages: FixtureProjectPages
+    private let uploads = FixtureUploads()
+    /// Where the files it is sent go, a folder of its own that ends with it.
+    private let pending = NSTemporaryDirectory() + "carrier-fixture-pending-\(UUID().uuidString)"
     private let name: String
     /// The id the host says in `hostInfo` (`hosts.json`'s `serverId`); a host with none refuses `hostInfo` like any request it does not know, so it has no id and is never the same server as another.
     private let serverId: String?
@@ -189,19 +194,6 @@ private final class FixtureHostServer: @unchecked Sendable {
         })
 
     private func session(id: String) -> [String: Any]? { lock.withLock { sessions.first { $0["id"] as? String == id } } }
-
-    /// What `list` says: a session with a `parentSessionId` is a provider run and the list leaves it out, as the real host's does; its parent says it in `children`, which wait for the person while the run waits for its answer.
-    private static func listed(_ sessions: [[String: Any]], archived: Bool) -> [[String: Any]] {
-        sessions.filter { ($0["archived"] as? Bool ?? false) == archived && $0["parentSessionId"] == nil }.map { parent in
-            let runs = sessions.filter { $0["parentSessionId"] as? String == parent["id"] as? String }
-            guard runs.isEmpty == false else { return parent }
-            var listed = parent
-            listed["children"] = runs.map { run in
-                ["id": run["id"] ?? "", "agent": run["agent"] ?? "claude", "harness": run["harness"] ?? "claude", "state": run["state"] ?? "idle", "title": run["title"] ?? "", "needsPerson": run["state"] as? String == "waiting_approval"] as [String: Any]
-            }
-            return listed
-        }
-    }
 
     /// Runs `change` under the lock and, when it changed the list, says so to the connections that follow it.
     private func changed(_ change: () -> Bool) {
@@ -261,6 +253,7 @@ private final class FixtureHostServer: @unchecked Sendable {
         gate?.stop()
         listener.cancel()
         open.forEach { $0.cancel() }
+        try? FileManager.default.removeItem(atPath: pending)
     }
 
     private var agentList: [[String: Any]] { offers["agents"] as? [[String: Any]] ?? [] }
@@ -279,6 +272,14 @@ private final class FixtureHostServer: @unchecked Sendable {
         for listener in told { say(listener, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) }
     }
 
+    private func setDraft(_ draft: [String: Any]?, of id: String?) {
+        changed {
+            guard let at = sessions.firstIndex(where: { $0["id"] as? String == id }), draft != nil || sessions[at]["draft"] != nil else { return false }
+            sessions[at]["draft"] = draft
+            return true
+        }
+    }
+
     private func say(_ connection: NWConnection, _ text: String) {
         let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
         let context = NWConnection.ContentContext(identifier: "text", metadata: [metadata])
@@ -292,7 +293,7 @@ private final class FixtureHostServer: @unchecked Sendable {
                 switch command {
                 case "list":
                     let archived = request["archived"] as? Bool ?? false
-                    let (rows, unsent) = lock.withLock { (Self.listed(sessions, archived: archived), archived ? [] : drafts) }
+                    let (rows, unsent) = lock.withLock { (FixtureSessionsList.listed(sessions, archived: archived), archived ? [] : drafts) }
                     let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows, "newDrafts": unsent], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
                 case "subscribe":
@@ -371,8 +372,17 @@ private final class FixtureHostServer: @unchecked Sendable {
                 case "deleteNewDraft":
                     changed { drafts.removeAll { $0["id"] as? String == request["draftId"] as? String }; return true }
                     say(connection, FixtureNewSession.line(id, [String: Any]()))
+                case "setDraft":
+                    setDraft(request["draft"] as? [String: Any], of: request["sessionId"] as? String)
+                    say(connection, FixtureNewSession.line(id, [String: Any]()))
                 case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "endedWork", "clearWork", "sessionPage":
+                    // as the real host: what is sent takes the draft with it
+                    if command == "send" { setDraft(nil, of: request["sessionId"] as? String) }
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
+                case "settings", "change", "sample":
+                    say(connection, lock.withLock { calls.reply(command, id: id, request: request) })
+                case "beginAttachment", "putAttachmentChunk", "finishAttachment", "discardAttachment":
+                    say(connection, uploads.reply(id, request, pending: pending).map { String(decoding: $0, as: UTF8.self) } ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)
                 }

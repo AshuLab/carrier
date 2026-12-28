@@ -1,7 +1,7 @@
 import { InfoTip } from '@/components/InfoTip';
 import { Row } from '@/components/Rows';
 import { Switch } from '@/components/ui/switch';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { StepProps } from './FleetSetupPage.tsx';
 
 const locale = navigator.language;

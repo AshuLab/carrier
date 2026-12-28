@@ -67,12 +67,14 @@ else if (cli.flags.help) {
       case 'chat':
       case 'sessions-host':
       case 'audio-host':
+      case 'call-host':
         // the sessions service, its client and the audio core run from the Carrier folder alone (ADR 0034), not from an engine config
         if (cli.flags.config !== undefined) throw new CliError(2, `carrier ${cli.command} takes no --config: it runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)`);
         if (cli.command === 'chat') exit = await (await import('./commands/chat.ts')).chatCommand(cli.flags);
         else {
           process.title = `carrier-${cli.command}`; // what `ps` and Activity Monitor show instead of `node`
           if (cli.command === 'sessions-host') await (await import('./commands/sessions-host.ts')).sessionsHostCommand(); // runs until stopped
+          else if (cli.command === 'call-host') await (await import('./commands/call-host.ts')).callHostCommand(folder); // runs until stopped
           else await (await import('./commands/audio-host.ts')).audioHostCommand(); // runs until stopped
         }
         break;

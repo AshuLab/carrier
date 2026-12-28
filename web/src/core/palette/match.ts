@@ -1,6 +1,6 @@
 // How what is typed finds a name, the same as the Mac's (`apple/Sources/CarrierCore/Palette/PaletteMatch.swift`).
 
-import { fold } from '../base/fold.ts';
+import { fold } from '../../../../src/client/base/fold.ts';
 
 const LEAST_LETTERS = 3;
 

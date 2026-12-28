@@ -15,10 +15,10 @@ export const HEARTBEAT_MS = 30_000;
 export const BUFFER_HIGH = 1024 * 1024;
 export const BUFFER_LOW = 256 * 1024;
 
-const serviceNames = ['engine', 'sessions', 'audio'] as const;
+const serviceNames = ['engine', 'sessions', 'audio', 'call'] as const;
 export type ServiceName = (typeof serviceNames)[number];
 /** The services a client of another machine may reach: each one's Unix socket. */
-export type RemoteSockets = Record<Exclude<ServiceName, 'audio'>, string>;
+export type RemoteSockets = Record<'engine' | 'sessions', string> & { /** The calls of phones. */ call?: string };
 /** The Unix socket of each service a server offers. The audio core is for this machine only (ADR 0118). */
 export type ServiceSockets = RemoteSockets & { audio?: string };
 /** How to start a service that is not running. */

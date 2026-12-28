@@ -5,8 +5,8 @@ import { GitPullRequestIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { webAddress } from '@/components/WebLink';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { ListedSession } from '../../core/sessions/sessions.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 import { pullRequestLook, type PullRequest } from './session-words.ts';
 
 const locale = navigator.language;

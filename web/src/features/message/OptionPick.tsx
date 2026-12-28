@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LONG_LIST, SearchSelect } from '@/components/SearchSelect';
-import type { ChatOption } from '../../connection/protocol.ts';
+import type { ChatOption } from '../../../../src/client/connection/protocol.ts';
 import { detailOf, labelOf } from './option-words.ts';
 
 /** One option of an agent in a line of tools, with what each of its values does. */

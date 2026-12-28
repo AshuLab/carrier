@@ -1,4 +1,4 @@
-import type { TranscriptEvent } from '../../../connection/protocol.ts';
+import type { TranscriptEvent } from '../../../../../src/client/connection/protocol.ts';
 import type { FeedRow, Of, Row } from './rows.ts';
 
 // What a screen shows around a transcript, read from it.

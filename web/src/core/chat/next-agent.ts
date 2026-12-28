@@ -1,4 +1,4 @@
-import { choose, chooseAll, shownOptions, type Chosen } from '../message/agent-options.ts';
+import { choose, chooseAll, shownOptions, type Chosen } from '../../../../src/client/message/agent-options.ts';
 import type { Box } from './box-state.ts';
 
 /** Who gets the next message and with what options, while its agent does not run. */

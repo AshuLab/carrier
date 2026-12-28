@@ -2,8 +2,8 @@ import { PencilIcon, XIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Item } from '@/components/ui/item';
 import type { MessageBox } from '../../core/chat/message-box.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { HostConnection } from '../../core/host/host.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 import { SentMessage } from '../message/SentMessage.tsx';
 
 const locale = navigator.language;

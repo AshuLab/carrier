@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { DesktopUpdate } from '../../platform/desktop-bridge.ts';
-import { store } from '../base/store.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { isOldEnough, updatesStore, updateWords } from './updates.ts';
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.parse('2026-12-20T00:00:00Z') }));

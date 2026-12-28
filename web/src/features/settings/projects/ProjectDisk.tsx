@@ -5,7 +5,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { ShareBar, ShareDot } from '@/components/ShareBar';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { FinishedWork } from './FinishedWork.tsx';
 import { diskWords, sizeWords } from './project-words.ts';
 import { holdsWords } from './ref-words.ts';

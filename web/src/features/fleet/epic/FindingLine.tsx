@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { Badge } from '@/components/ui/badge';
 import { webAddress } from '@/components/WebLink';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 type Props = { title: string; url: string | null; /** What became of it; a suggestion has none. */ mark?: string; isFixed?: boolean; /** It blocks nothing. */ isMinor?: boolean; /** The mark was told by the title. */ isApproximate?: boolean };

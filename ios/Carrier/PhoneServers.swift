@@ -16,6 +16,8 @@ import Observation
     @ObservationIgnored private var fixtureHosts: FixtureHosts?
     /// Keeps the session cache with the servers and their lists (ADR 0094); none when the app has no cache folder (`SessionCache.appRoot`).
     let cacheKeeper = SessionCacheKeeper.app
+    /// None in fixture mode but with `--fixture-share`, which tells the share sheet of the fake servers.
+    @ObservationIgnored private var shareKeeper: ShareKeeper?
 
     /// Fixture mode's `--fixture-chat-down`.
     func stopFixtureHosts() { fixtureHosts?.stopAll() }
@@ -31,6 +33,7 @@ import Observation
             script = FixtureScript()
             sidebarStore = SidebarStore()
             cacheKeeper?.keep(with: connections, all: .shared)
+            shareKeeper = ShareKeeper(registry: registry)
             return
         }
         let fixtureDefaults = UserDefaults(suiteName: "dev.ashulab.carrier.ios.fixture") ?? .standard
@@ -43,7 +46,7 @@ import Observation
             let arguments = CommandLine.arguments
             let many = arguments.firstIndex(of: "--fixture-many").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil } ?? 0
             fixtureHosts = try FixtureHosts(
-                plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path, generated: many, empty: arguments.contains("--fixture-no-sessions")), registry: registry,
+                plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path, generated: many, empty: arguments.contains("--fixture-no-sessions"), noProjects: arguments.contains("--fixture-no-projects")), registry: registry,
                 down: arguments.contains("--fixture-host-down"), reading: false)
             let older = try fixtureHosts?.serverOnProtocol(1, serverId: "5e1f0000-0000-4000-8000-0000000000b1")
             script = FixtureScript(hosts: hosts, registry: registry, older: older)
@@ -68,12 +71,13 @@ import Observation
             FileHandle.standardError.write(Data("carrier: --fixture failed: \(error)\n".utf8))
             exit(1)
         }
+        if CommandLine.arguments.contains("--fixture-share") { shareKeeper = ShareKeeper(registry: registry) }
         cacheKeeper?.keep(with: connections, all: .shared)
     }
 }
 
 /// Fixture mode's help for walking the onboarding without a camera. Each fixture server is a chip that plays what scanning its code gives; the launch arguments `--fixture-step <welcome|connect|done>`,
-/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed>` (the Remote Hosts tab's screens), `--fixture-tab <sessions|projects|servers|settings>` put a screen or a state on the Simulator without tapping, for a screenshot.
+/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed|call|calls|projects>` (the Remote Hosts tab's screens), `--fixture-tab <sessions|projects|servers|settings>` put a screen or a state on the Simulator without tapping, for a screenshot.
 struct FixtureScript {
     struct Chip {
         let name: String
@@ -83,7 +87,7 @@ struct FixtureScript {
     var chips: [Chip] = []
     private(set) var step: OnboardingView.Step?
     private let enter: String?
-    /// `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed>` opens the Remote Hosts tab on that screen, `--fixture-server <name>` says which server's page (the first by default).
+    /// `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed|call|calls|projects>` opens the Remote Hosts tab on that screen, `--fixture-server <name>` says which server's page (the first by default).
     private(set) var open: ServersView.Screen?
     private(set) var openName: String?
     /// `--fixture-tab <sessions|projects|servers|settings>` opens the app on that tab (`--fixture-open` opens the Remote Hosts tab).

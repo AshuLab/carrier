@@ -1,4 +1,4 @@
-import type { SessionsRequest } from '../../../connection/protocol.ts';
+import type { SessionsRequest } from '../../../../../src/client/connection/protocol.ts';
 import type { Missing } from '../standing.ts';
 import { hasIdentity, identitiesOf, isSameIdentity, type SetupFacts } from './facts.ts';
 import type { Identity } from '../../settings/identities.ts';

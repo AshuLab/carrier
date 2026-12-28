@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import type { HostConnection } from '../host/host.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 import { pageHeight, pageHtml, pageLink } from './pages.ts';
 
 test('a page is asked for once, and its words are read as written', async () => {

@@ -27,10 +27,16 @@ struct RootShell: View {
     @Environment(\.verticalSizeClass) private var height
     @State private var addingServer = false
     @State private var picking: Picking?
+    @State private var calling: Calling?
     /// The projects of every server, which the Projects tab lists and New session opens with: read from launch, so the sheet does not fill in while it rises.
     @State private var picker: NewSessionPicker
     @Environment(AppLock.self) private var lock
     @Environment(\.pieceTheme) private var theme
+
+    private struct Calling: Identifiable {
+        let id = UUID()
+        let record: ServerRecord?
+    }
 
     /// The sheet that picks where a new session runs, with the picker it lists.
     private struct Picking: Identifiable {
@@ -85,7 +91,13 @@ struct RootShell: View {
         .environment(\.wideLayout, wide)
         .environment(\.chatHandover, conversations)
         .onChange(of: list.viewing) { if let now = list.viewing { shown = now } }
-        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, startSession: startSession, newChat: { newChat($0) }, forgetDraft: forgetDraft, forgetSessionDraft: { conversations.discardDraft(of: $0) }))
+        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, addProject: addProject, startSession: startSession, newChat: { newChat($0) }, forgetDraft: forgetDraft, forgetSessionDraft: { conversations.discardDraft(of: $0) }, call: { calling = Calling(record: $0) }))
+        // held by a view that stays: the page it starts from, and all of `split` and `tabs`, are made again when the phone folds, and that would hang up
+        .background {
+            Color.clear.fullScreenCover(item: $calling) { calling in
+                if let record = calling.record { CallScreen(record).themed() } else { CallShowcase().themed() }
+            }
+        }
         .sheet(item: $picking) { picking in
             NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
         }
@@ -166,6 +178,10 @@ struct RootShell: View {
 
     private func newSession(only: String?, opening: PickerRoute.Start? = nil) {
         picking = Picking(picker: NewSessionPicker(connections: servers.connections, only: only, sharing: picker), opening: opening)
+    }
+
+    private func addProject(_ start: PickerRoute.Start) {
+        switch start { case .folder(let host), .newProject(let host): newSession(only: host, opening: start) }
     }
 
     private func startSession(_ start: NewChatStart) {

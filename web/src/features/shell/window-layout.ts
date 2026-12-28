@@ -1,4 +1,4 @@
-import type { Preferences } from '../../core/preferences/preferences.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 
 /** How the window is laid out, as the person chose: its panels as cards or resting on it, and the sidebar with a color of its own or the window's. */
 export function windowLayout({ 'appearance.cards': cards, 'appearance.cardBorder': border, 'appearance.sidebarSolid': solid }: Preferences, hasPicture: boolean) {

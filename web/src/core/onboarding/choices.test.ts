@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import type { Ask } from '../../connection/service.ts';
+import type { Ask } from '../../../../src/client/connection/service.ts';
 import { agentsOf } from './agents.ts';
 import { accessesOf, agentShown, choicesStore } from './choices.ts';
 

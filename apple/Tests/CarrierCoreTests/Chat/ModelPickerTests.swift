@@ -79,3 +79,11 @@ private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy"
     #expect(ids(["Opus 5.6", "Sonnet 5.6", "Haiku 5.5", "Opus 5", "Opus 5.10", "Haiku 4.5", "Opus 5.5"]) == [["Opus 5.10", "Opus 5.6", "Opus 5.5", "Opus 5"], ["Sonnet 5.6"], ["Haiku 5.5", "Haiku 4.5"]])
     #expect(ids(["GPT-5.6-Luna", "GPT-6-Luna", "Gemini Neon"]) == [["GPT-6-Luna", "GPT-5.6-Luna"], ["Gemini Neon"]])
 }
+
+@Test func aSessionOnALocalModelIsToldByItsOptionAndItsTurnsNameTheModelAlone() {
+    let on = { (model: String) in runsOnLocalModel([ChatOption(id: "model", label: "Model", values: [], current: model)]) }
+    #expect(on("lmstudio:qwen/qwen3-4b") && on("ollama:qwen3:8b"))
+    #expect(on("opus") == false && on("lmstudio/qwen") == false && runsOnLocalModel([]) == false)
+    #expect(TurnSummary(model: "lmstudio:qwen/qwen3-4b").shortModel == "qwen3-4b")
+    #expect(TurnSummary(model: "ollama:qwen3:8b").shortModel == "qwen3:8b")
+}

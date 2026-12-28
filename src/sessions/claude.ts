@@ -5,6 +5,7 @@ import { resolve as resolvePath } from 'node:path';
 import { query as sdkQuery, USAGE_LIMIT_ERROR_PREFIXES, type ModelInfo, type PermissionResult, type PermissionUpdate, type Query, type SDKMessage, type SDKUserMessage, type SlashCommand } from '@anthropic-ai/claude-agent-sdk';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
+import { localUrl } from '../harnesses/local.ts';
 import { readClaudeTitle } from './claude-title.ts';
 import { endGroup, resolveAgentBinary } from './group.ts';
 import { ChatRefused, type ChatLaunch, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner, type ChatUsage } from './runner.ts';
@@ -165,6 +166,8 @@ class ClaudeConversation implements ChatConversation {
   private lastModel: string | undefined;
   /** What the turn's last model call of its own (not a subagent's) read: the context at the turn's end. The result's `usage` adds every call up, which is not it. */
   private lastContext: number | undefined;
+  /** LM Studio's `input_tokens` already holds what came from the cache, which Anthropic counts apart. */
+  private cacheInInput = false;
   private lastUuid: string | undefined;
   /** The reset the CLI's own message about a usage limit gave, held until the turn's result says whether it was one (epoch ms). */
   private limitResetsAt: number | undefined;
@@ -194,6 +197,7 @@ class ClaudeConversation implements ChatConversation {
   }
 
   async start(deps: ClaudeChatDeps, { folder, binary, env, extraArgs, mcp, instructions }: { folder: string; binary: string; env: NodeJS.ProcessEnv; extraArgs: Record<string, string | null>; mcp?: { serverName: string; url: string; token: string; tools?: string[] }; instructions?: string }) {
+    this.cacheInInput = env.ANTHROPIC_BASE_URL === localUrl.lmstudio;
     const spawnOwn = deps.spawn && ((o: Parameters<NonNullable<ClaudeChatDeps['spawn']>>[0]) => {
       const child = deps.spawn!(o);
       this.pid = (child as { pid?: number }).pid;
@@ -503,7 +507,7 @@ class ClaudeConversation implements ChatConversation {
         if (parentCallId === undefined && typeof m.message?.model === 'string' && m.message.model !== '<synthetic>') {
           this.lastModel = m.message.model;
           const read = (key: string) => (typeof m.message?.usage?.[key] === 'number' ? (m.message.usage[key] as number) : 0);
-          const context = read('input_tokens') + read('cache_read_input_tokens') + read('cache_creation_input_tokens');
+          const context = read('input_tokens') + (this.cacheInInput ? 0 : read('cache_read_input_tokens')) + read('cache_creation_input_tokens');
           if (context > 0) this.lastContext = context;
         }
         const events: ChatEvent[] = [];
@@ -588,6 +592,7 @@ class ClaudeConversation implements ChatConversation {
     }
     const usage: ChatUsage = {};
     for (const [key, value] of Object.entries((m.usage ?? {}) as Record<string, unknown>)) if (typeof value === 'number') usage[key] = value;
+    if (this.cacheInInput && usage.input_tokens !== undefined) usage.input_tokens = Math.max(0, usage.input_tokens - (usage.cache_read_input_tokens ?? 0));
     if (typeof m.total_cost_usd === 'number') usage.total_cost_usd = m.total_cost_usd;
     if (context !== undefined) usage.context_tokens = context;
     const model = this.lastModel ?? Object.keys((m.modelUsage ?? {}) as object)[0];

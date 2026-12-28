@@ -15,19 +15,21 @@ struct ContextUsageButton: View {
     let hostName: String?
     /// Whether the agent is answering: its end asks the quotas again, since the turn spent some.
     let busy: Bool
+    /// The session runs on a model of its host's machine: it has a context and no limits.
+    let local: Bool
     @State private var open = false
 
-    private var usage: AccountUsage? { accountUsage(account, in: store.quotas, now: Int(Date().timeIntervalSince1970 * 1000)) }
+    private var usage: AccountUsage? { local ? nil : accountUsage(account, in: store.quotas, now: Int(Date().timeIntervalSince1970 * 1000)) }
 
     var body: some View {
         let usage = usage
         let words = contextRingWords(context: context, usage: usage)
         Button { open.toggle() } label: { EmptyView() }
-            .buttonStyle(ContextRingStyle(context: context?.share, limit: usage?.ringWindow?.shape.used, stale: usage?.stale == true))
+            .buttonStyle(ContextRingStyle(context: context?.share, limit: usage?.ringWindow?.shape.used, stale: usage?.stale == true, limited: local == false))
             .help(words)
             .accessibilityLabel(Copy.usageRingNone())
             .accessibilityValue(words)
-            .popover(isPresented: $open, arrowEdge: .top) { ContextUsageDetail(context: context, account: account, store: store, hostName: hostName, usage: usage, close: { open = false }) }
+            .popover(isPresented: $open, arrowEdge: .top) { ContextUsageDetail(context: context, account: account, store: store, hostName: hostName, usage: usage, local: local, close: { open = false }) }
             // asked when it appears, when a turn ends and when the popover opens, and never more than once a minute (the host's own)
             .task { await store.loadUnlessRecent() }
             .onChange(of: busy) { _, working in if working == false { Task { await store.loadUnlessRecent() } } }
@@ -39,13 +41,15 @@ private struct ContextRingStyle: ButtonStyle {
     let context: Double?
     let limit: Double?
     let stale: Bool
+    let limited: Bool
 
-    func makeBody(configuration: Configuration) -> some View { Face(context: context, limit: limit, stale: stale, pressed: configuration.isPressed) }
+    func makeBody(configuration: Configuration) -> some View { Face(context: context, limit: limit, stale: stale, limited: limited, pressed: configuration.isPressed) }
 
     struct Face: View {
         let context: Double?
         let limit: Double?
         let stale: Bool
+        let limited: Bool
         let pressed: Bool
         @State private var hovering = false
 
@@ -53,7 +57,7 @@ private struct ContextRingStyle: ButtonStyle {
             ZStack {
                 Ring(share: context, diameter: 20)
                 // what the last check said stays, dimmer, while a later one was refused: the detail says it is stale
-                Ring(share: limit, diameter: 12).opacity(stale ? 0.5 : 1)
+                if limited { Ring(share: limit, diameter: 12).opacity(stale ? 0.5 : 1) }
             }
             .frame(width: CarrierButtonStyle.Size.large.height, height: CarrierButtonStyle.Size.large.height)
             .background(Circle().fill(Color.secondary.opacity(pressed ? 0.2 : hovering ? 0.14 : 0)))
@@ -93,6 +97,7 @@ private struct ContextUsageDetail: View {
     let store: UsageStore
     let hostName: String?
     let usage: AccountUsage?
+    let local: Bool
     let close: () -> Void
 
     var body: some View {
@@ -126,6 +131,6 @@ private struct ContextUsageDetail: View {
 
     /// Why there are no meters (`contextLimitsWords` decides).
     private var limitsWords: String {
-        contextLimitsWords(account: account, quotas: store.quotas, failed: store.error != nil, checking: store.isLoading || store.snapshot == nil, host: hostName)
+        local ? Copy.usageLimitsLocal() : contextLimitsWords(account: account, quotas: store.quotas, failed: store.error != nil, checking: store.isLoading || store.snapshot == nil, host: hostName)
     }
 }

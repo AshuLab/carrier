@@ -3482,6 +3482,7 @@
   "usageContextUnknown": "The context is known after the first answer.",
   "usageOpen": "Open Usage",
   "usageLimitsSignedOut": "{name} is signed out.",
+  "usageLimitsLocal": "This model runs on the machine itself, so it has no usage limits.",
   "usageLimitsNone": "No limits to show for this account.",
   "usageLimitsFailed": "The limits could not be read. Open Usage to see why.",
   "usageLimitsFailedOn": "The limits of {host} could not be read.",

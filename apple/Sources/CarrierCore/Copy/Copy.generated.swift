@@ -12901,6 +12901,10 @@ public enum Copy {
         String(localized: "usageLimitsSignedOut \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func usageLimitsLocal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "usageLimitsLocal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func usageLimitsNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "usageLimitsNone", bundle: bundle ?? carrierResources, locale: locale)
     }

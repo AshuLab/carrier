@@ -21,7 +21,7 @@ struct ConversationBox: View {
         guard let connection = HostConnections.shared.connection(for: model.key.host) else { return nil }
         return AnyView(ContextUsageButton(
             context: contextUse(model.rows), account: connection.offers?.account(of: model.agent) ?? model.agent, store: connection.usage,
-            hostName: connection.isLocal ? nil : connection.name, busy: model.busy))
+            hostName: connection.isLocal ? nil : connection.name, busy: model.busy, local: runsOnLocalModel(model.options)))
     }
 
     var body: some View {

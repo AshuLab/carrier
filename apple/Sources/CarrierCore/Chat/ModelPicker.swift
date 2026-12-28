@@ -67,6 +67,11 @@ func unlistedLocalModel(_ id: String) -> ChatOption.Value? {
     return ChatOption.Value(id: id, label: parts[1].split(separator: "/").last.map(String.init) ?? parts[1], detail: server.title, efforts: [], local: true)
 }
 
+/// Whether a session runs on a model of its host's machine: such a one spends none of its account's limits.
+public func runsOnLocalModel(_ options: [ChatOption]) -> Bool {
+    options.first { $0.id == "model" }.flatMap { unlistedLocalModel($0.current) } != nil
+}
+
 /// Models with the title they go under: the ones of the host's machine first, since they are few and an agent's own list is long. One group with no title when none is local.
 public func modelGroups<Model>(_ models: [Model], local: (Model) -> Bool, bundle: Bundle? = nil, locale: Locale = .current) -> [(title: String?, models: [Model])] {
     guard models.contains(where: local) else { return [(nil, models)] }

@@ -4,7 +4,7 @@ import { carrierHome, sessionsPlacesOf } from '../config/places.ts';
 import { installFileLogging } from '../logging/logger.ts';
 import { realClock, type Clock } from '../orchestration/clock.ts';
 import { acquireLock } from '../storage/lock.ts';
-import { listLocalModels } from '../harnesses/local.ts';
+import { listLocalModels, localContext } from '../harnesses/local.ts';
 import { chatAgentsOf } from './account.ts';
 import { createAttachmentUploads } from './attachment-uploads.ts';
 import { sweepPending } from './attachments.ts';
@@ -86,7 +86,7 @@ const realGithub = ({ githubCallTimeoutSeconds }: SessionsSettings): GithubRepos
   branches: (repo) => ghBranches(repo, githubCallTimeoutSeconds * 1000),
 });
 
-const realDeps = (settings: SessionsSettings): SessionsHostDeps => ({ installLogging: installFileLogging, clock: realClock, exit: process.exit, signals: true, runners: { claude: claudeChatRunner(), codex: codexChatRunner(), agy: agyChatRunner(), ...Object.fromEntries(chatHarnessNames.map((name) => [name, acpChatRunner(acpAgents[name])])) }, env: process.env, git: retryingOnLock(realGit), shell: realShell, measure: measureWithDu, token: ghToken, github: realGithub(settings), pulls: ghPullRequests(settings.githubCallTimeoutSeconds * 1000), binaryFound, machine: realMachine, processes: realProcesses, startMcp: startMcpServer, usage: { ports: realUsagePorts, history: realHistoryPorts }, textGenerator: realTextGenerator(), localModels: listLocalModels });
+const realDeps = (settings: SessionsSettings): SessionsHostDeps => ({ installLogging: installFileLogging, clock: realClock, exit: process.exit, signals: true, runners: { claude: claudeChatRunner(), codex: codexChatRunner(), agy: agyChatRunner(), ...Object.fromEntries(chatHarnessNames.map((name) => [name, acpChatRunner(acpAgents[name])])) }, env: process.env, git: retryingOnLock(realGit), shell: realShell, measure: measureWithDu, token: ghToken, github: realGithub(settings), pulls: ghPullRequests(settings.githubCallTimeoutSeconds * 1000), binaryFound, machine: realMachine, processes: realProcesses, startMcp: startMcpServer, usage: { ports: realUsagePorts, history: realHistoryPorts }, textGenerator: realTextGenerator(), localModels: { list: listLocalModels, context: localContext } });
 
 /**
  * Runs the sessions service from the Carrier folder alone (`CARRIER_HOME`, else `~/.carrier`): its own lock, database and socket under

@@ -111045,6 +111045,23 @@
         }
       }
     },
+    "usageLimitsLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This model runs on the machine itself, so it has no usage limits."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este modelo corre en el propio equipo, así que no tiene límites de uso."
+          }
+        }
+      }
+    },
     "usageLimitsNone": {
       "extractionState": "manual",
       "localizations": {

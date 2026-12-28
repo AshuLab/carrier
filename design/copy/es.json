@@ -3482,6 +3482,7 @@
   "usageContextUnknown": "El contexto se conoce después de la primera respuesta.",
   "usageOpen": "Abrir Uso",
   "usageLimitsSignedOut": "{name} no tiene la sesión iniciada.",
+  "usageLimitsLocal": "Este modelo corre en el propio equipo, así que no tiene límites de uso.",
   "usageLimitsNone": "No hay límites que mostrar para esta cuenta.",
   "usageLimitsFailed": "No se pudieron leer los límites. Abre Uso para ver por qué.",
   "usageLimitsFailedOn": "No se pudieron leer los límites de {host}.",

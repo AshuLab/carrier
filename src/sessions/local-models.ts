@@ -5,8 +5,8 @@ import { ChatRefused, type ChatConversation, type ChatEvent, type ChatOption, ty
 // The models of LM Studio and Ollama in a chat (ADR 0120): the agent is the same, and its model is asked to this machine's server.
 // A local model's id is `<server>:<the server's id>`, so a session, a default and a plan name it like any other model and it is never taken for one of the cloud.
 
-/** The models a server has; it rejects when the server does not answer. */
-export type LocalModels = (server: LocalProvider) => Promise<string[]>;
+/** What a server says of its models: which it has, and the context a loaded one has. Both reject when it does not answer. */
+export type LocalModels = { list: (server: LocalProvider) => Promise<string[]>; context: (server: LocalProvider, model: string) => Promise<number | undefined> };
 type Open = Parameters<ChatRunner['open']>[0];
 
 /** What points each agent at a server, for this one process: nothing is written in the agent's own files. */
@@ -33,14 +33,14 @@ export function localModel(id: string | undefined): { server: LocalProvider; mod
 }
 
 /** What an agent offers, with the models of this machine after its own; an account that names a server has only that server's. */
-export async function withLocalModels(options: ChatOption[], harness: AccountHarness, account: LocalProvider | undefined, list: LocalModels): Promise<ChatOption[]> {
+export async function withLocalModels(options: ChatOption[], harness: AccountHarness, account: LocalProvider | undefined, servers: LocalModels): Promise<ChatOption[]> {
   if (pointAt[harness] === undefined) return options;
-  const found = (await Promise.all((account === undefined ? localKinds : [account]).map(async (server) => (await list(server).catch(() => [])).map((model) => valueOf(server, model))))).flat();
+  const found = (await Promise.all((account === undefined ? localKinds : [account]).map(async (server) => (await servers.list(server).catch(() => [])).map((model) => valueOf(server, model))))).flat();
   return options.map((option) => (option.id === 'model' ? { ...option, values: [...(account === undefined ? option.values : []), ...found] } : option));
 }
 
 /** Runs an agent on a local model when its model is one, or when its account names a server. It never falls back to the cloud: a server that is off or a model that is gone refuses. */
-export function withLocal(runner: ChatRunner, harness: AccountHarness, account: LocalProvider | undefined, list: LocalModels): ChatRunner {
+export function withLocal(runner: ChatRunner, harness: AccountHarness, account: LocalProvider | undefined, servers: LocalModels): ChatRunner {
   return {
     async open(args) {
       const { model: asked, effort: _, ...rest } = args.options ?? {};
@@ -49,20 +49,28 @@ export function withLocal(runner: ChatRunner, harness: AccountHarness, account: 
       if (server === undefined) return runner.open(args);
       const point = pointAt[harness];
       if (point === undefined) throw new ChatRefused('agent.noLocalModels', 'This agent cannot use a model of this machine');
-      const models = await list(server).catch(() => {
+      const models = await servers.list(server).catch(() => {
         throw new ChatRefused('agent.localServerDown', `${localLabel[server]} is not answering at ${localUrl[server]}; start it and try again`, { server: localLabel[server], url: localUrl[server] });
       });
       const wanted = named?.model ?? (asked === 'default' ? undefined : asked);
       const model = wanted ?? models[0];
       if (model === undefined || !models.includes(model)) throw new ChatRefused('agent.localModelGone', `${localLabel[server]} does not have the model "${model ?? ''}"`, { server: localLabel[server], model: model ?? '' });
       const local = { ...args, options: { ...rest, model } };
-      return onLocal(await runner.open({ ...local, ...point(local, server, model) }), valueOf(server, model));
+      return onLocal(await runner.open({ ...local, ...point(local, server, model) }), valueOf(server, model), () => servers.context(server, model));
     },
   };
 }
 
 /** A conversation on a local model keeps it: the agent's other models are of the cloud, and this process no longer reaches them. */
-function onLocal(inner: ChatConversation, value: ChatOptionValue): ChatConversation {
+function onLocal(inner: ChatConversation, value: ChatOptionValue, context: () => Promise<number | undefined>): ChatConversation {
+  let window: number | undefined;
+  let asked = false;
+  /** Asked once a turn when the model has begun to answer: before, the server may not have loaded it. */
+  const ask = () => {
+    if (asked) return;
+    asked = true;
+    void context().then((size) => (window = size ?? window), () => {});
+  };
   const own: Partial<ChatConversation> = {
     get options() {
       return [...inner.options.filter((option) => option.id !== 'model' && option.id !== 'effort'), { id: 'model', label: 'Model', values: [value], current: value.id }];
@@ -75,7 +83,12 @@ function onLocal(inner: ChatConversation, value: ChatOptionValue): ChatConversat
     },
     onEvent: (listener) => inner.onEvent((event) => {
       if (event.kind === 'option' && (event.id === 'model' || event.id === 'effort')) return;
-      listener(event.kind === 'turn_end' ? free(event) : event);
+      if (event.kind !== 'turn_end') {
+        ask();
+        return listener(event);
+      }
+      asked = false;
+      listener(ended(event, value.id, window));
     }),
   };
   return new Proxy(inner, {
@@ -87,8 +100,8 @@ function onLocal(inner: ChatConversation, value: ChatOptionValue): ChatConversat
   });
 }
 
-/** An agent prices a model it does not know, and guesses the size of its context, as if it were one of the cloud. */
-function free(event: Extract<ChatEvent, { kind: 'turn_end' }>): ChatEvent {
+/** An agent prices a model it does not know, and guesses the size of its context, as if it were one of the cloud: the price goes and the server says the size. Named by its whole id, so what was used is counted as local. */
+function ended(event: Extract<ChatEvent, { kind: 'turn_end' }>, model: string, window: number | undefined): ChatEvent {
   const { total_cost_usd: _, context_window: __, contextWindow: ___, ...usage } = event.usage ?? {};
-  return event.usage === undefined ? event : { ...event, usage };
+  return { ...event, model, ...(event.usage !== undefined && { usage: { ...usage, ...(window !== undefined && { contextWindow: window }) } }) };
 }

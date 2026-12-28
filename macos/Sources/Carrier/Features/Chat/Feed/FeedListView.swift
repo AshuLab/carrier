@@ -33,6 +33,8 @@ final class FeedListView: NSScrollView {
     var monitor: Any?
     lazy var pill = FeedPillHost(list: self)
 
+    /// What fades the rows out as they go under the header: the system's soft edge is only for SwiftUI's own scroll views.
+    private let edge = CAGradientLayer()
     private(set) var placed: CFTimeInterval?
     private var waiting: (entries: [FeedEntry], place: FeedPlace?)?
     private var arranging = false
@@ -56,6 +58,8 @@ final class FeedListView: NSScrollView {
         documentView = document
         wantsLayer = true
         document.wantsLayer = true
+        edge.colors = [0, 1].map { CGColor(gray: 0, alpha: $0) }
+        layer?.mask = edge
         document.arrange = { [unowned self] in arrange() }
         document.ordered = { [unowned self] in geometry.ids.compactMap { hosts[$0] } + pill.views }
         contentView.postsBoundsChangedNotifications = true
@@ -260,6 +264,19 @@ final class FeedListView: NSScrollView {
         } else {
             arrange()
         }
+    }
+
+    override func layout() {
+        super.layout()
+        let height = max(1, bounds.height)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        edge.frame = bounds
+        let (from, to) = (contentInsets.top / height, contentInsets.top * 1.4 / height)
+        let flipped = layer?.contentsAreFlipped() == true
+        (edge.startPoint, edge.endPoint) = flipped ? (CGPoint(x: 0.5, y: 0), CGPoint(x: 0.5, y: 1)) : (CGPoint(x: 0.5, y: 1), CGPoint(x: 0.5, y: 0))
+        edge.locations = [from, to].map { NSNumber(value: $0) }
+        CATransaction.commit()
     }
 
     func cover(top: CGFloat, bottom: CGFloat) {

@@ -128,3 +128,14 @@ export function followTranslucency({ send }: Pick<DesktopBridge, 'send'>, prefer
   less.addEventListener('change', follow);
   follow();
 }
+
+/** The window's buttons follow the bar, which has no margin over it with no cards. */
+export function followCards({ send }: Pick<DesktopBridge, 'send'>, preferences: PreferencesStore) {
+  let said: boolean | undefined;
+  const follow = () => {
+    const on = preferences.state()['appearance.cards'];
+    if (on !== said) send({ do: 'cards', on: (said = on) });
+  };
+  preferences.subscribe(follow);
+  follow();
+}

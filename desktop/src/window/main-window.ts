@@ -24,6 +24,9 @@ type Parts = {
   failed: (error: Error) => void;
 };
 
+/** The Mac's three buttons, in the middle of the page's bar: `window-layout.ts` of the page has a margin over it with cards. */
+const buttonsAt = (cards: boolean) => ({ x: 16, y: cards ? 23 : 15 });
+
 /** The one window. `hidden` is for the checks, which must not come in front of what the person does. */
 export function mainWindow({ url, preload, floating, hidden, ready, staysOpen, quitting, pageGone, failed }: Parts) {
   const window = new BrowserWindow({
@@ -39,7 +42,7 @@ export function mainWindow({ url, preload, floating, hidden, ready, staysOpen, q
     autoHideMenuBar: true,
     // the page draws the bar, and leaves the room of the Mac's three buttons (`window-bar` of its index.css)
     // a window that turns see-through later keeps on screen what the page moved or took away, so it is born so
-    ...(process.platform === 'darwin' && { vibrancy: 'under-window' as const, backgroundColor: '#00000000', titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 23 } }),
+    ...(process.platform === 'darwin' && { vibrancy: 'under-window' as const, backgroundColor: '#00000000', titleBarStyle: 'hiddenInset' as const, trafficLightPosition: buttonsAt(true) }),
     webPreferences: { preload, additionalArguments: app.isPackaged ? [INSTALLED] : [], sandbox: true, contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required', devTools: app.isPackaged === false },
   });
   const { webContents } = window;
@@ -83,6 +86,10 @@ export function mainWindow({ url, preload, floating, hidden, ready, staysOpen, q
   const setTranslucent = (on: boolean) => {
     if (process.platform === 'darwin' && window.isDestroyed() === false) window.setVibrancy(on ? 'under-window' : null);
   };
-  return { contents: webContents, setTranslucent, show, reload: () => webContents.reload() };
+  /** Only a Mac has them. */
+  const setCards = (on: boolean) => {
+    if (process.platform === 'darwin' && window.isDestroyed() === false) window.setWindowButtonPosition(buttonsAt(on));
+  };
+  return { contents: webContents, setTranslucent, setCards, show, reload: () => webContents.reload() };
 }
 export type MainWindow = ReturnType<typeof mainWindow>;

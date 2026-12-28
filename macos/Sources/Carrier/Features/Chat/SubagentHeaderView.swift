@@ -35,7 +35,7 @@ struct HeaderTitle: View {
 }
 
 /// The first segment of a subagent view's capsule (`SessionHeaderCluster`): Running with its timer, Finished with its duration, Failed or Stopped, with the mark of its state, as tall as the
-/// header's buttons. The fill and the arc that turns round it while the subagent runs are the capsule's.
+/// header's buttons. The capsule's glass and the arc that turns round it while the subagent runs are the capsule's.
 struct SubagentStateSegment: View {
     let header: SubagentHeader
     /// The time the timer reads instead of the clock; a test sets it.

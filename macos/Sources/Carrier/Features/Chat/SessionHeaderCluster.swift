@@ -59,8 +59,7 @@ struct SessionHeaderCluster: View {
         let handed = subagent == nil ? self.handed : nil
         let runs = handed?.lists.runs ?? .empty
         let created = handed?.lists.sessions ?? .empty
-        let working = counts.isRunning || card?.counts.isRunning == true || runs.counts.isRunning || created.counts.isRunning || subagent?.state == .running
-        SeparatedButtons(lines: working) {
+        SeparatedButtons {
             if let subagent { SubagentStateSegment(header: subagent) }
             if counts.isVisible {
                 BackgroundSegment(icon: .robot, counts: counts, spoken: list.buttonSpoken(), open: subagentsOpen) { subagentsOpen.toggle() }
@@ -110,9 +109,8 @@ struct SessionHeaderCluster: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: card == nil)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: runs.isVisible)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: created.isVisible)
-        // flat like the rest of the header, but while something of it runs: the light needs an edge to go round
-        .background { if working { Color.clear.glassSurface(in: .capsule) } }
-        .overlay { if working { RunningGlow(moves: moves) } }
+        .glassSurface(in: .capsule)
+        .overlay { if counts.isRunning || card?.counts.isRunning == true || runs.counts.isRunning || created.counts.isRunning || subagent?.state == .running { RunningGlow(moves: moves) } }
         .onChange(of: shell.selection) { closeLists() }
         .onChange(of: shell.subagents) { closeLists() }
         .onChange(of: counts.isVisible) { _, visible in if visible == false { subagentsOpen = false } }

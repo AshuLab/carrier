@@ -18,8 +18,8 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 
 | Piece | Use it for | Not for |
 |---|---|---|
-| `PageHeader` (`features/shell`) | The top of every page, in one line: what it belongs to (`of`), its title, a quiet word after it and what can be done, in flat buttons | A title inside a page (`RowGroup`) |
-| `Capsule` | Buttons of a header that go together; flat until `isWorking`, that gives them one fill, lines between them and a light round it | One button with words (`Button`) |
+| `PageHeader` (`features/shell`) | The top of every page, in one line: what it belongs to (`of`), its title, a quiet word after it and what can be done | A title inside a page (`RowGroup`) |
+| `Capsule` | Buttons of a header that go together, with a line between them; `isWorking` sends a light round it | One button with words (`Button`) |
 | `SidebarSection` | A section of the sidebar: its row with its `count` or its state at the `end`, a search and tools that show when it is pointed at, and the list that opens under it | A group inside a list |
 | `HeaderActions` (`features/settings`) | What can be done on a page of Settings as a whole, in its header | What is done to one row (`Row`) |
 | `HeaderSearch` | The search of a page, in its header: a button that opens its field | The search of a section of the sidebar (`SidebarSection`) |

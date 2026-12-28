@@ -8,7 +8,6 @@ import SwiftUI
 /// The sidebar draws no surface: it rests on the window's background (`PanelBackground`), or on its own (`SidebarSurface`) while Settings makes it solid. It is laid out at the width
 /// it has when shown (`SidebarSplit` fades it out under the detail), full height, with the window's buttons and the sidebar's own button over its top row.
 struct SidebarView: View {
-    let shell: WindowShell
     private let timeChanges = TimeFormatChanges()
     let snapshot: PanelSnapshot?
     let state: ConnectionState?
@@ -50,6 +49,7 @@ struct SidebarView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Whether the window is full screen, which has no buttons, so the sidebar's button and the logo after it start further left.
     @Environment(WindowChrome.self) private var chrome
+    @AppStorage(Preference.appearanceCards) private var cards
 
     private var sidebarEpicCount: Int { snapshot.map { sidebarGroups($0, by: groupBy).reduce(0) { $0 + $1.count } } ?? 0 }
 
@@ -171,16 +171,15 @@ struct SidebarView: View {
         let hasSnoozed = snoozedCount(sessions.rows) > 0
         VStack(spacing: Tokens.Space.none) {
             // the top row, as tall as the window's header and at the same height: the window's buttons and the sidebar's button over its left end (the window puts the one, the
-            // window's overlay the other), then the logo and ← →, and the update at the right edge; it drags the window
+            // window's overlay the other), then the logo, and the update at the right edge; it drags the window
             HStack(spacing: HeaderMetrics.itemGap) {
                 BrandLogo().allowsHitTesting(false)
-                HistoryButtons(shell: shell)
                 Spacer(minLength: 0)
                 UpdatePill(updater: AppUpdater.shared)
             }
             .padding(.leading, HeaderMetrics.afterSidebarToggle(fullScreen: chrome.isFullScreen) - inset).padding(.trailing, HeaderMetrics.edge)
             .windowDragArea()
-            .padding(.top, HeaderMetrics.top)
+            .padding(.top, HeaderMetrics.top(cards: cards))
             VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 ForEach(above, id: \.self) { slot($0, epicCount: epicCount) }
             }

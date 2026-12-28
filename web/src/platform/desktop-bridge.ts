@@ -41,6 +41,8 @@ export type DesktopCommand =
   | { do: 'float'; at: FloatingPlace; spot?: string; width: number; height: number }
   /** Lets what is behind the window through it, on a Mac. */
   | { do: 'translucent'; on: boolean }
+  /** Whether the page's panels are cards, which have a margin over them: the window's buttons go in the middle of the bar. */
+  | { do: 'cards'; on: boolean }
   /** One step of the app's own update. */
   | { do: 'update'; step: 'check' | 'download' | 'install' };
 

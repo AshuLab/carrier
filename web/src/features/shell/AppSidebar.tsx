@@ -18,7 +18,6 @@ import type { App } from '../sessions/useSessionDeeds.ts';
 import { useUpdates } from '../useUpdates.ts';
 import { UpdatePill } from './UpdatePill.tsx';
 import { CarrierMark } from './CarrierMark.tsx';
-import { HistoryButtons } from './HistoryButtons.tsx';
 import { ToggleRoom } from './SidebarToggle.tsx';
 import { SidebarResizer } from './SidebarResizer.tsx';
 
@@ -46,7 +45,7 @@ export function AppSidebar({ all, fleet, epics, calls, updates: found, variant, 
   const isUsage = view === 'usage';
   return (
     <Sidebar variant={variant} className={className}>
-      <div className="window-bar flex h-(--bar,3.25rem) pt-(--bar-top,0.5rem) shrink-0 items-center gap-2 pr-2"><ToggleRoom /><CarrierMark className="h-4" /><HistoryButtons where={where} />{updates && <div className="ml-auto"><UpdatePill updates={updates} /></div>}</div>
+      <div className="window-bar flex h-(--bar,2.75rem) pt-(--bar-top,0px) shrink-0 items-center gap-2 pr-2"><ToggleRoom /><CarrierMark className="h-4" />{updates && <div className="ml-auto"><UpdatePill updates={updates} /></div>}</div>
       <SessionsSection {...app} all={all} isOpen={open !== 'carrier'} press={go('sessions')} />
       {open !== 'carrier' && <AwaySections {...app} all={all} open={open} setOpen={setOpen} />}
       <FleetSection {...{ fleet, epics, where, preferences }} host={app.hosts.find(LOCAL)!} isOpen={open === 'carrier'} press={go('fleet')} />

@@ -352,6 +352,7 @@ Rows that move because of a change are drawn coming from where they were (0.24 s
 The rows a pane above and below are made ahead, 5 ms at each turn of the run loop.
 While the person reads further up, a button over the message box goes back to the end and says how many answers came since (`FeedEndButton`).
 A new input of a row goes into `FeedRowContent`, which is what the list compares to know that the row changed.
+The system's soft edge under the header is only for SwiftUI's scroll views, so the list fades its own top out with a mask.
 
 The feed (`ConversationModel+Feed.swift`, `FeedPiece.swift`):
 The events are made into rows off the main thread, and the main thread only assigns what came out (`apply`); the rows, the fork points, the processes that ended, the mentions, the times and the subagents the session launched all come from the same pass.

@@ -47,13 +47,11 @@ public struct CarrierButtonGroup<Content: View>: View {
 /// The pointer is kept in an object that only the hairlines read, so a hover redraws them and not the buttons: a button with a popover is not remade by it.
 public struct SeparatedButtons<Content: View>: View {
     let height: CGFloat
-    let lines: Bool
     let content: Content
     @State private var pointer = PointerSegment()
 
-    public init(height: CGFloat = 16, lines: Bool = true, @ViewBuilder content: () -> Content) {
+    public init(height: CGFloat = 16, @ViewBuilder content: () -> Content) {
         self.height = height
-        self.lines = lines
         self.content = content()
     }
 
@@ -61,7 +59,7 @@ public struct SeparatedButtons<Content: View>: View {
         HStack(spacing: Tokens.Space.none) {
             Group(subviews: content) { segments in
                 ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in
-                    if index > 0, lines { Hairline(pointer: pointer, position: index, height: height) }
+                    if index > 0 { Hairline(pointer: pointer, position: index, height: height) }
                     segment.onPointerOver { pointer.over(index, $0) }
                         .onPreferenceChange(SegmentSelectedKey.self) { pointer.select(index, $0) }
                 }

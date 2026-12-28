@@ -235,13 +235,13 @@ extension WindowController {
     }
 
     /// Where the window's three buttons sit, left edge and distance of their middle from the top of the window: they are meant to be in line with the header's first item
-    /// (`HeaderMetrics.trafficLights`), and a button that is not shows here.
+    /// (`HeaderMetrics.trafficLightsCenterY`), and a button that is not shows here.
     private func trafficLightsReport(_ window: NSWindow) -> String {
         guard let frameView = window.contentView?.superview else { return "no buttons" }
         let places = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }.map { button -> String in
             let frame = button.convert(button.bounds, to: nil)
             return "x \(Int(frame.minX)) middle \(Int(frameView.bounds.height - frame.midY))"
         }
-        return "window buttons (wanted x \(Int(HeaderMetrics.trafficLights.left)) middle \(Int(HeaderMetrics.trafficLights.centerY))): \(places.joined(separator: ", "))"
+        return "window buttons (wanted x \(Int(HeaderMetrics.trafficLightsLeft)) middle \(Int(HeaderMetrics.trafficLightsCenterY(cards: LayoutMetrics.stored().cards)))): \(places.joined(separator: ", "))"
     }
 }

@@ -3,8 +3,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The window's header, which changes with the page (`WindowHeader`, drawn by us: the window has no native toolbar): the title at the left, after a subagent view's own
-/// ‹ Back or, with the sidebar hidden, ← → (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's inspector, a session's capsule and terminal, Usage's check (Fleet adds nothing: its controls are on its home)
+/// The window's header, which changes with the page (`WindowHeader`, drawn by us: the window has no native toolbar): ‹ › (or a subagent view's own
+/// ‹ Back) and the title at the left (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's inspector, a session's capsule and terminal, Usage's check (Fleet adds nothing: its controls are on its home)
 /// and for the pages that keep their own state (Sessions, Archive, Terminal) what they put there with `windowHeaderTrailing`.
 extension PanelView {
     /// The session of the agent that is open over the epic's timeline, by the execution id it was opened with.
@@ -20,20 +20,27 @@ extension PanelView {
     }
 
     func header(pageItems: AnyView?) -> some View {
-        // a subagent view begins with a button, which is as near the edge as the ones at the other end
-        let beginsWithBack = model.shell.sidebarShown && model.shell.subagentHeader != nil
-        return WindowHeader(leadingInset: beginsWithBack ? HeaderMetrics.edge : HeaderMetrics.leadingInset(sidebarShown: model.shell.sidebarShown, fullScreen: chrome.isFullScreen)) {
+        WindowHeader(leadingInset: HeaderMetrics.leadingInset(sidebarShown: model.shell.sidebarShown, fullScreen: chrome.isFullScreen)) {
             navigationButtons
-            titleBlock
+            titleBlock.padding(.leading, HeaderMetrics.titleGap)
         } trailing: {
             HStack(spacing: HeaderMetrics.itemGap) {
                 trailingItems
-                pageItems
+                // SwiftUI can keep the last page's items when the sidebar moves as the page changes
+                if pageHasItems { pageItems }
             }
         }
     }
 
-    /// The title and the line under it: each screen says what it is; a subagent view says whose it is.
+    /// The pages that put items of their own in the header.
+    private var pageHasItems: Bool {
+        switch model.shell.selection {
+        case .sessions, .archive, .terminals, .terminal: true
+        default: false
+        }
+    }
+
+    /// The title and the quiet words after it: each screen says what it is; a subagent view says whose it is.
     @ViewBuilder private var titleBlock: some View {
         if let open = model.shell.subagentHeader {
             // a slice card's subagent view wears the same header as a conversation's, with the epic in its subtitle
@@ -52,13 +59,13 @@ extension PanelView {
         if agentId != nil, epic != nil {
             // read only: the session's state, and the right panel's button
             if let header = shell.subagentHeader ?? agentPage?.header {
-                SubagentStateSegment(header: header)
+                SubagentStateSegment(header: header).glassSurface(in: .capsule)
             }
             inspectorToggle
         } else if let epic {
             if let open = shell.subagentHeader {
                 // a slice card's subagent view: its state like the conversation's (the session's counts are not this epic's)
-                SubagentStateSegment(header: open)
+                SubagentStateSegment(header: open).glassSurface(in: .capsule)
             }
             inspectorToggle
         }
@@ -81,32 +88,23 @@ extension PanelView {
         IconButton(icon: .sidebar, name: Copy.epicsToolbarSidebarHelp(), size: .large) { model.shell.toggleSidebar() }
             .padding(.leading, HeaderMetrics.sidebarToggleLeft(fullScreen: chrome.isFullScreen))
             .frame(height: HeaderMetrics.height)
-            .padding(.top, HeaderMetrics.top)
+            .padding(.top, HeaderMetrics.top(cards: cards))
             // an overlay keeps to the title bar's safe area, and this is measured from the window's top
             .ignoresSafeArea(.container, edges: .top)
     }
 
-    /// What is before the title: a subagent view's own ‹ Back, one level up, or, while the sidebar is hidden, the ← → that are over it when it shows.
+    /// What the header's leading end holds, in a glass capsule (`CarrierButtonGroup`): ‹ › over the window's history, or while a subagent view is
+    /// open its own ‹ Back, one level up (two with the same name would be one too many).
     @ViewBuilder var navigationButtons: some View {
         let shell = model.shell
-        if shell.subagentHeader != nil {
-            IconButton(icon: .chevronLeft, name: epic == nil ? Copy.epicsToolbarBackToConversation() : Copy.epicsToolbarBackToSession(), size: .large) { shell.leaveSubagent() }
-        } else if shell.sidebarShown == false {
-            HistoryButtons(shell: shell)
+        CarrierButtonGroup(size: .regular) {
+            if shell.subagentHeader != nil {
+                IconButton(icon: .chevronLeft, name: epic == nil ? Copy.epicsToolbarBackToConversation() : Copy.epicsToolbarBackToSession(), size: .header) { shell.leaveSubagent() }
+            } else {
+                IconButton(icon: .chevronLeft, name: Copy.epicsToolbarBack(), enabled: shell.history.canGoBack, size: .header) { shell.goBack() }
+                IconButton(icon: .chevronRight, name: Copy.epicsToolbarForward(), enabled: shell.history.canGoForward, size: .header) { shell.goForward() }
+            }
         }
-    }
-}
-
-/// ← → through the places that were open: over the sidebar after the logo, and in the header while there is no sidebar.
-struct HistoryButtons: View {
-    let shell: WindowShell
-
-    var body: some View {
-        HStack(spacing: Tokens.Space.none) {
-            IconButton(icon: .arrowLeft, name: Copy.epicsToolbarBack(), enabled: shell.history.canGoBack, size: .large) { shell.goBack() }
-            IconButton(icon: .arrowRight, name: Copy.epicsToolbarForward(), enabled: shell.history.canGoForward, size: .large) { shell.goForward() }
-        }
-        .foregroundStyle(.secondary)
     }
 }
 
@@ -124,7 +122,7 @@ private struct HeaderTrailingKey: SwiftUI.PreferenceKey {
     static func reduce(value: inout PageItems?, nextValue: () -> PageItems?) { value = nextValue() ?? value }
 }
 
-/// The pages' items as the preference gave them last. The header is beside the page, which it cannot read a preference of, so
+/// The pages' items as the preference gave them last. The header is a bar of the page's safe area, which cannot read a preference of the page it is a bar of, so
 /// `windowHeader` copies the preference here and `HeaderHost` reads it.
 @MainActor @Observable private final class HeaderItems {
     var page: PageItems?
@@ -142,11 +140,11 @@ private struct WindowHeaderModifier<Header: View>: ViewModifier {
     let header: (AnyView?) -> Header
 
     func body(content: Content) -> some View {
-        VStack(spacing: Tokens.Space.none) {
-            HeaderHost(items: items, header: header)
-            content.frame(maxHeight: .infinity)
-        }
-        .onPreferenceChange(HeaderTrailingKey.self) { items.page = $0 }
+        content
+            // the system's soft edge under the header: what scrolls beneath it is blurred only while it is there
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .safeAreaBar(edge: .top, spacing: Tokens.Space.none) { HeaderHost(items: items, header: header) }
+            .onPreferenceChange(HeaderTrailingKey.self) { items.page = $0 }
     }
 }
 
@@ -156,7 +154,8 @@ extension View {
         preference(key: HeaderTrailingKey.self, value: PageItems(view: AnyView(items())))
     }
 
-    /// The header over this view, `HeaderMetrics.height` tall: the page starts and scrolls below it, so nothing shows through the title and no line is needed between them. `header` is given the items the page published.
+    /// The header as a bar over this view's top: `HeaderMetrics.height` tall, the room it takes is the view's top safe area, so a page that scrolls runs under it
+    /// (and the system blurs what is under it while content is there) and one that does not starts below it. `header` is given the items the page published.
     func windowHeader<Header: View>(@ViewBuilder _ header: @escaping (AnyView?) -> Header) -> some View {
         modifier(WindowHeaderModifier(header: header))
     }

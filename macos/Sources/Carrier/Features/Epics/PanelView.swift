@@ -12,7 +12,7 @@ struct PanelView: View {
     @AppStorage(Preference.sidebarArchiveSort) private var archiveSort
     @AppStorage(Preference.terminalDrawerHeight) private var terminalDrawerHeight
     // the layout of the window, as Settings > Appearance sets it: the detail's panels are cards, a fixed gap apart and from the sidebar
-    @AppStorage(Preference.appearanceCards) private var cards
+    @AppStorage(Preference.appearanceCards) var cards
     @AppStorage(Preference.appearanceCardBorder) private var cardBorder
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let terminalStore = CarrierTerminalStore.shared
@@ -163,7 +163,7 @@ struct PanelView: View {
         // the sidebar and the detail are our own two columns (`SidebarSplit`), not a `NavigationSplitView`: the system's sidebar paints its own glass and leaves a seam, and the
         // window has one surface under both, with the sidebar's own over it while it is solid
         SidebarSplit(shown: shell.sidebarShown, width: SidebarStore().width, resized: { SidebarStore().width = $0 }) { SidebarSurface() } sidebar: {
-            SidebarView(shell: shell, snapshot: off ? kept?.snapshot.asOfNow : kept?.snapshot, state: model.state, epicsOff: off, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, toggleUsage: { shell.toggleUsage() }, newSessionIn: { path, host in
+            SidebarView(snapshot: off ? kept?.snapshot.asOfNow : kept?.snapshot, state: model.state, epicsOff: off, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, toggleUsage: { shell.toggleUsage() }, newSessionIn: { path, host in
                 model.newSession.start(in: path, host: host)
                 shell.selection = .newSession
             }, scratch: model.scratchStart, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
@@ -185,7 +185,7 @@ struct PanelView: View {
         } detail: {
             // the right panel is ours, not `.inspector`: that one loops AppKit's layout while the window resizes and the app dies with
             // "more Update Constraints passes than there are views"
-            // the header is ours: the top row of the page's card (or of the window's surface with no cards), and the page starts below it, the
+            // the header is ours: the top row of the page's card (or of the window's surface with no cards), and the room it takes is the page's top safe area, the
             // same for every page
             HStack(spacing: Tokens.Space.none) {
                 VStack(spacing: layout.gap) {
@@ -234,7 +234,7 @@ struct PanelView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    // the page starts and scrolls below the header
+                    // the header is a bar over the page's top: a page that scrolls fades out under it
                     .windowHeader { header(pageItems: $0) }
                     // the Terminal page is not a card: the terminal is, inside it, and the header and the tab bar rest on the window
                     .panelCard(isTerminalPage ? LayoutMetrics(cards: false, border: false) : layout, clipsWithoutCards: isTerminalPage == false)
@@ -304,7 +304,7 @@ struct PanelView: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
             .windowCorners(layout)
-            .padding(layout.gap)
+            .padding(.top, HeaderMetrics.top(cards: cards)).padding([.horizontal, .bottom], layout.gap)
             // the header is where the title bar is: the page starts at the window's top, not under the title bar's 32 pt
             .ignoresSafeArea(.container, edges: .top)
             .onChange(of: model.shell.selection) { _, _ in

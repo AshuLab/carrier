@@ -116,7 +116,7 @@ While the message is being written it is code.
 One of more than 200 lines or 8,000 bytes is not drawn either (`isDrawableDiagram`): laying it out would hold the window.
 Nor is one with a shape MermaidKit crashes on (the same function lists them; check them when the library is bumped).
 The large view is a sheet of the window (`viewsDiagrams`), so it stays while the conversation scrolls on under it.
-An HTML page the agent shows with `html_show` is a row of its own (`PageCard`, from the host's `page` event): its title and Expand over the page, which runs with no network and as tall as its content up to 600 points; the wheel over it moves the conversation, and Expand opens it in a sheet of the window ([spec](../specs/html-pages.md)).
+An HTML page the agent shows with `html_show` is a row of its own (`PageCard`, from the host's `page` event): its title and Expand over the page, which runs with no network and as tall as its content up to 600 points; the wheel over it moves the conversation, Expand opens it in a sheet of the window, and on a session of This Mac another button opens its file in the browser ([spec](../specs/html-pages.md)).
 The call that showed it is not a step of the run, unless it failed.
 A block with no language that draws with characters (boxes, a file tree) never wraps its lines.
 `CodeBlockView` draws fenced code with its language and a Copy button.

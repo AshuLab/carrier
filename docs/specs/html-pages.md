@@ -43,6 +43,12 @@ The page is always read in standards mode (a doctype goes before it), as in quir
 A viewport of the device's width goes before it too, as without one a phone draws the page 980 px wide and shrinks it; the page's own wins.
 A page that grows only as much as its view did (`100vh` and a margin) is not followed, and each web view measures from the same 240 points (`PageSpace`), or the row would grow each time it came back.
 
+## In the browser
+
+On the Mac, a page of a session of This Mac has "Open in the browser" beside Expand and in the large view (`PageBrowserButton`).
+It opens the host's copy (`ConversationModel.file(of:)`) in the default browser, and is there only while that file can be read: a session of another host and the iPhone do not have it.
+The browser opens the file as it is, without the policy and the rules above, so the page has a network there: it is the person's click that opens it, never the page.
+
 ## Not done
 
 - A page of `height: 100%` whose content shrinks leaves its row as tall as it was.

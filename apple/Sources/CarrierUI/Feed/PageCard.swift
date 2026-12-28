@@ -26,6 +26,9 @@ public struct PageCard: View {
             HStack(spacing: Tokens.Space.s8) {
                 Text(page.title).scaledFont(11.5, weight: .medium).lineLimit(1)
                 Spacer(minLength: 0)
+                #if os(macOS)
+                if let model = actions.model { PageBrowserButton(page: page, model: model) }
+                #endif
                 if let model = actions.model, let opensPage {
                     IconButton(icon: .arrowsMaximize, name: "\(Copy.chatPageExpand()), \(page.title)") { opensPage(page, model) }.fingerTall()
                 }
@@ -39,6 +42,26 @@ public struct PageCard: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+#if os(macOS)
+/// Opens the host's copy of the page in the person's browser; nothing when that file is not on this Mac.
+public struct PageBrowserButton: View {
+    let page: ChatPage
+    let model: ConversationModel
+
+    public init(page: ChatPage, model: ConversationModel) { (self.page, self.model) = (page, model) }
+
+    public var body: some View {
+        if let file = model.file(of: page) {
+            IconButton(icon: .externalLink, name: "\(Copy.chatPageLinkOpen()), \(page.title)") {
+                // the browser and not the app of .html files, which can be an editor
+                guard let browser = NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!) else { return }
+                NSWorkspace.shared.open([file], withApplicationAt: browser, configuration: NSWorkspace.OpenConfiguration())
+            }
+        }
+    }
+}
+#endif
 
 /// As tall as the page says, and as it said last while a row that came back draws it again.
 /// Each web view measures from the same height: a page of `100vh` and a margin measured from the kept one would grow each time its row came back.

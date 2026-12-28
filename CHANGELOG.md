@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- An HTML page an agent shows opens in your browser from the Mac app, when the session runs on that Mac.
+  In the browser the page has internet access, which it does not have inside Carrier.
+
 ## [0.45.0] - 2026-12-28
 
 Fleet shows each epic as one timeline, and an epic that stops to ask you something is answered from the Mac app.

@@ -16,14 +16,14 @@ const round = 'size-6.5 shrink-0 rounded-full border-0 [&_svg]:size-3.5!';
 
 /** One capsule in its two shapes. At rest, a handset and a word. In a call, the microphone at one end, the same handset at the other, turned down and red, and between them the time with the voice opening to both sides of it. */
 export function CallFace({ calls, start, see, isBare, className }: { calls: Calls; /** Absent where only a call that is on shows. */ start?(): void; see(): void; /** On something that has its own fill. */ isBare?: boolean; className?: string }) {
-  const { phase, muted, problem, answeredAt } = useSyncExternalStore(calls.subscribe, calls.state);
+  const { phase, muted, problem, answeredAt, downloaded } = useSyncExternalStore(calls.subscribe, calls.state);
   const now = useNow(answeredAt !== undefined);
   const word = useRef<HTMLSpanElement>(null);
   const [wide, setWide] = useState(0);
   useLayoutEffect(() => setWide(word.current!.offsetWidth), []);
   const isOn = phase !== 'off';
   const isStopped = phase === 'stopped';
-  const words = phaseWords({ phase, problem }, locale);
+  const words = phaseWords({ phase, problem, downloaded }, locale);
   const mute = muted ? copy.callsUnmute(locale) : copy.callsMute(locale);
   const end = isStopped ? copy.chatClose(locale) : copy.callsHangUp(locale);
   const waits = phase === 'thinking' || phase === 'preparing' || phase === 'calling';

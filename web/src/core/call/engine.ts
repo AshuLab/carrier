@@ -32,8 +32,8 @@ export type CallAudio = {
 export type CallEngine = {
   /** What its models still have to download; 0 when they are on the disk. */
   missingMegabytes(language: CallLanguage): Promise<number>;
-  /** Downloads and loads them. */
-  ready(language: CallLanguage): Promise<void>;
+  /** Downloads and loads them; `downloading` hears how much is on the disk, from 0 to 1. */
+  ready(language: CallLanguage, downloading?: (part: number) => void): Promise<void>;
   /** Asks for the microphone and begins to hear. */
   open(how: { language: CallLanguage; voice: string; input?: AudioChoice; output?: AudioChoice }, heard: Heard): Promise<CallAudio>;
 };

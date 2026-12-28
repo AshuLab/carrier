@@ -1,5 +1,6 @@
 import { cn } from 'cn';
 import { useSyncExternalStore } from 'react';
+import { MessagesSquareIcon, SettingsIcon } from '@/components/icons';
 import { useAsk } from '@/components/Ask';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
 import type { Calls } from '../../core/call/call.ts';
@@ -21,6 +22,7 @@ export function CallBar({ calls, open, openSettings }: { calls: Calls; open(sess
     const sessionId = calls.sessionId();
     if (sessionId !== undefined) open(sessionId);
   };
+  const hasNone = calls.sessionId() === undefined;
   if (calls.isAvailable === false) return <span className="flex-1" />;
   return (
     <ContextMenu>
@@ -29,9 +31,9 @@ export function CallBar({ calls, open, openSettings }: { calls: Calls; open(sess
         <CallFace calls={calls} start={() => void calls.start(mayDownload)} see={see} isBare={request !== undefined} />
       </ContextMenuTrigger>
       <ContextMenuContent className="w-56">
-        <ContextMenuItem disabled={calls.sessionId() === undefined} onClick={see}>{phase === 'off' ? copy.callsSeeLast(locale) : copy.callsSeeConversation(locale)}</ContextMenuItem>
+        <ContextMenuItem disabled={hasNone} title={hasNone ? copy.callsNoneYet(locale) : undefined} onClick={see}><MessagesSquareIcon />{phase === 'off' ? copy.callsSeeLast(locale) : copy.callsSeeConversation(locale)}</ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem onClick={openSettings}>{copy.callsSettings(locale)}</ContextMenuItem>
+        <ContextMenuItem onClick={openSettings}><SettingsIcon />{copy.callsSettings(locale)}</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   );

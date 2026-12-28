@@ -18,16 +18,19 @@ export type CallState = Omit<LiveState, 'phase'> & {
   /** `stopped` keeps why until the person hangs up. */
   phase: 'off' | 'preparing' | 'stopped' | LiveState['phase'];
   problem?: Error;
+  /** While its models are downloaded: how much is on the disk, from 0 to 1. */
+  downloaded?: number;
 };
 /** What a call says it is doing. */
-export function phaseWords({ phase, problem }: Pick<CallState, 'phase' | 'problem'>, locale: string): string {
+export function phaseWords({ phase, problem, downloaded }: Pick<CallState, 'phase' | 'problem' | 'downloaded'>, locale: string): string {
   if (phase === 'off') return '';
+  if (phase === 'preparing' && downloaded !== undefined) return copy.callsVoiceDownloading(locale, { percent: String(Math.floor(downloaded * 100)) });
   if (phase === 'stopped') return copy.callsStopped(locale, { reason: problem instanceof NoAgent ? copy.callsNoProvider(locale) : (problem?.message ?? '') });
   // the mark moves with the voice: the word does not change each time the person takes a breath
   const words = { preparing: copy.callsPreparing, calling: copy.callsCalling, listening: copy.callsListening, hearing: copy.callsListening, thinking: copy.callsThinking, speaking: copy.callsSpeaking, muted: copy.callsMuted };
   return words[phase](locale);
 }
-const off = { phase: 'off', muted: false, answeredAt: undefined, request: undefined, caption: undefined, problem: undefined } satisfies CallState;
+const off = { phase: 'off', muted: false, answeredAt: undefined, request: undefined, caption: undefined, problem: undefined, downloaded: undefined } satisfies CallState;
 
 type Parts = {
   /** This machine: a call hears of its sessions only. */
@@ -97,8 +100,9 @@ export function callStore({ host, preferences, locale, engine, isShown }: Parts)
       const isAgreed = await mayDownload(missing);
       if (isGone()) return;
       if (isAgreed === false) return end();
-      await engine.ready(spoken); // nothing is opened while a download lasts
+      await engine.ready(spoken, (downloaded) => isGone() || set({ downloaded })); // nothing is opened while a download lasts
       if (isGone()) return;
+      set({ downloaded: undefined });
     }
     const failed = (cause: Error) => void (isGone() || end({ phase: 'stopped', problem: cause }));
     const heard: Heard = {

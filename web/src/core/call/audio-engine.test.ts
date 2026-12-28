@@ -74,3 +74,13 @@ test('what a call still lacks is told in megabytes', async () => {
   await answer('models', { models: [model('ears', 'hears', 'absent'), model('voice', 'speaks', 'absent')] });
   expect(await missing).toBe(5);
 });
+
+test('a call that waits for its models tells how much of them is on the disk', async () => {
+  const { client, engine, answer } = await opening();
+  client.hold();
+  const downloading = vi.fn();
+  void engine.ready('es', downloading).catch(() => {});
+  const half = { ...model('ears', 'hears'), state: { is: 'downloading' as const, part: 0.5 } };
+  await answer('models', { models: [half, { ...model('voice', 'speaks'), bytes: half.bytes }] });
+  expect(downloading).toHaveBeenLastCalledWith(0.75);
+});

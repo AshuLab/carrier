@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDescription, QuestionnaireChoices, QuestionnaireDescription, QuestionnaireInput, QuestionnaireItem, QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSubmit, QuestionnaireTitle } from '@/components/ui/questionnaire';
 import type { EventsReply } from '../../connection/protocol.ts';
+import { approvalTitle } from '../../core/chat/approval-words.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { answersOf } from './answers.ts';
 import { Code } from './Code.tsx';
@@ -24,7 +25,7 @@ export function ApprovalCard({ approval, behind, isSmall, setSmall, answer }: Pr
     void answer(choiceId, answers).finally(() => setAnswering(false)); // one that was refused can be answered again
   };
   const { questions, choices, tool, arg } = approval;
-  const title = questions ? questions[0]!.question : tool === 'ExitPlanMode' ? copy.chatApprovalPlan(locale) : copy.chatApprovalAllow(locale, { tool: tool || copy.chatApprovalTheTool(locale) });
+  const title = approvalTitle(approval, locale);
   const waiting = behind > 0 ? copy.chatApprovalMoreWaiting(locale, { count: behind }) : undefined;
   const more = (
     <CardAction className="flex items-center gap-2 self-center text-[0.6875rem] text-muted-foreground">

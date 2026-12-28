@@ -161,6 +161,13 @@ public final class ServerRegistry: Sendable {
         return record
     }
 
+    /// What the share sheet of the iPhone may reach: the servers shown in Sessions.
+    public func shareAccess(asksPerson: Bool) -> ShareAccess {
+        backing.withLock { backing in
+            ShareAccess(hosts: backing.state.servers.filter { $0.hidden == false }.map { ShareAccess.Host(id: $0.id, name: $0.name, url: $0.url, token: backing.tokens.token(for: $0.id) ?? "") }, asksPerson: asksPerson)
+        }
+    }
+
     /// Whether the Keychain has a token for `record`.
     public func hasToken(for record: ServerRecord) -> Bool { backing.withLock { $0.tokens.token(for: record.id) != nil } }
 

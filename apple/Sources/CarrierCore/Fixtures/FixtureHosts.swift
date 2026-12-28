@@ -163,6 +163,9 @@ private final class FixtureHostServer: @unchecked Sendable {
     /// What the host's entry of `hosts.json` says of its projects and folders (`projects`, `workspaces`), which a new session reads (FixtureHosts+NewSession.swift).
     private let book: [String: Any]
     private let projectPages: FixtureProjectPages
+    private let uploads = FixtureUploads()
+    /// Where the files it is sent go, a folder of its own that ends with it.
+    private let pending = NSTemporaryDirectory() + "carrier-fixture-pending-\(UUID().uuidString)"
     private let name: String
     /// The id the host says in `hostInfo` (`hosts.json`'s `serverId`); a host with none refuses `hostInfo` like any request it does not know, so it has no id and is never the same server as another.
     private let serverId: String?
@@ -263,6 +266,7 @@ private final class FixtureHostServer: @unchecked Sendable {
         gate?.stop()
         listener.cancel()
         open.forEach { $0.cancel() }
+        try? FileManager.default.removeItem(atPath: pending)
     }
 
     private var agentList: [[String: Any]] { offers["agents"] as? [[String: Any]] ?? [] }
@@ -279,6 +283,14 @@ private final class FixtureHostServer: @unchecked Sendable {
         let (rev, told) = lock.withLock { () -> (Int, [NWConnection]) in sessions.insert(session, at: 0); revision += 1; return (revision, listeners) }
         say(connection, FixtureNewSession.line(id, ["session": session, "options": [Any]()]))
         for listener in told { say(listener, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) }
+    }
+
+    private func setDraft(_ draft: [String: Any]?, of id: String?) {
+        changed {
+            guard let at = sessions.firstIndex(where: { $0["id"] as? String == id }), draft != nil || sessions[at]["draft"] != nil else { return false }
+            sessions[at]["draft"] = draft
+            return true
+        }
     }
 
     private func say(_ connection: NWConnection, _ text: String) {
@@ -373,10 +385,17 @@ private final class FixtureHostServer: @unchecked Sendable {
                 case "deleteNewDraft":
                     changed { drafts.removeAll { $0["id"] as? String == request["draftId"] as? String }; return true }
                     say(connection, FixtureNewSession.line(id, [String: Any]()))
+                case "setDraft":
+                    setDraft(request["draft"] as? [String: Any], of: request["sessionId"] as? String)
+                    say(connection, FixtureNewSession.line(id, [String: Any]()))
                 case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "sessionPage":
+                    // as the real host: what is sent takes the draft with it
+                    if command == "send" { setDraft(nil, of: request["sessionId"] as? String) }
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
                 case "settings", "change", "sample":
                     say(connection, lock.withLock { calls.reply(command, id: id, request: request) })
+                case "beginAttachment", "putAttachmentChunk", "finishAttachment", "discardAttachment":
+                    say(connection, uploads.reply(id, request, pending: pending).map { String(decoding: $0, as: UTF8.self) } ?? FixtureNewSession.refused(id, "request.invalid", "invalid request"))
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)
                 }

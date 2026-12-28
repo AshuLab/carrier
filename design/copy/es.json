@@ -5614,5 +5614,9 @@
   "epicsPanelCommentsPartial": "Solo se leen los primeros cien comentarios.",
   "epicsPanelSlices": "Slices",
   "epicsPanelOf": "{done, number} de {total, number}",
-  "epicsPanelRead": "Leído de GitHub · {when}"
+  "epicsPanelRead": "Leído de GitHub · {when}",
+  "phoneShareTitle": "Enviar a una sesión",
+  "phoneShareNoHostTitle": "Aún no hay servidores",
+  "phoneShareNoHostLine": "Abre Carrier y añade uno, y comparte de nuevo.",
+  "phoneShareReason": "Mostrar tus sesiones"
 }

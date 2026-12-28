@@ -36544,3 +36544,31 @@ export function epicsPanelRead(locale: string, args: { when: string }): string {
     case 'es': return "Leído de GitHub · " + args.when;
   }
 }
+
+export function phoneShareTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Send to a session";
+    case 'es': return "Enviar a una sesión";
+  }
+}
+
+export function phoneShareNoHostTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No remote host yet";
+    case 'es': return "Aún no hay servidores";
+  }
+}
+
+export function phoneShareNoHostLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open Carrier and add one, then share again.";
+    case 'es': return "Abre Carrier y añade uno, y comparte de nuevo.";
+  }
+}
+
+export function phoneShareReason(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Show your sessions";
+    case 'es': return "Mostrar tus sesiones";
+  }
+}

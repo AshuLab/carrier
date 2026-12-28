@@ -5614,5 +5614,9 @@
   "epicsPanelCommentsPartial": "Only the first hundred comments are read.",
   "epicsPanelSlices": "Slices",
   "epicsPanelOf": "{done, number} of {total, number}",
-  "epicsPanelRead": "Read from GitHub · {when}"
+  "epicsPanelRead": "Read from GitHub · {when}",
+  "phoneShareTitle": "Send to a session",
+  "phoneShareNoHostTitle": "No remote host yet",
+  "phoneShareNoHostLine": "Open Carrier and add one, then share again.",
+  "phoneShareReason": "Show your sessions"
 }

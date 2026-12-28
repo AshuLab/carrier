@@ -4,6 +4,8 @@ What the app declares: `Info.plist` (beside the project, merged with the generat
 A new use of a required-reason API (boot time, disk space, file dates outside the app's container) adds its reason to the manifest.
 `testflight.sh` takes the version from `package.json` (`CARRIER_IOS_VERSION` overrides it) and sets the build number per archive.
 
+The app holds a second bundle, the [share sheet](share.md) (`dev.ashulab.carrier.ios.share`, with its own `Share-Info.plist` and privacy manifest), and both are in one Keychain group, which needs nothing registered; automatic signing registers the identifier the first time.
+
 The WebSocket is `ws://` and Tailscale already encrypts the path, so ATS allows plain loads to `ts.net` and its subdomains (a MagicDNS full name) and, with `NSAllowsLocalNetworking`, to unqualified and `.local` names (a MagicDNS short name).
 Open question, to try on a real iPhone: ATS may not apply to a raw `100.x` address at all (then nothing is needed), and if it does the exception must widen (`NSAllowsArbitraryLoads` is the last resort, not chosen blind).
 Also to see there: whether the local network prompt (`NSLocalNetworkUsageDescription`) ever appears; it is not declared.

@@ -21752,4 +21752,20 @@ public enum Copy {
     public static func epicsPanelRead(when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsPanelRead \(when)", bundle: bundle ?? carrierResources, locale: locale)
     }
+
+    public static func phoneShareTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneShareTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneShareNoHostTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneShareNoHostTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneShareNoHostLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneShareNoHostLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneShareReason(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneShareReason", bundle: bundle ?? carrierResources, locale: locale)
+    }
 }

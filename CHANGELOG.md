@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- On the iPhone and iPad, Carrier is in the share sheet: send a screenshot, a video or a file to a session, with a message if you want, without opening Carrier.
+- On the iPhone and iPad, paste a picture, a video, a PDF or a zip in the message box, or drag it there from another app, to attach it.
+
 ## [0.45.0] - 2026-12-28
 
 Fleet shows each epic as one timeline, and an epic that stops to ask you something is answered from the Mac app.

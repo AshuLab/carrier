@@ -14,6 +14,7 @@ import type { AttachedFile, Attachments } from '../../core/message/attachments.t
 import type { Recall } from '../../core/message/recall.ts';
 import type { Preferences } from '../../core/preferences/preferences.generated.ts';
 import { useAttach } from '../attach.ts';
+import { ListeningHalo } from '../dictation/ListeningHalo.tsx';
 import { AgentTags } from './AgentTags.tsx';
 import { AttachedFiles } from './AttachedFiles.tsx';
 import { DictationButton } from './DictationButton.tsx';
@@ -78,49 +79,52 @@ export function MessageFrame({ host, box, written: { text, files, references = [
     >
       {heard.problem && <Problem className="mb-2" title={copy.chatDictationFailed(locale)} action={<Button variant="ghost" size="xs" onClick={heard.dismiss}>{copy.dictationDismiss(locale)}</Button>}>{heard.problem}</Problem>}
       {suggestions && <SuggestionList suggestions={suggestions} />}
-      <InputGroup className={cn('h-auto flex-col items-stretch rounded-2xl border-foreground/6 bg-foreground/4.5! has-disabled:opacity-100! dark:bg-foreground/7!', isOver && 'ring-3 ring-ring/50')}>
-        {(quote || namesAgent || files.length > 0 || refused) && (
-          <InputGroupAddon align="block-start" className="flex-col items-stretch gap-2 px-4 pt-3.5">
-            {quote && box.setQuote && (
-              <div className="flex items-start gap-2 border-l-2 pl-2">
-                <p className="line-clamp-3 min-w-0 flex-1 font-normal whitespace-pre-wrap">{quote}</p>
-                <InputGroupButton size="icon-xs" aria-label={copy.chatReplyDiscard(locale)} title={copy.chatReplyDiscard(locale)} onClick={() => box.setQuote!(undefined)}><XIcon /></InputGroupButton>
-              </div>
-            )}
-            {namesAgent && box.pick && <AgentTags host={host} text={text} references={references} pick={box.pick} />}
-            <AttachedFiles files={files} box={box.files} />
-            {refused && <p role="alert" className="font-normal text-destructive">{refused}</p>}
+      <div className="relative [--corner:var(--radius-2xl)]">
+        {heard.status === 'listening' && heard.levels && isOver === false && <ListeningHalo levels={heard.levels} />}
+        <InputGroup className={cn('h-auto flex-col items-stretch rounded-2xl border-foreground/6! bg-foreground/4.5! has-disabled:opacity-100! dark:bg-foreground/7!', isOver ? 'ring-3 ring-ring/50' : 'ring-0!')}>
+          {(quote || namesAgent || files.length > 0 || refused) && (
+            <InputGroupAddon align="block-start" className="flex-col items-stretch gap-2 px-4 pt-3.5">
+              {quote && box.setQuote && (
+                <div className="flex items-start gap-2 border-l-2 pl-2">
+                  <p className="line-clamp-3 min-w-0 flex-1 font-normal whitespace-pre-wrap">{quote}</p>
+                  <InputGroupButton size="icon-xs" aria-label={copy.chatReplyDiscard(locale)} title={copy.chatReplyDiscard(locale)} onClick={() => box.setQuote!(undefined)}><XIcon /></InputGroupButton>
+                </div>
+              )}
+              {namesAgent && box.pick && <AgentTags host={host} text={text} references={references} pick={box.pick} />}
+              <AttachedFiles files={files} box={box.files} />
+              {refused && <p role="alert" className="font-normal text-destructive">{refused}</p>}
+            </InputGroupAddon>
+          )}
+          <MessageField
+            ref={field}
+            label={isOver ? copy.chatDropToAttach(locale) : label}
+            text={text}
+            setText={(next) => {
+              heard.stop();
+              box.setText(next);
+            }}
+            walk={box.walk}
+            chosen={chosen}
+            moved={suggestions?.moved}
+            pasteFiles={paste}
+            send={sendOrEnd}
+            before={suggestions?.press}
+            escape={() => void (heard.cancel() || escape?.())}
+            controls={suggestions?.marked && { list: suggestions.list, option: suggestions.optionId(suggestions.marked.id) }}
+          />
+          <InputGroupAddon align="block-end" className="flex-wrap gap-2 px-3 pb-3">
+            <input ref={chooser} type="file" multiple hidden onChange={pick} />
+            <InputGroupButton size="icon-sm" aria-label={copy.chatAttachFile(locale)} title={copy.chatAttachFile(locale)} onClick={() => chooser.current!.click()}><PlusIcon /></InputGroupButton>
+            {tools}
+            <span className="ml-auto flex items-center gap-2">
+              {drafts && <DraftsButton {...drafts} isEmpty={text.trim() === '' && files.length === 0} endsDictation={heard.stop} />}
+              {meter}
+              <DictationButton dictation={heard} openSettings={openDictation} />
+              {actions}
+            </span>
           </InputGroupAddon>
-        )}
-        <MessageField
-          ref={field}
-          label={isOver ? copy.chatDropToAttach(locale) : label}
-          text={text}
-          setText={(next) => {
-            heard.stop();
-            box.setText(next);
-          }}
-          walk={box.walk}
-          chosen={chosen}
-          moved={suggestions?.moved}
-          pasteFiles={paste}
-          send={sendOrEnd}
-          before={suggestions?.press}
-          escape={() => void (heard.cancel() || escape?.())}
-          controls={suggestions?.marked && { list: suggestions.list, option: suggestions.optionId(suggestions.marked.id) }}
-        />
-        <InputGroupAddon align="block-end" className="flex-wrap gap-2 px-3 pb-3 **:data-size:rounded-full">
-          <input ref={chooser} type="file" multiple hidden onChange={pick} />
-          <InputGroupButton size="icon-sm" aria-label={copy.chatAttachFile(locale)} title={copy.chatAttachFile(locale)} onClick={() => chooser.current!.click()}><PlusIcon /></InputGroupButton>
-          {tools}
-          <span className="ml-auto flex items-center gap-2">
-            {drafts && <DraftsButton {...drafts} isEmpty={text.trim() === '' && files.length === 0} endsDictation={heard.stop} />}
-            {meter}
-            <DictationButton dictation={heard} openSettings={openDictation} />
-            {actions}
-          </span>
-        </InputGroupAddon>
-      </InputGroup>
+        </InputGroup>
+      </div>
     </form>
   );
 }

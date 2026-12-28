@@ -22,7 +22,7 @@ export function CallNeedsNotice({ models, calls, preferences }: Pick<SettingsPro
     const words = copy.callsVoiceDownloading(locale, { percent: String(Math.round(needs.part * 100)) });
     return <Notice><span role="status" className="flex items-center gap-3"><Progress aria-label={words} className="flex-1" value={needs.part * 100} />{words}</span></Notice>;
   }
-  const fetch = (words: string) => <Button size="xs" variant="outline" disabled={needs.ids.some((id) => saving.includes(id))} onClick={() => needs.ids.forEach((id) => void models.download(id))}>{words}</Button>;
+  const fetch = (words: string) => <Button size="xs" variant="secondary" disabled={needs.ids.some((id) => saving.includes(id))} onClick={() => needs.ids.forEach((id) => void models.download(id))}>{words}</Button>;
   if (needs.is === 'failed') return <Problem action={fetch(copy.dictationRetry(locale))}>{copy.callsModelsFailed(locale, { cause: needs.error })}</Problem>;
   return <Notice action={fetch(copy.dictationDownload(locale))}>{copy.callsModelsMissing(locale, { size: megabytes(needs.bytes) })}</Notice>;
 }

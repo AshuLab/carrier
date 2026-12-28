@@ -10,12 +10,12 @@ const badgeVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
-          "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+          "bg-foreground/10 text-secondary-foreground [a]:hover:bg-foreground/15",
         destructive:
           "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
-        warning: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
-        info: "bg-blue-600/15 text-blue-800 dark:text-blue-300",
-        success: "bg-green-600/15 text-green-800 dark:text-green-300",
+        warning: "bg-amber-500/15 text-amber-800 dark:bg-amber-500/25 dark:text-amber-300",
+        info: "bg-blue-600/15 text-blue-800 dark:bg-blue-500/30 dark:text-blue-300",
+        success: "bg-green-600/15 text-green-800 dark:bg-green-500/25 dark:text-green-300",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:

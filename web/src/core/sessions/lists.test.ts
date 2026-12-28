@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { pendingWork } from './activity.ts';
 import { archiveNote, processesStopped } from './archive.ts';
 import { filterChoices, filtered, noFilter, withHostsOf, withPlaceOf } from './filter.ts';
 import { sortInUse, type SessionGroup } from './groups.ts';
@@ -68,6 +69,15 @@ test('one that works keeps its place until its turn ends, and a new turn begins 
   expect(placeAt({ ...working, lastActiveAt: 40 })).toBe(10);
   expect(placeAt({ lastActiveAt: 50 })).toBe(50);
   expect(placeAt({ ...working, lastActiveAt: 60 })).toBe(60);
+});
+
+test('one works while its turn runs, whatever its agents do, and waits for them once it ended', () => {
+  const background = [{ id: 'a', agentWork: true }] as never;
+  const ended = { state: 'working', turn: false } as never as Partial<ListedSession>;
+  expect([{ ...working, background }, { ...ended, background }, ended, { background }].map((over) => pendingWork(session('a', over)))).toEqual(['working', 'background', 'working', 'background']);
+  const read = sessionRows();
+  const placeAt = (over: Partial<ListedSession>) => read([hostOf([session('a', over)])], now)[0]!.sortedAt;
+  expect([placeAt({ ...working, background, lastActiveAt: 10 }), placeAt({ ...ended, background, lastActiveAt: 20 }), placeAt({ ...working, background, lastActiveAt: 30 })]).toEqual([10, 10, 30]);
 });
 
 test('the Archive and the ones put off, with what the Archive says of each', () => {

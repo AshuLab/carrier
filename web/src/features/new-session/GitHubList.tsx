@@ -4,7 +4,7 @@ import { FolderGitIcon, SearchIcon } from '@/components/icons';
 import { Problem } from '@/components/Notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import type { Host } from '../../core/app/hosts.ts';
 import { fold } from '../../core/base/fold.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
@@ -42,7 +42,7 @@ export function GitHubList({ host, clonesNow = false, pick }: Props) {
   const path = parent ?? info?.projectsFolder ?? '~';
   return (
     <div className="flex flex-col gap-2">
-      <Input type="search" autoFocus aria-label={copy.projectsSearch(locale)} placeholder={copy.projectsSearch(locale)} value={typed} onChange={({ target }) => setTyped(target.value)} />
+      <SearchField autoFocus label={copy.projectsSearch(locale)} query={typed} setQuery={setTyped} />
       {problem && <Problem title={copy.projectsSheetGithubProblem(locale)} action={<Button variant="outline" size="xs" onClick={() => void repositories.loadMore()}>{copy.projectsBrowseTryAgain(locale)}</Button>}>{problem.message}</Problem>}
       <PickList>
         {isTyped && <PickItem icon={<FolderGitIcon />} stacked words={address} detail={known ? copy.projectsSheetAlreadyAt(locale, { path: known.path }) : copy.projectsSheetFromTyped(locale)} off={known !== undefined} pick={() => pick(address, parent)} />}

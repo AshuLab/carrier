@@ -81,7 +81,7 @@ private struct SidebarSplitLayout: Layout {
     }
 }
 
-/// The strip at the sidebar's right edge, `LayoutMetrics.gap` wide: with Cards on it is the gap between the sidebar and the card, with Cards off nothing is drawn: the window's one surface runs on across it.
+/// The strip at the sidebar's right edge, `LayoutMetrics.gap` wide: with Cards on it is the gap between the sidebar and the card, with Cards off nothing is drawn and it lies over the page's own left margin.
 /// It takes the pointer only while the sidebar is shown, and VoiceOver finds it as an adjustable value.
 private struct SidebarDivider: View {
     @Binding var width: Double

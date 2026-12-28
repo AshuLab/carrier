@@ -90,7 +90,7 @@ test('a call is in the menu with what can be done with it, and its keys', () => 
   const items = (call: TrayFacts['call']) => trayMenu(facts({ call }), actions);
   expect(items({ phase: 'off', muted: false, hasLast: false }).slice(0, 3)).toMatchObject([{ heading: 'Calls' }, { label: 'Call Carrier' }, { label: 'Call settings…' }]);
   const asking = lines(items({ phase: 'listening', muted: true, hasLast: true, request: { approvalId: 'x', tool: 'Bash', arg: 'ls', choices: [] } }));
-  expect(asking.slice(0, 7).map(({ label, beside }) => [label, beside])).toEqual([['Bash', 'ls'], ['Allow', undefined], ['Reject', undefined], ['See the conversation', undefined], ['Unmute', '⌥⇧ M'], ['Hang up', '⌥⇧ H'], ['Call settings…', undefined]]);
+  expect(asking.slice(0, 7).map(({ label, beside }) => [label, beside])).toEqual([['Bash', 'ls'], ['Allow', undefined], ['Reject', undefined], ['See the conversation', undefined], ['Unmute', '⌥⇧M'], ['Hang up', '⌥⇧H'], ['Call settings…', undefined]]);
   asking[1]!.run!();
   expect(actions.answerCall).toHaveBeenCalledWith(true);
 });
@@ -100,7 +100,7 @@ test('dictation offers the last texts to copy, the newest first, and dictates on
   const entry = (id: string, at: number, outcome: string, cleaned?: string) => ({ id, started: new Date(now - at).toISOString(), text: id, cleaned, model: 'm', audio: 1, transcription: 0, outcome }) as never;
   const items = lines(trayMenu(facts({ dictation: { canDictate: false, entries: [entry('old', 120_000, 'pasted'), entry('lost', 0, 'failed'), entry('new', 60_000, 'pasted', 'New.')] } }), actions));
   const [dictate, last, all] = ['Dictate now', 'Copy last transcript', 'Last transcripts'].map((label) => items.find((item) => item.label === label)!);
-  expect([dictate!.run, dictate!.beside]).toEqual([undefined, '⌥⇧ Space']);
+  expect([dictate!.run, dictate!.beside]).toEqual([undefined, '⌥⇧Space']);
   last!.run!();
   expect(actions.copyText).toHaveBeenCalledWith('New.');
   expect(lines(all!.items!).map(({ label }) => label)).toEqual(['New.', 'old', 'Open history…']);

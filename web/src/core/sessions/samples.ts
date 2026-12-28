@@ -8,7 +8,7 @@ export function sampleRows(hostId: string, [seen, ended, waits]: [string, string
   const row = (id: string, title: string, minutes: number, status: SessionRow['status'], over: Partial<ListedSession> = {}): SessionRow => {
     const lastActiveAt = now - minutes * 60_000;
     const session = {
-      id, title, agent: 'claude', harness: 'claude', folder: '/preview/tree', workspace: { kind: 'worktree', base, branch: 'fix/login-flake' }, providers: ['claude', 'codex'], pr: null, diff: null, pinned: false, scratch: false, archived: false, lastActiveAt, ...over,
+      id, title, agent: 'claude', harness: 'claude', folder: '/preview/tree', workspace: { kind: 'worktree', base, branch: 'fix/login-flake' }, providers: ['claude', 'codex'], pr: null, diff: null, background: [], pinned: false, scratch: false, archived: false, lastActiveAt, ...over,
     } as unknown as ListedSession; // a row draws no more of it
     return { hostId, answers: true, session, status, snoozed: false, base, project: 'carrier', sortedAt: lastActiveAt };
   };

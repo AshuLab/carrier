@@ -9,7 +9,7 @@ export function EmptyState({ icon, title, line, isLoading, children, className }
   return (
     <Empty className={className} role={isLoading ? 'status' : undefined}>
       <EmptyHeader>
-        {(isLoading || icon) && <EmptyMedia variant="icon" aria-hidden>{isLoading ? <Spinner role="presentation" /> : icon}</EmptyMedia>}
+        {(isLoading || icon) && <EmptyMedia variant="icon" aria-hidden className="bg-foreground/8">{isLoading ? <Spinner role="presentation" /> : icon}</EmptyMedia>}
         <EmptyTitle>{title}</EmptyTitle>
         {line && <EmptyDescription>{line}</EmptyDescription>}
       </EmptyHeader>

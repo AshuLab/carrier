@@ -15,5 +15,5 @@ export function UpdatePill({ updates }: { updates: Updates }) {
   const words = phase.is === 'available' ? phase.version : phase.is === 'downloading' ? copy.updatesPillPercent(locale, phase) : phase.is === 'installing' ? copy.updatesRestarting(locale) : button;
   const Icon = phase.is === 'failed' ? TriangleAlertIcon : phase.is === 'ready' ? RefreshCwIcon : DownloadIcon;
   const help = updateHelp(phase, locale);
-  return <Button variant="secondary" size="xs" className="rounded-full tabular-nums" aria-label={help} title={help} disabled={phase.is === 'downloading'} onClick={updates.press}>{isWorking ? <Spinner role="presentation" /> : <Icon />}{words}</Button>;
+  return <Button variant="secondary" size="xs" className="tabular-nums" aria-label={help} title={help} disabled={phase.is === 'downloading'} onClick={updates.press}>{isWorking ? <Spinner role="presentation" /> : <Icon />}{words}</Button>;
 }

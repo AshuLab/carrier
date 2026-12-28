@@ -1,3 +1,4 @@
+import { SILENT, type VoiceLevels } from '../audio/levels.ts';
 import { store } from '../base/store.ts';
 import { tentativeText, type Heard, type Range } from './tentative-text.ts';
 
@@ -7,6 +8,8 @@ export type Listen = (on: {
   heard: (seconds: number) => void;
   /** What was heard, as it travels. */
   sound: (piece: string) => void;
+  /** How loud it is now. */
+  loud: (levels: VoiceLevels) => void;
   /** Its model is loaded. */
   ready: () => void;
   text: (heard: Heard) => void;
@@ -64,6 +67,7 @@ export function dictationSession({ listen, onEnd }: { listen: Listen; onEnd: (di
   const { state, set, subscribe } = store<DictationState>(idle);
   let run: Run | undefined;
   let queued: Request | undefined;
+  let levels = SILENT;
 
   const after = (one: Run, ms: number, act: () => void) => void one.timers.push(setTimeout(act, ms));
   /** What is on screen stays, as done. */
@@ -132,6 +136,7 @@ export function dictationSession({ listen, onEnd }: { listen: Listen; onEnd: (di
     const { field } = request;
     const one: Run = { ...request, writing: tentativeText(field.caret(), field.text()), finals: [], partial: '', started: Date.now(), audio: 0, sound: [], timers: [] };
     run = one;
+    levels = SILENT;
     set({ ...idle, status: 'gettingReady', owner: field.owner, failure: undefined });
     after(one, ANSWER_MS, () => state().modelReady || end(one, 'failed', new DictationTimeout('model')));
     /** What a dictation that ended still says is not for the next one. */
@@ -142,6 +147,7 @@ export function dictationSession({ listen, onEnd }: { listen: Listen; onEnd: (di
         if (one.stopped === undefined && state().status === 'gettingReady') set({ status: 'listening' });
       }),
       sound: mine((piece) => void (one.keepsSound && one.sound.push(piece))),
+      loud: mine((now) => void (levels = now)),
       ready: mine(() => {
         set({ modelReady: true });
         if (one.stopped !== undefined) waitForAnswer(one);
@@ -172,6 +178,8 @@ export function dictationSession({ listen, onEnd }: { listen: Listen; onEnd: (di
   return {
     state,
     subscribe,
+    /** How loud the voice is that it hears. */
+    levels: () => levels,
     /** Begins at the caret of the box. Another that goes on is stopped first, and this one begins when it ends. */
     start: (request: Request) => {
       if (run === undefined) return begin(request);

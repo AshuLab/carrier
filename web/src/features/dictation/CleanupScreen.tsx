@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react';
+import { cn } from 'cn';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
+import { Notice } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { SwitchRow, usePreferences } from '../settings/preference-rows.tsx';
@@ -39,21 +43,41 @@ export function CleanupScreen({ preferences, dictation }: SettingsProps) {
   const isSet = server !== undefined && model !== undefined;
   return (
     <>
-      <RowGroup title={copy.cleanupGroupTitle(locale)} note={copy.cleanupGroupFooterOn(locale)}>
+      <RowGroup title={copy.cleanupGroupTitle(locale)} note={isOn && copy.cleanupGroupFooterOn(locale)}>
         <SwitchRow preferences={preferences} name="dictation.cleanup.enabled" title={copy.cleanupGroupToggle(locale)} detail={isOn && isSet === false ? copy.cleanupGroupToggleDetailNeeds(locale) : copy.cleanupGroupToggleDetail(locale)} />
-        <Row title={copy.cleanupGroupServer(locale)} detail={copy.cleanupGroupServerDetail(locale)} problem={found?.problem}>
-          <ChoiceSelect label={copy.cleanupGroupServer(locale)} empty={copy.dictationCleanupNoServer(locale)} value={server} choices={[{ value: 'lmStudio', words: serverNames.lmStudio }, { value: 'ollama', words: serverNames.ollama }]} choose={dictation.chooseServer} />
-        </Row>
-        <Row title={copy.cleanupGroupModel(locale)} detail={server === undefined ? copy.cleanupGroupModelDetailNoServer(locale) : found?.problem ? copy.cleanupGroupModelDetailDown(locale) : copy.cleanupGroupModelDetail(locale)}>
-          {server !== undefined && found === undefined && <Spinner />}
-          <ChoiceSelect label={copy.cleanupGroupModel(locale)} empty={copy.rolesChoose(locale)} disabled={server === undefined || (found?.models.length ?? 0) === 0} value={model} choices={(found?.models ?? []).map((name) => ({ value: name, words: name }))} choose={(name) => preferences.set('dictation.cleanup.model', name)} />
-        </Row>
-        <Row title={copy.cleanupGroupPrompt(locale)} detail={copy.cleanupGroupPromptDetail(locale)} below={<SaveField label={copy.cleanupGroupPromptLabel(locale)} lines={5} value={prompt} save={(text) => preferences.set('dictation.cleanup.prompt', text)} />} />
-      </RowGroup>
-      <RowGroup title={copy.cleanupGroupTry(locale)}>
-        <Row title={copy.cleanupGroupDictated(locale)} detail={sample}><Button size="sm" variant="outline" disabled={isOn === false || isSet === false || isTrying} onClick={() => void tryIt()}>{isTrying && <Spinner />}{isTrying ? copy.cleanupGroupCleaning(locale) : copy.cleanupGroupCleanSample(locale)}</Button></Row>
-        <Row title={copy.cleanupGroupCleaned(locale)} detail={<span role="status" className="whitespace-pre-wrap">{tried?.text ?? copy.cleanupGroupPlaceholder(locale)}</span>} problem={tried?.problem}>{tried?.seconds !== undefined && <span className="text-xs text-muted-foreground">{copy.cleanupGroupSeconds(locale, { seconds: tried.seconds.toFixed(1) })}</span>}</Row>
+        {isOn && (
+          <>
+            <Row title={copy.cleanupGroupServer(locale)} detail={copy.cleanupGroupServerDetail(locale)} problem={found?.problem}>
+              {found && <Badge variant={found.problem ? 'warning' : 'success'}>{found.problem ? copy.cleanupGroupNotRunning(locale) : copy.cleanupGroupRunning(locale)}</Badge>}
+              <ChoiceSelect label={copy.cleanupGroupServer(locale)} empty={copy.dictationCleanupNoServer(locale)} value={server} choices={[{ value: 'lmStudio', words: serverNames.lmStudio }, { value: 'ollama', words: serverNames.ollama }]} choose={dictation.chooseServer} />
+            </Row>
+            <Row title={copy.cleanupGroupModel(locale)} detail={server === undefined ? copy.cleanupGroupModelDetailNoServer(locale) : found?.problem ? copy.cleanupGroupModelDetailDown(locale) : copy.cleanupGroupModelDetail(locale)}>
+              {server !== undefined && found === undefined && <Spinner />}
+              <ChoiceSelect label={copy.cleanupGroupModel(locale)} empty={copy.rolesChoose(locale)} disabled={server === undefined} value={model} choices={[...new Set([...(model ? [model] : []), ...(found?.models ?? [])])].map((name) => ({ value: name, words: name }))} choose={(name) => preferences.set('dictation.cleanup.model', name)} />
+            </Row>
+            <Row title={copy.cleanupGroupPrompt(locale)} detail={copy.cleanupGroupPromptDetail(locale)} below={<SaveField label={copy.cleanupGroupPromptLabel(locale)} lines={5} value={prompt} save={(text) => preferences.set('dictation.cleanup.prompt', text)} />} />
+            <Row title={copy.cleanupGroupTry(locale)} detail={copy.cleanupGroupTryDetail(locale)} below={
+              <div className="flex flex-col gap-3">
+                <Sample name={copy.cleanupGroupDictated(locale)}><span className="text-muted-foreground">{sample}</span></Sample>
+                <Button size="sm" variant="secondary" className="self-center" disabled={isSet === false || isTrying} onClick={() => void tryIt()}>{copy.cleanupGroupCleanSample(locale)}</Button>
+                {tried?.problem ? <Notice title={copy.cleanupGroupCouldNot(locale)}>{tried.problem}</Notice> : (
+                  <Sample name={copy.cleanupGroupCleaned(locale)} isEmpty={isTrying === false && tried === undefined} end={isTrying ? <><Spinner role="presentation" className="size-3" />{copy.cleanupGroupCleaning(locale)}</> : tried?.seconds !== undefined && copy.cleanupGroupSeconds(locale, { seconds: tried.seconds.toFixed(1) })}>
+                    {isTrying ? <span aria-hidden className="flex flex-col gap-2 py-1"><Skeleton className="h-2" /><Skeleton className="mr-20 h-2" /></span> : tried?.text ?? <span className="text-xs text-muted-foreground">{copy.cleanupGroupPlaceholder(locale)}</span>}
+                  </Sample>
+                )}
+              </div>
+            } />
+          </>
+        )}
       </RowGroup>
     </>
   );
 }
+
+/** A text of the test under its name: the one it is given, or what came out. */
+const Sample = ({ name, end, isEmpty, children }: { name: string; end?: ReactNode; isEmpty?: boolean; children: ReactNode }) => (
+  <div role="status" className={cn('flex flex-col gap-1.5 rounded-md p-3', isEmpty ? 'border border-dashed' : 'bg-foreground/5')}>
+    <div className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums"><span className="flex-1 text-[0.625rem] font-semibold tracking-wide uppercase">{name}</span>{end}</div>
+    <div className="text-sm whitespace-pre-wrap">{children}</div>
+  </div>
+);

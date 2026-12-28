@@ -26,7 +26,7 @@ import type { TrayActions, TrayFacts } from './core/tray/facts.ts';
 import { trayFace } from './core/tray/icon.ts';
 import { trayMenu } from './core/tray/menu.ts';
 import { updatesStore } from './core/updates/updates.ts';
-import { desktopKeys, desktopTray, followTranslucency, pageSight, watchPower } from './platform/desktop.ts';
+import { desktopKeys, desktopTray, followCards, followTranslucency, pageSight, watchPower } from './platform/desktop.ts';
 import type { DesktopBridge, GlobalKey } from './platform/desktop-bridge.ts';
 import { showNotice } from './platform/notifications.ts';
 
@@ -114,7 +114,10 @@ export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, ep
 
   bridge.onPick((id) => id === 'floating' && void bridge.ask('floatingSpot').then(over.dragged));
 
-  if (bridge.mac) followTranslucency(bridge, preferences);
+  if (bridge.mac) {
+    followTranslucency(bridge, preferences);
+    followCards(bridge, preferences);
+  }
 
   const updates = updatesStore({ bridge, preferences });
   const table = shortcutTable(preferences, desktopPlatform(bridge.mac, bridge.installed));

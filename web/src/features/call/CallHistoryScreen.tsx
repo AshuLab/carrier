@@ -1,4 +1,5 @@
 import { PhoneIcon, SearchIcon, Trash2Icon } from '@/components/icons';
+import { cn } from 'cn';
 import { useState, useSyncExternalStore } from 'react';
 import { useAsk } from '@/components/Ask';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
@@ -6,7 +7,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { RowButton } from '@/components/RowButton';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import { toast } from '@/components/ui/toast';
 import { LOCAL } from '../../core/app/hosts.ts';
 import { callDays, callLength, callLog, type CallEntry } from '../../core/call/log.ts';
@@ -51,7 +52,7 @@ export function CallHistoryScreen({ hosts, where, settings, preferences, calls }
           )}
         </Row>
       </RowGroup>
-      {log.length > 0 && <Input type="search" aria-label={copy.callsSearch(locale)} placeholder={copy.callsSearch(locale)} value={query} onChange={({ target }) => setQuery(target.value)} />}
+      {log.length > 0 && <SearchField label={copy.callsSearch(locale)} query={query} setQuery={setQuery} />}
       {log.length === 0 && listed.loaded && <EmptyState icon={<PhoneIcon />} title={copy.callsNoneYet(locale)} line={copy.callsNoneYetLine(locale)} />}
       {log.length > 0 && found.length === 0 && <EmptyState icon={<SearchIcon />} title={copy.dictationNothingMatches(locale)} line={copy.callsNoMatchLine(locale)} />}
       {callDays(found.slice(0, limit), '').map(({ day, calls: some }) => (
@@ -60,7 +61,7 @@ export function CallHistoryScreen({ hosts, where, settings, preferences, calls }
             <div key={entry.id} className="group/call relative flex gap-3 px-4 py-3 text-sm hover:bg-muted/50">
               <span className="w-16 shrink-0 text-xs leading-5 text-muted-foreground tabular-nums">{clockWords(entry.started, chosen, locale)}</span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <RowButton className="font-normal whitespace-normal" title={copy.callsSeeHint(locale)} onClick={() => where.open(LOCAL, { sessionId: entry.id })}><span className="line-clamp-2">{entry.said ?? entry.answered ?? copy.callsNothingSaid(locale)}</span></RowButton>
+                <RowButton className="font-normal whitespace-normal" title={copy.callsSeeHint(locale)} onClick={() => where.open(LOCAL, { sessionId: entry.id })}><span className={cn('line-clamp-2', entry.said === undefined && 'text-muted-foreground')}>{entry.said ?? entry.answered ?? copy.callsNothingSaid(locale)}</span></RowButton>
                 <span className="text-xs text-muted-foreground">{[isOn(entry) ? copy.callsNow(locale) : entry.seconds !== undefined && callLength(entry.seconds), entry.agent].filter(Boolean).join(' · ')}</span>
               </span>
               <Button variant="ghost" size="icon-sm" className="relative opacity-0 group-focus-within/call:opacity-100 group-hover/call:opacity-100 pointer-coarse:opacity-100" aria-label={copy.callsDeleteOne(locale)} title={copy.callsDeleteOne(locale)} disabled={isOn(entry)} onClick={() => void remove(entry)}><Trash2Icon /></Button>

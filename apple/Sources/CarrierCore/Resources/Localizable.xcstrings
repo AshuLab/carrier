@@ -1699,6 +1699,23 @@
         }
       }
     },
+    "appearanceIconSetOwn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The icons of the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los iconos de la app"
+          }
+        }
+      }
+    },
     "appearanceIconWeight": {
       "extractionState": "manual",
       "localizations": {
@@ -11549,6 +11566,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leyendo mensajes anteriores…"
+          }
+        }
+      }
+    },
+    "chatPageBrowserNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the browser the page has internet access, which it does not have in Carrier: it could send out what it contains."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el navegador la página tiene acceso a internet, que en Carrier no tiene: podría enviar afuera lo que contiene."
+          }
+        }
+      }
+    },
+    "chatPageBrowserTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the page in the browser?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Abrir la página en el navegador?"
           }
         }
       }

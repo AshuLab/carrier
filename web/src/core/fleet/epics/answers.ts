@@ -88,6 +88,11 @@ export function epicAnswers({ fleet, host, memory }: { fleet: Fleet; host: HostC
       epic,
       took,
       setText: (text: string) => change({ text }),
+      /** Puts this in the box in the place of its words and its files; the option that was chosen stays. */
+      replace: ({ text }: { text: string }) => {
+        for (const { id } of box.state().files) files.remove(id);
+        change({ text });
+      },
       /** The same one again takes it back. */
       chooseOption: (option: string) => change({ option: box.state().option === option ? undefined : option }),
       chooseSide: (side: Side) => change({ side: box.state().side === side ? undefined : side }),

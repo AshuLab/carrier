@@ -19,6 +19,9 @@ export async function pageHtml(host: HostConnection, sessionId: string, page: st
   return html;
 }
 
+/** The host's copy, to open it in the browser of its own machine. */
+export const pageFile = (carrierFolder: string, sessionId: string, page: string) => `${carrierFolder}/sessions/data/${sessionId}/pages/${page}.html`;
+
 /** Read in standards mode, as one with no doctype is as tall as its view and could not shrink, and as wide as its view; what the page says of itself wins. */
 export const pageDocument = (html: string) => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">${html}`;
 

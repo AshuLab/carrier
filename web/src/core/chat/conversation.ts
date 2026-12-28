@@ -1,12 +1,17 @@
 import type { EventsReply, Reference, TranscriptEvent } from '../../connection/protocol.ts';
 import { Refused } from '../../connection/service.ts';
 import type { HostConnection } from '../host/host.ts';
+import type { HostCopies } from '../base/copies.ts';
 import { oneAtATime, store } from '../base/store.ts';
 
 /** How many events one read asks for; the service can answer fewer when they are heavy. */
 const PAGE = 200;
+/** The events at the end of a conversation that are kept for the next time, and how long after the last change. */
+const KEPT = 400;
+const KEEP_AFTER_MS = 2000;
 
 type Facts = NonNullable<EventsReply['session']>;
+type Copy = { dbId: string; events: TranscriptEvent[]; hasOlder: boolean; session?: Facts };
 
 export type ConversationState = {
   /** Whether the host has answered once: before that it is loading, not empty. */
@@ -60,9 +65,9 @@ export function runningTasks(events: TranscriptEvent[]): string[] {
 
 /**
  * One session's conversation. The host announces a change and this reads what it lacks: the events after the last one it holds, and the letters added to the message being written.
- * It opens at the end of the transcript; `loadOlder` reads backwards.
+ * It opens at the end of the transcript, or with the copy kept from the last time; `loadOlder` reads backwards.
  */
-export function conversationStore(host: HostConnection, sessionId: string) {
+export function conversationStore(host: HostConnection, sessionId: string, copies?: HostCopies) {
   const { state, set, subscribe } = store<ConversationState>({ ...empty, gone: false, progress: null, approvals: [], options: [], commands: [] });
   let unfollow: (() => void) | undefined;
   // what the next read says it holds already, so the host leaves it out
@@ -75,9 +80,25 @@ export function conversationStore(host: HostConnection, sessionId: string) {
     held = { streamId: 0 };
     set(empty);
   };
+  let keeping: ReturnType<typeof setTimeout> | undefined;
+  const keep = () => {
+    if (keeping === undefined) return;
+    clearTimeout(keeping);
+    keeping = undefined;
+    const { loaded, events, hasOlder, session } = state();
+    if (loaded && held.dbId !== undefined) copies?.write(sessionId, { dbId: held.dbId, events: events.slice(-KEPT), hasOlder: hasOlder || events.length > KEPT, session } satisfies Copy);
+  };
+  const keepSoon = () => void (copies && (keeping ??= setTimeout(keep, KEEP_AFTER_MS)));
   const stop = () => {
+    keep();
     unfollow?.();
     unfollow = undefined;
+  };
+  /** Shows what was kept while the host is asked for what came after it. */
+  const putBack = (copy: Copy | undefined) => {
+    if (copy === undefined || state().loaded) return;
+    held.dbId = copy.dbId;
+    set({ loaded: true, events: copy.events, hasOlder: copy.hasOlder, session: copy.session });
   };
 
   /** One request and what it changes; true when there may be more events after it. */
@@ -106,6 +127,7 @@ export function conversationStore(host: HostConnection, sessionId: string) {
       ...(reply.options !== undefined && { options: reply.options }),
       ...(reply.commands !== undefined && { commands: reply.commands }),
     });
+    if (reply.events.length > 0 || loaded === false) keepSoon();
     return loaded && reply.events.length > 0; // a page can be cut before `limit`, so only an empty one says that there is no more
   };
 
@@ -144,8 +166,11 @@ export function conversationStore(host: HostConnection, sessionId: string) {
     subscribe,
     start: () => {
       if (unfollow !== undefined || state().gone) return;
-      unfollow = () => {}; // `read` runs inside `follow` and asks whether this is followed
-      unfollow = host.follow(`session:${sessionId}`, read);
+      const waiting = () => {}; // `read` runs inside `follow` and asks whether this is followed
+      unfollow = waiting;
+      const follow = () => void (unfollow === waiting && (unfollow = host.follow(`session:${sessionId}`, read)));
+      if (copies === undefined || state().loaded) follow();
+      else void copies.read<Copy>(sessionId).then(putBack).then(follow);
     },
     stop,
     /** Reads what changed; it ends when a read that began after this call does. */

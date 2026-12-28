@@ -151,7 +151,7 @@ private struct RunningGlow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GlowEdge(color: .thought, waiting: false, moves: moves ?? (reduceMotion == false), cornerRadius: ToolbarPillButton.toolbarHeight / 2)
+        GlowEdge(color: .thought, waiting: false, moves: moves ?? (reduceMotion == false), cornerRadius: HeaderMetrics.itemHeight / 2)
             .allowsHitTesting(false)
     }
 }

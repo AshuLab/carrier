@@ -105,6 +105,30 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     #expect(waitingOnText([task("", kind: "monitor")], bundle: english.bundle, locale: english.locale) == "Waiting on monitor")
 }
 
+@Test func aSessionIsDrawnAsWorkingWhileItsTurnRunsAndAsWaitingForItsAgentsOnceItEnded() throws {
+    func row(_ extra: String) throws -> SessionRow {
+        try #require(sessionRows([try decodedSession(extra, state: "working")], bundle: english.bundle, locale: english.locale).first)
+    }
+    let agent = #","background":[{"id":"a","kind":"local_agent","description":"review","agentWork":true}]"#
+    let (during, after) = (try row(#","turn":true"# + agent), try row(#","turn":false"# + agent))
+    #expect(during.turnState == .working && during.homeStatus(bundle: english.bundle, locale: english.locale) == .working(waitingOn: "Waiting on review"))
+    #expect(after.turnState == .idle && after.homeStatus(bundle: english.bundle, locale: english.locale) == .waitingOn("Waiting on review"))
+    // it is not done: nothing is told and it is still in Working
+    #expect(after.state == .working && after.isWorking && after.status == .working && after.unread == false)
+    #expect(archiveBlock(after, bundle: english.bundle, locale: english.locale) != archiveBlock(during, bundle: english.bundle, locale: english.locale))
+    // a host that does not say, and the moment before the turn that follows the last agent
+    #expect(try row(agent).turnState == .working && row(#","turn":false"#).turnState == .working)
+    // the clock goes on after the turn, and a new turn begins again
+    var keeper = WorkingOrder()
+    func since(_ row: SessionRow, _ at: Double) -> Double? {
+        var rows = [row]
+        rows[0].updatedAt = Date(timeIntervalSince1970: at)
+        keeper.apply(to: &rows)
+        return rows[0].workingSince?.timeIntervalSince1970
+    }
+    #expect(since(during, 10) == 10 && since(after, 20) == 10 && since(during, 30) == 30)
+}
+
 @Test func theHomeStatusLineKeepsWorkingBesideTheAgentWorkItWaitsFor() {
     let process = BackgroundTask(id: "p", kind: "local_bash", description: "pnpm dev", agentWork: false)
     let agent = BackgroundTask(id: "a", kind: "local_agent", description: "review")
@@ -361,13 +385,12 @@ private func worktreeSession() throws -> SessionRecord {
 @Test func theTitleBarSaysTheTitleAndTheWorkspaceOfAFolderSession() throws {
     let row = sessionRows([try session("plain", folder: "/Users/dev/web", title: "Explore")], bundle: english.bundle, locale: english.locale)[0]
     #expect(conversationTitle(row, bundle: english.bundle, locale: english.locale) == "Explore")
-    #expect(conversationSubtitle(row) == "web")
+    #expect(row.workspace == "web" && conversationWorktree(row) == nil)
 }
 
 @Test func theTitleBarSaysTheWorktreeFolderOfAWorktreeSession() throws {
     let row = sessionRows([try worktreeSession()], bundle: english.bundle, locale: english.locale)[0]
-    // the project and, after it, the worktree's folder
-    #expect(conversationSubtitle(row) == "web · fix")
+    #expect(row.workspace == "web" && conversationWorktree(row) == "fix")
     #expect(row.branchFrom == "main")
 }
 

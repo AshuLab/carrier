@@ -1,23 +1,26 @@
-import { Meter } from '@/components/Meter';
+import { Meter, MeterWords } from '@/components/Meter';
+import { Badge } from '@/components/ui/badge';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import type { accountUsage } from '../../../core/usage/quotas.ts';
+import { resetWords } from '../../usage/usage-words.ts';
 
 const locale = navigator.language;
 type Usage = NonNullable<ReturnType<typeof accountUsage>>;
 
-/** What an account used of its usual limits, each a small bar: the lighter part comes back at the next reset. */
+/** One limit in a line: its name, its bar and how much of it is used. */
+export const UsageMeter = ({ kind, meter }: Usage['meters'][number]) => (
+  <span className="flex w-full items-center gap-2 text-xs">
+    <span className="w-14 text-muted-foreground">{copy.usageWindowName(locale, { which: kind })}</span><Meter isSlim {...meter} /><MeterWords used={meter.solid + meter.refilling} className="w-9 text-right" />
+  </span>
+);
+
+/** What an account used of its usual limits and when the first of them comes back. */
 export function UsageMeters({ usage: { meters, stale } }: { usage: Usage }) {
+  const reset = meters[0] && resetWords(meters[0].meter, Date.now());
   return (
-    <span className={stale ? 'hidden gap-3 opacity-50 @2xl:flex' : 'hidden gap-3 @2xl:flex'}>
-      {meters.map(({ kind, meter }) => {
-        const used = Math.round((meter.solid + meter.refilling) * 100);
-        const name = copy.usageWindowName(locale, { which: kind });
-        return (
-          <span key={kind} className="flex items-center gap-1.5 tabular-nums" title={`${name}: ${used}%`}>
-            {name}<Meter {...meter} />{used}%
-          </span>
-        );
-      })}
+    <span className="hidden w-60 flex-col gap-1 @2xl:flex">
+      {meters.map((one) => <UsageMeter key={one.kind} {...one} />)}
+      {(stale || reset) && <span className="flex items-center justify-end gap-1.5 text-[0.6875rem]">{stale && <Badge variant="warning">{copy.usageStale(locale)}</Badge>}{reset}</span>}
     </span>
   );
 }

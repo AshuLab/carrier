@@ -1,5 +1,6 @@
 import { FolderIcon, GitBranchIcon, Trash2Icon } from '@/components/icons';
 import { Row } from '@/components/Rows';
+import { ShareDot } from '@/components/ShareBar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,6 +17,8 @@ type Props = {
   checked?: CheckedRef;
   age?: string;
   bytes?: number;
+  /** The color of its part of the bar. */
+  dot?: string;
   problem?: string;
   isRemoving: boolean;
   /** Whether it is picked to go with others; undefined where nothing is picked. */
@@ -27,7 +30,7 @@ type Props = {
 };
 
 /** A worktree or a branch: whose it is, where its work stands, whether it can go, and taking it away. */
-export function RefRow({ listed, checked, age, bytes, problem, isRemoving, isPicked, pick, remove, show }: Props) {
+export function RefRow({ listed, checked, age, bytes, dot, problem, isRemoving, isPicked, pick, remove, show }: Props) {
   const ref = checked ?? listed;
   const { where, path, isDefault } = ref;
   const name = refTitle(ref, locale);
@@ -42,8 +45,8 @@ export function RefRow({ listed, checked, age, bytes, problem, isRemoving, isPic
       problem={problem}
     >
       {pullRequest && <a className="text-xs underline underline-offset-3" href={pullRequest.url} target="_blank" rel="noreferrer noopener">#{pullRequest.number}</a>}
-      {verdict && <Badge variant={checked?.verdict === 'safe' ? 'secondary' : checked?.verdict === 'unsaved' ? 'destructive' : 'outline'}>{verdict}</Badge>}
-      {bytes !== undefined && <span className="text-xs text-muted-foreground tabular-nums">{sizeWords(bytes)}</span>}
+      {verdict && <Badge variant={checked?.verdict === 'safe' ? 'success' : checked?.verdict === 'unsaved' ? 'warning' : checked?.verdict === 'inUse' || checked?.verdict === 'inReview' ? 'info' : 'secondary'}>{verdict}</Badge>}
+      {bytes !== undefined && <span className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">{dot && <ShareDot color={dot} />}{sizeWords(bytes)}</span>}
       {show && path && <Button size="icon-sm" variant="ghost" aria-label={copy.watchingReveal(locale)} title={copy.watchingReveal(locale)} onClick={() => show(path)}><FolderIcon /></Button>}
       {(where !== 'main' || canRemove(ref)) && <Button size="icon-sm" variant="ghost" aria-label={words} title={ref.locked ? refusal : where === 'worktree' ? copy.projectsRefsRemoveWorktreeHelp(locale) : copy.projectsRefsDeleteBranchHelp(locale)} disabled={isRemoving || canRemove(ref) === false} onClick={remove}>{isRemoving ? <Spinner /> : <Trash2Icon />}</Button>}
     </Row>

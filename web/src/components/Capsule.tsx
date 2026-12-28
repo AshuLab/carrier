@@ -9,7 +9,7 @@ export function Capsule({ isWorking, className, children }: { /** Something of i
   const parts = Children.toArray(children);
   if (parts.length === 0) return null;
   return (
-    <ButtonGroup className={cn('relative shrink-0 items-center rounded-full bg-secondary p-0.5 *:data-[slot=button]:rounded-full!', className)}>
+    <ButtonGroup className={cn('relative shrink-0 items-center rounded-full bg-secondary *:data-[slot=button]:rounded-full!', className)}>
       {parts.map((part, at) => <Fragment key={isValidElement(part) ? part.key : at}>{at > 0 && <Separator orientation="vertical" className="my-2 bg-foreground/15" />}{part}</Fragment>)}
       {isWorking && <GlowEdge is="working" />}
     </ButtonGroup>

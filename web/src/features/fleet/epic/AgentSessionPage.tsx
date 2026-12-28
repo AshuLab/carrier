@@ -12,6 +12,7 @@ import type { Fleet } from '../../../core/fleet/fleet.ts';
 import type { HostConnection } from '../../../core/host/host.ts';
 import type { Preferences } from '../../../core/preferences/preferences.ts';
 import { widthOf } from '../../chat/Feed.tsx';
+import { ReadOnlyNote } from '../../chat/ReadOnlyNote.tsx';
 import { AgentIdentity } from './AgentIdentity.tsx';
 import { GivenAnswer } from './AgentRow.tsx';
 import { askerOf, type AgentSession } from './agent-session.ts';
@@ -55,10 +56,10 @@ export function AgentSessionPage({ fleet, session, shown, actions, answers, host
           <MessageScrollerButton />
         </MessageScroller>
       </MessageScrollerProvider>
-      <div className="shrink-0 border-t p-3">
+      <div className="shrink-0 px-6 py-3">
         <div className={`${widthOf(chosen)} flex flex-col gap-2`}>
           {note && <p role="status" className="text-xs text-muted-foreground">{note}</p>}
-          {epic && asker && question && box ? <AnswerPiece key={box.stop} {...{ question, box, answers, asker, host, chosen, epic, actions, isStopping, isOff }} /> : <p className="text-center text-xs text-muted-foreground">{copy.epicsSessionReadOnly(locale)}</p>}
+          {epic && asker && question && box ? <AnswerPiece key={box.stop} {...{ question, box, answers, asker, host, chosen, epic, actions, isStopping, isOff }} /> : <ReadOnlyNote words={copy.epicsSessionReadOnly(locale)} />}
         </div>
       </div>
     </div>

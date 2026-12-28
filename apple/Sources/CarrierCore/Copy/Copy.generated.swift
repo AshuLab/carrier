@@ -4777,6 +4777,14 @@ public enum Copy {
         String(localized: "chatDiagramFit", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatPageBrowserTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageBrowserTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatPageBrowserNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageBrowserNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatPageExpand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatPageExpand", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -16592,6 +16600,10 @@ public enum Copy {
 
     public static func appearanceIconSetDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceIconSetDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceIconSetOwn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceIconSetOwn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func appearanceIconWeight(bundle: Bundle? = nil, locale: Locale = .current) -> String {

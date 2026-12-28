@@ -8,24 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Call Carrier from the iPhone and iPad, with the phone button on a host's page: you talk and hear on the phone, and the host does the rest.
+  An eclipse shows how the call goes; tap it to read what Carrier says, and write instead of talking when you prefer.
+  The host needs this version of Carrier too.
+- Choose what the calls from a phone are like (provider, model, language, voice and message box) in each host's Edit host › Calls; that host keeps it for every device.
 - On the iPhone and iPad, Carrier is in the share sheet: send a screenshot, a video or a file to a session, with a message if you want, without opening Carrier.
 - On the iPhone and iPad, paste a picture, a video, a PDF or a zip in the message box, or drag it there from another app, to attach it.
-
-## [0.45.0] - 2026-12-28
-
-Fleet shows each epic as one timeline, and an epic that stops to ask you something is answered from the Mac app.
-
-### Added
-
-- An epic's page is a timeline of what is done, what is going on and what is left, in place of the steps bar and the list of agents.
-  Click an agent to open its session, read only unless that agent is waiting for you.
-- Answer an agent's question from the app, with text, one of its options or files, and settle a disagreement between the builder and a reviewer by picking a side or granting more reviews.
-  An epic out of quota can wait for it or go on with another account.
-  The answer goes into the session of the agent that asked and is never posted on GitHub.
-- Fleet stops when its agents finish, if you choose to: each one ends the step it is in and nothing new starts.
-- An agent can show an HTML page in the conversation (a chart, a mockup, a report), on the Mac and the iPhone: ask for one, or it shows one when it helps.
-  The page works where it stands and opens large with Expand.
-  It has no internet access, and a link in it shows its address and asks before it opens in your browser.
+- The Supertonic 3 voices have names and say what each is like.
+- On the iPhone and iPad, a host with no projects says how to add one.
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
   Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
   Settings opens over what you look at, and closes with Esc.
@@ -44,6 +34,9 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   An HTML page an agent shows is drawn in the conversation and opens large; a browser tab asks before it draws one, since it cannot keep it wholly off the network as the desktop app does.
   In the Sessions page ↑ and ↓ go from row to row and Enter opens one, ⌘S puts a message aside, and a right click on a draft deletes it.
   The message box has one button for the account, the model, its reasoning and its access, and beside Send the drafts, what the account used and the microphone, in a new session too.
+  While you dictate, a light goes round the message box and the dictation widget with your voice, as in the Mac app.
+  The work of a subagent opens in the place of the conversation with its brief and its result, and a turn that failed can be tried again from the conversation.
+  The box that answers an epic takes dictation and drafts too.
   What is written in a new session goes to the sidebar as a draft when you leave its page.
   A session in a list says what it does as the Mac app does: a light round its project's icon and a clock while it works, and "Needs you" or "Done" in the place of its time.
   The chat, its header and the message box are drawn as the Mac app's: a run of steps with an icon for each kind and a light while it works, the agents and processes in one capsule, and the microphone always beside Send.
@@ -51,6 +44,9 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   Its buttons and the row on screen take the accent you chose, the theme's, or the system's.
   A message you sent shows its time and can be answered or copied, code and links stand out from the words, a command and its output have a box each, and a diagram has its code and opens large with zoom.
   A session that left a process running has a mark in the lists, the lists of `/` and `@` say what each thing is, and the call, the marks of a long conversation and the walk through what you sent look and move as in the Mac app.
+  Its chats and lists are kept in the browser to open fast and to read with no connection, and Settings › General says how much they take, limits them and clears them.
+  Usage has the Mac app's cards, chart and tables, and Settings › About the updates of the desktop app.
+  Settings › Identities and Roles show the GitHub picture of who signs.
   It has no terminals.
 - New session in the Mac app has the ring of the limits of the account you chose, beside the microphone.
 - A row of the Archive shows the session's pull request and the lines it changed, and a pull request merged after the session was archived says so.
@@ -58,10 +54,47 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.
   Supertonic 3 speaks every language of the calls.
 - The Mac app can use those models too, as Built-in: one more recognizer in Dictation and one more choice to hear and to speak in Calls; FluidAudio, WhisperKit and Apple stay the defaults.
+- Settings in `carrier web` and in the desktop app is drawn page by page as the Mac app's: the icons and states of its rows, the previews, the tables of speech models, the pictures of roles and projects, and one button for an account, its model and its reasoning.
+- An HTML page an agent shows opens in your browser from the Mac app and `carrier web`, when the session runs on that machine.
+  In the browser the page has internet access, which it does not have inside Carrier, so it asks first.
 
 ### Changed
 
+- What a conversation notes in one line, such as a question that no longer waits, is in the text font and no longer in the code one.
+- The top of the Mac app's window is one thinner line, with the project and the title together, and with Cards off the page reaches the window's edges.
 - In the Sessions page a scratch session begins from the arrow of New session, in place of a pencil alone.
+- The ring beside the microphone says how much of the context is free, and when each limit of the account resets.
+- In the Sessions page the buttons of a row are larger, and its words fade out under them.
+- The light round the counts of a session's header also turns while a process, a provider run or a session it started goes on.
+- The words and the lines of a diagram in the chat are easier to read.
+- The rows of Settings › Dictation in the Mac app have an icon each, as in Server and Providers, and the titles of a project's page are written as everywhere else, no longer in capitals.
+- The projects in Settings › Projects of the Mac app show their color at rest, not only under the pointer.
+- Settings › Appearance names the theme's own accent and keeps it apart from the other colors, and the disc for any color is no longer multicolored.
+
+### Fixed
+
+- A session whose turn ended while its agents go on shows its clock and its ring in blue, and in violet only while a turn runs.
+- A host that is removed while it was being asked something is no longer connected to again.
+- The Usage page of the Mac app fits in a narrow window: its search shrinks, where before the page was cut at the right.
+
+## [0.45.0] - 2026-12-28
+
+Fleet shows each epic as one timeline, and an epic that stops to ask you something is answered from the Mac app.
+
+### Added
+
+- An epic's page is a timeline of what is done, what is going on and what is left, in place of the steps bar and the list of agents.
+  Click an agent to open its session, read only unless that agent is waiting for you.
+- Answer an agent's question from the app, with text, one of its options or files, and settle a disagreement between the builder and a reviewer by picking a side or granting more reviews.
+  An epic out of quota can wait for it or go on with another account.
+  The answer goes into the session of the agent that asked and is never posted on GitHub.
+- Fleet stops when its agents finish, if you choose to: each one ends the step it is in and nothing new starts.
+- An agent can show an HTML page in the conversation (a chart, a mockup, a report), on the Mac and the iPhone: ask for one, or it shows one when it helps.
+  The page works where it stands and opens large with Expand.
+  It has no internet access, and a link in it shows its address and asks before it opens in your browser.
+
+### Changed
+
 - Fleet has one block of controls in every state, with the steps of a start, and a stopped Fleet still shows its epics as they were.
 - The Fleet sidebar has play and pause, groups what needs you, what is ready for test and what is working, and each epic shows its step and who is working on it.
 - An epic's pull request, its checks and its comments are read from GitHub when they change, when an agent pushes and when you open the epic or come back to the app, not only every five minutes, and an epic you merge on GitHub ends at once.
@@ -69,10 +102,6 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 - The right panel of an epic says how it is on GitHub now, in place of its three tabs: the pull request with the checks that fail by name, its conflicts and its changed files, the comments nobody resolved, and the slices under way.
 - What waits for you is yellow in the whole app, in place of orange; in Fleet, blue is at work, green is done or ready for test and red is an error.
 - Errors are red with their cause and how to fix it, and reviews are counted as "reviews", no longer as "rounds", in the app and in the terminal.
-- The ring beside the microphone says how much of the context is free, and when each limit of the account resets.
-- In the Sessions page the buttons of a row are larger, and its words fade out under them.
-- The light round the counts of a session's header also turns while a process, a provider run or a session it started goes on.
-- The words and the lines of a diagram in the chat are easier to read.
 - With `limits.autoResume`, a scheduled wait ends after about an hour without an answer from the provider, is cancelled when the new time is beyond `limits.autoResumeMaxHours`, and is removed when you turn `autoResume` off.
 
 ### Removed

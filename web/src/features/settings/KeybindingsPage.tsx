@@ -31,8 +31,9 @@ export function KeybindingsPage({ preferences, platform }: SettingsProps) {
     const combo = table.comboFor(command);
     const said = (problem: string | undefined) => setProblems((now) => ({ ...now, [command]: problem }));
     const kept = combo !== undefined && table.works(command) === false ? copy.keybindingsBrowsers(locale, { combo: comboWords(combo, platform.mac) }) : undefined;
+    const own = table.defaultFor(command);
     return (
-      <Row key={command} title={commandNames[command]} problem={problems[command]} detail={kept}>
+      <Row key={command} title={commandNames[command]} problem={problems[command]} detail={kept ?? (own ? copy.settingsIndexShortcutDefault(locale, { combo: comboWords(own, platform.mac) }) : copy.settingsIndexShortcutNone(locale))}>
         {table.isDefault(command) || <Button variant="ghost" size="sm" aria-label={copy.keybindingsBackToDefault(locale, { action: commandNames[command] })} onClick={() => {
           table.reset(command);
           said(undefined);
@@ -41,5 +42,5 @@ export function KeybindingsPage({ preferences, platform }: SettingsProps) {
       </Row>
     );
   };
-  return groups.map(({ title, commands }, at) => <RowGroup key={title} title={title} note={at === groups.length - 1 ? copy.keybindingsFooter(locale) : undefined}>{commands.map(row)}</RowGroup>);
+  return groups.map(({ title, commands }, at) => <RowGroup key={title} title={title} note={at === 0 ? copy.keybindingsFooter(locale) : undefined}>{commands.map(row)}</RowGroup>);
 }

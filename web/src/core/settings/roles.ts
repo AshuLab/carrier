@@ -58,10 +58,11 @@ export function repoExtras(config: FleetConfig, repo: string): 'everywhere' | 'o
   return Object.keys(own).length === 0 ? 'none' : 'own';
 }
 
-/** The identity the author and the reviewer share: GitHub does not let one approve its own pull request. */
-export function sharedIdentity(rows: RoleRow[]): string | undefined {
-  const signs = (key: RoleName) => rows.find((row) => row.key === key)?.value.profile;
-  return signs('author') === signs('reviewer') ? signs('author') : undefined;
+/** The profiles of the author and the reviewer when both work as one account: GitHub does not let it approve its own pull request. */
+export function sharedAccount(config: Pick<FleetConfig, 'profiles'>, rows: RoleRow[]): { author: string; reviewer: string } | undefined {
+  const [author, reviewer] = (['author', 'reviewer'] as const).map((key) => rows.find((row) => row.key === key));
+  if (author === undefined || reviewer === undefined || rolesSharing(config, rows, author).includes(reviewer) === false) return undefined;
+  return { author: author.value.profile!, reviewer: reviewer.value.profile! };
 }
 
 /** The other roles that work as the same account. Two profiles can name one. */

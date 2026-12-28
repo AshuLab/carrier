@@ -1,7 +1,7 @@
 import { ChartNoAxesColumnIcon } from '@/components/icons';
 import { Bars } from '@/components/Bars';
 import { EmptyState } from '@/components/EmptyState';
-import { RowGroup } from '@/components/Rows';
+import { RowGroup, SectionLabel } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { valueOf, type Metric } from '../../core/usage/figures.ts';
@@ -36,17 +36,17 @@ export function UsageChart({ value: { daily }, metric, days, isEmpty, isNarrowed
     };
   });
   const most = Math.max(...bars.map(({ value }) => value), 0);
-  const seen = providers.filter((one) => daily.some((day) => (day.providers[one]?.turns ?? 0) > 0));
   const icon = <ChartNoAxesColumnIcon />;
   return (
-    <RowGroup title={(isHourly ? copy.usageChartTitleHourly : copy.usageChartTitle)(locale, { metric })} className="divide-y-0 p-4">
+    <RowGroup className="gap-2 px-4 py-3 *:before:hidden">
+      <SectionLabel as="h2">{(isHourly ? copy.usageChartTitleHourly : copy.usageChartTitle)(locale, { metric })}</SectionLabel>
       {isEmpty && isNarrowed && <EmptyState icon={icon} title={copy.usageNoMatchTitle(locale)} line={isHourly ? copy.usageNoMatchLineHours(locale) : copy.usageNoMatchLine(locale, { days })}><Button variant="outline" size="sm" onClick={clear}>{copy.usageClearFilters(locale)}</Button></EmptyState>}
       {isEmpty && isNarrowed === false && <EmptyState icon={icon} title={isHourly ? copy.usageNoUsageTitleHours(locale) : copy.usageNoUsageTitle(locale, { days })} line={copy.usageNoUsageLine(locale)} />}
       {isEmpty === false && most === 0 && <EmptyState icon={icon} title={copy.usageNoCostTitle(locale)} line={copy.usageNoCostLine(locale)}><Button variant="outline" size="sm" onClick={showTokens}>{copy.usageShowTokens(locale)}</Button></EmptyState>}
       {most > 0 && (
         <>
-          <Bars className="h-44" label={(isHourly ? copy.usageChartLabelHourly : copy.usageChartLabel)(locale, { metric })} bars={bars} scale={[said(most), said(most / 2)]} />
-          <div className="mt-6 flex gap-4 text-xs text-muted-foreground">{seen.map((one) => <span key={one} className="flex items-center gap-1.5"><Color of={providerColors[one]} />{providerName(one)}</span>)}</div>
+          <Bars className="mt-2 h-42" label={(isHourly ? copy.usageChartLabelHourly : copy.usageChartLabel)(locale, { metric })} bars={bars} scale={said} />
+          <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-[0.625rem] text-muted-foreground">{providers.map((one) => <span key={one} className="flex items-center gap-1.5"><Color of={providerColors[one]} />{providerName(one)}</span>)}</div>
         </>
       )}
     </RowGroup>

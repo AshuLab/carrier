@@ -15,6 +15,7 @@ export function activityOf(session: Pick<Facts, 'state' | 'turn'> | undefined): 
 export function pendingWork(session: Pick<ListedSession, 'state' | 'turn' | 'live' | 'background'>): 'working' | 'waiting' | 'background' | undefined {
   const activity = session.state === 'preparing' || session.live ? activityOf(session) : 'idle';
   if (activity === 'waiting') return 'waiting';
+  if (activity === 'working' || activity === 'preparing') return 'working';
   if (session.background.some(({ agentWork }) => agentWork)) return 'background';
-  return activity === 'working' || activity === 'preparing' ? 'working' : undefined;
+  return activity === 'background' ? 'working' : undefined; // the turn that follows its last agent is about to begin
 }

@@ -1,7 +1,9 @@
-import { useId, useSyncExternalStore } from 'react';
+import { createElement, useId, useSyncExternalStore } from 'react';
 import { Problem } from '@/components/Notice';
 import { useAsk } from '@/components/Ask';
-import { ChoiceSelect } from '@/components/ChoiceSelect';
+import { ServerIcon } from '@/components/icons';
+import { markOf } from '@/components/marks';
+import { MarkPicker } from '@/components/MarkPicker';
 import { iconMark } from '@/components/mark-choices';
 import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
@@ -12,9 +14,10 @@ import { chosenHosts, setHostChoice, type HostChoice } from '../../../core/app/h
 import type { Host } from '../../../core/app/hosts.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { usePreferences } from '../preference-rows.tsx';
+import { useScreenTitle } from '../screen-title.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { hostIcons } from './host-icons.ts';
-import { useHostStatus } from './HostsPage.tsx';
+import { toneOf, useHostStatus } from './HostsPage.tsx';
 
 const locale = navigator.language;
 
@@ -25,6 +28,7 @@ export function HostScreen({ host, hosts, preferences, open }: SettingsProps & {
   const { saving, problems } = useSyncExternalStore(hosts.changes.subscribe, hosts.changes.state);
   const ask = useAsk();
   const { id, record } = host;
+  useScreenTitle(record?.name, says);
   if (record === undefined) return null;
   const help = { unreachable: copy.serversHelpUnreachable(locale), needsToken: copy.serversHelpRefused(locale), denied: copy.serversHelpRefused(locale), blocked: copy.serversHelpBlocked(locale), otherVersion: copy.serversHelpOlder(locale), noService: copy.serversHelpSessionsDown(locale) }[status as string];
   const same = host.sameAs === undefined ? undefined : hosts.find(host.sameAs);
@@ -34,8 +38,8 @@ export function HostScreen({ host, hosts, preferences, open }: SettingsProps & {
   };
   return (
     <>
-      <RowGroup title={record.name}>
-        <Row title={says} detail={help} />
+      <RowGroup>
+        <Row icon={createElement(markOf(record.icon) ?? ServerIcon)} tone={toneOf(status)} title={record.name} detail={help ? `${says}. ${help}` : says} />
         {host.sameAs !== undefined && <Row title={copy.serversSameServerAs(locale, { server: same?.record?.name ?? copy.serversThisMac(locale) })} />}
       </RowGroup>
       {problems[id] && <Problem>{problems[id].message}</Problem>}
@@ -43,7 +47,7 @@ export function HostScreen({ host, hosts, preferences, open }: SettingsProps & {
         <Row title={copy.serversNameTitle(locale)} detail={copy.serversNameHelp(locale)}><SaveField label={copy.serversNameTitle(locale)} className="w-64" maxLength={100} value={record.name} save={(name) => void hosts.edit(id, { name })} /></Row>
         <Row title={copy.serversAddressTitle(locale)} detail={copy.serversAddressDetail(locale)}><SaveField label={copy.serversAddressTitle(locale)} className="w-64" value={record.url} save={(address) => void hosts.edit(id, { address })} /></Row>
         <TokenRow key={String(record.hasToken)} hasToken={record.hasToken} isNeeded={status === 'needsToken'} isSaving={saving.includes(id)} save={(token) => hosts.edit(id, { token })} />
-        <Row title={copy.serversIconTitle(locale)}><ChoiceSelect label={copy.serversIconTitle(locale)} value={record.icon ?? 'server'} choices={hostIcons.map(([value, words]) => ({ value, words, mark: iconMark(value) }))} choose={(icon) => void hosts.edit(id, { icon })} /></Row>
+        <Row title={copy.serversIconTitle(locale)}><MarkPicker label={copy.serversIconTitle(locale)} shown={iconMark(record.icon ?? 'server')} value={(record.icon ?? 'server') as string} choices={hostIcons.map(([value, words]) => ({ value: value as string, words, mark: iconMark(value) }))} choose={(icon) => void hosts.edit(id, { icon: icon as typeof record.icon })} /></Row>
       </RowGroup>
       <RowGroup>
         <Choice {...{ hosts, preferences, id }} name="notify.mutedHosts" isOpposite title={copy.serversNotifyTitle(locale)} detail={copy.serversNotifyDetail(locale)} />
@@ -72,7 +76,7 @@ function TokenRow({ hasToken, isNeeded, isSaving, save }: { hasToken: boolean; i
         if (token !== '') void save(token).then((saved) => saved !== undefined && form.reset());
       }}>
         <Input id={input} name="token" type="password" autoComplete="off" className="w-48" placeholder={hasToken ? '••••••••' : copy.serversTokenPaste(locale)} />
-        <Button type="submit" size="sm" variant="outline" disabled={isSaving}>{copy.serversSave(locale)}</Button>
+        <Button type="submit" size="sm" variant="secondary" disabled={isSaving}>{copy.serversSave(locale)}</Button>
       </form>
     </Row>
   );

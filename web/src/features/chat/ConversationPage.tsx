@@ -7,6 +7,7 @@ import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { LinkAction } from '../../core/files/links.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
 import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { SessionRow } from '../../core/sessions/rows.ts';
 import { Conversation } from './Conversation.tsx';
 
 export type ConversationProps = {
@@ -19,6 +20,8 @@ export type ConversationProps = {
   aside: AsideMessages;
   dictation: Dictation;
   openSession: OpenSession;
+  /** Its line of the sidebar, once the list is here. */
+  row?: SessionRow;
   /** Opens a file of this machine in its program, or shows it in its folder; absent for a session of another. */
   openHere?(action: Extract<LinkAction, { do: 'open' | 'show' }>): Promise<unknown>;
   /** Asks about these words in a session of its own. */

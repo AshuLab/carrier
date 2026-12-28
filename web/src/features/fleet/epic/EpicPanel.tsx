@@ -31,7 +31,7 @@ const lines = (rows: PanelRow[]) => rows.map((row, at) => <Line key={at} row={ro
 
 /** Beside an epic: how its pull request, the comments left on it and its slices are on GitHub. */
 export const EpicPanel = ({ panel: { state, pullRequest, line, comments, isPartial, slices, readAt } }: { panel: Panel }) => (
-  <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
+  <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 pt-2">
     <RowGroup title={copy.epicsPanelPullRequest(locale)} action={state && <Aside>{state}</Aside>}>{line && <p className="px-4 py-3 text-sm text-muted-foreground">{line}</p>}{lines(pullRequest)}</RowGroup>
     {comments.length > 0 && <RowGroup title={copy.epicsPanelComments(locale)} action={<Aside>{comments.length}</Aside>} note={isPartial && copy.epicsPanelCommentsPartial(locale)}>{lines(comments)}</RowGroup>}
     {comments.length === 0 && isPartial && <section className="flex flex-col gap-2 px-1"><h2 className="text-sm font-medium">{copy.epicsPanelComments(locale)}</h2><p className="text-xs text-muted-foreground">{copy.epicsPanelCommentsPartial(locale)}</p></section>}

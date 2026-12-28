@@ -4,7 +4,8 @@ import { ChevronRightIcon, MessageSquareIcon, SparklesIcon } from '@/components/
 import { Avatar, AvatarBadge, AvatarFallback } from '@/components/ui/avatar';
 import type { Suggestion } from './useSuggestions.ts';
 
-const looks = {
+/** The color of each kind of thing a message can name. */
+export const looks = {
   skill: 'bg-purple-500/15 text-purple-700 dark:text-purple-300', command: 'bg-teal-500/15 text-teal-700 dark:text-teal-300',
   session: 'bg-primary/15 text-primary', agent: 'bg-foreground/10 text-foreground/80',
 };

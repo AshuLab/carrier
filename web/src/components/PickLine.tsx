@@ -6,7 +6,7 @@ type Props = { icon?: ReactNode; words: ReactNode; detail?: ReactNode; /** Badge
 
 /** One thing to pick in a list, with what says more of it at its end or, `stacked`, under it. */
 export const PickLine = ({ icon, words, detail, end, stacked, off, chosen, pick }: Props) => (
-  <Button variant="ghost" className="h-auto min-h-8 min-w-0 flex-1 shrink justify-start gap-2 px-2 py-1.5 text-left font-normal aria-pressed:bg-muted" aria-pressed={chosen} disabled={off} onClick={pick}>
+  <Button variant="ghost" size="row" className="flex-1 aria-pressed:bg-muted" aria-pressed={chosen} disabled={off} onClick={pick}>
     {chosen !== undefined && <CheckIcon className={chosen ? undefined : 'invisible'} />}
     {icon}
     <span className={stacked ? 'flex min-w-0 flex-1 flex-col' : 'flex min-w-0 flex-1 items-baseline gap-2'}>

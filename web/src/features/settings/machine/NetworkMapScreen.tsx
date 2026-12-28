@@ -93,12 +93,12 @@ function Facts({ machine, sharing, open }: { machine: Machine; sharing: SharingS
       <Row title={copy.serverMapFactAccess(locale)} detail={accessWords(machine)} />
       {device && <Fact title={copy.serverMapFactIn(locale)} value={isTunnel(device) ? copy.serverDeviceTunnel(locale) : `Tailscale · ${device.token ? copy.serverDeviceToken(locale) : copy.serverDeviceOwn(locale)}`} />}
       {device && (isTunnel(device) ? (
-        <Row title={copy.serverMapStop(locale)} detail={copy.serverDeviceTunnelInfo(locale)}><Button size="sm" variant="outline" onClick={() => open('server/devices')}>{copy.serverDevicesTitle(locale)}</Button></Row>
-      ) : <Row title={copy.serverMapStop(locale)} problem={problems[device.id]?.message}><Button size="sm" variant="outline" disabled={saving.includes(device.id)} onClick={() => void sharing.block(device.id)}>{copy.serverDeviceBlock(locale)}</Button></Row>)}
-      {blocked && <Row title={copy.serverMapLetIn(locale)} problem={problems[blocked.id]?.message}><Button size="sm" variant="outline" disabled={saving.includes(blocked.id)} onClick={() => void sharing.allow(blocked.id)}>{copy.serverDeviceAllow(locale)}</Button></Row>}
+        <Row title={copy.serverMapStop(locale)} detail={copy.serverDeviceTunnelInfo(locale)}><Button size="sm" variant="secondary" onClick={() => open('server/devices')}>{copy.serverDevicesTitle(locale)}</Button></Row>
+      ) : <Row title={copy.serverMapStop(locale)} problem={problems[device.id]?.message}><Button size="sm" variant="secondary" disabled={saving.includes(device.id)} onClick={() => void sharing.block(device.id)}>{copy.serverDeviceBlock(locale)}</Button></Row>)}
+      {blocked && <Row title={copy.serverMapLetIn(locale)} problem={problems[blocked.id]?.message}><Button size="sm" variant="secondary" disabled={saving.includes(blocked.id)} onClick={() => void sharing.allow(blocked.id)}>{copy.serverDeviceAllow(locale)}</Button></Row>}
       {host && <Fact title={copy.serverMapFactOut(locale)} value={host.url} />}
       {host && (host.isDown
-        ? <Row title={copy.serverMapFactState(locale)} detail={copy.serversReachUnreachable(locale)}><Button size="sm" variant="outline" onClick={() => open(`hosts/${encodeURIComponent(host.id)}`)}>{copy.serverMapOpenHosts(locale)}</Button></Row>
+        ? <Row title={copy.serverMapFactState(locale)} detail={copy.serversReachUnreachable(locale)}><Button size="sm" variant="secondary" onClick={() => open(`hosts/${encodeURIComponent(host.id)}`)}>{copy.serverMapOpenHosts(locale)}</Button></Row>
         : <Fact title={copy.serverMapFactSessions(locale)} value={hostNote(host)} />)}
     </RowGroup>
   );

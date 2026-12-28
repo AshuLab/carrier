@@ -74,7 +74,7 @@ export function SessionsPage({ all, list, ...app }: App & { all: AllSessions; li
   return (
     <>
       <PageHeader where={where} title={title(locale)} subtitle={subtitle}>
-        <HeaderSearch label={searchWords(locale)} closeLabel={copy.archiveClearSearch(locale)} query={query} setQuery={setQuery} isOpen={list === 'archive'} />
+        <HeaderSearch label={searchWords(locale)} closeLabel={copy.archiveClearSearch(locale)} query={query} setQuery={setQuery} />
         {tools[list]}
       </PageHeader>
       <div {...rowKeys} className="min-h-0 flex-1 overflow-y-auto outline-none">

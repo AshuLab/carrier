@@ -16,7 +16,7 @@ import type { Shown } from '../../core/fleet/kept.ts';
 import type { Preferences } from '../../core/preferences/preferences.ts';
 import { clockWords } from '../../core/preferences/time.ts';
 import { ControlBlock } from './ControlBlock.tsx';
-import { Count } from './Count.tsx';
+import { Count, Counted } from './Count.tsx';
 import { startSteps, type StartStep } from './control-words.ts';
 import { agentName, epicTitle, runningWords, shortName } from './epic-words.ts';
 import { progressLine, progressOf, roomWords, stageRole } from './home-words.ts';
@@ -31,7 +31,7 @@ type Props = { controls: FleetControls; actions: EpicActions; answers: EpicAnswe
 export function FleetHome({ controls, ...props }: Props) {
   const { control, shown, failure } = controls;
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
+    <div className="flex w-full flex-col gap-6 p-4.5">
       <ControlBlock {...controls} />
       {shown?.isOff === false ? <Working snapshot={shown.snapshot} {...props} /> : control.is === 'starting' || control.is === 'failed' ? <Starting failure={control.is === 'failed' ? failure : undefined} shown={shown} /> : shown && <Left snapshot={shown.snapshot} {...props} />}
     </div>
@@ -57,7 +57,7 @@ function Left({ snapshot, ...parts }: Parts) {
   return (
     <>
       {halfway.length > 0 && (
-        <RowGroup title={copy.fleetOffHalfway(locale)} action={<Count>{halfway.length}</Count>}>
+        <RowGroup title={<Counted title={copy.fleetOffHalfway(locale)} count={halfway.length} />}>
           {halfway.map((row) => <LinkRow key={epicName(row)} icon={<CircleIcon />} title={epicTitle(row)} detail={`${shortName(row)} · ${copy.fleetOffStoppedAt(locale, { stage: runningWords(row.epic) })}`} open={() => parts.openEpic(row)} />)}
         </RowGroup>
       )}
@@ -78,19 +78,19 @@ function Working({ snapshot, ...parts }: Parts) {
     <>
       <YourTurn {...parts} rows={rows} snapshot={snapshot} times={times} />
       <section className="flex flex-col gap-2">
-        <div className="flex min-h-7 items-center gap-2 px-1"><h2 className="flex-1 text-sm font-medium">{copy.lifecycleRunning(locale)}</h2><Count>{copy.lifecycleSlotsInUse(locale, slots)}</Count></div>
+        <div className="flex min-h-7 items-center gap-2 px-1"><h2 className="text-sm font-medium"><Counted title={copy.lifecycleRunning(locale)} count={copy.lifecycleSlotsInUse(locale, slots)} /></h2></div>
         {running.map((row) => <Running key={epicName(row)} row={row} snapshot={snapshot} chosen={chosen} open={() => openEpic(row)} />)}
         {running.length === 0 ? <RowGroup><EmptyState icon={<WorkflowIcon />} title={copy.emptyIdleTitle(locale)} line={copy.emptyIdleLine(locale)} /></RowGroup> : (
           <RowGroup className="border-dashed bg-transparent"><Row icon={room.isFull ? <CircleDashedIcon /> : <PlusIcon />} title={room.title} detail={room.line} /></RowGroup>
         )}
       </section>
       {next.length > 0 && (
-        <RowGroup title={copy.epicsStateUpNext(locale)} action={<Count>{next.length}</Count>}>
+        <RowGroup title={<Counted title={copy.epicsStateUpNext(locale)} count={next.length} />}>
           {next.map((row) => <LinkRow key={epicName(row)} icon={<CircleIcon />} title={epicTitle(row)} detail={[shortName(row), row.state === 'waiting' ? queuePlaceWords(row.place) : goesOnWords(row.epic, times)].filter(Boolean).join(' · ')} open={() => openEpic(row)} />)}
         </RowGroup>
       )}
       {watched.length > 0 && (
-        <RowGroup title={copy.watchingWatchedRepos(locale)} action={<Count>{watched.length}</Count>}>
+        <RowGroup title={<Counted title={copy.watchingWatchedRepos(locale)} count={watched.length} />}>
           {watched.map(({ repo, ok, error, lastCheckedAt }) => (
             <Row key={repo} icon={<FolderGit2Icon />} title={repo} problem={ok ? undefined : (error ?? copy.lifecycleBoxCheckFailed(locale))}>
               <Badge variant={ok === false ? 'destructive' : paused ? 'secondary' : 'success'}>{copy.watchingPill(locale, { which: ok === false ? 'failing' : paused ? 'paused' : 'watching' })}</Badge>

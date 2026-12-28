@@ -14,10 +14,10 @@ import { askMicrophone, openPane, permissions, resetAccessibility } from './perm
 import { hasTray } from './tray-host.ts';
 import { trayItem } from './tray.ts';
 
-type Outside = { show: () => void; setTranslucent: (on: boolean) => void; floating: FloatingWindow; pick: (id: string) => void; /** With nobody looking, nothing is put on the screen. */ hidden: boolean };
+type Outside = { show: () => void; setTranslucent: (on: boolean) => void; setCards: (on: boolean) => void; floating: FloatingWindow; pick: (id: string) => void; /** With nobody looking, nothing is put on the screen. */ hidden: boolean };
 
 /** What the page's requests do to the system. */
-export async function systemParts({ show, setTranslucent, floating, pick, hidden }: Outside) {
+export async function systemParts({ show, setTranslucent, setCards, floating, pick, hidden }: Outside) {
   const mac = process.platform === 'darwin';
   const canDraw = hidden === false && (await hasTray());
   const file = autostart(process.env.APPIMAGE ?? process.execPath);
@@ -34,6 +34,7 @@ export async function systemParts({ show, setTranslucent, floating, pick, hidden
     badge: ({ count }) => void app.setBadgeCount(count),
     hold,
     translucent: ({ on }) => setTranslucent(on),
+    cards: ({ on }) => setCards(on),
     tray: ({ face, items }) => {
       if (canDraw === false) return;
       draw ??= trayItem(join(app.getAppPath(), 'assets'), { open: show, pick });

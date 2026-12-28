@@ -22,7 +22,7 @@ A dependency only points down.
   `src/lib` and `src/hooks` are what they use, and `src/index.css` has the colors and the sizes.
 - `src/gallery/`: every component on one page, for development only: `pnpm --filter ./web dev` and open `/components.html`. The build leaves it out.
 - The backgrounds, the file icons and the palettes of the themes come from `apple/Sources/CarrierCore/Resources` when the page is built, so both apps have the same ones.
-- `src/platform/`: what the browser gives and Electron gives another way (notifications, files that outlive the page, what is dropped and pasted), and the microphone and the speaker. `main.tsx` puts it together with `core`, and `desktop.ts` does it for what only the desktop app has.
+- `src/platform/`: what the browser gives and Electron gives another way (notifications, files and copies of the chats that outlive the page, what is dropped and pasted), and the microphone and the speaker. `main.tsx` puts it together with `core`, and `desktop.ts` does it for what only the desktop app has.
   `desktop-bridge.ts` has the types of what the page can ask of [the desktop app](../desktop/AGENTS.md), and `desktop.ts` asks it.
 - `src/core/`: state and rules, with no React and no browser API, so its tests need neither. They use the fixtures the Swift tests use (`apple/Tests/Fixtures`).
 - `src/connection/`: `transport.ts` is what carries messages, `browser.ts` the one for a page (the code, the token, the WebSocket), `service.ts` the hello, the requests and the replies over any of them. Another way in, Electron say, is another transport.

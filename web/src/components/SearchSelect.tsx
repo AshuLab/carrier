@@ -32,7 +32,7 @@ export function SearchSelect({ label, value, choices, choose, empty, disabled, t
   const note = shown.length > 0 || isNew ? undefined : takesTyped && choices.every((one) => one.value === '') ? copy.chatPickerNoList(locale) : copy.chatComposerNoMatch(locale);
   return (
     <Combobox value={value ?? ''} inputValue={typed} onInputValueChange={setTyped} onValueChange={(next) => next !== null && choose(next)} onOpenChange={() => setTyped('')} filter={null} disabled={disabled}>
-      <ComboboxTrigger render={<Button size="sm" variant={isQuiet ? 'ghost' : 'outline'} className={isQuiet ? 'max-w-48 font-normal' : 'max-w-60 font-normal'} />} aria-label={`${label}: ${words}`} title={label}><span className="truncate">{words}</span></ComboboxTrigger>
+      <ComboboxTrigger render={<Button size="sm" variant="ghost" className={isQuiet ? 'max-w-48 font-normal' : '-mr-1.5 max-w-60 px-1.5 font-normal'} />} aria-label={`${label}: ${words}`} title={label}><span className="truncate">{words}</span></ComboboxTrigger>
       <ComboboxContent align={isQuiet ? 'start' : 'end'} className="w-72">
         <ComboboxInput showTrigger={false} aria-label={copy.chatPickerSearch(locale)} placeholder={copy.chatPickerSearch(locale)} />
         <ComboboxList>

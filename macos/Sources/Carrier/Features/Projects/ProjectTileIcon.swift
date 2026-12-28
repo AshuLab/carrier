@@ -63,7 +63,7 @@ extension ProjectColor {
 extension ProjectIcon {
     /// The icon of a project's tile: its color (a chosen one, else the palette's at the tile's index), its mark or initials, and its picture from `images` (the pictures of the host the tile's project is on;
     /// This Mac's when not given).
-    @MainActor init(tile: ProjectTile, images: ProjectIconImages? = nil, working: Bool = false, background: Bool = false, finished: Bool = false, side: CGFloat? = nil) {
+    @MainActor init(tile: ProjectTile, images: ProjectIconImages? = nil, working: Bool = false, background: Bool = false, finished: Bool = false, side: CGFloat? = nil, solid: Bool = false) {
         let color: Color
         switch tile.color {
         case .named(let named): color = named.color
@@ -77,20 +77,20 @@ extension ProjectIcon {
             }
         self.init(
             initials: content.initials, color: color, mark: content.mark, image: tile.image.flatMap { ProjectIconImageCache.image(for: $0, in: images) },
-            working: working, background: background, finished: finished, side: side ?? ProjectIcon.size
+            working: working, background: background, finished: finished, side: side ?? ProjectIcon.size, solid: solid
         )
     }
 
     /// The icon of the project whose folder is `base` on the host `host`: what the person set on it in that host's projects, else made from `name` and `colorKey` as it was before projects.
     /// A `scratch` session is no project: its tile is the dashed scratch one, whatever its folder is.
-    @MainActor init(base: String, host: String, name: String, colorKey: String, working: Bool = false, background: Bool = false, finished: Bool = false, scratch: Bool = false) {
+    @MainActor init(base: String, host: String, name: String, colorKey: String, working: Bool = false, background: Bool = false, finished: Bool = false, scratch: Bool = false, side: CGFloat = ProjectIcon.size, solid: Bool = false) {
         if scratch {
-            self.init(initials: "", color: Self.scratchColor, working: working, background: background, finished: finished, scratch: true)
+            self.init(initials: "", color: Self.scratchColor, working: working, background: background, finished: finished, scratch: true, side: side, solid: solid)
             return
         }
         let projects = ProjectsHostsModel.shared
         let tile = projectTile(path: base, in: projects.rows(ofHost: host), fallback: projectTile(name: name, colorKey: colorKey))
-        self.init(tile: tile, images: projects.existing(forHost: host)?.iconImages, working: working, background: background, finished: finished)
+        self.init(tile: tile, images: projects.existing(forHost: host)?.iconImages, working: working, background: background, finished: finished, side: side, solid: solid)
     }
 
     /// The icon of an epic's repository `owner/name`: its project's when one has it as its `origin`, else made from `name` and `colorKey` as it was before projects. Epics are This Mac's engine's, so the projects are This Mac's.

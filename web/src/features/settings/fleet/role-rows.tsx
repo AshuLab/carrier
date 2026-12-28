@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ChevronRightIcon } from '@/components/icons';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import * as copy from '../../../core/copy/copy.generated.ts';
 import { identityAt, identityKey, type Identity } from '../../../core/settings/identities.ts';
 import { roleEfforts } from '../../../core/settings/roles.ts';
 import { useResource } from '../../useResource.ts';
+import { accountChoices } from '../agent-choices.tsx';
 import { ModelChoice, type Chosen } from '../ModelChoice.tsx';
 import type { SettingsProps } from '../settings-props.ts';
 import { useAgentOptions, type AgentModel } from '../../useAgentOptions.ts';
@@ -28,9 +30,9 @@ export function IdentityRow({ settings, identity, only, problem, choose, open }:
   const offered = all.filter(({ value }) => only === undefined || only.some((one) => identityKey(one) === value));
   const choices = identity?.kind === 'forge' && offered.every(({ value }) => value !== key) ? [{ value: key!, words: identity.agent }, ...offered] : offered;
   return (
-    <Row title={copy.rolesIdentity(locale)} detail={copy.watchingIdentityDetail(locale)} problem={problem}>
+    <Row title={copy.rolesIdentity(locale)} detail={identity?.kind === 'forge' ? copy.rolesIdentityForge(locale) : identity ? copy.rolesOwnAccount(locale) : copy.watchingIdentityDetail(locale)} problem={problem}>
       <ChoiceSelect label={copy.rolesIdentity(locale)} value={key} empty={copy.rolesChoose(locale)} choices={choices} choose={(next) => choose(identityAt(next))} />
-      {open && key && <Button size="sm" variant="ghost" onClick={() => open(`identities/${encodeURIComponent(key)}`)}>{copy.identitiesOpenIdentity(locale)}</Button>}
+      {open && key && <Button size="icon-sm" variant="ghost" aria-label={copy.identitiesOpenIdentity(locale)} title={copy.identitiesOpenIdentity(locale)} onClick={() => open(`identities/${encodeURIComponent(key)}`)}><ChevronRightIcon /></Button>}
     </Row>
   );
 }
@@ -51,11 +53,12 @@ export function useRoleModels({ settings, hosts }: Reads, account: string | unde
   return { models: options.find(({ id }) => id === 'model')?.values ?? [], efforts: roleEfforts };
 }
 
-export const useAccounts = ({ hosts }: Pick<Reads, 'hosts'>) => {
+export function useOffers({ hosts }: Pick<Reads, 'hosts'>) {
   const { catalog } = hosts.find(LOCAL)!;
   const { offers } = useSyncExternalStore(catalog.subscribe, catalog.state);
-  return (offers?.accounts ?? []).map(({ name, displayName, found }) => ({ value: name, words: displayName ?? name, disabled: !found }));
-};
+  return offers;
+}
+export const useAccounts = (reads: Pick<Reads, 'hosts'>) => accountChoices(useOffers(reads));
 
 type ModelRowProps = Reads & { title: string; detail: string; value: Chosen; problem?: string; /** The words of following something else, which lets it be left empty. */ follows?: string; noModel?: string; noEffort?: string; save(next: Chosen): void };
 /** A new account waits for its model: the one before is not of it. With `noModel` an account can go alone. */
@@ -81,8 +84,8 @@ export function PersonaRows({ name, prompt, problem, save, follows }: { name?: s
   const now = { name: name ?? '', prompt: prompt ?? '' };
   return (
     <RowGroup title={copy.rolesGroupPersona(locale)}>
-      <Row title={copy.rolesPersonaName(locale)} detail={copy.rolesPersonaNameDetail(locale)} problem={problem}><SaveField label={copy.rolesPersonaName(locale)} className="w-56" maxLength={40} placeholder={follows?.name} value={now.name} save={(next) => save({ ...now, name: next.trim() })} /></Row>
-      <Row title={copy.rolesPersonaPrompt(locale)} detail={copy.rolesPersonaPromptDetail(locale)} below={<SaveField label={copy.rolesPersonaPrompt(locale)} lines={4} maxLength={4000} placeholder={follows?.prompt} value={now.prompt} save={(next) => save({ ...now, prompt: next.trim() })} />} />
+      <Row title={copy.rolesPersonaName(locale)} detail={copy.rolesPersonaNameDetail(locale)} problem={problem}><SaveField label={copy.rolesPersonaName(locale)} className="w-56" maxLength={40} placeholder={follows ? follows.name ?? copy.projectsSameAsEverywhere(locale) : copy.rolesNone(locale)} value={now.name} save={(next) => save({ ...now, name: next.trim() })} /></Row>
+      <Row title={copy.rolesPersonaPrompt(locale)} detail={copy.rolesPersonaPromptDetail(locale)} below={<SaveField label={copy.rolesPersonaPrompt(locale)} lines={4} maxLength={4000} placeholder={follows ? follows.prompt ?? copy.projectsSameAsEverywhere(locale) : copy.rolesNone(locale)} value={now.prompt} save={(next) => save({ ...now, prompt: next.trim() })} />} />
     </RowGroup>
   );
 }

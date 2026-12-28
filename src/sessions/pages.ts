@@ -88,7 +88,8 @@ export async function keepPage(sessionId: string, folder: string, source: { html
   }
   const page = randomUUID();
   await mkdir(join(sessionFolder(sessionId), 'pages'), { recursive: true });
-  await writeFile(pagePath(sessionId, page), html, { mode: 0o600 });
+  // the mark says UTF-8 to a browser that opens the file: Safari reads one that says nothing as windows-1252
+  await writeFile(pagePath(sessionId, page), `\uFEFF${html.replace(/^\uFEFF/, '')}`, { mode: 0o600 });
   return page;
 }
 

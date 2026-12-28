@@ -1,6 +1,8 @@
 import type { ListedProject } from '../../../connection/protocol.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { NotAProject } from '../../../core/projects/projects.ts';
+import type { Preferences } from '../../../core/preferences/preferences.ts';
+import { timeWords } from '../../../core/preferences/time.ts';
 import type { CheckedRef } from '../../../core/projects/project-refs.ts';
 
 const locale = navigator.language;
@@ -32,4 +34,12 @@ export function sizeWords(bytes: number): string {
   const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const;
   const at = Math.min(bytes === 0 ? 0 : Math.floor(Math.log10(bytes) / 3), units.length - 1);
   return new Intl.NumberFormat(locale, { style: 'unit', unit: units[at], maximumFractionDigits: at > 1 ? 1 : 0 }).format(bytes / 1000 ** at);
+}
+
+/** How fresh the figure of the disk is. */
+export function diskWords(measuredAt: number | null | undefined, isMeasuring: boolean, chosen: Pick<Preferences, 'display.timeStyle' | 'display.clock'>): string {
+  if (isMeasuring) return copy.projectsDiskMeasuring(locale);
+  if (measuredAt == null) return copy.projectsDiskNotMeasured(locale);
+  const age = timeWords(measuredAt, Date.now(), chosen, locale);
+  return age === copy.timeNow(locale) ? copy.projectsDiskMeasuredNow(locale) : copy.projectsDiskMeasuredAgo(locale, { age });
 }

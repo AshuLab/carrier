@@ -2,6 +2,7 @@ import { createScopedLogger } from '@ashulab/universal-logger';
 import type { TextParams } from '../orchestration/text-params.ts';
 import type { Cleanup } from './cleanup.ts';
 import type { DictationsFile } from './dictations.ts';
+import type { PictureOf } from './github-picture.ts';
 import type { HostRecord, HostsFile } from './hosts.ts';
 import type { lookAtPrograms } from './programs.ts';
 import { MachineRefused } from './refused.ts';
@@ -28,6 +29,8 @@ export type MachineReplies = {
   renewSharingToken: Done;
   blockDevice: Sharing;
   allowDevice: Sharing;
+  /** As a `data:` address; null when there is none. */
+  githubPicture: { picture: string | null };
   listHosts: { hosts: HostRecord[] };
   addHost: HostRecord;
   editHost: HostRecord;
@@ -53,13 +56,14 @@ export type MachinePorts = {
   showFile(path: string): Promise<void>;
   openFile(path: string): Promise<MachineReplies['openFile']>;
   sharing: { status(): Promise<Sharing>; start(): Promise<void>; stop(): Promise<void>; keep(on: boolean): Promise<void>; token(): Promise<MachineReplies['sharingToken']>; renewToken(): void; block(device: string): void; allow(device: string): void };
+  githubPicture(of: PictureOf): Promise<string | null>;
   hosts: HostsFile;
   dictations: DictationsFile;
   cleanup: Cleanup;
 };
 
 /** Answers a front-end's requests. What starts or stops something runs once for two clicks. */
-export function machineAnswers({ startFleet, programs, places, showFile, openFile, sharing, hosts, dictations, cleanup }: MachinePorts) {
+export function machineAnswers({ startFleet, programs, places, showFile, openFile, githubPicture, sharing, hosts, dictations, cleanup }: MachinePorts) {
   const running = new Map<string, Promise<void>>();
   const once = (name: string, act: () => Promise<void>) => {
     const now = running.get(name) ?? act().finally(() => running.delete(name));
@@ -80,6 +84,7 @@ export function machineAnswers({ startFleet, programs, places, showFile, openFil
     renewSharingToken: () => (sharing.renewToken(), {}),
     blockDevice: ({ device }) => (sharing.block(device), sharing.status()),
     allowDevice: ({ device }) => (sharing.allow(device), sharing.status()),
+    githubPicture: async ({ of }) => ({ picture: await githubPicture(of) }),
     listHosts: () => ({ hosts: hosts.list() }),
     addHost: hosts.add,
     editHost: hosts.edit,

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FileTextIcon, FolderIcon } from '@/components/icons';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import type { MachineReplies } from '../../../connection/protocol.ts';
@@ -20,8 +21,8 @@ export function FleetFiles({ ask }: Pick<SettingsProps, 'ask'>) {
   return (
     <RowGroup title={copy.engineGroupFiles(locale)}>
       {(Object.keys(words) as (keyof typeof words)[]).map((name) => (
-        <Row key={name} title={words[name][0]} detail={<>{words[name][1]}<br /><span className="font-mono">{places[name].path}</span></>} problem={problem?.name === name ? problem.message : undefined}>
-          <Button size="sm" variant="outline" disabled={places[name].exists === false} onClick={() => go(name)}>{copy.engineFileButton(locale, { which: places[name].exists === false ? 'missing' : name === 'startLog' ? 'open' : 'reveal' })}</Button>
+        <Row key={name} title={words[name][0]} detail={words[name][1]} problem={problem?.name === name ? problem.message : undefined}>
+          <Button size="sm" variant="secondary" disabled={places[name].exists === false} title={places[name].path} onClick={() => go(name)}>{name === 'startLog' ? <FileTextIcon /> : <FolderIcon />}{copy.engineFileButton(locale, { which: places[name].exists === false ? 'missing' : name === 'startLog' ? 'open' : 'reveal' })}</Button>
         </Row>
       ))}
     </RowGroup>

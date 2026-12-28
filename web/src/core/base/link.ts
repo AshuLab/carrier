@@ -5,7 +5,7 @@ import { store } from './store.ts';
 
 export type HostStatus = 'connecting' | 'connected' | Ended | 'otherVersion';
 /** `answers` names the requests Fleet's program takes: it can be older than this page. The sessions service names none and takes all of its own. */
-export type LinkState = { status: HostStatus; answers: string[] };
+export type LinkState = { status: HostStatus; answers: string[]; /** Who answered last. */ server?: { version: string; startedAt: number } };
 
 /** How often a host that does not let this machine in, or is of another version, is tried again: the person may be putting it right there, and an older service is replaced once it is free. */
 const REFUSED_MS = 30_000;
@@ -57,7 +57,7 @@ export function serviceLink<Name extends ServiceName>(name: Name, open: OpenTran
     if (state().status !== 'noService') set({ status: 'connecting' }); // one that does not run is still that while it is looked for
     service = connectService(name, open, {
       ready: (hello) => {
-        set({ status: 'connected', answers: 'capabilities' in hello ? hello.capabilities : [] });
+        set({ status: 'connected', answers: 'capabilities' in hello ? hello.capabilities : [], server: { version: hello.version, startedAt: hello.startedAt } });
         ready();
       },
       changed,

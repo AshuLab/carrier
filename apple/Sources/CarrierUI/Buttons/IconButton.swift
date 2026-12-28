@@ -14,6 +14,8 @@ public struct IconButton: View {
         case control
         /// A wide 28 pt one with a 12 pt icon, on a glass strip the caller draws.
         case bar
+        /// As `bar`, with a 15 pt icon: in a capsule of the window's header.
+        case header
         /// A wide one as tall as the toolbar's own buttons.
         case toolbar
     }
@@ -91,12 +93,12 @@ public struct IconButton: View {
                 Button(action: action) { Glyph(icon, size: size == .row ? 14 : 16).frame(width: side, height: side).contentShape(Rectangle()) }
                     .buttonStyle(.carrier(.bare, selected: pressed, corners: size == .row && round == false ? .rounded : .capsule))
             }
-        case .bar, .toolbar:
-            let bar = size == .bar
+        case .bar, .header, .toolbar:
+            let low = size != .toolbar
             Button(action: action) {
-                Glyph(icon, size: bar ? 12 : 17).foregroundStyle(ink).padding(.horizontal, bar ? Tokens.Space.s10 : Tokens.Space.s14)
+                Glyph(icon, size: size == .bar ? 12 : low ? 15 : 17).foregroundStyle(ink).padding(.horizontal, low ? Tokens.Space.s10 : Tokens.Space.s14)
             }
-            .buttonStyle(.carrier(.ghost, size: bar ? .regular : .toolbar, iconOnly: true, selected: pressed, corners: .capsule))
+            .buttonStyle(.carrier(.ghost, size: low ? .regular : .toolbar, iconOnly: true, selected: pressed, corners: .capsule))
         }
     }
 }

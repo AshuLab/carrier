@@ -24,7 +24,7 @@ export function BranchChoice({ store, has }: { store: NewSessionStore; has: Cata
     <>
       {copy.newSessionOn(locale)}
       <Select items={wheres} value={worktree ? 'worktree' : 'folder'} onValueChange={(next) => void store.useWorktree(next === 'worktree')}>
-        <SelectTrigger size="sm" className="border-0 bg-secondary font-medium text-secondary-foreground dark:bg-secondary" aria-label={copy.newSessionWhereItWorks(locale)}><SelectValue /></SelectTrigger>
+        <SelectTrigger size="sm" aria-label={copy.newSessionWhereItWorks(locale)}><SelectValue /></SelectTrigger>
         <SelectContent className="w-80">
           {(['folder', 'worktree'] as const).map((where) => (
             <SelectItem key={where} value={where} disabled={where === 'worktree' && offersWorktree(info) === false}>

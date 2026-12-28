@@ -9,8 +9,8 @@ export const webAddress = (url: string | null | undefined) => (url && URL.canPar
 /** Something that opens in the browser, as a button or, among words, as a tag. With no good address there is no button, and the tag is only words. */
 export function WebLink({ to, asTag, title, children }: { to: string | null | undefined; asTag?: boolean; title?: string; children: ReactNode }) {
   const href = webAddress(to);
-  if (href === undefined) return asTag ? <Badge variant="outline">{children}</Badge> : null;
+  if (href === undefined) return asTag ? <Badge variant="secondary">{children}</Badge> : null;
   const link = <a href={href} target="_blank" rel="noreferrer noopener" title={title ?? href} />;
-  if (asTag) return <Badge variant="outline" render={link}>{children}<ArrowUpRightIcon /></Badge>;
+  if (asTag) return <Badge variant="secondary" render={link}>{children}<ArrowUpRightIcon /></Badge>;
   return <Button variant="outline" size="sm" nativeButton={false} render={link}>{children}<ArrowUpRightIcon /></Button>;
 }

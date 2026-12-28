@@ -72,8 +72,8 @@ struct ConsumptionSection: View {
                 ],
                 selection: $store.sourceFilter
             )
-            Spacer(minLength: 8)
-            TextField(Copy.usageSearch(), text: $store.searchText).settingsField(width: 300, icon: .search)
+            Spacer(minLength: 0)
+            TextField(Copy.usageSearch(), text: $store.searchText).settingsField(icon: .search).frame(minWidth: 120, maxWidth: 300)
         }
     }
 

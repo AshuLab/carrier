@@ -17,7 +17,7 @@ export function AgentRow({ agent, open }: { agent: TimelineAgent; open(): void }
   const Icon = action?.kind && stepIcons[action.kind];
   return (
     <div className="flex flex-col gap-2 py-2">
-      <Button variant="ghost" title={copy.sessionHintOpen(locale)} className="-mx-2 h-auto shrink flex-col items-stretch gap-1 px-2 py-1.5 text-left font-normal whitespace-normal" onClick={open}>
+      <Button variant="ghost" size="row" title={copy.sessionHintOpen(locale)} className="-mx-2 flex-col items-stretch gap-1" onClick={open}>
         <span className="flex items-center gap-2">
           <span className="truncate font-semibold">{role}</span>
           {attempt && <Badge variant="secondary">{attempt}</Badge>}

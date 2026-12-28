@@ -4,7 +4,7 @@ import { SILENCE } from '../audio/bands.ts';
 import type { AudioClient } from '../audio/client.ts';
 import type { Microphone, Speaker } from '../audio/devices.ts';
 import { lease } from '../audio/lease.ts';
-import { callEar, callVoiceModel, downloaded, type SpeakingModel } from '../audio/models.ts';
+import { callEar, callNeeds, callVoiceModel, downloaded, type SpeakingModel } from '../audio/models.ts';
 import { decodeSound, encodeSound } from '../audio/pcm.ts';
 import * as copy from '../copy/copy.generated.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
@@ -139,13 +139,19 @@ export function speechEngine({ client, microphone, speaker, preferences, locale 
       const lacking = pair(await client.refresh(), language).filter(({ state }) => state.is === 'absent' || state.is === 'failed');
       return Math.ceil(lacking.reduce((bytes, model) => bytes + model.bytes, 0) / 1_000_000);
     },
-    ready: async (language) => {
+    ready: async (language, downloading) => {
       const release = client.hold();
+      const leave = client.subscribe(() => {
+        const chosen = preferences.state();
+        const needs = callNeeds(client.state().models ?? [], { ear: chosen['call.listeningModel'], voice: chosen['call.voiceModel'] }, language);
+        if (needs?.is === 'downloading') downloading?.(needs.part);
+      });
       try {
         const both = await fetched(language);
         held.renew();
         await Promise.all(both.map(({ id }) => client.ask('prepare', { model: id })));
       } finally {
+        leave();
         release();
       }
     },

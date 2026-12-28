@@ -10,10 +10,13 @@ const rows = (path: string, titles: string[], desktop?: true): SearchRow[] => {
 
 /** The settings the search finds by their title, which is the one the page draws. */
 export const searchRows: SearchRow[] = [
-  ...rows('server', [copy.serverShareTitle(locale), copy.serverMobileTitle(locale), copy.serverSSHTitle(locale), copy.serverDevicesTitle(locale), copy.serverMapView(locale), copy.serverStartupTitle(locale), copy.engineServerStartOnOpenTitle(locale), copy.engineStartOnOpenTitle(locale), copy.serverShareTailscaleTitle(locale)]),
-  ...rows('server/mobile', [copy.serverCodeTitle(locale), copy.serverCodeLinkTitle(locale)]),
+  ...rows('server', [copy.serverShareTitle(locale), copy.serverMobileTitle(locale), copy.serverSSHTitle(locale), copy.serverDevicesTitle(locale), copy.serverMapView(locale), copy.serverStartupTitle(locale), copy.engineServerStartOnOpenTitle(locale), copy.engineGroupPrograms(locale), copy.serverShareTailscaleTitle(locale)]),
+  ...rows('server/programs', [copy.engineGroupEnvironment(locale)]),
+  ...rows('server/devices', [copy.serverShareTokenTitle(locale)]),
+  ...rows('behavior', [copy.engineStartOnOpenTitle(locale)], true),
+  ...rows('server/mobile', [copy.serverCodeLinkTitle(locale)]),
   ...rows('hosts', [copy.serversAddSheetTitle(locale)]),
-  ...rows('general', [copy.generalTimeFormat(locale), copy.generalClock(locale)]),
+  ...rows('general', [copy.generalTimeFormat(locale), copy.generalClock(locale), copy.storageCache(locale), copy.storageLimit(locale)]),
   ...rows('general', [copy.generalOpenAtLogin(locale), copy.generalAnimate(locale), copy.generalListEpics(locale)], true),
   ...rows('appearance', [copy.appearanceTheme(locale), copy.appearanceColorScheme(locale), copy.appearanceAccent(locale), copy.appearanceTint(locale), copy.appearanceTextSize(locale), copy.appearanceDensity(locale), copy.appearanceCards(locale), copy.appearanceCardBorder(locale), copy.appearanceSurfaces(locale), copy.appearanceSidebar(locale), copy.appearanceBackgroundImage(locale), copy.appearanceBackgroundPresets(locale), copy.appearanceBackgroundBlur(locale), copy.appearanceBackgroundVeil(locale), copy.appearanceBackgroundSaturation(locale), copy.appearanceIconSet(locale), copy.appearanceIconWeight(locale), copy.appearanceFileIconSet(locale), copy.appearanceByShape(locale), copy.appearanceFont(locale), copy.appearanceLigatures(locale), copy.appearanceSize(locale), copy.appearanceLineHeight(locale), copy.appearanceWrap(locale), copy.appearanceLineNumbers(locale)]),
   ...rows('chat', [copy.chatSettingsSendWith(locale), copy.chatSettingsWhileWorking(locale), copy.chatSettingsCheckSpelling(locale), copy.chatSettingsFollowOutput(locale), copy.chatSettingsOpenFailed(locale), copy.chatSettingsDiffStyle(locale), copy.chatSettingsOutputLength(locale), copy.chatSettingsShowReasoning(locale), copy.chatSettingsFooterShows(locale), copy.chatSettingsFooterNumbers(locale), copy.chatSettingsFooterDuration(locale), copy.chatSettingsFooterTime(locale), copy.chatSettingsTextSize(locale), copy.chatSettingsLineSpacing(locale), copy.chatSettingsMessageSpacing(locale), copy.chatSettingsMessageWidth(locale), copy.chatSettingsAskBeforeDeleting(locale)]),
@@ -35,6 +38,6 @@ export const searchRows: SearchRow[] = [
   ...rows('providers', [copy.providersInUse(locale), copy.providersTitlesTitle(locale)]),
   ...rows('sessions', [copy.sessionsSettingsStartsWith(locale), copy.sessionsSettingsWorkIn(locale), copy.sessionsSettingsStartFrom(locale), copy.sessionsSettingsInstructions(locale), copy.sessionsSettingsSleepAfter(locale), copy.sessionsSettingsScratch(locale)]),
   ...rows('identities', [copy.engineProfileTitle(locale)]),
-  ...rows('behavior', [copy.behaviorPollTitle(locale), copy.behaviorConcurrentTitle(locale), copy.behaviorReviewsTitle(locale), copy.behaviorLeadTitle(locale), copy.behaviorRetriesTitle(locale), copy.behaviorRunTimeTitle(locale), copy.behaviorFinishedTitle(locale), copy.behaviorTimeoutTitle(locale), copy.behaviorLogTitle(locale)]),
+  ...rows('behavior', [copy.engineConfirmStopTitle(locale), copy.behaviorPollTitle(locale), copy.behaviorConcurrentTitle(locale), copy.behaviorReviewsTitle(locale), copy.behaviorLeadTitle(locale), copy.behaviorRetriesTitle(locale), copy.behaviorRunTimeTitle(locale), copy.behaviorFinishedTitle(locale), copy.behaviorTimeoutTitle(locale), copy.behaviorLogTitle(locale)]),
   ...rows('about', [copy.aboutRowCheck(locale), copy.aboutRowInstall(locale), copy.aboutRowDelay(locale)], true),
 ];

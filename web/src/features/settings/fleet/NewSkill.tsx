@@ -58,7 +58,7 @@ export function NewSkill({ settings, list, stage, stageWords, startName, give, c
             const spoken = copy.rolesNewStepSpoken(locale, { step: index + 1, count: steps.length, name, state: isDone ? 'done' : isHere ? 'current' : 'todo' });
             return (
               <li key={name} aria-current={isHere ? 'step' : undefined} className={cn(isHere && 'bg-muted')}>
-                <Button variant="ghost" className="h-auto w-full justify-start gap-2.5 rounded-none px-3 py-2.5 text-left whitespace-normal disabled:opacity-100" aria-label={spoken} disabled={isDone === false || isWorking || made !== undefined} onClick={() => setAt(index)}>
+                <Button variant="ghost" size="row" className="w-full gap-2.5 rounded-none px-3 py-2.5 font-medium disabled:opacity-100" aria-label={spoken} disabled={isDone === false || isWorking || made !== undefined} onClick={() => setAt(index)}>
                   <span aria-hidden className={cn('flex size-5 shrink-0 items-center justify-center rounded-full text-xs', isDone || isHere ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground')}>{isDone ? <CheckIcon className="size-3" /> : index + 1}</span>
                   <span className="flex min-w-0 flex-col"><span className={cn(index > at && 'text-muted-foreground')}>{name}</span><span className="text-xs font-normal text-muted-foreground">{caption}</span></span>
                 </Button>
@@ -71,7 +71,7 @@ export function NewSkill({ settings, list, stage, stageWords, startName, give, c
         {at === 2 && <SummaryStep {...{ text, stageWords, made, isWorking }} harness={list?.harness} problem={problem(`skill ${stage}`)} />}
         {at > 0 && (
           <DialogFooter>
-            {made === undefined && <Button variant="outline" disabled={isWorking} onClick={() => setAt(at - 1)}>{copy.rolesNewBack(locale)}</Button>}
+            {made === undefined && <Button variant="secondary" disabled={isWorking} onClick={() => setAt(at - 1)}>{copy.rolesNewBack(locale)}</Button>}
             {at === 1 && <Button disabled={isSkillWhole(text, taken) === false} onClick={() => setAt(2)}>{copy.rolesNewContinue(locale)}</Button>}
             {at === 2 && made && <Button variant={isOver ? 'default' : 'outline'} disabled={isWorking} onClick={close}>{copy.rolesNewDone(locale)}</Button>}
             {at === 2 && isOver === false && <Button disabled={isWorking} onClick={() => void create()}>{made ? copy.rolesNewTryAgain(locale) : copy.rolesNewCreate(locale)}</Button>}

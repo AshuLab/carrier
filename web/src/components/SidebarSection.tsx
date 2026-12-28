@@ -1,9 +1,9 @@
 import { cn } from 'cn';
-import { SearchIcon, XIcon } from '@/components/icons';
+import { SearchIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
+import { SearchField } from './SearchField.tsx';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 
 type Search = { /** Undefined while its field is closed. */ query?: string; setQuery(query?: string): void; label: string; closeLabel: string; /** Nothing to search. */ disabled?: boolean };
@@ -54,10 +54,7 @@ export function SidebarSection({ icon, title, count = 0, end, isCurrent, isOpen,
           {below && <div className="px-3 pb-2">{below}</div>}
         </div>
         {isSearching && (
-          <InputGroup className="my-1 bg-background">
-            <InputGroupInput id="search" autoFocus type="search" aria-label={search.label} placeholder={search.label} value={search.query} onChange={({ target }) => search.setQuery(target.value)} onKeyDown={({ key }) => key === 'Escape' && search.setQuery(undefined)} />
-            <InputGroupAddon align="inline-end"><InputGroupButton size="icon-xs" aria-label={search.closeLabel} title={search.closeLabel} onClick={() => search.setQuery(undefined)}><XIcon /></InputGroupButton></InputGroupAddon>
-          </InputGroup>
+          <SearchField id="search" autoFocus className="my-1" label={search.label} query={search.query!} setQuery={search.setQuery} close={{ label: search.closeLabel, run: () => search.setQuery(undefined) }} />
         )}
       </div>
       {isOpen && <div className="min-h-0 flex-1 overflow-y-auto pb-2">{children}</div>}

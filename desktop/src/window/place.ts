@@ -2,7 +2,6 @@ import type { FloatingPlace } from '../../../web/src/platform/desktop-bridge.ts'
 
 type Size = { width: number; height: number };
 export type Area = Size & { x: number; y: number };
-const MARGIN = 24;
 
 const within = (value: number, from: number, to: number) => Math.min(Math.max(value, from), Math.max(from, to));
 
@@ -21,13 +20,12 @@ export function spotText(window: Area, area: Area): string {
   return `${within(across, 0, 1).toFixed(4)},${isHigh ? 'top' : 'bottom'},${Math.max(0, Math.round(gap))}`;
 }
 
-/** Where the floating window goes in what a display leaves free: where it was dragged to, or the corner or the edge that was chosen. Never outside. */
+/** Where the floating window goes in what a display leaves free: where it was dragged to, or the corner or the edge that was chosen. Never outside; the room to the edge is the window's own. */
 export function placeIn(area: Area, { width, height }: Size, at: FloatingPlace, spot = ''): Area {
   const dragged = spotOf(spot);
   const across = at.endsWith('Left') ? 0 : at.endsWith('Right') ? 1 : 0.5;
-  const { across: share, edge, gap } = dragged ?? { across, edge: at.startsWith('top') ? 'top' : 'bottom', gap: MARGIN };
-  const room = dragged || across === 0.5 ? 0 : MARGIN;
-  const x = within(area.x + share * area.width - width / 2, area.x + room, area.x + area.width - room - width);
+  const { across: share, edge, gap } = dragged ?? { across, edge: at.startsWith('top') ? 'top' : 'bottom', gap: 0 };
+  const x = within(area.x + share * area.width - width / 2, area.x, area.x + area.width - width);
   const y = within(edge === 'top' ? area.y + gap : area.y + area.height - gap - height, area.y, area.y + area.height - height);
   return { x: Math.round(x), y: Math.round(y), width, height };
 }

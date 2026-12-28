@@ -1,5 +1,5 @@
 import * as copy from '../../../core/copy/copy.generated.ts';
-import type { FleetConfig, RoleName, RoleProblem, RoleRow } from '../../../core/settings/roles.ts';
+import { sharedAccount, type FleetConfig, type RoleName, type RoleProblem, type RoleRow } from '../../../core/settings/roles.ts';
 
 const locale = navigator.language;
 export const isRole = (key: string): key is RoleName => key === 'author' || key === 'reviewer' || key === 'leadReviewer';
@@ -18,5 +18,11 @@ export function problemWords(problem: RoleProblem, { value: { profile = '', prov
   return words[problem];
 }
 
-/** The account, the model and the level, in one line. */
-export const roleHeadline = ({ provider, model, effort }: RoleRow['value']) => [provider, model ?? copy.rolesNoModel(locale), effort].filter(Boolean).join(' · ');
+/** The model, the level and who it works as, in one line. */
+export const roleHeadline = ({ model, effort, profile }: RoleRow['value']) => [model, effort, profile].filter(Boolean).join(' · ') || copy.rolesNotSet(locale);
+
+/** That the author and the reviewer are one account, when they are. */
+export function sharedWords(config: FleetConfig, rows: RoleRow[]): string | undefined {
+  const shared = sharedAccount(config, rows);
+  return shared && (shared.author === shared.reviewer ? copy.rolesSharedSame(locale, { profile: shared.author }) : copy.rolesSharedOne(locale, shared));
+}

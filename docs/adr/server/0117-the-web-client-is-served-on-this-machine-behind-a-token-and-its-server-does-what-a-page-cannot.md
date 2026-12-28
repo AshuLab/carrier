@@ -31,5 +31,6 @@ What a platform can and cannot do is asked by name (`globalDictation`, `keepAwak
 ## Consequences
 
 - A script that ran in the page could drive this machine, so the page has a strict content policy and never draws an agent's text as HTML.
+- The lists and the end of each conversation are kept in the browser's own database, to open fast and to read with no connection; Settings › General says how much they take, limits them and clears them, and the ones of a host go with it.
 - Opening the page to a network is another decision, with accounts and its own access.
 - Starting `carrier server` at login stays the server's own (`carrier server install`); a page only says whether it is installed.

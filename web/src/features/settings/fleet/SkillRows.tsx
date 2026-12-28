@@ -1,6 +1,7 @@
-import { RefreshCwIcon } from '@/components/icons';
+import { InfoIcon, RefreshCwIcon } from '@/components/icons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Problem } from '@/components/Notice';
+import { Dot } from '@/components/Dot';
+import { Notice } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -47,24 +48,23 @@ export function SkillRows({ settings, config, row, role }: SettingsProps & { con
     : (list.approximate ? copy.rolesSkillListLineApproximate : copy.rolesSkillListLine)(locale, { harness: harnessNames[list.harness], account: list.account, count: list.skills.length, when: copy.rolesSkillListNow(locale) });
   return (
     <>
-    {missing.map(({ stage, name }) => <Problem key={name} action={skillNameProblem(name!, []) === undefined && <Button size="sm" variant="outline" onClick={() => setWriting({ stage, name: name! })}>{copy.rolesPickerCreate(locale, { name: name! })}</Button>}>{copy.rolesSkillMissing(locale, { name: name!, reason: copy.sidebarNeedSkillMissing(locale) })}</Problem>)}
+    {missing.map(({ stage, name }) => <Notice key={name} action={skillNameProblem(name!, []) === undefined && <Button size="sm" variant="secondary" onClick={() => setWriting({ stage, name: name! })}>{copy.rolesPickerCreate(locale, { name: name! })}</Button>}>{copy.rolesSkillMissing(locale, { name: name!, reason: copy.sidebarNeedSkillMissing(locale) })}</Notice>)}
     <RowGroup title={copy.rolesGroupSkills(locale)} note={<>{line}<br />{copy.rolesSkillsFooter(locale)}</>} action={<Button size="icon-sm" variant="ghost" aria-label={copy.rolesPickerRefresh(locale)} disabled={isReading} onClick={() => look(true)}><RefreshCwIcon /></Button>}>
       {stages.map((skill) => {
         const { stage, name, origin } = skill;
         const answer = name === null || list === undefined ? undefined : skillAnswer(list, { name, origin });
         const which = words(stage);
         return (
-          <Row key={stage} title={copy.rolesStageTitle(locale, { which })} problem={problem(`skill ${stage}`)} detail={
-            <>
-              {copy.rolesStageDetail(locale, { which })}<br />
-              {name === null ? copy.rolesSkillNoPublish(locale) : copy.rolesRunsAs(locale, { invocation: skillInvocation(name, list?.harness) })} · {copy.rolesSkillOrigin(locale, { which: origin })}
-              {answer !== undefined && answer !== 'found' && <><br /><span className={answer === 'missing' ? 'text-destructive' : undefined}>{copy.rolesSkillDot(locale, { which: answer, harness: harnessNames[list!.harness] })}</span></>}
-            </>
+          <Row key={stage} title={<>{copy.rolesStageTitle(locale, { which })}{list && <Button size="icon-xs" variant="ghost" className="-my-1 text-muted-foreground" aria-label={copy.rolesGuideOpen(locale, { stage: copy.rolesStageTitle(locale, { which }) })} title={copy.rolesGuideOpen(locale, { stage: copy.rolesStageTitle(locale, { which }) })} onClick={() => setWriting({ stage, name: '' })}><InfoIcon /></Button>}</>} problem={problem(`skill ${stage}`)} detail={
+            <>{copy.rolesStageDetail(locale, { which })}<br /><span className="font-mono text-[0.6875rem]">{name === null ? copy.rolesSkillNoPublish(locale) : copy.rolesRunsAs(locale, { invocation: skillInvocation(name, list?.harness) })}</span></>
           }>
+            {answer !== undefined && <span role="img" title={copy.rolesSkillDot(locale, { which: answer, harness: harnessNames[list!.harness] })} aria-label={copy.rolesSkillDot(locale, { which: answer, harness: harnessNames[list!.harness] })}><Dot tone={({ found: 'good', missing: 'attention' } as const)[answer as 'found' | 'missing'] ?? 'quiet'} /></span>}
+            <Badge variant={origin === 'solve' ? 'secondary' : 'info'}>{copy.rolesSkillOrigin(locale, { which: origin })}</Badge>
             <SkillPicker skill={skill} list={list} choose={(next) => void choose(stage, next)} create={(called) => setWriting({ stage, name: called })} />
           </Row>
         );
       })}
+      {writing === undefined && list && <Row title={copy.rolesSkillsNewTitle(locale)} detail={copy.rolesSkillsNewDetail(locale)}><Button size="sm" variant="secondary" onClick={() => setWriting({ stage: stages[0]!.stage, name: '' })}>{copy.rolesPickerNew(locale)}</Button></Row>}
       {writing && <NewSkill {...{ settings, list }} stage={writing.stage} stageWords={copy.rolesStageTitle(locale, { which: words(writing.stage) })} startName={writing.name} close={() => setWriting(undefined)} give={give} />}
     </RowGroup>
     </>
@@ -89,7 +89,7 @@ function SkillPicker({ skill: { stage, name }, list, choose, create }: { skill: 
   const line = (value: string, title: ReactNode, detail?: string, off?: boolean) => <ComboboxItem key={value} value={value} disabled={off}><span className="flex min-w-0 flex-col"><span>{title}</span>{detail && <span className="line-clamp-2 text-xs text-muted-foreground">{detail}</span>}</span></ComboboxItem>;
   return (
     <Combobox value={name ?? 'none'} inputValue={typed} onInputValueChange={setTyped} onValueChange={pick} onOpenChange={() => setTyped('')} filter={null}>
-      <ComboboxTrigger render={<Button size="sm" variant="outline" className="max-w-52" />}><span className="truncate">{name ?? copy.rolesNone(locale)}</span></ComboboxTrigger>
+      <ComboboxTrigger isPlain render={<Button size="sm" variant="ghost" className="-mr-1.5 max-w-52 px-1.5 font-mono" />}><span className="truncate">{name ?? copy.rolesNone(locale)}</span></ComboboxTrigger>
       <ComboboxContent align="end" className="w-80">
         <ComboboxInput showTrigger={false} aria-label={copy.rolesPickerFilter(locale)} placeholder={copy.rolesPickerFilter(locale)} />
         <ComboboxList>
@@ -100,7 +100,7 @@ function SkillPicker({ skill: { stage, name }, list, choose, create }: { skill: 
             return mine.length > 0 && (
               <ComboboxGroup key={origin}>
                 <ComboboxLabel>{copy.rolesPickerGroup(locale, { which: origin })}</ComboboxLabel>
-                {mine.map((one) => line(one.name, <>{one.name} {one.on === false && <Badge variant="outline">{copy.rolesOff(locale)}</Badge>}</>, one.description, one.on === false))}
+                {mine.map((one) => line(one.name, <>{one.name} {one.on === false && <Badge variant="secondary">{copy.rolesOff(locale)}</Badge>}</>, one.description, one.on === false))}
               </ComboboxGroup>
             );
           })}

@@ -4,7 +4,7 @@ import { EmptyLine } from '@/components/EmptyState';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/SearchField';
 import { Item } from '@/components/ui/item';
 import { fold } from '../../../core/base/fold.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
@@ -27,7 +27,7 @@ export function ReposStep({ facts, draft: { repos }, setup, checkAgain, openSett
   }
   return (
     <div className="flex flex-col gap-2">
-      <Input type="search" aria-label={copy.fleetSetupReposSearch(locale)} placeholder={copy.fleetSetupReposSearch(locale)} value={query} onChange={({ target }) => setQuery(target.value)} onKeyDown={(event) => void (event.key === 'Enter' && event.preventDefault())} />
+      <SearchField label={copy.fleetSetupReposSearch(locale)} query={query} setQuery={setQuery} onKeyDown={(event) => void (event.key === 'Enter' && event.preventDefault())} />
       <RowGroup className="max-h-64 overflow-y-auto" note={repos.length === 0 ? copy.fleetSetupReposNone(locale) : copy.fleetSetupReposChosen(locale, { count: repos.length })}>
         {shown.map((repo) => (
           <Item key={repo} render={<label />} className="cursor-pointer rounded-none px-4 hover:bg-muted/50">

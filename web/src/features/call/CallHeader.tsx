@@ -1,5 +1,6 @@
 import { ChevronDownIcon, ChevronUpIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
+import { Capsule } from '@/components/Capsule';
 import { Button } from '@/components/ui/button';
 import type { Navigation } from '../../core/app/navigation.ts';
 import { callLog, callsBeside, callTitle, type CallEntry } from '../../core/call/log.ts';
@@ -19,8 +20,10 @@ export function CallHeader({ where, sessionId, calls, open, children }: Props) {
   return (
     <PageHeader where={where} title={entry ? callTitle(entry, Date.now(), locale) : copy.callsOperator(locale)} subtitle={entry?.said ?? copy.callsNothingSaid(locale)}>
       {children}
-      {go(older, copy.callsOlder(locale), <ChevronDownIcon />)}
-      {go(newer, copy.callsNewer(locale), <ChevronUpIcon />)}
+      <Capsule>
+        {go(older, copy.callsOlder(locale), <ChevronDownIcon />)}
+        {go(newer, copy.callsNewer(locale), <ChevronUpIcon />)}
+      </Capsule>
     </PageHeader>
   );
 }

@@ -9,6 +9,7 @@ import { keyFor, repoExtras, type FleetConfig } from '../../../core/settings/rol
 import type { SettingsProps } from '../settings-props.ts';
 import { useProblem } from './FleetSettings.tsx';
 import { RoleDraft, type NewRole } from './RoleDraft.tsx';
+import { SignerAvatar } from './SignerAvatar.tsx';
 import { roleHeadline } from './role-words.ts';
 
 const locale = navigator.language;
@@ -57,13 +58,13 @@ export function OwnReviewers(props: SettingsProps & { config: FleetConfig; repo:
   const shown = now === 'own' ? own : now === 'everywhere' ? everywhere : {};
   const which = ({ everywhere: 'sameAsEverywhere', own: 'ownList', none: 'noExtras' } as const)[now];
   return (
-    <RowGroup title={copy.watchingGroupMore(locale)} note={copy.watchingMoreFooter(locale, { which })} action={now === 'own' && <Button size="sm" variant="outline" disabled={Object.keys(own).length >= 3} onClick={() => setEditing('')}>{copy.rolesParallelAdd(locale)}</Button>}>
+    <RowGroup title={copy.watchingGroupMore(locale)} note={copy.watchingMoreFooter(locale, { which })} action={now === 'own' && <Button size="sm" variant="secondary" disabled={Object.keys(own).length >= 3} onClick={() => setEditing('')}>{copy.rolesParallelAdd(locale)}</Button>}>
       <Row title={copy.watchingMoreChoiceTitle(locale)} detail={copy.watchingMoreChoiceDetail(locale)} problem={problem('reviewers')}>
         <ChoiceSelect label={copy.watchingMoreChoiceTitle(locale)} value={now} choices={[{ value: 'everywhere', words: copy.projectsSameAsEverywhere(locale) }, { value: 'own', words: copy.watchingOwnList(locale) }, { value: 'none', words: copy.watchingNone(locale) }]} choose={(next) => void choose(next)} />
       </Row>
       {Object.entries(shown).map(([key, reviewer]) => (
-        <Row key={key} title={reviewer.name} detail={`${copy.rolesExtraType(locale, { type: reviewer.type })} · ${roleHeadline(reviewer)}`}>
-          {now === 'own' ? <><Button size="sm" variant="outline" onClick={() => setEditing(key)}>{copy.providersChange(locale)}</Button><Button size="sm" variant="outline" onClick={() => void remove(key, reviewer.name)}>{copy.watchingOwnRemoveButton(locale)}</Button></> : <span className="text-xs text-muted-foreground">{copy.watchingMoreFromRoles(locale)}</span>}
+        <Row key={key} avatar={<SignerAvatar identity={identityOfProfile(config, reviewer.profile)} />} title={reviewer.name} detail={`${copy.rolesExtraType(locale, { type: reviewer.type })} · ${roleHeadline(reviewer)}`}>
+          {now === 'own' ? <><Button size="sm" variant="secondary" onClick={() => setEditing(key)}>{copy.providersChange(locale)}</Button><Button size="sm" variant="destructive" onClick={() => void remove(key, reviewer.name)}>{copy.watchingOwnRemoveButton(locale)}</Button></> : <span className="text-xs text-muted-foreground">{copy.watchingMoreFromRoles(locale)}</span>}
         </Row>
       ))}
       {Object.keys(shown).length === 0 && <Row title={now === 'none' ? copy.watchingMoreOnlyReviewer(locale) : now === 'own' ? copy.watchingOwnEmpty(locale) : copy.watchingMoreNoneInRoles(locale)} />}

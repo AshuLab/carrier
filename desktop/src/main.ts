@@ -51,7 +51,7 @@ function run(): void {
       if (window === undefined) {
         const page = new URL(url).origin;
         const floating = floatingWindow({ hidden, moved: () => bridge.pick('floating') });
-        system = await systemParts({ floating, show: () => window?.show(), setTranslucent: (on) => window?.setTranslucent(on), pick: (id) => bridge.pick(id), hidden });
+        system = await systemParts({ floating, show: () => window?.show(), setTranslucent: (on) => window?.setTranslucent(on), setCards: (on) => window?.setCards(on), pick: (id) => bridge.pick(id), hidden });
         const bridge = openBridge(page, system.commands, system.answers);
         guardSession(session.defaultSession, page);
         window = mainWindow({

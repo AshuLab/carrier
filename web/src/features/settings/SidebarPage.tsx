@@ -9,6 +9,7 @@ import { sampleRows } from '../../core/sessions/samples.ts';
 import { RowFace } from '../sessions/RowFace.tsx';
 import { sortWords, titleOf } from '../sessions/session-words.ts';
 import { rowLook } from '../sessions/SidebarRow.tsx';
+import { Preview } from './Preview.tsx';
 import { choicesOf, SegmentedRow, SelectRow, SwitchRow, usePreferences } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';
 
@@ -46,8 +47,10 @@ function Samples({ hosts, preferences }: Pick<SettingsProps, 'hosts' | 'preferen
     return [sampleRows(LOCAL, [copy.sidebarSettingsSampleIdle(locale), copy.sidebarSettingsSampleDone(locale), copy.sidebarSettingsSampleWaiting(locale)], at), at] as const;
   }, []);
   return (
-    <div inert className="m-3 max-w-sm rounded-lg border bg-sidebar p-2 text-sidebar-foreground">
-      {rows.map((row) => <SidebarMenuButton key={row.session.id} className={rowLook} render={<div />}><RowFace row={row} host={hosts.find(LOCAL)!} chosen={chosen} now={now} showsProject hasDraft={false} title={<span className="truncate">{titleOf(row.session)}</span>} /></SidebarMenuButton>)}
-    </div>
+    <Preview>
+      <div inert className="w-full max-w-sm rounded-lg bg-sidebar p-2 text-sidebar-foreground">
+        {rows.map((row) => <SidebarMenuButton key={row.session.id} className={rowLook} render={<div />}><RowFace row={row} host={hosts.find(LOCAL)!} chosen={chosen} now={now} showsProject hasDraft={false} title={<span className="truncate">{titleOf(row.session)}</span>} /></SidebarMenuButton>)}
+      </div>
+    </Preview>
   );
 }

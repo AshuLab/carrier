@@ -35,7 +35,7 @@ export function Timeline({ markers }: { markers: TurnMarker[] }) {
   };
   return (
     <div className="absolute top-1/2 left-0 z-10 hidden -translate-y-1/2 md:block" onMouseLeave={leave}>
-      <nav ref={column} aria-label={copy.chatTimelineLabel(navigator.language)} className="max-h-60 w-9.5 overflow-y-auto scroll-smooth mask-y-from-84% py-5.5 [scrollbar-width:none] motion-reduce:scroll-auto" onMouseEnter={() => setOpen(true)}>
+      <nav ref={column} aria-label={copy.chatTimelineLabel(navigator.language)} className="flex max-h-60 w-9.5 flex-col overflow-y-auto scroll-smooth mask-y-from-84% py-5.5 [scrollbar-width:none] motion-reduce:scroll-auto" onMouseEnter={() => setOpen(true)}>
         {markers.map(({ id, title, rows }, at) => {
           const isCurrent = rows.some((row) => visible.has(row));
           return (

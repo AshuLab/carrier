@@ -52,7 +52,7 @@ export function NetworkMapDrawing({ map, isShared, picked, pick, lookOf, more }:
               {isNobody[side] && <p className="m-auto">{nobody}</p>}
             </div>
           ))}
-          <Button variant="outline" className="absolute flex-col gap-0.5" style={place(layout.center)} aria-pressed={picked === undefined} onClick={() => pick(undefined)}>
+          <Button variant="secondary" className="absolute flex-col gap-0.5 rounded-lg" style={place(layout.center)} aria-pressed={picked === undefined} onClick={() => pick(undefined)}>
             <CarrierMark className={cn('mb-1 h-5', isShared || 'opacity-50')} />
             {copy.serversThisMac(locale)}
             {isShared || <span className="text-xs font-normal text-muted-foreground">{copy.serverMapClientOnly(locale)}</span>}

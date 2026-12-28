@@ -8,7 +8,7 @@ import { CallFace } from '../call/CallFace.tsx';
 import { CallRequest } from '../call/CallRequest.tsx';
 
 const locale = navigator.language;
-type Props = { calls: Calls; showsWords: boolean; /** Until the next call. */ hide: () => void; openCall: () => void };
+type Props = { calls: Calls; showsWords: boolean; /** Until the next call. */ hide?: () => void; openCall: () => void };
 
 /** The call over the other apps: the same as in the sidebar, and over it what the agent asks for or says. */
 export function CallControl({ calls, showsWords, hide, openCall }: Props) {
@@ -24,7 +24,7 @@ export function CallControl({ calls, showsWords, hide, openCall }: Props) {
       )}
       <div className="flex items-center">
         <CallFace calls={calls} see={openCall} isBare className="flex-1" />
-        <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={copy.callsWidgetHide(locale)} title={copy.callsWidgetHide(locale)} onClick={hide}><EyeOffIcon /></Button>
+        {hide && <Button variant="ghost" size="icon-sm" aria-label={copy.callsWidgetHide(locale)} title={copy.callsWidgetHide(locale)} onClick={hide}><EyeOffIcon /></Button>}
       </div>
     </div>
   );

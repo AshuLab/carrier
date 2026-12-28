@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { machineAnswers, type MachinePorts } from './answer.ts';
 import { hostName, hostUrl } from './host-address.ts';
+import { githubPictures } from './github-picture.ts';
 import { hostsFile } from './hosts.ts';
 import { lookAtPrograms } from './programs.ts';
 import { MachineRefused } from './refused.ts';
@@ -110,4 +111,22 @@ test('a file opens in its program only when it cannot run, whatever its name or 
   expect(ran).toEqual([['xdg-open', notes]]);
   await expect(openFile(machine('linux', 3), notes)).rejects.toMatchObject({ code: 'file.notOpened' });
   await expect(openFile(machine('darwin'), join(at, 'gone'))).rejects.toMatchObject({ code: 'file.missing' });
+});
+
+test('a picture is asked once, a failed one again after ten minutes, and only an image is one', async () => {
+  let at = 0;
+  const replies = [new Response('no', { status: 404 }), new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } }), new Response('x', { headers: { 'Content-Type': 'image/png' } })];
+  const asked = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => replies.shift()!);
+  const picture = githubPictures(() => at);
+  const appId = '15368';
+  expect([await picture({ appId }), await picture({ appId })]).toEqual([null, null]);
+  expect(asked).toHaveBeenCalledTimes(1);
+  at = 600_000;
+  expect(await picture({ appId })).toBeNull();
+  at = 1_200_000;
+  expect([await picture({ appId }), await picture({ appId })]).toEqual(Array(2).fill('data:image/png;base64,eA=='));
+  expect(asked.mock.calls.map(([url]) => url)).toEqual(Array(3).fill('https://avatars.githubusercontent.com/in/15368?s=192'));
+  asked.mockRestore();
+  const answer = machineAnswers({ sharing: {}, hosts: {}, dictations: {}, cleanup: {} } as unknown as MachinePorts);
+  for (const of of [{ login: '../in/1' }, { login: '-a' }, { appId: '1/2' }, {}]) expect(await answer(JSON.stringify({ cmd: 'githubPicture', of }))).toMatchObject({ code: 'request.invalid' });
 });

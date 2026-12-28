@@ -43,7 +43,7 @@ export function ThemeGallery({ preferences }: { preferences: PreferencesStore })
     list.current?.querySelector<HTMLElement>(`[data-theme="${next}"] [role=radio]`)?.focus({ preventScroll: true });
   };
   const arrow = (isShown: boolean, words: string, by: number, place: string) => isShown && (
-    <Button variant="outline" size="icon" className={cn('absolute top-1/2 -translate-y-1/2 rounded-full bg-popover shadow-md active:not-aria-[haspopup]:-translate-y-1/2 dark:bg-popover', place)} aria-label={words} title={words} onClick={() => list.current!.scrollBy({ left: by * list.current!.clientWidth * 0.85, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
+    <Button variant="outline" size="icon" className={cn('absolute top-1/2 -translate-y-1/2 bg-popover shadow-md active:not-aria-[haspopup]:-translate-y-1/2 dark:bg-popover', place)} aria-label={words} title={words} onClick={() => list.current!.scrollBy({ left: by * list.current!.clientWidth * 0.85, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
       {by < 0 ? <ChevronLeftIcon /> : <ChevronRightIcon />}
     </Button>
   );

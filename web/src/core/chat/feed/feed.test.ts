@@ -74,6 +74,7 @@ test('what was handed over says who has it, and what came back whether the agent
     event(5, { kind: 'notice', text: '', code: 'session.notice.runFinished', session: 'r1' }),
   ]);
   expect(rows).toMatchObject([{ row: 'handedOver', made: 'run', agent: 'codex', task: 'say "hi" and', to: 'r1', status: 'ok' }, { row: 'handedBack', reading: 'unread' }]);
+  expect(feedRows([event(1, { kind: 'page', page: 'p', title: 'Sales' }), event(2, { kind: 'page', page: 'q', title: '' })])).toMatchObject([{ row: 'page', page: 'p', title: 'Sales' }, { row: 'page', title: 'HTML' }]);
   const back = [event(1, { kind: 'handback', session: 's', title: 'T', run: false, outcome: 'ok', answer: 'done' })];
   const readings = (more: TranscriptEvent[]) => feedRows([...back, ...more]).flatMap((row) => (row.row === 'handedBack' ? [row.reading] : []));
   expect(readings([])).toEqual(['pending']);

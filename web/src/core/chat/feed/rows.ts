@@ -52,6 +52,7 @@ export type FeedRow = { id: string } & (
   | { row: 'cleared'; freed?: number }
   | { row: 'notice'; event: Of<'notice'> }
   | ({ row: 'handedOver' } & HandedOver)
+  | { row: 'page'; page: string; title: string }
   | { row: 'handedBack'; event: Of<'handback'>; reading?: Reading }
 );
 /** A row of one kind. */

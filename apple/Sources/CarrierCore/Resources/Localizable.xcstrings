@@ -11604,6 +11604,40 @@
         }
       }
     },
+    "chatPageOnline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This browser cannot keep the page wholly off the network: it can still look up the name of a site. Carrier’s desktop app can."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este navegador no puede dejar la página sin red del todo: todavía puede buscar el nombre de un sitio. La app de escritorio de Carrier sí puede."
+          }
+        }
+      }
+    },
+    "chatPageShow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la página"
+          }
+        }
+      }
+    },
     "chatPasteNoField": {
       "extractionState": "manual",
       "localizations": {

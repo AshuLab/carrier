@@ -156,6 +156,9 @@ export function feedRows(events: TranscriptEvent[], { streaming = '', waiting = 
         if (endNotices.has(event.code ?? '') && handedBack.has(event.session ?? '')) break; // the row that came back says it
         add({ id, row: 'notice', event });
         break;
+      case 'page':
+        add({ id, row: 'page', page: event.page, title: event.title || 'HTML' });
+        break;
       case 'handback':
         handedBack.add(event.session);
         add({ id, row: 'handedBack', event });

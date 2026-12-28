@@ -5,6 +5,7 @@ import { createScopedLogger } from '@ashulab/universal-logger';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { joinService, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, serviceOf, serviceReach, type ServiceName, type ServiceSockets, type ServiceStarts } from '../join.ts';
 import type { WebAccess } from './access.ts';
+import { frameBody, framePolicy } from './html-frame.ts';
 import { readPage } from './page.ts';
 import { joinRemote, openRemote, type RemoteHost } from './remote.ts';
 
@@ -13,6 +14,7 @@ const log = createScopedLogger('web');
 // The web connection: `carrier web` on 127.0.0.1, for a browser on this machine. It serves the page and joins its WebSockets to the services' Unix sockets.
 //
 //   GET  /...                    the page's files, with no token: they are the same for everyone and hold nothing of the person's
+//   GET  /frame                 the empty document the HTML pages of the agents are drawn in, under a policy of its own
 //   POST /access {"code"}        from the page: changes a one-use code for the token
 //   POST /code                   from another `carrier web`, with `Authorization: Bearer <key>`: a new code
 //   POST /machine {"cmd",...}     from the page, with `Authorization: Bearer <token>`: what it asks of this machine (`src/machine`), answered like a service answers
@@ -81,14 +83,15 @@ export async function startWebServer({ port, folder, access, sockets, starts, ma
   const isOwnPage = (request: IncomingMessage) => isHere(request) && request.headers.origin === `http://${host}`;
 
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
-    const finish = (status: number, body: string | Buffer = '', type = 'application/json') => {
+    const finish = (status: number, body: string | Buffer = '', type = 'application/json', policy = `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws://${host}; frame-src http://${host}/frame; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`) => {
       response.writeHead(status, {
         'Content-Type': type,
         'Content-Length': Buffer.byteLength(body),
         'Cache-Control': 'no-store',
-        'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws://${host}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+        'Content-Security-Policy': policy,
         'Cross-Origin-Resource-Policy': 'same-origin',
         'Referrer-Policy': 'no-referrer',
+        'X-DNS-Prefetch-Control': 'off',
         'X-Content-Type-Options': 'nosniff',
       });
       response.end(body);
@@ -96,6 +99,7 @@ export async function startWebServer({ port, folder, access, sockets, starts, ma
     if (!isHere(request)) return finish(403);
     const path = new URL(request.url ?? '/', `http://${host}`).pathname;
     if (request.method === 'GET') {
+      if (path === '/frame') return finish(200, frameBody, 'text/html; charset=utf-8', framePolicy(host));
       const file = page.get(path);
       return file === undefined ? finish(404) : finish(200, file.body, file.type);
     }

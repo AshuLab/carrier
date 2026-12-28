@@ -1561,6 +1561,8 @@
   "chatPageLinkTooLong": "Esta dirección es demasiado larga para mostrarla entera, así que no se abre desde acá.",
   "chatPageLoading": "Cargando la página",
   "chatPageNotDrawn": "No se pudo dibujar la página",
+  "chatPageOnline": "Este navegador no puede dejar la página sin red del todo: todavía puede buscar el nombre de un sitio. La app de escritorio de Carrier sí puede.",
+  "chatPageShow": "Mostrar la página",
   "chatAlertNote": "Nota",
   "chatAlertTip": "Consejo",
   "chatAlertImportant": "Importante",

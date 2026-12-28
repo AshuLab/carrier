@@ -4801,6 +4801,14 @@ public enum Copy {
         String(localized: "chatPageNotDrawn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatPageOnline(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageOnline", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatPageShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatPageShow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatAlertNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatAlertNote", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -88,6 +88,13 @@ test('serves the page and nothing outside its folder', async () => {
   for (const path of ['/../secret.html', '/%2e%2e/secret.html', '/assets/../../secret.html', '/nothing']) expect((await ask('GET', path)).status, path).toBe(404);
 });
 
+test('the document of the HTML pages has a policy of its own, and the page may frame nothing else', async () => {
+  const frame = await ask('GET', '/frame');
+  expect(frame.status).toBe(200);
+  for (const rule of ['sandbox allow-scripts;', "default-src 'none'", "require-trusted-types-for 'script'", `frame-ancestors http://${here()}`]) expect(frame.csp).toContain(rule);
+  expect((await ask('GET', '/')).csp).toContain(`frame-src http://${here()}/frame;`);
+});
+
 test('a request that names another host is refused, so a name made to resolve here gets nothing', async () => {
   for (const host of ['evil.example', `localhost:${web.port}`]) expect((await ask('GET', '/', { headers: { Host: host } })).status, host).toBe(403);
   expect(await open(['carrier'], { ...own(), Host: `evil.example:${web.port}` })).toEqual({ refused: 403 });

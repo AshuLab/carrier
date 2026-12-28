@@ -15,6 +15,7 @@ import { AgentMessage, type FilesOfMessage } from './AgentMessage.tsx';
 import { Cut } from './Cut.tsx';
 import { durationWords, tokenWords } from './figures.ts';
 import { HandedBack, HandedOver } from './HandedRow.tsx';
+import { PageCard } from './PageCard.tsx';
 import { ToolRun } from './ToolRun.tsx';
 import type { TitleOf } from './tool-words.ts';
 
@@ -22,6 +23,7 @@ const locale = navigator.language;
 export type Turn = { summary: TurnSummary; at?: number };
 export type ItemActions = {
   host: HostConnection;
+  sessionId: string;
   agent?: string;
   files: FilesOfMessage;
   isBusy: boolean;
@@ -38,7 +40,7 @@ type Props = { row: FeedRow; turn?: Turn; isLast: boolean; chosen: Preferences; 
 
 /** One row of a conversation. */
 export function FeedItem({ row, turn, isLast, chosen, actions }: Props): ReactNode {
-  const { host, agent = '', files, isBusy, quote, fork, send, openSession, openSubagent, titleOf } = actions;
+  const { host, sessionId, agent = '', files, isBusy, quote, fork, send, openSession, openSubagent, titleOf } = actions;
   switch (row.row) {
     case 'user':
       return (
@@ -69,6 +71,8 @@ export function FeedItem({ row, turn, isLast, chosen, actions }: Props): ReactNo
       return <Cut icon={<EraserIcon />} detail={copy.chatClearedDetail(locale, { agent })}>{[copy.chatClearedTitle(locale), row.freed && copy.chatClearedFreed(locale, { tokens: tokenWords(row.freed) })].filter(Boolean).join(' · ')}</Cut>;
     case 'notice':
       return <Notice row={row} />;
+    case 'page':
+      return <PageCard {...row} {...{ host, sessionId }} />;
     case 'handedOver':
       return <HandedOver row={row} open={openSession} />;
     case 'handedBack':

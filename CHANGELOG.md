@@ -33,6 +33,7 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
   Stopping on a session or an epic of the sidebar opens a card with more of it, a session can be put off until any day and hour, and each project has a button that begins a session in it.
   Usage shows what each day used, provider by provider, and errors and notifications are in the language of the browser.
   Fleet has the timeline of each epic, its answers and its right panel, as in the Mac app.
+  An HTML page an agent shows is drawn in the conversation and opens large; a browser tab asks before it draws one, since it cannot keep it wholly off the network as the desktop app does.
   It has no terminals.
 - Dictation and calls in `carrier web`, with speech models that run on this machine and need no Apple chip: Parakeet Ultra, Parakeet TDT v3 and Whisper large v3 turbo to hear, and Supertonic 3 to speak.
   They are downloaded when you ask for them, into `audio/models` of the Carrier folder.

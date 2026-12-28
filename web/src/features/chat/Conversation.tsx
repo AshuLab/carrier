@@ -56,6 +56,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
   const folder = openHere && session?.folder;
   const run = useMemo(() => (action: Promise<unknown>) => void action.catch((error: Error) => toast.add({ type: 'error', title: copy.chatProblemFailed(locale), description: error.message })), []);
   const actions = useMemo<ItemActions>(() => ({
+    sessionId,
     host: host.connection,
     agent: session?.agent,
     isBusy,
@@ -74,7 +75,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
       send: (words: string) => run(conversation.send(words)),
     }),
     fork: (eventId) => run(conversation.fork(eventId).then(({ session: made }) => open(made.id))),
-  }), [host, session?.agent, isBusy, links, files, folder, openHere, open, canWrite, box, conversation, run]);
+  }), [host, sessionId, session?.agent, isBusy, links, files, folder, openHere, open, canWrite, box, conversation, run]);
 
   const reply = (words: string, agent?: string) => {
     box.setQuote(cutQuote(words));

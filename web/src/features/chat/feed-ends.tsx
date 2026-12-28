@@ -25,7 +25,8 @@ export function Older({ first, isReading, load }: { first?: number; isReading: b
   return <p className="flex items-center gap-2 self-center text-sm text-muted-foreground">{copy.chatOlderFailed(locale)}<Button variant="outline" size="sm" onClick={load}>{copy.epicsTryAgain(locale)}</Button></p>;
 }
 
-/** Goes to the end, and says how many messages came while the person was above. */
+/** Goes to the end, and says how many answers and outcomes came while the person was above. */
+const news: ReadonlySet<FeedRow['row']> = new Set(['agent', 'error', 'stopped', 'handedBack', 'page'] as const);
 export function ToEnd({ rows }: { rows: FeedRow[] }) {
   const { end } = useMessageScrollerScrollable();
   const last = rows.at(-1)?.id;
@@ -34,7 +35,7 @@ export function ToEnd({ rows }: { rows: FeedRow[] }) {
     if (end === false) setSeen(last);
   }, [end, last]);
   const from = rows.findIndex(({ id }) => id === seen);
-  const count = from < 0 ? 0 : rows.slice(from + 1).filter(({ row }) => row === 'agent' || row === 'user').length;
+  const count = from < 0 ? 0 : rows.slice(from + 1).filter(({ row }) => news.has(row)).length;
   if (count === 0) return <MessageScrollerButton aria-label={copy.phoneChatNewHint(locale)} title={copy.phoneChatNewHint(locale)} />;
   return <MessageScrollerButton size="sm" title={copy.phoneChatNewHint(locale)}><ArrowDownIcon />{copy.phoneChatNew(locale, { count })}</MessageScrollerButton>;
 }

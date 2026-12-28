@@ -8181,6 +8181,20 @@ export function chatPageNotDrawn(locale: string): string {
   }
 }
 
+export function chatPageOnline(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "This browser cannot keep the page wholly off the network: it can still look up the name of a site. Carrier’s desktop app can.";
+    case 'es': return "Este navegador no puede dejar la página sin red del todo: todavía puede buscar el nombre de un sitio. La app de escritorio de Carrier sí puede.";
+  }
+}
+
+export function chatPageShow(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Show the page";
+    case 'es': return "Mostrar la página";
+  }
+}
+
 export function chatAlertNote(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Note";

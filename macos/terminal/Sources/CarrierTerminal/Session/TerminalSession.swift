@@ -263,6 +263,15 @@ public final class TerminalSession {
         onOutput()
     }
 
+    /// ⌘V with no text on the clipboard: an empty bracketed paste, only to a program that asked for bracketed paste
+    /// (mode 2004). Claude Code reads an image from the clipboard on it; anything else sees nothing.
+    public func pasteWithoutText() {
+        guard engine.mode(2004) else { return }
+        send("\u{1B}[200~\u{1B}[201~")
+        engine.scrollToBottom()
+        onOutput()
+    }
+
     public func interrupt() { write([0x03]) }
 
     /// Draws the pane again: after a host changed what it shows through `engine` (scrolled, selected), which does not

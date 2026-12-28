@@ -384,7 +384,7 @@ public final class TerminalView: NSView {
             menu.addItem(.separator())
         }
         menu.addItem(item("Copy", #selector(copy(_:)), enabled: session.engine.hasSelection))
-        menu.addItem(item("Paste", #selector(paste(_:)), enabled: NSPasteboard.general.string(forType: .string) != nil))
+        menu.addItem(item("Paste", #selector(paste(_:)), enabled: NSPasteboard.general.string(forType: .string) != nil || session.engine.mode(2004) && NSPasteboard.general.pasteboardItems?.isEmpty == false))
         menu.addItem(item("Select All", #selector(selectAll(_:))))
         menu.addItem(.separator())
         menu.addItem(item("Clear", #selector(clearScreen(_:)), enabled: session.isAltScreen == false))
@@ -561,7 +561,12 @@ public final class TerminalView: NSView {
     public var onConfirmPaste: ((String, @escaping (Bool) -> Void) -> Void)?
 
     @objc public func paste(_ sender: Any?) {
-        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+        guard let text = NSPasteboard.general.string(forType: .string) else {
+            // No text (an image, say): an empty bracketed paste, as Ghostty and iTerm send, tells a program like
+            // Claude Code that ⌘V was pressed so it reads the clipboard itself.
+            if NSPasteboard.general.pasteboardItems?.isEmpty == false { session.pasteWithoutText() }
+            return
+        }
         guard session.pasteNeedsConfirmation(text) else { session.paste(text); return }
         let decide: (Bool) -> Void = { [weak self] paste in if paste { self?.session.paste(text) } }
         if let onConfirmPaste { onConfirmPaste(text, decide); return }

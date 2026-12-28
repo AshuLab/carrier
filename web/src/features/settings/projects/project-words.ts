@@ -1,4 +1,4 @@
-import type { ListedProject } from '../../../connection/protocol.ts';
+import type { ListedProject, SessionsReplies } from '../../../connection/protocol.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { NotAProject } from '../../../core/projects/projects.ts';
 import type { Preferences } from '../../../core/preferences/preferences.ts';
@@ -19,6 +19,13 @@ export const markWords = {
 export function problemOf(error: Error): string {
   if (error instanceof NotAProject === false) return error.message;
   return error.why === 'worktree' ? copy.projectsFolderIsWorktree(locale) : error.why === 'taken' ? copy.projectsFolderAlreadyProject(locale) : copy.projectsFolderClash(locale, { project: error.other ?? '' });
+}
+
+type Blocker = Extract<SessionsReplies['deleteProjectFolder'], { deleted: false }>['blockers'][number];
+/** What stops the folder of a project from being deleted: where it is and what would be lost. */
+export function blockerWords({ path, reason }: Blocker): string {
+  const name = path.split('/').at(-1) ?? path;
+  return { uncommitted: copy.projectsDeleteUncommitted(locale, { name }), notPushed: copy.projectsDeleteNotPushed(locale, { name }), sessionOpen: copy.projectsDeleteWorktreeSessionOpen(locale, { branch: name }) }[reason];
 }
 
 /** Whether a branch or a worktree can go, in two words; nothing until it was checked. */

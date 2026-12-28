@@ -6,7 +6,6 @@ import SwiftUI
 struct ProjectRefsView: View {
     @Bindable var model: ProjectRefsModel
     let category: RefCategory
-    let readOnly: String?
     let local: Bool
     /// Opens the screen of another category, where the search found more.
     let open: (RefCategory) -> Void
@@ -35,7 +34,7 @@ struct ProjectRefsView: View {
                 others(reply)
                 // hidden while searching, and while many go: what it takes is being taken
                 if model.query.isEmpty, model.bulk?.running != true || model.bulk?.quiet != true {
-                    ProjectFinishedGroup(model: model, scope: category, readOnly: readOnly) { pending = $0 }
+                    ProjectFinishedGroup(model: model, scope: category) { pending = $0 }
                 }
             } else if model.problem == nil {
                 SettingsGroup(title: Copy.projectsRefsWorktrees()) { skeleton }
@@ -92,7 +91,7 @@ struct ProjectRefsView: View {
         ForEach(sections) { section in
             SettingsGroup(title: section.title) {
                 ForEach(Array(section.rows.enumerated()), id: \.element.id) { offset, ref in
-                    ProjectRefRow(ref: ref, model: model, first: offset == 0, pickable: true, readOnly: readOnly, local: local) { asked in
+                    ProjectRefRow(ref: ref, model: model, first: offset == 0, pickable: true, local: local) { asked in
                         pending = PendingRefQuestion(question: refQuestion(asked, defaultBranch: model.defaultBranch), refs: [asked])
                     }
                 }

@@ -134,12 +134,15 @@ A session of another host has no Open Usage button, because the Usage page is Th
 `AppUsage.store` is gone: the Usage page, the Providers page and the toolbar's Check again read `HostConnections.shared.thisMac.usage`, and `AppUsage` keeps only the refresher of that store.
 The Usage page itself is not made host-aware: it keeps showing This Mac's quotas and consumption, whichever host the app is looking at, and its Sign in, Check again and price overrides are This Mac's.
 
-**The page of a project of another host is read-only.**
-Each host owns its `projects.json` (the same rule as for its settings), so the app no longer writes it from another machine: the person changes a remote project on that host, with `carrier config` or the app that runs there.
-The page still lists and browses the project, shows its worktrees, disk and what the host watches, copies its path, and starts a New session here on that host; it opens with a notice that says where to change it, and every control that would write (Pin, name, icon, tags, Offer this project, Start with, Work in, Base branch, Actions, the Carrier switch, Remove, a worktree's Remove and Clean up) is off with the same words as its tooltip.
-It is a pure state (`ProjectPageWrites`), so it is tested without the view.
-Deleted because nothing reaches it any more: the folder browser of Locate on a remote host, deleting the folder of a project on a remote host (`deleteFolderOnHost`, `ProjectFolderDeleteResult`, the client's `deleteProjectFolder`, and the words for it) and the remote branches of the Remove dialog and of Stop watching.
-The sessions service keeps its `deleteProjectFolder` and the other writes: `carrier config` and any other client of a host still use them.
+**The page of a project of another host changes it, on that host.**
+This was read-only at first, as each host owns its `projects.json` and the person was to change a remote project with `carrier config` or the app that runs there.
+The person reversed it on 2026-12-28: the web page already changed those projects, and two apps of the same host must let the same things be changed.
+Each change is a request to the project's own host, which writes its own file, so the file still has one writer; the app never writes it from another machine.
+Every page of such a project opens with a notice that says whose it is ("You are changing a project of {host}."), and the page offers all that one of This Mac has, in the Mac app and in the web page.
+Two things differ, as the disk is another machine's: Locate and the folder of the clones are chosen among the folders of the host (`HostFolderSheet`) and not in the system's panel, and Also delete from disk is done by the host (`deleteProjectFolder`), for good and not to the Trash.
+The question before that delete names the host, and it is refused while anything in the folder is not saved or a session is open.
+Add project adds to the host it was opened for.
+The iPhone's page of a project is still read-only, whatever its host.
 
 **The host answers the reads that the Settings pages did on disk, and the app asks them.**
 The sessions service has three reads where the Behavior, Watching, Roles, Identities and Providers pages read This Mac's files: `getEngineConfig` (`engine.json` as the engine loads it, with its defaults and a revision), `providers` with the editor's fields and who uses each account, and `listForgeAgents` (the Agent Forge bots by name, label and app id).
@@ -191,8 +194,8 @@ That is the default nobody chose that 0075 set out to remove, and with several h
 With a remote host chosen anywhere, the Settings pages show and change This Mac's server, and the page says "This Mac" truthfully.
 Someone who only uses remote hosts and has no server on This Mac sees the Settings of a server that is not running; each write says so, or runs `carrier config` on This Mac when the app has a `carrier`.
 The Remote Hosts page lists the hosts and has no marker of which is "in use": there is none.
-Since step 2, New session, the `+` of a group, the pickers and attachments name their own host, and Add project is This Mac's only; attachments are uploaded to that host.
+Since step 2, New session, the `+` of a group, the pickers and attachments name their own host, and Add project names its host too; attachments are uploaded to that host.
 The context-usage button of a session shows the usage of that session's account on that session's host, and the Usage page is still This Mac's.
-The Projects page lists the projects of each host and writes only those of This Mac: the page of a remote project is read-only, so no client writes another host's `projects.json`.
+The Projects page lists the projects of each host and changes each through its own host, the only one that writes its `projects.json`.
 It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md) and replaces the server in use of [0071](0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md) and [0079](0079-a-host-says-its-own-models-and-accounts.md); step 2 edited them minimally, with a note where they name the server in use, and left their decisions as they were.
 Detail, what is built and what is left: [the hand-off](../../specs/server-front-door.md#what-is-left-in-order).

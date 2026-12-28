@@ -153,7 +153,11 @@ describe('release.yml, the two architectures', () => {
   it('notarizes the disk image with the API key, staples it, and only then makes the checksum and the Sparkle signature', () => {
     const names = (app?.steps ?? []).map((step) => step.name);
     const notarize = text('Notarize and staple');
-    expect(notarize).toContain('./macos/notarize.sh "out/Carrier-$VERSION$SUFFIX.dmg"');
+    const both = 'for image in Carrier Carrier-Desktop; do';
+    expect(notarize).toContain(both);
+    expect(notarize).toContain('./macos/notarize.sh "out/$image-$VERSION$SUFFIX.dmg"');
+    expect(names.indexOf('Desktop app'), 'made with the signed engine of the app').toBeGreaterThan(names.indexOf('Sign the app'));
+    expect(names.indexOf('Desktop app')).toBeLessThan(names.indexOf('Notarize and staple'));
     expect(notarize).toContain('CARRIER_NOTARY_KEY_PATH');
     expect(notarize).toContain('trap \'rm -f "$KEY_PATH"\' EXIT');
     expect(notarize).not.toMatch(/--password|--apple-id/);
@@ -163,7 +167,8 @@ describe('release.yml, the two architectures', () => {
     expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Check the disk image'));
     expect(names.indexOf('Notarize and staple')).toBeLessThan(names.indexOf('Sign the disk image'));
     expect(text('Disk image'), 'the checksum is not made before the stapling').not.toContain('shasum');
-    expect(text('Checksum')).toContain('shasum -a 256 "Carrier-$VERSION$SUFFIX.dmg"');
+    expect(text('Checksum')).toContain(both);
+    expect(text('Checksum')).toContain('shasum -a 256 "$image-$VERSION$SUFFIX.dmg"');
     // the Sparkle signature is over the file as it is published, so it is made on the stapled disk image and last
     expect(names.indexOf('Checksum')).toBeLessThan(names.indexOf('Sign the disk image'));
     expect(text('Sign the disk image')).toContain('"out/Carrier-$VERSION$SUFFIX.dmg"');

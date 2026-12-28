@@ -61,6 +61,18 @@
       "entry": "example"
     }
   },
+  "agent.localModelGone": {
+    "params": {
+      "model": "example",
+      "server": "example"
+    }
+  },
+  "agent.localServerDown": {
+    "params": {
+      "server": "example",
+      "url": "example"
+    }
+  },
   "agent.modelUnknown": {
     "params": {
       "agent": "example",
@@ -73,6 +85,9 @@
       "agent": "example",
       "model": "example"
     }
+  },
+  "agent.noLocalModels": {
+    "params": {}
   },
   "agent.noRunner": {
     "params": {

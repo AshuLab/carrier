@@ -263,7 +263,9 @@ public func knowsUpdate(_ harness: String) -> Bool { ownHarnesses.contains { $0.
 func fleetRuns(_ harness: String) -> Bool { ["claude", "codex", "agy"].contains(harness) }
 /// Whether an account of this harness has a config folder, and so can be one of several logins.
 public func takesConfigFolder(_ harness: String) -> Bool { ["claude", "codex"].contains(harness) }
-private let localServers: [(id: String, title: String)] = [("lmstudio", "LM Studio"), ("ollama", "Ollama")]
+/// The agents a chat can run on a local server's model (`src/sessions/local-models.ts`).
+public let localModelAgents = ["claude", "codex", "opencode"]
+let localServers: [(id: String, title: String)] = [("lmstudio", "LM Studio"), ("ollama", "Ollama")]
 
 /// The rows of the page: every tool with its state, version and path and its accounts with who uses them, and the local servers with their models.
 public func providersPage(_ reply: HostProviders) -> ProvidersPage {

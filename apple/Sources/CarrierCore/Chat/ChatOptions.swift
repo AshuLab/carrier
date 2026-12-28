@@ -15,14 +15,17 @@ public struct ChatOption: Codable, Equatable {
         /// The reasoning levels a model takes, and the one it starts on when the provider names it; nil on a value that is not a model or from a host that does not say.
         public let efforts: [String]?
         public let defaultEffort: String?
+        /// A model of a server on the host's machine (LM Studio, Ollama), which `detail` names.
+        public let local: Bool?
 
-        public init(id: String, label: String, detail: String? = nil, version: String? = nil, efforts: [String]? = nil, defaultEffort: String? = nil) {
+        public init(id: String, label: String, detail: String? = nil, version: String? = nil, efforts: [String]? = nil, defaultEffort: String? = nil, local: Bool? = nil) {
             self.id = id
             self.label = label
             self.detail = detail
             self.version = version
             self.efforts = efforts
             self.defaultEffort = defaultEffort
+            self.local = local
         }
     }
 
@@ -57,14 +60,17 @@ public struct OptionRow: Equatable, Identifiable {
         public let detail: String?
         public let version: String?
         public let icon: String?
+        /// A model of a server on the host's machine.
+        public let local: Bool
 
-        public init(id: String, label: String, ticked: Bool = false, detail: String? = nil, version: String? = nil, icon: String? = nil) {
+        public init(id: String, label: String, ticked: Bool = false, detail: String? = nil, version: String? = nil, icon: String? = nil, local: Bool = false) {
             self.id = id
             self.label = label
             self.ticked = ticked
             self.detail = detail
             self.version = version
             self.icon = icon
+            self.local = local
         }
     }
 
@@ -80,7 +86,7 @@ public func optionRows(_ options: [ChatOption], bundle: Bundle? = nil, locale: L
             .init(
                 id: value.id, label: choiceLabel(option: option.id, value: value.id, label: value.label, bundle: bundle, locale: locale), ticked: value.id == option.current,
                 detail: value.detail ?? choiceDetail(option: option.id, value: value.id, bundle: bundle, locale: locale), version: value.version,
-                icon: choiceIcon(option: option.id, value: value.id)
+                icon: choiceIcon(option: option.id, value: value.id), local: value.local == true
             )
         })
     }

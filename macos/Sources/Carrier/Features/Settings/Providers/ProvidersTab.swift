@@ -98,7 +98,7 @@ struct ProvidersTabView: View {
                 providerScreen(tool)
             }
         } else if let id = place.path.first, let server = page.servers.first(where: { $0.id == id }) {
-            serverScreen(server)
+            serverScreen(server, agents: page.tools.filter { localModelAgents.contains($0.id) && $0.status != .missing })
         } else {
             directory(page)
         }
@@ -281,7 +281,7 @@ struct ProvidersTabView: View {
 
     // MARK: a local server
 
-    @ViewBuilder private func serverScreen(_ server: ProviderServer) -> some View {
+    @ViewBuilder private func serverScreen(_ server: ProviderServer, agents: [ProviderTool]) -> some View {
         if server.running == false {
             SettingsGroup(title: "") { EmptyStateView(icon: .server, title: Copy.providersServerStopped(server: server.title), line: Copy.providersServerStoppedLine(server: server.title)).frame(minHeight: 260) }
         } else if server.models.isEmpty {
@@ -290,6 +290,13 @@ struct ProvidersTabView: View {
             SettingsGroup(title: Copy.providersGroupModels(), footer: Copy.providersModelsFooter()) {
                 ForEach(Array(server.models.enumerated()), id: \.offset) { index, model in
                     SettingsTabRow(title: model, detail: "", first: index == 0, mono: true) { EmptyView() }
+                }
+            }
+            if agents.isEmpty == false {
+                SettingsGroup(title: Copy.providersGroupLocalAgents()) {
+                    ForEach(agents) { tool in
+                        NavigationRow(title: tool.title, detail: "", leading: ProviderTile(icon: tool.icon, symbol: nil), action: { go(here(tool.id)) }) { Text(tool.status.text()).foregroundStyle(.secondary) }
+                    }
                 }
             }
         }

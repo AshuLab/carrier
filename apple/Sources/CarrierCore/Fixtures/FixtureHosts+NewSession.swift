@@ -54,6 +54,7 @@ enum FixtureNewSession {
                 ["id": "sonnet", "label": "Sonnet 5.5", "detail": "Fast", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
                 ["id": "haiku", "label": "Haiku 5.5", "detail": "Cheap", "efforts": [String]()],
                 ["id": "opus-4.1", "label": "Opus 4.1", "detail": "Previous", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
+                ["id": "lmstudio:qwen/qwen3-4b-2507", "label": "qwen3-4b-2507", "detail": "LM Studio", "efforts": [String](), "local": true],
             ]
             return ["options": [["id": "model", "label": "Model", "values": models, "current": model ?? "opus"]]
                 + reasoning(models, all: ["low", "medium", "high", "max"], current: "high")

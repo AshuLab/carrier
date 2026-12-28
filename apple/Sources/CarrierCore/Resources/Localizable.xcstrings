@@ -8869,6 +8869,23 @@
         }
       }
     },
+    "chatComposerCloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the cloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la nube"
+          }
+        }
+      }
+    },
     "chatComposerEmptyNote": {
       "extractionState": "manual",
       "localizations": {
@@ -8933,6 +8950,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cargando modelos"
+          }
+        }
+      }
+    },
+    "chatComposerLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this machine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este equipo"
           }
         }
       }
@@ -67330,6 +67364,23 @@
         }
       }
     },
+    "providersGroupLocalAgents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents that can use them"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agentes que pueden usarlos"
+          }
+        }
+      }
+    },
     "providersGroupModels": {
       "extractionState": "manual",
       "localizations": {
@@ -68118,13 +68169,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier can use one of these to write your session titles."
+            "value": "An agent can chat on one of these: choose it among its models in the message box. It can also write the titles of your sessions."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier puede usar uno de estos para escribir los títulos de tus sesiones."
+            "value": "Un agente puede chatear con uno de estos: elígelo entre sus modelos en la caja de mensaje. También puede escribir los títulos de tus sesiones."
           }
         }
       }
@@ -100981,6 +101032,40 @@
         }
       }
     },
+    "text.agent.localModelGone %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ does not have the model \"%2$@\" any more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ya no tiene el modelo \"%2$@\""
+          }
+        }
+      }
+    },
+    "text.agent.localServerDown %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not answering at %2$@; start it and try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no responde en %2$@; inícialo y vuelve a intentarlo"
+          }
+        }
+      }
+    },
     "text.agent.modelUnknown %@ %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -101011,6 +101096,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudieron listar los modelos del agente \"%1$@\", así que no se puede comprobar \"%2$@\""
+          }
+        }
+      }
+    },
+    "text.agent.noLocalModels": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This agent cannot use a model of this machine"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este agente no puede usar un modelo de este equipo"
           }
         }
       }

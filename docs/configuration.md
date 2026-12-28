@@ -784,6 +784,10 @@ A provider defines the **harness** (the CLI that runs the loop and the tools) an
 }
 ```
 
+In a chat there is nothing to configure: while a server is running, its models are listed under **On this machine** in the message box, for Claude, Codex and OpenCode.
+A chat keeps the model it started with, and one whose server is off refuses to open instead of going to the cloud ([ADR 0120](adr/sessions/0120-a-local-model-is-one-more-model-of-the-agent-that-runs-it.md)).
+An account with a `provider`, as above, lists only that server's models in a chat too; Fleet needs one, because a role names an account.
+
 - **Codex** gets `-c model_provider="lmstudio"` (or `ollama`); **Claude Code** gets `ANTHROPIC_BASE_URL` pointing at the server (and a placeholder token, never your real API key).
 - The servers are expected on their default ports (LM Studio `1234`, Ollama `11434`). Start the server and download the model first; `carrier doctor` checks both, and `carrier init` lists the models the running server has.
 - Antigravity (`agy`) cannot be pointed at a local server: `provider` on an entry with `harness: "agy"` is rejected. Its models come from `agy models`, which `carrier init` lists.

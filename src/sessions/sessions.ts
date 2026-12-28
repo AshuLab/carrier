@@ -19,6 +19,7 @@ import { buildHandoff, wakeText } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
 import { ACCESS, currentOptions, FREE, keptAccess, withFree } from './access.ts';
+import { localModel, withLocal, withLocalModels, type LocalModels } from './local-models.ts';
 import { childOptions, CODEX_DELEGATION_FLOOR, createdOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf, type ScaleHarness } from './levels.ts';
 import type { ChildReport, McpSessionRegistry, SessionReport } from './mcp.ts';
 import { createProviders } from './providers.ts';
@@ -224,6 +225,8 @@ export type LiveSessionsDeps = {
   idleCloseMs?: () => number;
   /** Called when a session becomes or stops being live, so the host can start or cancel its own countdown. */
   onLiveChange: () => void;
+  /** The models of the local servers (ADR 0120); a host that is given none has none. */
+  localModels?: LocalModels;
   /** What writes a session's title (ADR 0038); a host that is given none refuses the request in words. */
   textGenerator?: TextGenerator;
   /** The sessions MCP: the registry that issues each conversation's token and the URL of the endpoint, which is undefined when the host could not start it. Without this a host has no MCP and says nothing of it. */
@@ -257,7 +260,7 @@ export function binaryFound(command: string): boolean {
 }
 
 /** The sessions of the sessions service: what the socket's requests do, over `sessions.db` and the runners. */
-export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, modelsTimeoutMs = MODELS_LIMIT_MS }: LiveSessionsDeps) {
+export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, localModels = async () => [], modelsTimeoutMs = MODELS_LIMIT_MS }: LiveSessionsDeps) {
   const data = createSessionData({ db, git, pulls, clock, changed: (sessionId) => rowChanged(sessionId) });
   const listed = () => (typeof agents === 'function' ? agents() : agents).map((agent) => (agent.options === undefined ? agent : { ...agent, options: currentOptions(agent.options) }));
   const providers = createProviders({ clock, machine, binaryFound });
@@ -1193,10 +1196,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /** How an agent starts, from its account as `providers.json` has it now: refuses, naming the account, one that is missing. */
   const launchOf = (chosen: ChatAgent) => {
-    const { harness, command, launch, env: accountEnv } = chatAccount(readAccounts(), chosen, env);
+    const { harness, command, launch, provider, env: accountEnv } = chatAccount(readAccounts(), chosen, env);
     const runner = runners[harness];
     if (runner === undefined) throw new ChatRefused('agent.noRunner', `This host has no chat runner for ${harness}`, { harness });
-    return { chosen, harness, runner, command, launch, env: accountEnv };
+    return { chosen, harness, provider, runner: withLocal(runner, harness, provider, localModels), command, launch, env: accountEnv };
   };
   type Launch = ReturnType<typeof launchOf>;
 
@@ -1670,9 +1673,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       }
     }
     const lists = (id: string, value: string) => offered.find((option) => option.id === id)?.values.some((candidate) => candidate.id === value) === true;
+    // a local model whose server is off stays, so the session is refused and its first message never goes to the cloud instead
     // a model's own reasoning levels, when it lists them, are the ones its effort is checked against
     const levels = (value: string) => offered.find((option) => option.id === 'model')?.values.find((candidate) => candidate.id === wanted.model)?.efforts?.includes(value);
-    const options = Object.fromEntries(Object.entries(wanted).filter(([id, value]) => (id === 'effort' ? (levels(value) ?? lists(id, value)) : lists(id, value))));
+    const options = Object.fromEntries(Object.entries(wanted).filter(([id, value]) => (id === 'effort' ? (levels(value) ?? lists(id, value)) : lists(id, value) || (id === 'model' && localModel(value) !== undefined))));
     return { agent, options: { ...options, ...given } };
   };
 
@@ -1776,9 +1780,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const chosen = listed().find((candidate) => candidate.name === agent);
     if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${agent}"`, { agent });
     const launch = launchOf(chosen);
+    // asked each time, not kept: a server is started and stopped at any moment
+    const withLocals = async (offer: { options: ChatOption[]; commands: ChatCommand[] }) => ({ ...offer, options: await withLocalModels(offer.options, launch.harness, launch.provider, localModels) });
     const known = offered.get(agent);
     const rev = offersRev();
-    if (known !== undefined && known.rev === rev && clock.now() - known.at < 10 * 60_000) return await known.offer;
+    if (known !== undefined && known.rev === rev && clock.now() - known.at < 10 * 60_000) return withLocals(await known.offer);
     const offer = (async () => {
       const conversation = await openConversation(launch, { folder: tmpdir(), probe: true, options: { [ACCESS]: FREE, ...(chosen.model && { model: chosen.model }), ...chosen.options } });
       try {
@@ -1789,7 +1795,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     })();
     offered.set(agent, { at: clock.now(), rev, offer });
     try {
-      return await offer;
+      return withLocals(await offer);
     } catch (error) {
       offered.delete(agent);
       throw error;

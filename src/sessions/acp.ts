@@ -55,7 +55,16 @@ export type AcpAgent = {
 const COPILOT_MODE = 'https://agentclientprotocol.com/protocol/session-modes#';
 
 // left alone OpenCode and Kilo, which is made from it, edit and run commands unasked, which is not what the app says of `default`
-const openCodeConfig = (instructions: Handed | undefined) => JSON.stringify({ permission: { edit: 'ask', bash: 'ask' }, ...(instructions && { instructions: [instructions.file] }) });
+const openCodeConfig = (instructions: Handed | undefined, own = {}) => JSON.stringify({ ...own, permission: { edit: 'ask', bash: 'ask' }, ...(instructions && { instructions: [instructions.file] }) });
+function configIn(content: string | undefined): object {
+  try {
+    const read: unknown = JSON.parse(content ?? '{}');
+    return typeof read === 'object' && read !== null ? read : {};
+  } catch {
+    log.warn('OPENCODE_CONFIG_CONTENT is not JSON, so OpenCode starts without it');
+    return {};
+  }
+}
 const GOOSE_TOOLS: Record<string, string> = { shell: 'Bash', write: 'Edit', edit: 'Edit' };
 
 function plainAgent(harness: PlainAcpAgent): AcpAgent {
@@ -73,7 +82,8 @@ export const acpAgents: Record<ChatHarnessName, AcpAgent> = {
     args: () => ['acp'],
     login: 'opencode auth login',
     modes: [{ id: 'plan', label: 'Plan', set: { mode: 'plan' } }, { id: 'default', label: 'Build', set: { mode: 'build' } }],
-    env: (instructions) => ({ OPENCODE_CONFIG_CONTENT: openCodeConfig(instructions) }),
+    // what is there is Carrier's too: the local model's server (`local-models.ts`), or the person's own
+    env: (instructions, env) => ({ OPENCODE_CONFIG_CONTENT: openCodeConfig(instructions, configIn(env.OPENCODE_CONFIG_CONTENT)) }),
     lateInput: true,
     turnUsage: true,
     titles: true,

@@ -27,6 +27,16 @@ private let icons = ["pro": "claude", "teams": "claude", "codex": "codex", "agy"
     #expect(accounts.map(\.harness) == ["claude", "agy"])
 }
 
+@Test func theModelsOfTheMachineGoUnderATitleOfTheirOwn() throws {
+    let option = try JSONDecoder().decode(ChatOption.self, from: Data(#"{"id":"model","label":"Model","current":"opus","values":[{"id":"opus","label":"Opus"},{"id":"lmstudio:qwen","label":"qwen","detail":"LM Studio","efforts":[],"local":true}]}"#.utf8))
+    let models = modelOptions(AgentOffer(options: [option]), bundle: english.bundle, locale: english.locale)
+    let groups = modelGroups(models, local: { $0.local == true }, bundle: english.bundle, locale: english.locale)
+    #expect(groups.map(\.title) == ["On this machine", "In the cloud"])
+    #expect(groups.map { $0.models.map(\.id) } == [["lmstudio:qwen"], ["opus"]])
+    #expect(modelGroups([models[0]], local: { $0.local == true }).map(\.title) == [nil])
+    #expect(modelGroups([models[1]], local: { $0.local == true }).count == 1)
+}
+
 @Test func theModelsOfAnOfferLeaveOutDefaultAndSayMoreOnlyWhenTheyHaveMoreToSay() {
     let offer = AgentOffer(options: [
         ChatOption(id: "model", label: "Model", values: [

@@ -4456,6 +4456,14 @@ public enum Copy {
         String(localized: "chatComposerNoLevels", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatComposerCloud(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerCloud", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatComposerLocal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatComposerLocal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatComposerNoMatch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatComposerNoMatch", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15026,6 +15034,10 @@ public enum Copy {
 
     public static func providersServerNoModelLine(server: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "providersServerNoModelLine \(server)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func providersGroupLocalAgents(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "providersGroupLocalAgents", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersGroupModels(bundle: Bundle? = nil, locale: Locale = .current) -> String {

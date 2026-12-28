@@ -77,6 +77,7 @@ A status that names a later record means that record changed part or all of this
 - [0115](sessions/0115-each-call-is-a-session-of-its-own-with-its-own-folder-and-age.md) - Each call is a session of its own, with its own folder and its own age (accepted; amends [0114](sessions/0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md))
 - [0117](sessions/0117-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md) - A chat can run on agents that only speak ACP, and Fleet cannot (proposed; extends [0013](sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) and [0020](agents/0020-accounts-live-in-a-file-both-processes-read.md))
 - [0119](sessions/0119-every-chat-has-one-access-scale-and-a-new-session-starts-free.md) - Every chat has one access scale, and a new session starts free (proposed; amends [0033](sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md), [0036](sessions/0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) and [0117](sessions/0117-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md))
+- [0120](sessions/0120-a-local-model-is-one-more-model-of-the-agent-that-runs-it.md) - A local model is one more model of the agent that runs it (proposed; extends [0013](sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) and [0117](sessions/0117-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md))
 
 ## projects
 

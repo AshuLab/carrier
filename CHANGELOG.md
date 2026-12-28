@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Settings › Providers shows how to install an agent you do not have: its maker's command to copy and its page.
   Carrier installs nothing.
 - Free, an access step for every agent: it does the work without asking, and still brings you its questions and its plans.
+- Chat on a model of LM Studio or Ollama with Claude, Codex or OpenCode: choose it in the message box, under On this machine, when the session starts.
 
 ### Changed
 

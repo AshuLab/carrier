@@ -34,8 +34,8 @@ function withDefaults(agent: ChatAgent, account: Account | undefined): ChatAgent
 export function chatAccount(providers: Providers, agent: ChatAgent, env: NodeJS.ProcessEnv = {}) {
   const found = providers[agent.account];
   if (found === undefined) throw new ChatRefused('providers.accountMissing', `The chat agent "${agent.name}" names the account "${agent.account}", which is not in providers.json`, { agent: agent.name, account: agent.account });
-  const { harness, configDir } = found;
+  const { harness, configDir, provider } = found;
   const { command, ...launch } = runtimeOf(found);
   // Antigravity and the chat harnesses have no variable for their folder: they read the login of the user
-  return { harness, command, launch, configDir, env: configDir === undefined || harness === 'agy' || isChatHarness(harness) ? env : { ...env, [configDirVariable[harness]]: configDir } };
+  return { harness, command, launch, configDir, provider, env: configDir === undefined || harness === 'agy' || isChatHarness(harness) ? env : { ...env, [configDirVariable[harness]]: configDir } };
 }

@@ -65,6 +65,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- A host that is removed while it was being asked something is no longer connected to again.
 - The Usage page of the Mac app fits in a narrow window: its search shrinks, where before the page was cut at the right.
 
 ## [0.45.0] - 2026-12-28

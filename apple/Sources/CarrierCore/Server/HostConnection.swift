@@ -234,7 +234,7 @@ final class HostAddress: Sendable {
         Task { await old.keep(in: nil) }
         lists?.remove()
         kept = nil
-        recover(replacing: true)
+        replacement = Task { await old.letGo() }
         address.set(remote: remote)
         addressEpoch += 1
         reach = .reading
@@ -256,7 +256,7 @@ final class HostAddress: Sendable {
         let link = client.link
         Task { await link.keep(in: nil) }
         // or its connection is pinged until the app quits
-        if isLocal == false { recover(replacing: true) }
+        if isLocal == false { Task { await link.letGo() } }
         listeners.values.forEach { $0.finish() }
         listeners = [:]
     }

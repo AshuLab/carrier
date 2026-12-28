@@ -136,6 +136,9 @@ public actor SessionsLink {
         nap.wake()
     }
 
+    /// Ends the connection of a host the app no longer has at this address; what still waits on it opens no other.
+    public func letGo() async { await connection.letGo() }
+
     private func pause(_ seconds: TimeInterval) async {
         if let sleep { await sleep(seconds) } else { await nap.sleep(seconds: seconds) }
     }

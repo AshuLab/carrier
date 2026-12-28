@@ -97,6 +97,8 @@ func aPageSaysHowTallItIs(html: String, tall: CGFloat, times: Int) async throws 
     window.orderBack(nil)
     defer { window.close() }
     #endif
+    // a slow runner takes seconds to load its first page
+    for _ in 0..<100 where heights.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
     try await Task.sleep(for: .seconds(2))
     #expect(heights.last == tall, "\(heights)")
     #expect(Set(heights).count == times, "\(heights)")
@@ -115,6 +117,7 @@ func aPageIsAsTallEachTimeItsRowComesBack(style: String) async throws {
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: row)
         window.orderBack(nil)
+        for _ in 0..<100 where kept == nil { try await Task.sleep(for: .milliseconds(100)) }
         try await Task.sleep(for: .seconds(1.5))
         window.close()
         seen.append(kept)

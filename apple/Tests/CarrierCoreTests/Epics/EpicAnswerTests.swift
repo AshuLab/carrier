@@ -250,11 +250,11 @@ private func disputed(
 }
 
 @Test func eachPositionSaysWhoDefendsIt() throws {
-    let piece = try #require(piece(disputed()))
-    #expect(piece.title == "The reviewer and the builder do not agree" && piece.subtitle == "Review limit reached · choose one or write")
-    #expect(piece.options.map(\.title) == ["Go with the reviewer", "Go with the builder", "Let them go on for 5 more reviews"])
-    #expect(piece.options.map(\.detail) == ["Drop the column", "Clients read it.", "Without your decision"])
-    #expect(piece.sides == ["reviewer", "author", "more"] && piece.both.isEmpty)
+    let disagreement = try #require(piece(disputed()))
+    #expect(disagreement.title == "The reviewer and the builder do not agree" && disagreement.subtitle == "Review limit reached · choose one or write")
+    #expect(disagreement.options.map(\.title) == ["Go with the reviewer", "Go with the builder", "Let them go on for 5 more reviews"])
+    #expect(disagreement.options.map(\.detail) == ["Drop the column", "Clients read it.", "Without your decision"])
+    #expect(disagreement.sides == ["reviewer", "author", "more"] && disagreement.both.isEmpty)
 }
 
 @Test func theLeadAndAnExtraReviewerAreNamedAndSeveralBlockersAreAList() throws {

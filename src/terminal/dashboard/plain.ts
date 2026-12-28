@@ -8,11 +8,12 @@ import { finishedSections } from './ui-state.ts';
 export function renderPanel(s: PanelSnapshot): string[] {
   const { now, slots, queue, epics } = s;
   const lines = [`carrier  slots ${slots.busy}/${slots.total}  queue ${queue.length}${queue.length > 0 ? `: ${queue.map((q) => `${q.repo}#${q.issue}`).join(', ')}` : ''}`];
+  if (s.stopping) lines[0] += '  stopping when the agents finish';
   for (const e of epics) {
     const parts = [
       `${e.repo}#${e.issue}`,
       e.status === 'needs_human' ? 'NEEDS HUMAN' : (activeOf(e) ?? 'starting'),
-      ...(e.round === null ? [] : [`round ${e.round}/${e.maxReviews}`]),
+      ...(e.round === null ? [] : [`review ${e.round}/${e.maxReviews}`]),
       ...(e.slices && e.slices.total > 0 ? [`slices ${e.slices.done}/${e.slices.total}`] : []),
       `blockers ${e.blockers}`,
       `in stage ${formatDuration(now - e.stageSince)}`,

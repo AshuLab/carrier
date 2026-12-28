@@ -10,7 +10,7 @@ public enum BadgeTone: Equatable, Sendable {
     case accent
     /// Green: fine, or safe to go (Allowed, Ready, Safe to remove).
     case success
-    /// Orange: asks for the person (Needs you, Stale, Not saved yet). Never red unless it is broken.
+    /// Yellow: asks for the person (Needs you, Stale, Not saved yet). Never red unless it is broken.
     case warning
     /// Red: it failed or it is lost.
     case danger
@@ -31,7 +31,7 @@ public enum BadgeTone: Equatable, Sendable {
         case .neutral: RGBA(hex: 0x8e8e93)
         case .accent: accent
         case .success: RGBA(hex: dark ? 0x30d158 : 0x28cd41)
-        case .warning: RGBA(hex: dark ? 0xff9f0a : 0xff9500)
+        case .warning: RGBA(hex: dark ? Tokens.Status.attention.dark : 0xffcc00)
         case .danger: RGBA(hex: dark ? 0xff453a : 0xff3b30)
         case .info: RGBA(hex: dark ? 0x0a84ff : 0x007aff)
         case .merged: RGBA(hex: dark ? Tokens.PullRequest.merged.dark : Tokens.PullRequest.merged.light)

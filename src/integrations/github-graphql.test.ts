@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { epicSlicesResponse, failingCheckResponse, pullRequestOf, pullRequestResponse, sliceOf, threadsOf } from './github-graphql.ts';
+import { epicSlicesResponse, pullRequestOf, pullRequestResponse, sliceOf, threadsOf } from './github-graphql.ts';
 
 // Recorded from the Forge bot token (docs/research/macos-app-github-graphql.md), private text replaced.
 const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`./github-graphql-fixtures/${name}.json`, import.meta.url), 'utf8'));
@@ -10,8 +10,11 @@ describe('recorded GraphQL answers', () => {
 
   test('a failing check is named in the rollup', () => {
     expect(rollupOf('pr-checks-failing')!.state).toBe('FAILURE');
-    const rollup = failingCheckResponse.parse(fixture('pr-failing-check-detail')).data.repository.pullRequest.lastCommit.nodes[0]!.commit.statusCheckRollup!;
-    expect(rollup.contexts.nodes.filter((c) => c.__typename === 'CheckRun' && c.conclusion === 'FAILURE')).toHaveLength(1);
+    const named = pullRequestResponse.parse(fixture('pr-checks-failing'));
+    const detail = fixture('pr-failing-check-detail') as typeof named;
+    const nodes = detail.data.repository.pullRequest.lastCommit.nodes[0]!.commit.statusCheckRollup!.contexts.nodes;
+    named.data.repository.pullRequest.lastCommit.nodes[0]!.commit.statusCheckRollup!.contexts.nodes = [...nodes, ...nodes, { __typename: 'StatusContext', context: 'deploy', state: 'ERROR' }, { __typename: 'StatusContext', context: 'docs', state: 'PENDING' }];
+    expect(pullRequestOf(named).failing).toEqual(['failing-check', 'deploy']); // a name once
   });
 
   test("a slice's own pull request is found by its branch, not by who mentions it", () => {
@@ -55,6 +58,8 @@ describe('recorded GraphQL answers', () => {
       mergeState: 'DIRTY',
       reviewDecision: 'REVIEW_REQUIRED',
       checks: { passing: 10, failing: 1, pending: 0 },
+      failing: [], // the recorded answer predates the names
+      files: (fixture('pr-checks-failing') as { data: { repository: { pullRequest: { changedFiles: number } } } }).data.repository.pullRequest.changedFiles,
     });
     expect(block('pr-checks-passing')).toMatchObject({ draft: false });
   });

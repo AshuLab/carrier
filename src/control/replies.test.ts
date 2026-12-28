@@ -50,6 +50,7 @@ test('the sessions reply equals reply-sessions.json', () => {
         resume: { harness: 'codex', sessionId: 'a1b2c3d4-0001-4000-8000-000000000001', cwd: '/work/acme/web-epic' },
         result: { outcome: 'changes_requested', summary: 'Round 1 review of PR #12: two blockers.', verification: null, reason: null },
         failure: null,
+        setAside: true,
       },
       {
         executionId: '5c0e8a14-7d2b-4a93-b6f1-2d8c4e6a0b97', stage: 'ship', role: 'author', round: null, agent: claude, profile: null, status: 'failed', startedAt: 1_000, finishedAt: 39_000,
@@ -118,7 +119,7 @@ test('the epic reply equals reply-epic.json', () => {
     ],
     rounds: [
       {
-        round: 1, reviewer: codex, verdict: 'changes_requested', reviewMs: 21_000, fixMs: 30_000, reviewedSha: '1111111aaaaaaa', fixedSha: '2222222bbbbbbb',
+        round: 1, reviewer: codex, executionIds: ['7e2a9d14-6b0c-4f83-9c5e-3a1d8b4f6c20'], verdict: 'changes_requested', reviewMs: 21_000, fixMs: 30_000, reviewedSha: '1111111aaaaaaa', fixedSha: '2222222bbbbbbb',
         blockers: [blocker('b1', 'Token expiry is not checked', 'new'), blocker('b2', 'Missing test for refresh', 'new')],
         // a suggestion next to blockers, for the findings card (the engine lists observations only on an approved review)
         observations: [{ id: 'o0', title: 'Name the expiry constant', url: 'https://github.com/acme/web/pull/50#discussion_o0' }],
@@ -140,11 +141,15 @@ test('the epic reply equals reply-epic.json', () => {
         otherReviewers: [{ slot: 'seguridad-api', agent: claude, verdict: 'changes_requested', blockers: [blocker('B1', 'Use the shared helper', 'new')], observations: [{ id: null, title: 'Prefer a const here', url: null }] }],
       },
       {
-        round: 5, reviewer: codex, verdict: 'limit_reached', reviewMs: 20_000, fixMs: null, reviewedSha: '6666666fffffff', fixedSha: null,
+        round: 5, reviewer: codex, slot: 'seguridad-api', verdict: 'limit_reached', reviewMs: 20_000, fixMs: null, reviewedSha: '6666666fffffff', fixedSha: null,
         blockers: [blocker('b3', 'Log line leaks the subject', 'carried')],
         observations: [],
         commits: [],
       },
+    ],
+    answers: [
+      { at: 38_000, stage: 'ship', round: null, slot: null, text: 'Keep the old route for a month.\nThen delete it.', option: 'Keep both', files: ['routes.png'], side: null },
+      { at: 61_000, stage: 'review', round: 2, slot: 'seguridad-api', text: null, option: 'Accept the risk', files: [], side: 'author' },
     ],
     slices: [
       { number: 121, title: 'Request schemas', state: 'closed', blockedBy: [], prNumber: 130, prState: 'merged', prMergedAt: 49_000, closedAt: 50_000, readAt: 99_000 },
@@ -175,7 +180,7 @@ test('the epic reply equals reply-epic.json', () => {
     approvedSha: '7777777ggggggg',
     leadApproval: true,
     lead: claude,
-    pr: { number: 50, url: 'https://github.com/acme/web/pull/50', draft: false, mergeState: 'CLEAN', reviewDecision: null, checks: { passing: 3, failing: 1, pending: 0 } },
+    pr: { number: 50, url: 'https://github.com/acme/web/pull/50', draft: false, mergeState: 'CLEAN', reviewDecision: null, checks: { passing: 3, failing: 1, pending: 0 }, failing: ['Tests on Linux'], files: 23, state: 'open', readAt: 2_000 },
   };
   golden('epic', epic);
 });
@@ -192,7 +197,7 @@ test('the files reply equals reply-files.json', () => {
       },
       { id: 'lane-2', kind: 'lane', title: 'Lane 2', added: 4, removed: 1, files: [{ path: 'src/auth/token.ts', added: 4, removed: 1, alsoIn: ['lane-1'] }] },
       { id: 'merged', kind: 'merged', title: 'Merged slices', added: 120, removed: 12, files: [{ path: 'src/control/server.ts', added: 120, removed: 12, alsoIn: [] }] },
-      { id: '3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c', kind: 'session', title: 'Fix, round 2', added: 0, removed: 0, files: [] },
+      { id: '3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c', kind: 'session', title: 'Fix, review 2', added: 0, removed: 0, files: [] },
     ],
     total: { files: 3, added: 165, removed: 19 },
     truncated: false,

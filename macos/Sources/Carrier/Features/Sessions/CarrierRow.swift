@@ -3,11 +3,12 @@ import CarrierUI
 import SwiftUI
 
 /// The Fleet section: its name and Fleet's state as a pill with the search and the grouping menu, and its slots as bars under
-/// them, nothing else; the epics follow it. Choosing it shows the Carrier home. Hovering it shows when the next check
-/// is, the uptime and the rate limit. Without an `engine.json` it says Stopped and the page is Fleet's setup.
+/// them, nothing else; the epics follow it. Choosing it shows the Carrier home. Hovering it shows
+/// the uptime and the rate limit. Without an `engine.json` it says Stopped and the page is Fleet's setup.
 struct CarrierRow: View {
     /// The programs Fleet needs are part of its state (`FleetModel.state`): the row draws again when they change.
     @ObservedObject private var setup = SetupController.shared
+    @ObservedObject private var start = StartController.shared
     let state: ConnectionState?
     let selected: Bool
     /// Folded, the row is its state and slots; unfolded, it also has the search and the grouping menu, and the epics follow.
@@ -21,12 +22,19 @@ struct CarrierRow: View {
     @State private var groupMenu = false
 
     var body: some View {
-        let card = FleetModel.shared.state(state).card(state, lastTotal: SidebarStore().slotsTotal)
+        let fleet = FleetModel.shared.state(state)
+        let card = fleet.card(state, lastTotal: SidebarStore().slotsTotal)
+        let badge = fleetRowBadge(fleet, connection: state, starting: start.starting, failure: start.failure?.reason)
         let snapshot: PanelSnapshot? = if case .running(let snapshot)? = state { snapshot } else { nil }
-        // the hover: running says when the next check is, uptime and rate limit; an incompatible engine says why
+        let failed = snapshot == nil && start.starting == false && start.failure != nil
+        // the hover: running says the uptime and the rate limit; an incompatible engine says why
         let detail: String? = if let snapshot { Self.hover(snapshot) } else if case .incompatible(let update)? = state { update ?? state?.menuLine() } else { nil }
         SidebarSectionRow(title: Copy.fleetName(), icon: .send, selected: selected, keepActions: groupMenu || searching, action: select, actions: {
-            Badge(card.title(), tone: Self.tone(card.kind))
+            Badge(badge, tone: failed ? .danger : Self.tone(card.kind))
+            // the home has the same button, larger
+            if selected == false, let button = fleetRowButton(fleetControl(fleet, connection: state, starting: start.starting, failure: start.failure?.reason)) {
+                IconButton(icon: button == .pause ? .pauseFilled : .playFilled, name: Self.name(button), filled: true) { button.press() }
+            }
         }, hoverActions: {
             // the epics exist only while Carrier answers, so there is nothing to search or group before
             if snapshot != nil && unfolded {
@@ -59,18 +67,26 @@ struct CarrierRow: View {
         .onChange(of: snapshot?.slots.total, initial: true) { if let total = snapshot?.slots.total { SidebarStore().slotsTotal = total } }
     }
 
+    private static func name(_ button: FleetButton) -> String {
+        switch button {
+        case .pause: Copy.sidebarPauseFleet()
+        case .resume: Copy.sidebarResumeFleet()
+        default: Copy.sidebarStartFleet()
+        }
+    }
+
     private static func tint(_ kind: CarrierCardState.Kind) -> Color {
         switch kind {
-        case .running: .green
-        case .paused, .problem: .orange
+        case .running: .blue
+        case .paused, .stopping, .problem: .attention
         case .idle, .stopped, .connecting: .gray
         }
     }
 
     private static func tone(_ kind: CarrierCardState.Kind) -> BadgeTone {
         switch kind {
-        case .running: .success
-        case .paused, .problem: .warning
+        case .running: .info
+        case .paused, .stopping, .problem: .warning
         case .idle, .stopped, .connecting: .neutral
         }
     }

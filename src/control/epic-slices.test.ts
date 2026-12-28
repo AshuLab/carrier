@@ -27,7 +27,7 @@ let close: () => void;
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'cs-')); // short: a socket path holds 103 bytes on macOS
   db = openDatabase(join(dir, 'carrier.db'));
-  const controls = { poll: () => {}, setPaused: () => {}, logs: () => [], sessions: () => null, events: () => null, epic: (repo: string, issue: number) => epicOf(db, repo, issue), files: () => null, fileDiff: () => null, availableRepos: () => Promise.resolve({ repos: [], hasMore: false }), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {} };
+  const controls = { poll: () => {}, setPaused: () => {}, logs: () => [], sessions: () => null, events: () => null, epic: (repo: string, issue: number) => epicOf(db, repo, issue), files: () => null, fileDiff: () => null, availableRepos: () => Promise.resolve({ repos: [], hasMore: false }), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), waitForQuota: () => Promise.resolve(), refreshEpic: () => {}, stopWhenFinished: () => false, keepRunning: () => {}, dismissEpic: () => {}, reload: () => {} };
   close = (await startControlServer({ stateDir: dir, snapshot: () => ({}), startedAt: 1, controls, stop: async () => {} })).close;
 });
 afterEach(() => {
@@ -71,7 +71,7 @@ test('the epic reply carries the cached slices with their read time and says whe
       { number: 10, title: 'First', state: 'closed', blockedBy: [], assignee: 'someone', prNumber: 30, prState: 'merged', prMergedAt: 900, closedAt: 1_000 },
     ],
   };
-  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces: new FakeWorkspaces(), quota: new FakeQuota().read, places: enginePlacesOf(dir), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces: new FakeWorkspaces(), quota: new FakeQuota().read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   await engine.start();
   await clock.advance(5 * MIN); // reserved
   await clock.advance(5 * MIN); // read while running
@@ -94,7 +94,7 @@ test('the epic reply carries the pull request block, null while the epic has non
   github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
   const pr = { number: 50, url: 'https://github.com/AshuLab/a/pull/50', draft: true, mergeState: 'DIRTY', reviewDecision: 'REVIEW_REQUIRED', checks: { passing: 10, failing: 1, pending: 0 } };
   github.pullRequestBlocks['AshuLab/a#50'] = pr;
-  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces: new FakeWorkspaces(), quota: new FakeQuota().read, places: enginePlacesOf(dir), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces: new FakeWorkspaces(), quota: new FakeQuota().read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   await engine.start();
   await clock.advance(5 * MIN); // reserved, in ship
   expect((await askEpic()).data.pr).toBeNull();
@@ -103,7 +103,7 @@ test('the epic reply carries the pull request block, null while the epic has non
   db.update(epics).set({ prNumber: 50 }).where(eq(epics.issue, 1)).run();
   await clock.advance(5 * MIN);
   engine.stop();
-  expect((await askEpic()).data.pr).toEqual(pr);
+  expect((await askEpic()).data.pr).toEqual({ ...pr, state: 'open', readAt: clock.now() });
 });
 
 test('the epic reply carries the cached review threads in GitHub order and says when the list is partial; an epic with none answers an empty list', async () => {
@@ -116,7 +116,7 @@ test('the epic reply carries the cached review threads in GitHub order and says 
   const threads = [thread('z'), thread('a', { line: null, outdated: true, author: null, bot: true, resolved: true, firstLine: '' })];
   github.pullRequestBlocks['AshuLab/a#50'] = { number: 50, url: 'https://github.com/AshuLab/a/pull/50', draft: false, mergeState: 'CLEAN', reviewDecision: null, checks: null };
   github.reviewThreads['AshuLab/a#50'] = { threads, truncated: true };
-  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces: new FakeWorkspaces(), quota: new FakeQuota().read, places: enginePlacesOf(dir), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces: new FakeWorkspaces(), quota: new FakeQuota().read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   await engine.start();
   await clock.advance(5 * MIN); // reserved, no pull request yet
   expect((await askEpic()).data).toMatchObject({ threads: [], threadsTruncated: false });

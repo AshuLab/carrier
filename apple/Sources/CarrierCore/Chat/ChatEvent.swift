@@ -125,6 +125,8 @@ public struct ChatEvent: Codable, Equatable {
     public var title: String?
     public var run: Bool?
     public var answer: String?
+    /// A `page`, an HTML page the agent shows: the id the host keeps it under; its name is in `title`.
+    public var page: String?
     /// Set on the `notice` of an end that a `session_wait` or `provider_run_wait` of this session answered: the agent had the answer there.
     public var waited: Bool?
 
@@ -167,7 +169,7 @@ public struct ChatEvent: Codable, Equatable {
         lastTool: String? = nil, tools: Int? = nil, tokens: Int? = nil, ms: Int? = nil, background: Bool? = nil, taskType: String? = nil, parentTaskId: String? = nil, switched: Switched? = nil, reason: String? = nil, resetsAt: Int? = nil, resetText: String? = nil,
         trigger: String? = nil, before: Double? = nil, after: Double? = nil, error: String? = nil,
         code: String? = nil, params: [String: TextParam]? = nil, summary: String? = nil, references: [MessageReference]? = nil, from: SentFrom? = nil, session: String? = nil,
-        title: String? = nil, run: Bool? = nil, answer: String? = nil, waited: Bool? = nil
+        title: String? = nil, run: Bool? = nil, answer: String? = nil, waited: Bool? = nil, page: String? = nil
     ) {
         self.id = id
         self.at = at
@@ -219,5 +221,6 @@ public struct ChatEvent: Codable, Equatable {
         self.run = run
         self.answer = answer
         self.waited = waited
+        self.page = page
     }
 }

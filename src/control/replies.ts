@@ -78,6 +78,8 @@ export type SessionsReply = {
     result: SessionResult | null;
     /** null for an execution with no failure kind: one that ended ok, that Carrier stopped, or from before the kind existed. */
     failure: SessionFailure | null;
+    /** Only a review whose verdict was set aside because the pull request's head moved. */
+    setAside?: true;
   }[];
 };
 
@@ -111,6 +113,10 @@ export type EpicReply = {
     round: number;
     /** The mandatory reviewer's (or, when it gave no verdict, the first that did), with its verdict, blockers and observations. */
     reviewer: PanelAgent;
+    /** The slot of `reviewer`; only when it is not the mandatory one. */
+    slot?: string;
+    /** The review sessions of the round: what tells it from another of the same number (a restart counts from 1 again). */
+    executionIds?: string[];
     verdict: 'approved' | 'changes_requested' | 'limit_reached';
     blockers: Blocker[];
     /** In the reviewer's order; empty when the review listed none or predates the field. */
@@ -136,6 +142,8 @@ export type EpicReply = {
   leadApproval?: boolean;
   /** The agent of the lead reviewer; only an epic that has one. */
   lead?: PanelAgent;
+  /** What a person answered to its stops (ADR 0116), oldest first, at most the last fifty; only an epic that has one. `slot` is the reviewer that asked, null for the author; `files` are names, never paths. */
+  answers?: { at: number; stage: 'triage' | 'refine' | 'ship' | 'review' | 'fix' | 'lead'; round: number | null; slot: string | null; text: string | null; option: string | null; files: string[]; side: 'author' | 'reviewer' | 'more' | null }[];
   /** A cache of GitHub, never read to decide anything (ADR 0008). */
   slices: {
     number: number;
@@ -175,6 +183,13 @@ export type EpicReply = {
     reviewDecision: string | null;
     /** null when there are no checks, which is not the same as pending. */
     checks: { passing: number; failing: number; pending: number } | null;
+    /** The names of the checks that fail, among the first hundred. This and the rest are absent until the pull request is read again after an update of Carrier. */
+    failing?: string[];
+    /** How many files it changes. */
+    files?: number;
+    state?: 'open' | 'closed' | 'merged';
+    /** When GitHub was asked. */
+    readAt?: number;
   } | null;
 };
 

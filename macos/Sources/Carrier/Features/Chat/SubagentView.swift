@@ -43,7 +43,7 @@ struct SubagentView: View {
         ScrollView { flow }
         .defaultScrollAnchor(.top)
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
-            ReadOnlyNote(words: Copy.chatSubagentReadOnly(), backToChat: backToChat, backTitle: backTitle)
+            ReadOnlyNote(words: Copy.chatSubagentReadOnly(), back: (backTitle, backToChat))
                 .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
                 .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
         }
@@ -178,16 +178,17 @@ private struct BriefCardLayout: Layout {
 /// The message box's place in a view the person only reads, a subagent's or a provider run's: the read-only note and the way back to the conversation.
 struct ReadOnlyNote: View {
     let words: String
-    let backToChat: () -> Void
-    let backTitle: String
+    /// nil when ‹ in the header is the way back.
+    var back: (title: String, action: () -> Void)?
 
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
             Glyph(.lock, size: 12).foregroundStyle(.secondary).accessibilityHidden(true)
             Text(words).scaledFont(12.5).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 8)
-            Button(action: backToChat) { Label(backTitle, icon: .chevronLeft) }
-                .buttonStyle(.carrier(.secondary, size: .regular))
+            if let back {
+                Button(action: back.action) { Label(back.title, icon: .chevronLeft) }.buttonStyle(.carrier(.secondary, size: .regular))
+            }
         }
         .padding(.leading, Tokens.Space.s14).padding(.trailing, Tokens.Space.s10).frame(height: 44)
         .frame(maxWidth: .infinity)

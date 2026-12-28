@@ -8,6 +8,7 @@ public struct SelectionHistory: Equatable {
     public init(_ start: Selection = .newSession) { places = [start] }
 
     public var current: Selection { places[index] }
+    public var previous: Selection? { canGoBack ? places[index - 1] : nil }
     public var canGoBack: Bool { index > 0 }
     public var canGoForward: Bool { index < places.count - 1 }
 

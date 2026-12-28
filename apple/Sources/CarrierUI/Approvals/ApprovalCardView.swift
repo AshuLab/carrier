@@ -123,7 +123,7 @@ public struct ApprovalCardView<Argument: View>: View {
     }
 
     private func mark(side: CGFloat) -> some View {
-        Glyph(question == nil ? .exclamation : .question, size: 12, bold: true).foregroundStyle(.white)
+        Glyph(question == nil ? .exclamation : .question, size: 12, bold: true).foregroundStyle(Color.onAttention)
             .frame(width: side, height: side).background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.attention))
             .accessibilityHidden(true)
     }

@@ -44,6 +44,7 @@ Specs of one area that build on each other are listed oldest first.
 - [sessions-across-hosts](sessions-across-hosts.md): an agent lists the connected hosts and creates a session on one, the server owning the registry. Brief.
 - [session-titles-from-a-text-generator](session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
 - [sessions-that-open-fast](sessions-that-open-fast.md): a session opens from what the app kept and the service answers any stretch of a transcript. Spec, epic #1902.
+- [html-pages](html-pages.md): an agent shows an HTML page in the conversation with `html_show`, and the apps draw it with no network. Implemented, unreleased.
 
 ## Usage
 
@@ -62,12 +63,13 @@ Specs of one area that build on each other are listed oldest first.
 - [macos-app-github-links](macos-app-github-links.md): slices and review threads link to GitHub. Implemented (v0.1.0).
 - [subagent-cards](subagent-cards.md): the Agent output tab tells each slice of a ship session apart. Implemented (v0.1.0), superseded in part by agent-output-quiet-log.
 - [finished-epics-in-view](finished-epics-in-view.md): merged and cancelled epics stay in view. Implemented (v0.1.0).
-- [earlier-sessions](earlier-sessions.md): open the sessions the Agent output tab folded away. Superseded, the tab now lists every session.
-- [pipeline-strip-states](pipeline-strip-states.md): the pipeline strip shows where an epic is, with no times. Implemented (v0.1.0).
+- [earlier-sessions](earlier-sessions.md): open the sessions the Agent output tab folded away. Superseded by fleet-timeline-and-answers.
+- [pipeline-strip-states](pipeline-strip-states.md): the pipeline strip shows where an epic is, with no times. Implemented (v0.1.0), superseded by fleet-timeline-and-answers.
 - [resume-a-stopped-epic](resume-a-stopped-epic.md): a stopped epic can be resumed from the app. Implemented (v0.1.0).
 - [slices-tab-all-slices](slices-tab-all-slices.md): the Slices tab shows every slice, up to date. Implemented (v0.1.0).
 - [agent-output-quiet-log](agent-output-quiet-log.md): the Agent output tab reads as one quiet, ordered log. Implemented (v0.1.0).
-- [file-diff-in-files-changed](file-diff-in-files-changed.md): a changed file opens to the edited fragment. Implemented (v0.1.0).
+- [file-diff-in-files-changed](file-diff-in-files-changed.md): a changed file opens to the edited fragment. Implemented (v0.1.0); its tab was removed by fleet-timeline-and-answers.
+- [fleet-timeline-and-answers](fleet-timeline-and-answers.md): each epic is one timeline, and a stopped epic is answered from the app. Implemented (unreleased).
 
 ## macOS app: sessions
 

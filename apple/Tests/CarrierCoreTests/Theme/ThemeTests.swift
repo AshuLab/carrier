@@ -148,12 +148,11 @@ import Testing
     }
 
     @Test func each_semantic_color_keeps_the_value_of_the_literal_it_was_taken_from() {
-        // SessionRowView: the orange of "Waiting for you" (the system's on dark), done, the cyan of work in the background
-        #expect(matches(Tokens.Status.attention.light, 0.70, 0.36, 0))
-        #expect(Tokens.Status.attention.dark == 0xff9f0a && RGBA(hex: Tokens.Status.attention.dark) == AccentColor.orange.color)
+        // SessionRowView: the yellow of "Waiting for you", done, the cyan of work in the background
+        #expect(Tokens.Status.attention.light == 0x8f6500 && Tokens.Status.attention.dark == 0xf2c14e)
         #expect(matches(Tokens.Status.done.light, 0.12, 0.55, 0.24) && matches(Tokens.Status.done.dark, 0.19, 0.70, 0.31))
         #expect(matches(Tokens.Status.background.light, 0.0, 0.48, 0.70) && matches(Tokens.Status.background.dark, 0.35, 0.78, 0.98))
-        // SessionPeekView: the violet of work in hand; ChatToolGroupView: the slow call is the orange of "Waiting for you"
+        // SessionPeekView: the violet of work in hand; ChatToolGroupView: the slow call is the yellow of "Waiting for you"
         #expect(matches(Tokens.Status.working.light, 0.42, 0.22, 0.72) && matches(Tokens.Status.working.dark, 0.79, 0.63, 1.0))
         #expect(Tokens.Status.slowCall.light == Tokens.Status.attention.light && Tokens.Status.slowCall.dark == Tokens.Status.attention.dark)
         // ChatToolGroupView: the kinds of tool call (`Color.thought` is the dark violet)
@@ -162,9 +161,8 @@ import Testing
         #expect(matches(Tokens.ToolCall.shell.light, 0.11, 0.54, 0.24) && matches(Tokens.ToolCall.shell.dark, 0.31, 0.85, 0.45))
         #expect(matches(Tokens.ToolCall.mcp.light, 0.66, 0.39, 0.0) && matches(Tokens.ToolCall.mcp.dark, 1.0, 0.70, 0.25))
         #expect(matches(Tokens.ToolCall.subagents.light, 0.54, 0.18, 0.75) && matches(Tokens.ToolCall.subagents.dark, 0.84, 0.55, 1.0))
-        // ChatApprovalView: the dusty amber, the same in both versions
-        let amber = hsb(0.07, 0.5, 0.78)
-        #expect(matches(Tokens.Attention.approval.light, amber.0, amber.1, amber.2) && Tokens.Attention.approval.light == Tokens.Attention.approval.dark)
+        // what asks for the person is one color everywhere
+        #expect(Tokens.Attention.approval.light == Tokens.Status.attention.light && Tokens.Attention.approval.dark == Tokens.Status.attention.dark)
         // The Mac's accent, which a tint over Carrier's own surfaces uses, and ToolbarPillButton's glass and selected row
         #expect(Tokens.Accent.system.light == 0x007aff && Tokens.Accent.system.dark == 0x0a84ff)
         #expect(Tokens.Accent.glass.light == AccentShade(darken: 0.4, alpha: 1) && Tokens.Accent.glass.dark == AccentShade(darken: 0.4, alpha: 1))

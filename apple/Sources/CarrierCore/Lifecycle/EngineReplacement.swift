@@ -15,6 +15,7 @@ struct EngineState {
     let version: String
     let paused: Bool
     let inFlight: Int
+    let stopping: Bool
 }
 
 private func readEngine(_ path: String) throws -> EngineState {
@@ -28,12 +29,12 @@ private func readEngine(_ path: String) throws -> EngineState {
 func readEngine(from client: ControlClient) throws -> EngineState {
     let version = try client.hello().version ?? ""
     let snapshot = try client.snapshot()
-    return EngineState(version: version, paused: snapshot.paused, inFlight: snapshot.sessions?.count ?? snapshot.runningEpics)
+    return EngineState(version: version, paused: snapshot.paused, inFlight: snapshot.sessions?.count ?? snapshot.runningEpics, stopping: snapshot.isStopping)
 }
 
 /// Reads the engine again every `poll` while it works, so the app is not blocked. `beforeStop` is called right before the stop, `start`
 /// starts the installed `carrier`. The intake the person had paused is paused again on the new engine; one the person resumed during the
-/// wait stays resumed. An engine that cannot be read (stopped by the person, or too busy to answer) ends the wait with `.left`.
+/// wait stays resumed. While it stops when its agents finish it is neither paused nor replaced, and when it exits it stays stopped. An engine that cannot be read (stopped by the person, or too busy to answer) ends the wait with `.left`.
 // ponytail: an execution that starts between the last read and the stop is closed with the engine; a guard in the engine if it bites
 // ponytail: an app that quits during the wait leaves intake paused, and the next launch reads that as the person's
 public func replaceEngine(
@@ -45,6 +46,11 @@ public func replaceEngine(
     while true {
         switch engineReplacement(running: state.version, installed: installed, executionsInFlight: state.inFlight) {
         case .keep: return .left
+        case .replace where state.stopping, .pauseAndWait where state.stopping:
+            try? await Task.sleep(for: poll)
+            guard let next = try? readEngine(socketPath) else { return .left }
+            state = next
+            continue
         case .replace: break
         case .pauseAndWait:
             if state.paused == false, pausedByApp == false {

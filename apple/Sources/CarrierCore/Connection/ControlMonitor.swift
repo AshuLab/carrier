@@ -15,6 +15,7 @@ public enum ConnectionState: Equatable, Sendable {
         case .stopped: return Copy.connectionStopped(bundle: bundle, locale: locale)
         case .incompatible: return Copy.connectionIncompatible(bundle: bundle, locale: locale)
         case .running(let snapshot):
+            if snapshot.isStopping { return menuStatus(bundle: bundle, locale: locale).title + " · " + (menuStatus(bundle: bundle, locale: locale).detail ?? "") }
             return Copy.connectionRunningLine(epics: snapshot.epics.count, busy: snapshot.slots.busy, total: snapshot.slots.total, bundle: bundle, locale: locale)
         }
     }
@@ -27,8 +28,11 @@ public enum ConnectionState: Equatable, Sendable {
         case .stopped: return (Copy.connectionStopped(bundle: bundle, locale: locale), nil, .stopped)
         case .incompatible(let update): return (Copy.connectionIncompatible(bundle: bundle, locale: locale), update, .attention)
         case .running(let snapshot):
+            if snapshot.isStopping {
+                return (Copy.connectionStopping(bundle: bundle, locale: locale), Copy.connectionStoppingWait(count: snapshot.agentsAtWork, bundle: bundle, locale: locale), .attention)
+            }
             let detail = Copy.connectionCounts(epics: snapshot.epics.count, busy: snapshot.slots.busy, total: snapshot.slots.total, bundle: bundle, locale: locale)
-            let needsYou = snapshot.epics.contains { $0.status == .needsHuman }
+            let needsYou = snapshot.epics.contains(where: \.needsYou)
             let attention = snapshot.paused || needsYou || snapshot.problem != nil
             let title = snapshot.paused ? Copy.connectionPaused(bundle: bundle, locale: locale) : Copy.connectionRunning(bundle: bundle, locale: locale)
             return (title, detail, attention ? .attention : .running)

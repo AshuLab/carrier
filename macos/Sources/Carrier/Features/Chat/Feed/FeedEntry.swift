@@ -35,7 +35,7 @@ struct FeedEntry: Identifiable, Equatable {
         guard case .row(let content) = content else { return true }
         switch content.row {
         case .user(let id, _): return id == "outgoing"
-        case .line, .decided, .handedOver, .handedBack, .turnEnd: return true
+        case .line, .decided, .handedOver, .handedBack, .page, .turnEnd: return true
         default: return false
         }
     }

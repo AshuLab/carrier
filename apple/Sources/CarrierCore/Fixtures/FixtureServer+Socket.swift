@@ -9,6 +9,14 @@ extension FixtureServer {
 
     private var isStopped: Bool { lock.lock(); defer { lock.unlock() }; return stopped }
 
+    /// The engine goes off under the app, as Stop does: its socket closes, the sessions service goes on.
+    public func stopEngine() {
+        locked { engineStopped = true }
+        try? FileManager.default.removeItem(atPath: socketPath)
+    }
+
+    private func isOver(sessions: Bool) -> Bool { locked { stopped || (sessions == false && engineStopped) } }
+
     static func listen(path: String) throws -> Int32 {
         var address = sockaddr_un()
         guard path.utf8.count < MemoryLayout.size(ofValue: address.sun_path) else { throw FixtureError.socket("path too long: \(path)") }
@@ -27,7 +35,7 @@ extension FixtureServer {
     }
 
     func accept(_ listener: Int32, sessions: Bool) {
-        while isStopped == false {
+        while isOver(sessions: sessions) == false {
             var ready = pollfd(fd: listener, events: Int16(POLLIN), revents: 0)
             guard poll(&ready, 1, 50) > 0 else { continue }
             let fd = Darwin.accept(listener, nil, nil)
@@ -48,7 +56,7 @@ extension FixtureServer {
         guard send(sessions ? sessionsHello : hello, to: fd) else { return }
         defer { live.drop(fd) }
         var pending = Data()
-        while isStopped == false {
+        while isOver(sessions: sessions) == false {
             var ready = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
             guard poll(&ready, 1, 50) >= 0 else { return }
             guard ready.revents != 0 else { continue }
@@ -76,7 +84,8 @@ extension FixtureServer {
         if let cmd = request?["cmd"] as? String { locked { engineAsked[cmd, default: 0] += 1 } }
         guard let id = request?["id"] as? Int else { return Self.refused(nil, "request.invalid", "invalid request") }
         guard let cmd = request?["cmd"] as? String else { return Self.refused(id, "request.invalid", "invalid request") }
-        if let body = data[cmd] { return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}") }
+        let own = ((request?["issue"] ?? request?["executionId"]) as? CustomStringConvertible).flatMap { data["\(cmd):\($0)"] }
+        if let body = own ?? data[cmd], body.isEmpty == false { return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: body, as: UTF8.self) + "}") }
         if Self.controls.contains(cmd) { return Self.line("{\"id\":\(id),\"ok\":true}") }
         return Self.refused(id, "request.invalid", "unknown request")
     }

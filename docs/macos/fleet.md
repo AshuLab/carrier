@@ -2,7 +2,7 @@
 
 What the app shows of Fleet, the epic automation (the engine), and how it sets Fleet up when there is no `engine.json`: the words, the states and the setup wizard.
 The name and the decision to make the file through the host are [ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md); nothing in code is renamed, so the sockets, `engine.json` and `carrier start` keep saying engine.
-Where the pages are: [Settings](settings.md) (the Fleet group: Watching, Roles, Identities, Behavior; [settings-carrier](settings-carrier.md)); its epics and Agent output are in [epics](epics.md); starting it is in [lifecycle](lifecycle.md#start-carrier).
+Where the pages are: [Settings](settings.md) (the Fleet group: Watching, Roles, Identities, Behavior; [settings-carrier](settings-carrier.md)); its epics and their agents' sessions are in [epics](epics.md); starting it is in [lifecycle](lifecycle.md#start-carrier).
 
 ## Where it stands
 
@@ -16,7 +16,7 @@ Where the pages are: [Settings](settings.md) (the Fleet group: Watching, Roles, 
 
 Only a ready, stopped Fleet can be started (`canStart`).
 While the host does not answer, the app keeps what it knew about the file (`configExisted`), so a host that is only starting does not turn into "not set up".
-The capsule says one word, the same as the Carrier card's: Running, Idle or Paused, Stopped, Problem, or Connecting in grey before the engine has answered; a host with no file says Stopped.
+The sidebar's row says one word, the [Fleet badge](../glossary/orchestration.md); a host with no file says Stopped.
 
 ## Not set up
 
@@ -63,15 +63,16 @@ A host that is not This Mac's is never set up from here: the Fleet pages are Thi
 
 ## Where it stands, stopped
 
-A stopped Fleet with a file shows "Ready to start" (and how many issues are marked ready) or "Can't start yet" with "Before you start": no GitHub identity yet (Open Identities), no repository to watch yet (Choose repositories…), or what `carrier` lacks (and `node`, for a script); a row of the repositories and one of the identity ("Both sign as…" or "Author … · Reviewer …"); the Start button; and the line "Identities, roles and pace: Settings › Fleet."
+A stopped Fleet with a file shows the [block of controls](lifecycle.md#the-fleet-home-while-the-engine-starts-stops-and-is-off) with Start, and under it what the kept snapshot left halfway and what waits for the person.
+While something is missing (a program, a GitHub identity, a repository) the block says what, its button opens the Settings page that fixes it and Start is off.
 A file the engine cannot load says "Fleet can't read its settings" and that it keeps the last good ones.
-An engine with a problem says what GitHub refused (the Reviewer's identity, with Open Identities) or that review rounds ran out.
+An engine with a problem says it in the block.
 
 ## Where it lives in the code
 
 - `CarrierCore/Fleet/`: `FleetState` (the sidebar row, the Start item), `FleetSetupFlow` (steps), `FleetDraft` (choices, defaults, the request), `FleetFacts` (what `getEngineSetup` says), `FleetSetupText` (the words each step shows), `FleetCreate` (what Finish came to). Pure values, tested in `apple/Tests/CarrierCoreTests/Fleet/`.
 - `Carrier/Features/Fleet/`: `FleetSetupView` holds the flow and the draft; `FleetModel` reads the facts; one view per step (`Fleet*Step`), `FleetSetupParts` and `FleetNotices` the shared pieces, from the Onboarding's.
-- The sidebar row is `CarrierRow`, the detail pane `PanelView` and `StoppedView`, the Start item `MenuControls`; the Settings empty state is in `SettingsPages`.
+- The sidebar row is `CarrierRow`, the detail pane `PanelView` and `FleetHomeView`, the Start item `MenuControls`; the Settings empty state is in `SettingsPages`.
 - The host side: `createEngineConfig` and `getEngineSetup` in `src/sessions/engine-requests.ts`, the file in `src/config/engine-create.ts` ([ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 
 ## Testing it

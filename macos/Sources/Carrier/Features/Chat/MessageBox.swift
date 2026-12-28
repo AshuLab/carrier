@@ -60,6 +60,8 @@ struct MessageBox<Selects: View>: View {
     var floating: (CGRect) -> Void = { _ in }
     /// What goes beside the microphone: the ring of the context and the limits in an open session; nothing in the draft, which has neither yet.
     var meter: AnyView?
+    /// The owner sends the text and the files apart and clears them itself once they are taken (an epic's answer): a send leaves the box as it is.
+    var sendsContentApart = false
     var send: () -> Void
     var stop: () -> Void = {}
     @ViewBuilder var selects: () -> Selects
@@ -309,6 +311,10 @@ struct MessageBox<Selects: View>: View {
             return
         }
         if ready { sent += 1 }
+        if sendsContentApart {
+            if ready { send() }
+            return
+        }
         // the files go as paths under what is typed (the long texts are in it already, where they were pasted); the files are taken out of the box once the message is on its way
         if ready {
             var message = text.trimmingCharacters(in: .whitespacesAndNewlines)

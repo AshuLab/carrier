@@ -42,7 +42,7 @@ public struct SuggestionMark: View {
         case .agent(let agent):
             Avatar(size: .sm) { AccountMark(account: agent.name, host: host, size: $0) }
         case .session(let session):
-            Avatar(size: .sm, fill: .tone(.accent), badge: session.state == .idle ? nil : .dot(session.state == .waitingApproval ? Color.orange : Color.green)) { _ in
+            Avatar(size: .sm, fill: .tone(.accent), badge: session.state == .idle ? nil : .dot(session.state == .waitingApproval ? Color.attention : Color.green)) { _ in
                 Glyph(.message, size: 12)
             }
         }

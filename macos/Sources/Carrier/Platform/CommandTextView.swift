@@ -102,6 +102,9 @@ struct CommandTextView: NSViewRepresentable {
         guard let view = scroll.documentView as? PillTextView else { return }
         coordinator.updating = true
         defer { coordinator.updating = false }
+        // hidden takes it from the key loop, drops and VoiceOver; the keyboard it already has is given up by hand
+        scroll.isHidden = context.environment.isCovered
+        if scroll.isHidden, view.window?.firstResponder === view { view.window?.makeFirstResponder(nil) }
         view.placeholder = placeholder
         view.onFiles = onFiles
         view.onFileDrag = onFileDrag
@@ -153,7 +156,7 @@ struct CommandTextView: NSViewRepresentable {
         if focus {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 guard let window = view.window else { return }
-                window.makeFirstResponder(view)
+                if view.isHiddenOrHasHiddenAncestor == false { window.makeFirstResponder(view) }
                 focus = false
             }
         }

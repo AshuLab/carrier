@@ -11,7 +11,7 @@ struct UpNextView: View {
     var body: some View {
         let rows = upNext(snapshot)
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            OverviewTitle(title: Copy.epicsStateUpNext(), detail: "\(rows.count)")
+            OverviewTitle(title: snapshot.isStopping ? Copy.sidebarGroupStopping() : snapshot.paused ? Copy.sidebarGroupPaused() : Copy.epicsStateUpNext(), detail: "\(rows.count)")
             OverviewCard {
                 ForEach(rows.indices, id: \.self) { index in
                     OverviewLinkRow(action: { selection = rows[index].selection }) {

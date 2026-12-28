@@ -60,34 +60,17 @@ private func transcript(_ events: [ExecEvent], structured: Bool = true) -> Trans
 
 // MARK: the list
 
-@Test func aRunningSessionIsOpenAndWearsTheRingAndTheFinishedOnesAboveAreFolded() {
+@Test func sessionsAreListedOldestFirstWithWhoRanEachOne() {
     let list = sessionList(reply(
         session("c", "fix", round: 2, status: "running", at: 90_000),
         session("b", "review", round: 2, status: "finished", harness: "codex", at: 60_000, until: 85_000),
         session("a", "ship", status: "finished", at: 1000, until: 39_000)
-    ), time: TimeFormat(hours: .h24, timeZone: TimeZone(identifier: "UTC")!), bundle: english.bundle, locale: english.locale)
-    // oldest first, the running one at the bottom
+    ), bundle: english.bundle, locale: english.locale)
+    // oldest first
     #expect(list.sections.map(\.id) == ["a", "b", "c"])
     #expect(list.sections.map(\.state) == [.done, .done, .running])
-    #expect(list.sections.map(\.openByDefault) == [false, false, true])
     #expect(list.sections.map(\.agent) == ["Claude", "Codex", "Claude"])
-    #expect(list.sections.map(\.initial) == ["C", "X", "C"])
     #expect(list.sections.map(\.role) == ["Builder", "Reviewer", "Fixer"])
-    #expect(list.sections.map(\.place) == ["Ship", "Round 2", "Round 2"])
-    #expect(list.sections.map(\.timeLabel) == ["38s", "25s", "since 00:01"])
-}
-
-@Test func aFailedSessionSaysItsKindAndDetailAndOneWithNoFailureSaysNothing() {
-    let killed = SessionFailure(kind: "killed", detail: "SIGKILL", exitCode: nil, signal: "SIGKILL", hostFreeMemMb: 812, hostLoad: 6.4)
-    #expect(sessionList(reply(failed(killed)), bundle: english.bundle, locale: english.locale).sections[0].failure == "killed: SIGKILL")
-    #expect(sessionList(reply(failed(SessionFailure(kind: "unknown", detail: "", exitCode: 1))), bundle: english.bundle, locale: english.locale).sections[0].failure == "unknown")
-    // the same session with no failure, as an engine from before sends it, is the section it always was
-    let plain = sessionList(reply(failed(nil)), bundle: english.bundle, locale: english.locale).sections[0]
-    #expect(plain.failure == nil)
-    var withFailure = sessionList(reply(failed(killed)), bundle: english.bundle, locale: english.locale).sections[0]
-    withFailure.failure = nil
-    #expect(withFailure == plain)
-    #expect(sessionList(reply(session("ok", "ship", status: "finished")), bundle: english.bundle, locale: english.locale).sections[0].failure == nil)
 }
 
 private func many(_ n: Int, stopped: Set<Int> = []) -> SessionsReply {
@@ -95,44 +78,27 @@ private func many(_ n: Int, stopped: Set<Int> = []) -> SessionsReply {
 }
 
 @Test(arguments: [0, 1, 5, 12])
-func everySessionIsShownOldestFirstAndOnlyTheNewestIsOpen(total: Int) {
+func everySessionIsShownOldestFirst(total: Int) {
     let list = sessionList(many(total, stopped: [3, 7]), bundle: english.bundle, locale: english.locale)
     #expect(list.sections.map(\.id) == (0..<total).reversed().map { "s\($0)" })
-    #expect(list.sections.map(\.openByDefault) == (0..<total).map { $0 == total - 1 })
 }
-
-// MARK: folding
 
 // MARK: what the poller is asked for
 
-@Test func theOpenRunningSessionIsFollowedAndTheOthersCountedOnce() {
+@Test func onlyTheOpenSessionIsReadItsRunningRunLiveAndTheOthersNewestFirst() {
     let ref = EpicRef(repo: "acme/web", issue: 12)
     var data = EpicData()
-    data.sessions = reply(session("c", "fix", status: "running"), session("b", "review", status: "finished"), session("a", "ship", status: "failed"))
-    var folds = SessionFolds()
-    let focus = epicFocus(ref, running: true, data: data, folds: folds, filesShown: true)
-    #expect(focus.transcript == "c" && focus.counting == ["b", "a"])
+    data.sessions = reply(
+        session("d", "fix", round: 2, status: "running"), session("r", "review", round: 1, status: "finished", harness: "codex"),
+        session("b", "fix", round: 1, status: "finished"), session("a", "ship", status: "finished")
+    )
+    let closed = epicFocus(ref, running: true, data: data, agent: nil)
+    #expect(closed.transcript == nil && closed.counting.isEmpty)
 
-    // folded: not followed
-    folds.toggle(sessionList(data.sessions, bundle: english.bundle, locale: english.locale).sections.last!)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: true).transcript == nil)
-    #expect(epicFocus(ref, running: true, data: nil, folds: folds, filesShown: true) == EpicFocus(epic: ref, epicRunning: true, filesTabVisible: true))
-}
-
-@Test func theFilesAreAskedUntilTheyAnsweredAndAfterThatOnlyWhileTheTabIsOnScreen() {
-    let ref = EpicRef(repo: "acme/web", issue: 12)
-    let folds = SessionFolds()
-    var data = EpicData()
-    // nothing read yet: asked, for the tab's count, though the tab is not open
-    #expect(epicFocus(ref, running: true, data: nil, folds: folds, filesShown: false).filesTabVisible)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: false).filesTabVisible)
-    // answered without totals (an epic with no worktree yet): still asked, its count is not known
-    data.files = FilesReply(sections: [], total: nil, truncated: false)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: false).filesTabVisible)
-    // answered: no more while the tab is hidden, and at once when it opens
-    data.files = FilesReply(sections: [], total: .init(files: 0, added: 0, removed: 0), truncated: false)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: false).filesTabVisible == false)
-    #expect(epicFocus(ref, running: true, data: data, folds: folds, filesShown: true).filesTabVisible)
+    let open = epicFocus(ref, running: true, data: data, agent: "a")
+    #expect(open.transcript == "d" && open.counting == ["b", "a"])
+    #expect(epicFocus(ref, running: true, data: data, agent: "r").counting == ["r"])
+    #expect(epicFocus(ref, running: true, data: nil, agent: "a") == EpicFocus(epic: ref, epicRunning: true))
 }
 
 // MARK: loading and lazy bodies
@@ -145,11 +111,6 @@ func everySessionIsShownOldestFirstAndOnlyTheNewestIsOpen(total: Int) {
     #expect(resultAccessibilityLabel(stop, bundle: english.bundle, locale: english.locale) == "Needs a human")
     let done = resultCard(SessionResult(outcome: "completed", summary: "s", verification: .init(ci: "passed", evidence: "e"), reason: nil), bundle: english.bundle, locale: english.locale)!
     #expect(resultAccessibilityLabel(done, bundle: english.bundle, locale: english.locale) == "Completed, CI passed")
-    let list = sessionList(reply(session("a", "ship", status: "finished", until: 5)), bundle: english.bundle, locale: english.locale)
-    var folds = SessionFolds()
-    #expect(folds.isResultOpen(list.sections[0]) == false)
-    folds.toggleResult(list.sections[0])
-    #expect(folds.isResultOpen(list.sections[0]))
 }
 
 @Test func noResultMeansNoCard() {

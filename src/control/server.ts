@@ -4,6 +4,7 @@ import type { AvailableRepo } from '../integrations/available-repos.ts';
 import { controlSocketIn } from '../config/places.ts';
 import { slugPattern } from '../config/extra-reviewer-key.ts';
 import { optionNamePattern } from '../config/providers.ts';
+import { sides, type Answer } from '../storage/answers.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { DismissRefused } from '../orchestration/dismiss-refused.ts';
 import { RecoverRefused } from '../orchestration/recover-refused.ts';
@@ -17,7 +18,7 @@ import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply }
 
 const log = createScopedLogger('control');
 
-const MAX_LINE_BYTES = 16 * 1024;
+const MAX_LINE_BYTES = 64 * 1024;
 
 const id = z.number().int().positive();
 const repo = z
@@ -30,6 +31,9 @@ const optionName = z.string().regex(optionNamePattern);
 const extraRounds = z.int().min(1);
 // The option of each extra reviewer the epic has, by its key; an extra reviewer is at most three (the engine refuses a key the epic does not have).
 const extraReviewerOptions = z.record(z.string().regex(slugPattern), optionName).refine((options) => Object.keys(options).length <= 3);
+const resumeAnswer = z
+  .strictObject({ text: z.string().min(1).max(8000).optional(), option: z.string().min(1).max(200).optional(), files: z.array(z.string().min(1).max(1024)).min(1).max(10).optional(), side: z.enum(sides).optional() })
+  .refine((given) => Object.values(given).some((value) => value !== undefined));
 // An allowlist: any other command, field or type is rejected before anything acts on it.
 export const request = z.union([
   z.strictObject({ id, cmd: z.enum(['snapshot', 'pause', 'resume', 'checkNow', 'stop']) }),
@@ -41,16 +45,20 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('fileDiff'), repo, issue, section: z.string().min(1).max(100), path: z.string().min(1).max(500) }),
   z.strictObject({ id, cmd: z.literal('availableRepos'), page: z.int().min(1).max(100).optional() }),
   z.strictObject({ id, cmd: z.literal('reload') }),
-  z.strictObject({ id, cmd: z.literal('resumeEpic'), repo, issue, author: optionName.optional(), reviewer: optionName.optional(), extraReviewers: extraReviewerOptions.optional(), lead: optionName.optional(), from: z.enum(['ship', 'review', 'fix']).optional(), extraRounds: extraRounds.optional() }),
+  z.strictObject({ id, cmd: z.literal('resumeEpic'), repo, issue, author: optionName.optional(), reviewer: optionName.optional(), extraReviewers: extraReviewerOptions.optional(), lead: optionName.optional(), from: z.enum(['ship', 'review', 'fix']).optional(), extraRounds: extraRounds.optional(), answer: resumeAnswer.optional() }),
   z.strictObject({ id, cmd: z.literal('recoverEpic'), repo, issue }),
+  z.strictObject({ id, cmd: z.literal('waitForQuota'), repo, issue }),
+  z.strictObject({ id, cmd: z.literal('refreshEpic'), repo, issue }),
+  z.strictObject({ id, cmd: z.literal('stopWhenFinished') }),
+  z.strictObject({ id, cmd: z.literal('keepRunning') }),
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
 ]);
 export type EngineRequest = z.infer<typeof request>;
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'recoverEpic' | 'dismissEpic' | 'reload';
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'refreshEpic' | 'stopWhenFinished' | 'recoverEpic' | 'dismissEpic' | 'reload';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'refreshEpic', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload'];
 
 
 /** What the socket does for the client: the same controls the interactive panel's keys use. */
@@ -71,9 +79,17 @@ export type Controls = {
   /** One page of the repos the gh login can push to, and whether there is a next one; rejects when GitHub cannot be read. */
   availableRepos(page: number): Promise<{ repos: AvailableRepo[]; hasMore: boolean }>;
   /** Puts a stopped epic back in motion and resolves once it started; rejects with ResumeRefused when it could not. */
-  resumeEpic(repo: string, issue: number, chosen: { author?: string; reviewer?: string; extraReviewers?: Record<string, string>; lead?: string; from?: 'ship' | 'review' | 'fix'; extraRounds?: number }): Promise<void>;
+  resumeEpic(repo: string, issue: number, chosen: { author?: string; reviewer?: string; extraReviewers?: Record<string, string>; lead?: string; from?: 'ship' | 'review' | 'fix'; extraRounds?: number; answer?: Answer }): Promise<void>;
   /** Continues one running epic whose agent is not alive and resolves once it was; rejects with RecoverRefused when it could not. It takes no state: the engine reads the epic's own. */
   recoverEpic(repo: string, issue: number): Promise<void>;
+  /** Schedules one epic stopped on its quota for when its window comes back; rejects with ResumeRefused when it cannot. */
+  waitForQuota(repo: string, issue: number): Promise<void>;
+  /** Reads from GitHub what the `epic` reply says of a live epic, without waiting for it; any other epic is left as it is. */
+  refreshEpic(repo: string, issue: number): void;
+  /** Launches nothing more and calls `done` after the last run; true when there is nothing to wait for, and the caller stops. */
+  stopWhenFinished(done: () => void): boolean;
+  /** Undoes `stopWhenFinished` and launches what it held; throws ResumeRefused once the stop is under way. */
+  keepRunning(): void;
   /** Takes a merged or cancelled epic out of the snapshot's finished list for good; throws DismissRefused for an unknown epic or one that is not closed. Nothing else of the epic is touched. */
   dismissEpic(repo: string, issue: number): void;
   /** Reads the settings again and runs on them; throws ReloadRefused, with the settings as they were, when they are not valid. */
@@ -81,10 +97,11 @@ export type Controls = {
 };
 
 /** pause, resume, checkNow and tail. Like the panel's keys, a check is started and not waited for: its failure is the engine's to report. */
-function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | 'stop' | Capability }>, controls: Controls): Reply {
+function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | 'stop' | Exclude<Capability, 'refreshEpic'> }>, controls: Controls): Reply {
   try {
     if (command.cmd === 'tail') return { id: command.id, ok: true, data: controls.logs(command.executionId, command.lines) };
     if (command.cmd === 'checkNow') void Promise.resolve(controls.poll()).catch((error) => log.error('check now failed', error));
+    else if (command.cmd === 'refreshEpic') controls.refreshEpic(command.repo, command.issue);
     else void Promise.resolve(controls.setPaused(command.cmd === 'pause')).catch((error) => log.error(`${command.cmd} failed`, error));
     return { id: command.id, ok: true };
   } catch (error) {
@@ -94,7 +111,7 @@ function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | '
 }
 
 /** The reply to one line; a promise for the requests that wait on GitHub. */
-function answer(line: string, snapshot: () => unknown, controls: Controls, stopAfterReply: () => void): Reply | Promise<Reply> {
+function answer(line: string, snapshot: () => unknown, controls: Controls, stopAfterReply: () => void, stopNow: () => void): Reply | Promise<Reply> {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -181,14 +198,27 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
       );
   }
   if (parsed.data.cmd === 'resumeEpic') {
-    const { id: replyId, repo, issue, author, reviewer, extraReviewers, lead, from, extraRounds } = parsed.data;
+    const { id: replyId, repo, issue, author, reviewer, extraReviewers, lead, from, extraRounds, answer: given } = parsed.data;
     return Promise.resolve()
-      .then(() => controls.resumeEpic(repo, issue, { author, reviewer, extraReviewers, lead, from, extraRounds }))
+      .then(() => controls.resumeEpic(repo, issue, { author, reviewer, extraReviewers, lead, from, extraRounds, answer: given }))
       .then(
         (): Reply => ({ id: replyId, ok: true }),
         (error): Reply => {
           if (error instanceof ResumeRefused) return refused(replyId, error.code, error.reason, error.params);
           log.error('resumeEpic failed', error);
+          return refused(replyId, 'request.internal', 'internal error');
+        },
+      );
+  }
+  if (parsed.data.cmd === 'waitForQuota') {
+    const { id: replyId, repo, issue } = parsed.data;
+    return Promise.resolve()
+      .then(() => controls.waitForQuota(repo, issue))
+      .then(
+        (): Reply => ({ id: replyId, ok: true }),
+        (error): Reply => {
+          if (error instanceof ResumeRefused) return refused(replyId, error.code, error.reason, error.params);
+          log.error('waitForQuota failed', error);
           return refused(replyId, 'request.internal', 'internal error');
         },
       );
@@ -237,6 +267,18 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
       return refused(replyId, 'request.internal', 'internal error');
     }
   }
+  if (parsed.data.cmd === 'stopWhenFinished' || parsed.data.cmd === 'keepRunning') {
+    const { id: replyId, cmd } = parsed.data;
+    try {
+      if (cmd === 'keepRunning') controls.keepRunning();
+      else if (controls.stopWhenFinished(stopNow)) stopAfterReply();
+      return { id: replyId, ok: true };
+    } catch (error) {
+      if (error instanceof ResumeRefused) return refused(replyId, error.code, error.reason, error.params);
+      log.error(`${cmd} failed`, error);
+      return refused(replyId, 'request.internal', 'internal error');
+    }
+  }
   if (parsed.data.cmd !== 'stop') return control(parsed.data, controls);
   stopAfterReply();
   return { id: parsed.data.id, ok: true };
@@ -268,8 +310,9 @@ export async function startControlServer({ stateDir, snapshot, startedAt, contro
           line: (line) => {
             // `stop`: the reply is flushed first, then the shared shutdown runs and ends with the connection closing
             let afterReply: (() => void) | undefined;
-            const stopAfterReply = () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error)));
-            const reply = answer(line, snapshot, controls, stopAfterReply);
+            const stopNow = () => void stop().catch((error) => log.error('stop failed', error));
+            const stopAfterReply = () => void (afterReply = stopNow);
+            const reply = answer(line, snapshot, controls, stopAfterReply, stopNow);
             replies = replies.then(async () => {
               const message = await reply;
               if (connection.destroyed === false) connection.send(message, afterReply);

@@ -10,6 +10,10 @@
     "resumeEpic",
     "resumeFromStage",
     "resumeReviewerOptions",
+    "resumeWithAnswer",
+    "waitForQuota",
+    "refreshEpic",
+    "stopWhenFinished",
     "recoverEpic",
     "dismissEpic",
     "reload"

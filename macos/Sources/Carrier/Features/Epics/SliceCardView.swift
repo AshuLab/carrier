@@ -90,7 +90,7 @@ private struct SliceCardRowView: View {
 
     private var title: Text {
         guard let number = row.number else { return Text(row.title) }
-        return Text("\(Text("#\(number)").foregroundStyle(.tertiary).fontWeight(.medium))  \(Text(row.title))")
+        return Text("\(Text(verbatim: "#\(number)").foregroundStyle(.tertiary).fontWeight(.medium))  \(Text(row.title))")
     }
 
     private var quiet: some View {
@@ -112,7 +112,7 @@ private struct SliceCardRowView: View {
     @ViewBuilder private var mark: some View {
         switch row.mark {
         case .done: Disc(color: .green, mark: "✓", shape: .ready, size: 18)
-        case .working: SpinningRing(diameter: 18, lineWidth: 2.5, color: .systemGreen)
+        case .working: SpinningRing(diameter: 18, lineWidth: 2.5)
         case .failed: Disc(color: .red, mark: "!", shape: .problem, size: 18)
         }
     }

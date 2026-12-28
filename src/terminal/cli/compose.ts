@@ -1,7 +1,7 @@
 import { chmodSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { configureUniversalLogger, createScopedLogger, type LogLevel } from '@ashulab/universal-logger';
-import { enginePlacesOf } from '../../config/places.ts';
+import { enginePlacesOf, sessionsPlacesOf } from '../../config/places.ts';
 import type { Config } from '../../config/schema.ts';
 import { resolveRepoConfig } from '../../config/resolve.ts';
 import type { AgentRunner } from '../../execution/agent-runner.ts';
@@ -160,6 +160,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
       labels: config.labels,
     }),
     places,
+    pendingDir: sessionsPlacesOf(folder).pending,
     sessionDirs: deps.sessionDirs,
   });
   let stopPanel = () => {}; // the panel starts once the engine is up
@@ -185,6 +186,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
       nextCheckAt: engine.nextPollAt,
       problem: engine.error instanceof AuthError ? `authentication error for profile ${engine.error.profile}` : engine.error ? 'GitHub is unavailable: it will be tried again' : null,
       paused: engine.paused,
+      stopping: engine.finishing,
       slices: engine.slices,
       version,
       pollIntervalMs: config.pollIntervalMinutes * 60_000,
@@ -226,6 +228,10 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
     availableRepos: (page: number) => deps.listRepos(page, timeoutMs()),
     resumeEpic: (repo: string, issue: number, chosen: Parameters<Controls['resumeEpic']>[2]) => engine.resumeEpic(repo, issue, chosen),
     recoverEpic: (repo: string, issue: number) => engine.recoverEpic(repo, issue),
+    waitForQuota: (repo: string, issue: number) => engine.waitForQuota(repo, issue),
+    refreshEpic: (repo: string, issue: number) => engine.refreshEpic(repo, issue),
+    stopWhenFinished: (done: () => void) => engine.stopWhenFinished(done),
+    keepRunning: () => engine.keepRunning(),
     dismissEpic: (repo: string, issue: number) => engine.dismissEpic(repo, issue),
     reload: reloadNow,
   };

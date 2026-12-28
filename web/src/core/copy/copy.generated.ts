@@ -992,13 +992,6 @@ export function lifecycleBoxTitle(locale: string): string {
   }
 }
 
-export function lifecycleBoxNextCheck(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Next check";
-    case 'es': return "Próxima revisión";
-  }
-}
-
 export function lifecycleBoxRateLimit(locale: string, args: { profile: string }): string {
   switch (languageOf(locale)) {
     case 'en': return "GitHub rate limit (" + args.profile + " profile)";
@@ -1202,13 +1195,6 @@ export function lifecycleStartMissing(locale: string, args: { missing: string })
   }
 }
 
-export function lifecycleStarting(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Starting…";
-    case 'es': return "Iniciando…";
-  }
-}
-
 export function lifecycleSessionsServiceCannotStart(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "The sessions service cannot start";
@@ -1365,8 +1351,8 @@ export function lifecycleIdentityDefault(locale: string): string {
 
 export function lifecycleRunning(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Running";
-    case 'es': return "En marcha";
+    case 'en': return "Working now";
+    case 'es': return "Trabajando ahora";
   }
 }
 
@@ -1381,13 +1367,6 @@ export function lifecycleSlotsInUse(locale: string, args: { busy: number; total:
   switch (languageOf(locale)) {
     case 'en': return formatNumber(locale, args.busy) + " of " + formatNumber(locale, args.total) + " in use";
     case 'es': return formatNumber(locale, args.busy) + " de " + formatNumber(locale, args.total) + " en uso";
-  }
-}
-
-export function lifecycleConnecting(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Connecting…";
-    case 'es': return "Conectando…";
   }
 }
 
@@ -1416,6 +1395,265 @@ export function lifecycleOpenSettings(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Open Settings";
     case 'es': return "Abrir Ajustes";
+  }
+}
+
+export function fleetControlStarting(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Starting";
+    case 'es': return "Iniciando";
+  }
+}
+
+export function fleetControlStartingLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It usually takes a few seconds.";
+    case 'es': return "Suele tardar unos segundos.";
+  }
+}
+
+export function fleetControlFailed(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Could not start";
+    case 'es': return "No pudo iniciar";
+  }
+}
+
+export function fleetControlFailedLine(locale: string, args: { reason: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.reason + " Nothing was lost.";
+    case 'es': return args.reason + " Nada se perdió.";
+  }
+}
+
+export function fleetControlWorking(locale: string, args: { busy: number; free: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return formatNumber(locale, args.busy) + " working and room for " + pluralOf(locale, args.free, { "one": formatNumber(locale, args.free) + " more", "other": formatNumber(locale, args.free) + " more" }) + ".";
+    case 'es': return formatNumber(locale, args.busy) + " trabajando y lugar para " + pluralOf(locale, args.free, { "one": "uno más", "other": formatNumber(locale, args.free) + " más" }) + ".";
+  }
+}
+
+export function fleetControlFull(locale: string, args: { busy: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return formatNumber(locale, args.busy) + " working, no room left.";
+    case 'es': return formatNumber(locale, args.busy) + " trabajando, sin lugar libre.";
+  }
+}
+
+export function fleetControlIdle(locale: string, args: { total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Nothing running, room for " + formatNumber(locale, args.total) + ".";
+    case 'es': return "Nada en marcha, lugar para " + formatNumber(locale, args.total) + ".";
+  }
+}
+
+export function fleetControlNextCheck(locale: string, args: { duration: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Next check in " + args.duration + ".";
+    case 'es': return "Próxima búsqueda en " + args.duration + ".";
+  }
+}
+
+export function fleetControlPaused(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Takes no new work.";
+    case 'es': return "No toma trabajo nuevo.";
+  }
+}
+
+export function fleetControlPausedBusy(locale: string, args: { busy: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Takes no new work. " + pluralOf(locale, args.busy, { "one": "The one running goes on until it ends.", "other": "The " + formatNumber(locale, args.busy) + " running go on until they end." });
+    case 'es': return "No toma trabajo nuevo. " + pluralOf(locale, args.busy, { "one": "El que está en marcha sigue hasta terminar.", "other": "Los " + formatNumber(locale, args.busy) + " que están en marcha siguen hasta terminar." });
+  }
+}
+
+export function fleetControlResumes(locale: string, args: { count: number; repos: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": "When it starts, " + formatNumber(locale, args.count) + " piece of work goes on from where it was", "other": "When it starts, " + formatNumber(locale, args.count) + " pieces of work go on from where they were" }) + " and it looks for more in " + pluralOf(locale, args.repos, { "one": formatNumber(locale, args.repos) + " repository", "other": formatNumber(locale, args.repos) + " repositories" }) + ".";
+    case 'es': return pluralOf(locale, args.count, { "one": "Al iniciar, " + formatNumber(locale, args.count) + " trabajo sigue donde quedó", "other": "Al iniciar, " + formatNumber(locale, args.count) + " trabajos siguen donde quedaron" }) + " y busca nuevos en " + pluralOf(locale, args.repos, { "one": formatNumber(locale, args.repos) + " repositorio", "other": formatNumber(locale, args.repos) + " repositorios" }) + ".";
+  }
+}
+
+export function fleetControlLooks(locale: string, args: { repos: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "When it starts, it looks for work in " + pluralOf(locale, args.repos, { "one": formatNumber(locale, args.repos) + " repository", "other": formatNumber(locale, args.repos) + " repositories" }) + ".";
+    case 'es': return "Al iniciar, busca trabajo en " + pluralOf(locale, args.repos, { "one": formatNumber(locale, args.repos) + " repositorio", "other": formatNumber(locale, args.repos) + " repositorios" }) + ".";
+  }
+}
+
+export function fleetControlStopping(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Stops when they finish";
+    case 'es': return "Se detiene cuando terminen";
+  }
+}
+
+export function fleetControlStoppingLine(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "=0": "The agents are done.", "one": "Waiting for " + formatNumber(locale, args.count) + " agent to end the step it is in.", "other": "Waiting for " + formatNumber(locale, args.count) + " agents to end the step they are in." }) + " Takes no new work.";
+    case 'es': return pluralOf(locale, args.count, { "=0": "Los agentes terminaron.", "one": "Espera a que " + formatNumber(locale, args.count) + " agente termine su paso.", "other": "Espera a que " + formatNumber(locale, args.count) + " agentes terminen su paso." }) + " No toma trabajo nuevo.";
+  }
+}
+
+export function fleetControlKeepRunning(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Keep running";
+    case 'es': return "Seguir en marcha";
+  }
+}
+
+export function fleetControlSteps(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Steps";
+    case 'es': return "Pasos";
+  }
+}
+
+export function fleetStepPrograms(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Programs";
+    case 'es': return "Programas";
+  }
+}
+
+export function fleetStepReady(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Found";
+    case 'es': return "Encontrados";
+  }
+}
+
+export function fleetStepEngine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet opens";
+    case 'es': return "Fleet arranca";
+  }
+}
+
+export function fleetStepWaiting(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Waiting for it to answer";
+    case 'es': return "Esperando que responda";
+  }
+}
+
+export function fleetStepResume(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Resume what was left halfway";
+    case 'es': return "Retoma lo que quedó a medias";
+  }
+}
+
+export function fleetStepSearch(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Look for new work";
+    case 'es': return "Busca trabajo nuevo";
+  }
+}
+
+export function fleetStepAfter(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "After it starts";
+    case 'es': return "Después de arrancar";
+  }
+}
+
+export function fleetStepFix(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fix what it says and press Retry.";
+    case 'es': return "Corrige lo que dice y pulsa Reintentar.";
+  }
+}
+
+export function fleetOffHalfway(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Left halfway";
+    case 'es': return "Quedaron a medias";
+  }
+}
+
+export function fleetOffStoppedAt(locale: string, args: { stage: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Stopped at: " + args.stage;
+    case 'es': return "Quedó en: " + args.stage;
+  }
+}
+
+export function fleetOffYourTurn(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Your turn when you start";
+    case 'es': return "Te toca a ti cuando inicies";
+  }
+}
+
+export function fleetPausedFinishing(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Finishing what they started";
+    case 'es': return "Terminan lo que empezaron";
+  }
+}
+
+export function fleetOffCut(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "cut";
+    case 'es': return "cortado";
+  }
+}
+
+export function fleetOffNeedsYou(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Start Fleet to answer or resume it.";
+    case 'es': return "Inicia Fleet para responder o reanudarlo.";
+  }
+}
+
+export function fleetOffGoesOn(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It goes on in the same session when you start Fleet.";
+    case 'es': return "Sigue en la misma sesión cuando inicies Fleet.";
+  }
+}
+
+export function fleetStoppingFinishing(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Finishing their step";
+    case 'es': return "Terminan su paso";
+  }
+}
+
+export function fleetStoppingRoom(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Nothing new starts: Fleet is stopping.";
+    case 'es': return "No empieza nada nuevo: Fleet se está deteniendo.";
+  }
+}
+
+export function fleetStoppingStep(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet is stopping: this step ends and the next one waits.";
+    case 'es': return "Fleet se está deteniendo: este paso termina y el siguiente espera.";
+  }
+}
+
+export function fleetStoppingAnswer(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet is stopping: it takes the answer once it runs again. Your draft stays.";
+    case 'es': return "Fleet se está deteniendo: recibe la respuesta cuando vuelva a estar en marcha. Tu borrador se conserva.";
+  }
+}
+
+export function fleetStoppingResume(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet is stopping: you can resume it once it starts again.";
+    case 'es': return "Fleet se está deteniendo: podrás reanudarlo cuando vuelva a iniciar.";
+  }
+}
+
+export function fleetStoppingRefused(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet is stopping, so nothing was sent. Send it again once it runs.";
+    case 'es': return "Fleet se está deteniendo, así que no se envió nada. Vuelve a enviarlo cuando esté en marcha.";
   }
 }
 
@@ -3036,62 +3274,6 @@ export function aboutLinkGitHub(locale: string): string {
   }
 }
 
-export function emptyReviewNotStartedTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Review has not started";
-    case 'es': return "La revisión no ha empezado";
-  }
-}
-
-export function emptyReviewNotStartedLine(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "It starts when every slice is merged.";
-    case 'es': return "Empieza cuando todos los slices estén fusionados.";
-  }
-}
-
-export function emptyNoFilesChangedTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No files changed yet";
-    case 'es': return "Aún no hay archivos modificados";
-  }
-}
-
-export function emptyNoFilesChangedLine(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "They appear here as soon as an agent edits one.";
-    case 'es': return "Aparecerán aquí en cuanto un agente edite alguno.";
-  }
-}
-
-export function emptyNoSlicesTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No slices yet";
-    case 'es': return "Aún no hay slices";
-  }
-}
-
-export function emptyNoSlicesLine(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Fleet splits the epic into slices before it starts shipping.";
-    case 'es': return "Fleet divide el epic en slices antes de empezar a entregar.";
-  }
-}
-
-export function emptyWaitingForSlotTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Waiting for a free slot";
-    case 'es': return "Esperando un slot libre";
-  }
-}
-
-export function emptyWaitingForSlotLine(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No agent has started. It begins when a slot is free.";
-    case 'es': return "Ningún agente ha empezado. Empieza cuando haya un slot libre.";
-  }
-}
-
 export function emptyNothingWaitingTitle(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Nothing waiting";
@@ -3512,31 +3694,10 @@ export function sessionRoleFix(locale: string): string {
   }
 }
 
-export function sessionPlaceShip(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Ship";
-    case 'es': return "Ship";
-  }
-}
-
-export function sessionPlaceReview(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Review";
-    case 'es': return "Revisión";
-  }
-}
-
 export function sessionPlaceFix(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Fix";
-    case 'es': return "Corrección";
-  }
-}
-
-export function sessionPlaceRound(locale: string, args: { round: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Round " + args.round;
-    case 'es': return "Ronda " + args.round;
+    case 'es': return "Arreglo";
   }
 }
 
@@ -3582,69 +3743,6 @@ export function sessionCiOther(locale: string, args: { verdict: string }): strin
   }
 }
 
-export function sessionEarlierTitle(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " earlier session", "other": formatNumber(locale, args.count) + " earlier sessions" });
-    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " sesión anterior", "other": formatNumber(locale, args.count) + " sesiones anteriores" });
-  }
-}
-
-export function sessionSince(locale: string, args: { time: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "since " + args.time;
-    case 'es': return "desde " + args.time;
-  }
-}
-
-export function sessionAccount(locale: string, args: { name: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "account " + args.name;
-    case 'es': return "cuenta " + args.name;
-  }
-}
-
-export function sessionStopped(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "stopped";
-    case 'es': return "detenida";
-  }
-}
-
-export function sessionStoppedReason(locale: string, args: { reason: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "stopped, " + args.reason;
-    case 'es': return "detenida, " + args.reason;
-  }
-}
-
-export function sessionNounCall(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "call", "other": "calls" });
-    case 'es': return pluralOf(locale, args.count, { "one": "llamada", "other": "llamadas" });
-  }
-}
-
-export function sessionNounEdit(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "edit", "other": "edits" });
-    case 'es': return pluralOf(locale, args.count, { "one": "edición", "other": "ediciones" });
-  }
-}
-
-export function sessionNounTestRun(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "test run", "other": "test runs" });
-    case 'es': return pluralOf(locale, args.count, { "one": "ejecución de tests", "other": "ejecuciones de tests" });
-  }
-}
-
-export function sessionNounError(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "error", "other": "errors" });
-    case 'es': return pluralOf(locale, args.count, { "one": "error", "other": "errores" });
-  }
-}
-
 export function sessionCountsToolCalls(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " tool call", "other": formatNumber(locale, args.count) + " tool calls" });
@@ -3673,52 +3771,10 @@ export function sessionCountsErrors(locale: string, args: { count: number }): st
   }
 }
 
-export function sessionRowOpen(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Open";
-    case 'es': return "Abierto";
-  }
-}
-
-export function sessionRowFolded(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Folded";
-    case 'es': return "Plegado";
-  }
-}
-
-export function sessionHintFold(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Folds this session";
-    case 'es': return "Pliega esta sesión";
-  }
-}
-
 export function sessionHintOpen(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Opens this session";
     case 'es': return "Abre esta sesión";
-  }
-}
-
-export function sessionHintEarlierFold(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Folds these sessions";
-    case 'es': return "Pliega estas sesiones";
-  }
-}
-
-export function sessionHintEarlierShow(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Shows these sessions";
-    case 'es': return "Muestra estas sesiones";
-  }
-}
-
-export function sessionAgentWorking(locale: string, args: { agent: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.agent + " · working";
-    case 'es': return args.agent + " · trabajando";
   }
 }
 
@@ -4660,6 +4716,13 @@ export function sidebarStopped(locale: string): string {
   }
 }
 
+export function sidebarStopping(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Stopping";
+    case 'es': return "Deteniendo";
+  }
+}
+
 export function sidebarProblem(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Problem";
@@ -4676,15 +4739,120 @@ export function sidebarConnecting(locale: string): string {
 
 export function sidebarGroupNeedsAttention(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Needs attention";
-    case 'es': return "Requieren atención";
+    case 'en': return "Needs you";
+    case 'es': return "Te necesitan";
   }
 }
 
 export function sidebarGroupUpNext(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Up next";
-    case 'es': return "A continuación";
+    case 'es': return "En cola";
+  }
+}
+
+export function sidebarGroupWorking(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Working";
+    case 'es': return "Trabajando";
+  }
+}
+
+export function sidebarGroupPaused(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Waits until you resume";
+    case 'es': return "Espera a que reanudes";
+  }
+}
+
+export function sidebarGroupStopping(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Waits until you start";
+    case 'es': return "Espera a que inicies";
+  }
+}
+
+export function sidebarGroupFinished(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Finished";
+    case 'es': return "Terminados";
+  }
+}
+
+export function sidebarGroupCountOf(locale: string, args: { count: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return formatNumber(locale, args.count) + " of " + formatNumber(locale, args.total);
+    case 'es': return formatNumber(locale, args.count) + " de " + formatNumber(locale, args.total);
+  }
+}
+
+export function sidebarAsks(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Asks you";
+    case 'es': return "Te pregunta";
+  }
+}
+
+export function sidebarDecide(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "You decide";
+    case 'es': return "Decide tú";
+  }
+}
+
+export function sidebarNoQuota(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No quota";
+    case 'es': return "Sin cuota";
+  }
+}
+
+export function sidebarFailed(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Failed";
+    case 'es': return "Falló";
+  }
+}
+
+export function sidebarNoAgreement(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " review, no agreement", "other": formatNumber(locale, args.count) + " reviews, no agreement" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " revisión sin acuerdo", "other": formatNumber(locale, args.count) + " revisiones sin acuerdo" });
+  }
+}
+
+export function sidebarSingleIssue(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "single issue";
+    case 'es': return "issue suelto";
+  }
+}
+
+export function sidebarQueuePlace(locale: string, args: { kind: 'one' | 'two' | 'few' | 'other'; place: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "one": args.place + "st", "two": args.place + "nd", "few": args.place + "rd", "other": args.place + "th" })[args.kind];
+    case 'es': return ({ "one": args.place + ".º", "two": args.place + ".º", "few": args.place + ".º", "other": args.place + ".º" })[args.kind];
+  }
+}
+
+export function sidebarStartFleet(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Start Fleet";
+    case 'es': return "Iniciar Fleet";
+  }
+}
+
+export function sidebarPauseFleet(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Pause Fleet";
+    case 'es': return "Pausar Fleet";
+  }
+}
+
+export function sidebarResumeFleet(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Resume Fleet";
+    case 'es': return "Reanudar Fleet";
   }
 }
 
@@ -4692,27 +4860,6 @@ export function sidebarGroupReadyForTest(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Ready for test";
     case 'es': return "Listos para probar";
-  }
-}
-
-export function sidebarGroupDone(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Done";
-    case 'es': return "Hechos";
-  }
-}
-
-export function sidebarGroupCancelled(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Cancelled";
-    case 'es': return "Cancelados";
-  }
-}
-
-export function sidebarPrMerged(locale: string, args: { number: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "PR #" + args.number + " merged";
-    case 'es': return "PR #" + args.number + " fusionado";
   }
 }
 
@@ -4727,13 +4874,6 @@ export function sidebarCancelled(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "cancelled";
     case 'es': return "cancelado";
-  }
-}
-
-export function sidebarWaitingForSlot(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "waiting for a slot";
-    case 'es': return "esperando un slot";
   }
 }
 
@@ -4753,22 +4893,22 @@ export function sidebarReadyForTest(locale: string): string {
 
 export function sidebarStageShip(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "ship";
-    case 'es': return "ship";
+    case 'en': return "building";
+    case 'es': return "construyendo";
   }
 }
 
 export function sidebarStageReview(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "review";
-    case 'es': return "revisión";
+    case 'en': return "reviewing";
+    case 'es': return "revisando";
   }
 }
 
 export function sidebarStageFix(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "fix";
-    case 'es': return "corrección";
+    case 'en': return "fixing";
+    case 'es': return "arreglando";
   }
 }
 
@@ -4781,15 +4921,15 @@ export function sidebarStageStarting(locale: string): string {
 
 export function sidebarStageRound(locale: string, args: { stage: string; round: number; max: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return args.stage + " · round " + formatNumber(locale, args.round) + "/" + formatNumber(locale, args.max);
-    case 'es': return args.stage + " · ronda " + formatNumber(locale, args.round) + "/" + formatNumber(locale, args.max);
+    case 'en': return args.stage + " · " + formatNumber(locale, args.round) + " of " + formatNumber(locale, args.max);
+    case 'es': return args.stage + " · " + formatNumber(locale, args.round) + " de " + formatNumber(locale, args.max);
   }
 }
 
 export function sidebarStageSlices(locale: string, args: { stage: string; done: number; total: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return args.stage + " · " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total) + " slices";
-    case 'es': return args.stage + " · " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total) + " slices";
+    case 'en': return args.stage + " · " + formatNumber(locale, args.done) + " of " + formatNumber(locale, args.total);
+    case 'es': return args.stage + " · " + formatNumber(locale, args.done) + " de " + formatNumber(locale, args.total);
   }
 }
 
@@ -4860,6 +5000,13 @@ export function sidebarNeedLeadLimit(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "lead review limit reached";
     case 'es': return "límite de la revisión líder alcanzado";
+  }
+}
+
+export function sidebarNeedEngineError(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet error";
+    case 'es': return "error de Fleet";
   }
 }
 
@@ -7985,6 +8132,55 @@ export function chatDiagramFit(locale: string): string {
   }
 }
 
+export function chatPageExpand(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Expand the page";
+    case 'es': return "Ampliar la página";
+  }
+}
+
+export function chatPageLinkCopy(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Copy Link";
+    case 'es': return "Copiar enlace";
+  }
+}
+
+export function chatPageLinkOpen(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open in the browser";
+    case 'es': return "Abrir en el navegador";
+  }
+}
+
+export function chatPageLinkTitle(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open " + args.host + "?";
+    case 'es': return "¿Abrir " + args.host + "?";
+  }
+}
+
+export function chatPageLinkTooLong(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "This address is too long to show whole, so it does not open from here.";
+    case 'es': return "Esta dirección es demasiado larga para mostrarla entera, así que no se abre desde acá.";
+  }
+}
+
+export function chatPageLoading(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Loading the page";
+    case 'es': return "Cargando la página";
+  }
+}
+
+export function chatPageNotDrawn(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The page could not be drawn";
+    case 'es': return "No se pudo dibujar la página";
+  }
+}
+
 export function chatAlertNote(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Note";
@@ -8995,8 +9191,8 @@ export function epicsSlicesLine(locale: string, args: { done: number; total: num
 
 export function epicsRoundLine(locale: string, args: { round: number; max: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return "round " + formatNumber(locale, args.round) + "/" + formatNumber(locale, args.max);
-    case 'es': return "ronda " + formatNumber(locale, args.round) + "/" + formatNumber(locale, args.max);
+    case 'en': return "review " + formatNumber(locale, args.round) + " of " + formatNumber(locale, args.max);
+    case 'es': return "revisión " + formatNumber(locale, args.round) + " de " + formatNumber(locale, args.max);
   }
 }
 
@@ -9014,13 +9210,6 @@ export function epicsBlockersOpen(locale: string, args: { count: number }): stri
   }
 }
 
-export function epicsNoBlockers(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "no blockers";
-    case 'es': return "sin bloqueantes";
-  }
-}
-
 export function epicsRepos(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " repo", "other": formatNumber(locale, args.count) + " repos" });
@@ -9032,34 +9221,6 @@ export function epicsUptime(locale: string, args: { duration: string }): string 
   switch (languageOf(locale)) {
     case 'en': return "up " + args.duration;
     case 'es': return "en marcha desde hace " + args.duration;
-  }
-}
-
-export function epicsNextCheckLine(locale: string, args: { duration: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "next check in " + args.duration;
-    case 'es': return "próxima comprobación en " + args.duration;
-  }
-}
-
-export function epicsNextCheckIn(locale: string, args: { duration: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "in " + args.duration;
-    case 'es': return "en " + args.duration;
-  }
-}
-
-export function epicsNextCheckNow(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "checking now";
-    case 'es': return "comprobando ahora";
-  }
-}
-
-export function epicsNextCheckStarting(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "starting";
-    case 'es': return "iniciando";
   }
 }
 
@@ -9086,8 +9247,8 @@ export function epicsSince(locale: string, args: { time: string }): string {
 
 export function epicsMenuNeedsAttention(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "needs attention";
-    case 'es': return "requiere atención";
+    case 'en': return "needs you";
+    case 'es': return "te necesita";
   }
 }
 
@@ -9114,8 +9275,8 @@ export function epicsMenuMore(locale: string, args: { count: number }): string {
 
 export function epicsResumeWordsReviewLimit(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "Resuming gives the epic " + formatNumber(locale, args.count) + " new review round.", "other": "Resuming gives the epic " + formatNumber(locale, args.count) + " new review rounds." });
-    case 'es': return pluralOf(locale, args.count, { "one": "Reanudar le da al epic " + formatNumber(locale, args.count) + " ronda de revisión nueva.", "other": "Reanudar le da al epic " + formatNumber(locale, args.count) + " rondas de revisión nuevas." });
+    case 'en': return pluralOf(locale, args.count, { "one": "Resuming gives the epic " + formatNumber(locale, args.count) + " more review.", "other": "Resuming gives the epic " + formatNumber(locale, args.count) + " more reviews." });
+    case 'es': return pluralOf(locale, args.count, { "one": "Reanudar le da al epic " + formatNumber(locale, args.count) + " revisión más.", "other": "Reanudar le da al epic " + formatNumber(locale, args.count) + " revisiones más." });
   }
 }
 
@@ -9126,10 +9287,10 @@ export function epicsResumeWordsAgentNeedsHuman(locale: string): string {
   }
 }
 
-export function epicsResumeWordsFixCause(locale: string): string {
+export function epicsResumeWordsTriageHuman(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Fix the cause first, then resume to start the epic again from ship.";
-    case 'es': return "Corrige primero la causa y luego reanuda para empezar el epic de nuevo desde ship.";
+    case 'en': return "Answer on the issue first, then resume.";
+    case 'es': return "Responde primero en el issue y luego reanuda.";
   }
 }
 
@@ -9137,6 +9298,62 @@ export function epicsResumeWordsOther(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Deal with the cause first, then resume.";
     case 'es': return "Ocúpate primero de la causa y luego reanuda.";
+  }
+}
+
+export function epicsErrorRetriesExhausted(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The agent failed every time it was tried again. Fix what failed, then resume.";
+    case 'es': return "El agente falló cada vez que se volvió a intentar. Corrige lo que falló y reanuda.";
+  }
+}
+
+export function epicsErrorTimeout(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The agent ran past the time limit for one run. Raise “Time per agent run” in Settings › Behavior, then resume.";
+    case 'es': return "El agente superó el tiempo máximo de una ejecución. Sube “Tiempo por ejecución del agente” en Ajustes › Comportamiento y reanuda.";
+  }
+}
+
+export function epicsErrorAuth(locale: string, args: { which: 'identity' | 'account' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "identity": "Fleet could not use the agent’s GitHub identity: it was removed, or no token could be made for it. Fix it in Settings › Identities, then resume.", "account": "The agent’s account was refused. Sign in to it again in Settings › Providers, then resume.", "other": "Sign in to the agent’s account in Settings › Providers, or fix its GitHub identity in Settings › Identities, then resume." })[args.which];
+    case 'es': return ({ "identity": "Fleet no pudo usar la identidad de GitHub del agente: ya no está o no se pudo crear su token. Arréglala en Ajustes › Identidades y reanuda.", "account": "La cuenta del agente fue rechazada. Vuelve a iniciar sesión en Ajustes › Proveedores y reanuda.", "other": "Inicia sesión en la cuenta del agente en Ajustes › Proveedores, o arregla su identidad de GitHub en Ajustes › Identidades, y reanuda." })[args.which];
+  }
+}
+
+export function epicsErrorWorkspace(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet could not set up the folder it works in. Free the branch or fix the project’s folder, then resume.";
+    case 'es': return "Fleet no pudo preparar la carpeta donde trabaja. Libera la rama o arregla la carpeta del proyecto y reanuda.";
+  }
+}
+
+export function epicsErrorPrInvalid(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet cannot use the pull request as it is. Check that it exists, is open, closes this epic and has stopped changing, then resume.";
+    case 'es': return "Fleet no puede usar el pull request así. Comprueba que exista, esté abierto, cierre este epic y haya dejado de cambiar, y reanuda.";
+  }
+}
+
+export function epicsErrorSkillMissing(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The agent’s account does not have a skill this stage needs. Install it, or choose another in Settings › Roles, then resume.";
+    case 'es': return "A la cuenta del agente le falta un skill que esta etapa necesita. Instálalo o elige otro en Ajustes › Roles y reanuda.";
+  }
+}
+
+export function epicsErrorEngine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet hit an unexpected error. Resume to try again, and report it if it stops here again.";
+    case 'es': return "Fleet tuvo un error inesperado. Reanuda para intentarlo otra vez y repórtalo si vuelve a detenerse aquí.";
+  }
+}
+
+export function epicsErrorReviewersFailed(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The review could not close without every verdict it needed. Fix what each reviewer reports, then resume.";
+    case 'es': return "La revisión no pudo cerrar sin todos los veredictos que necesitaba. Corrige lo que indica cada revisor y reanuda.";
   }
 }
 
@@ -9149,15 +9366,15 @@ export function epicsResumeSheetLabel(locale: string): string {
 
 export function epicsResumeSheetStart(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "The epic starts again from ship, reusing its worktree and its pull request.";
-    case 'es': return "El epic empieza de nuevo desde ship, reutilizando su worktree y su pull request.";
+    case 'en': return "The epic starts again from the build, reusing its worktree and its pull request.";
+    case 'es': return "El epic empieza de nuevo desde la construcción, reutilizando su worktree y su pull request.";
   }
 }
 
 export function epicsResumeSheetRounds(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "The review rounds start over.";
-    case 'es': return "Las rondas de revisión empiezan de cero.";
+    case 'en': return "The review count starts over.";
+    case 'es': return "La cuenta de revisiones empieza de cero.";
   }
 }
 
@@ -9371,153 +9588,6 @@ export function epicsLaneResumed(locale: string, args: { count: number }): strin
   }
 }
 
-export function epicsGroupMerged(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Merged";
-    case 'es': return "Fusionados";
-  }
-}
-
-export function epicsGroupInProgress(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "In progress";
-    case 'es': return "En curso";
-  }
-}
-
-export function epicsGroupPending(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Pending";
-    case 'es': return "Pendientes";
-  }
-}
-
-export function epicsSlicesUnavailableTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Slice list unavailable";
-    case 'es': return "Lista de slices no disponible";
-  }
-}
-
-export function epicsSlicesReadingTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Reading the slices";
-    case 'es': return "Leyendo los slices";
-  }
-}
-
-export function epicsSlicesUnavailableLine(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "This Carrier shares totals only. The count above still updates.";
-    case 'es': return "Este Carrier solo comparte totales. El conteo de arriba se sigue actualizando.";
-  }
-}
-
-export function epicsSlicesReadingLine(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Fleet has not read them from GitHub yet. They appear after its next check.";
-    case 'es': return "Fleet aún no los ha leído de GitHub. Aparecen después de su próxima comprobación.";
-  }
-}
-
-export function epicsSlicesAllMerged(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "all merged";
-    case 'es': return "todos fusionados";
-  }
-}
-
-export function epicsSlicesMerged(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "merged";
-    case 'es': return "fusionados";
-  }
-}
-
-export function epicsSliceLaneHint(locale: string, args: { number: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "lane " + formatNumber(locale, args.number);
-    case 'es': return "carril " + formatNumber(locale, args.number);
-  }
-}
-
-export function epicsSliceReady(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "ready to start";
-    case 'es': return "listo para empezar";
-  }
-}
-
-export function epicsSliceAfter(locale: string, args: { blockers: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "after " + args.blockers;
-    case 'es': return "después de " + args.blockers;
-  }
-}
-
-export function epicsSlicesTotal(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Total";
-    case 'es': return "Total";
-  }
-}
-
-export function epicsSlicesRingSpoken(locale: string, args: { centre: string; caption: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.centre + " slices, " + args.caption;
-    case 'es': return args.centre + " slices, " + args.caption;
-  }
-}
-
-export function epicsDetailsGroupTiming(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Timing";
-    case 'es': return "Tiempos";
-  }
-}
-
-export function epicsDetailsGroupProgress(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Progress";
-    case 'es': return "Progreso";
-  }
-}
-
-export function epicsDetailsGroupRun(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Run";
-    case 'es': return "Ejecución";
-  }
-}
-
-export function epicsDetailsLabelStage(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Stage";
-    case 'es': return "Etapa";
-  }
-}
-
-export function epicsDetailsLabelLastActivity(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Last activity";
-    case 'es': return "Última actividad";
-  }
-}
-
-export function epicsDetailsLabelStarted(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Started";
-    case 'es': return "Inicio";
-  }
-}
-
-export function epicsDetailsLabelTotalTime(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Total time";
-    case 'es': return "Tiempo total";
-  }
-}
-
 export function epicsDetailsLabelSlices(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Slices";
@@ -9525,227 +9595,10 @@ export function epicsDetailsLabelSlices(locale: string): string {
   }
 }
 
-export function epicsDetailsLabelReviewRound(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Review round";
-    case 'es': return "Ronda de revisión";
-  }
-}
-
-export function epicsDetailsLabelBlockers(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Blockers";
-    case 'es': return "Bloqueantes";
-  }
-}
-
-export function epicsDetailsLabelPullRequest(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Pull request";
-    case 'es': return "Pull request";
-  }
-}
-
-export function epicsDetailsLabelChecks(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Checks";
-    case 'es': return "Checks";
-  }
-}
-
 export function epicsDetailsLabelBranch(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Branch";
     case 'es': return "Rama";
-  }
-}
-
-export function epicsDetailsLabelAgent(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Agent";
-    case 'es': return "Agente";
-  }
-}
-
-export function epicsDetailsLabelLanes(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Lanes";
-    case 'es': return "Carriles";
-  }
-}
-
-export function epicsDetailsLabelRepository(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Repository";
-    case 'es': return "Repositorio";
-  }
-}
-
-export function epicsDetailsStage(locale: string, args: { stage: 'ship' | 'review' | 'fix' }): string {
-  switch (languageOf(locale)) {
-    case 'en': return ({ "ship": "Shipping", "review": "In review", "fix": "Fixing" })[args.stage];
-    case 'es': return ({ "ship": "Entregando", "review": "En revisión", "fix": "Corrigiendo" })[args.stage];
-  }
-}
-
-export function epicsDetailsNeedsYou(locale: string, args: { stage: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.stage + " · needs you";
-    case 'es': return args.stage + " · te necesita";
-  }
-}
-
-export function epicsDetailsFinished(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Finished";
-    case 'es': return "Terminado";
-  }
-}
-
-export function epicsDetailsNoMovement(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "no movement since";
-    case 'es': return "sin movimiento desde";
-  }
-}
-
-export function epicsDetailsAgentOutput(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "agent output";
-    case 'es': return "salida del agente";
-  }
-}
-
-export function epicsDetailsNoActivity(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No activity yet";
-    case 'es': return "Aún no hay actividad";
-  }
-}
-
-export function epicsDetailsRoundAfterShip(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "starts after ship";
-    case 'es': return "empieza después de ship";
-  }
-}
-
-export function epicsDetailsRoundLimit(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "limit reached";
-    case 'es': return "límite alcanzado";
-  }
-}
-
-export function epicsDetailsInProgress(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "in progress";
-    case 'es': return "en curso";
-  }
-}
-
-export function epicsDetailsRoundCancelled(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "cancelled";
-    case 'es': return "cancelada";
-  }
-}
-
-export function epicsDetailsRoundApproved(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "approved";
-    case 'es': return "aprobada";
-  }
-}
-
-export function epicsDetailsOf(locale: string, args: { done: number; total: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return formatNumber(locale, args.done) + " of " + formatNumber(locale, args.total);
-    case 'es': return formatNumber(locale, args.done) + " de " + formatNumber(locale, args.total);
-  }
-}
-
-export function epicsDetailsLeft(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return formatNumber(locale, args.count) + " left";
-    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " restante", "other": formatNumber(locale, args.count) + " restantes" });
-  }
-}
-
-export function epicsDetailsNoneOpen(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "none open";
-    case 'es': return "ninguno abierto";
-  }
-}
-
-export function epicsDetailsBlockersOpen(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "open", "other": "open" });
-    case 'es': return pluralOf(locale, args.count, { "one": "abierto", "other": "abiertos" });
-  }
-}
-
-export function epicsDetailsNone(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "none";
-    case 'es': return "ninguno";
-  }
-}
-
-export function epicsDetailsOpensOnGithub(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "opens on GitHub";
-    case 'es': return "se abre en GitHub";
-  }
-}
-
-export function epicsDetailsOpensWhenMerged(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "opens when every slice is merged";
-    case 'es': return "se abre cuando todos los slices estén fusionados";
-  }
-}
-
-export function epicsDetailsNotYet(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "not yet";
-    case 'es': return "todavía no";
-  }
-}
-
-export function epicsDetailsOnThePr(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "on the PR";
-    case 'es': return "en el PR";
-  }
-}
-
-export function epicsDetailsChecksPassing(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return formatNumber(locale, args.count) + " passing";
-    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " aprobado", "other": formatNumber(locale, args.count) + " aprobados" });
-  }
-}
-
-export function epicsDetailsChecksFailing(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return formatNumber(locale, args.count) + " failing";
-    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " fallido", "other": formatNumber(locale, args.count) + " fallidos" });
-  }
-}
-
-export function epicsDetailsChecksPending(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return formatNumber(locale, args.count) + " pending";
-    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " pendiente", "other": formatNumber(locale, args.count) + " pendientes" });
-  }
-}
-
-export function epicsDetailsNoChecks(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "no checks";
-    case 'es': return "sin checks";
   }
 }
 
@@ -9791,17 +9644,10 @@ export function epicsCardPr(locale: string): string {
   }
 }
 
-export function epicsStepQueued(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Queued";
-    case 'es': return "En cola";
-  }
-}
-
 export function epicsStepReviewFix(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Review / Fix";
-    case 'es': return "Revisión / Corrección";
+    case 'es': return "Revisión / Arreglo";
   }
 }
 
@@ -9809,13 +9655,6 @@ export function epicsStepReady(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Ready";
     case 'es': return "Listo";
-  }
-}
-
-export function epicsStepCancelled(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "cancelled";
-    case 'es': return "cancelado";
   }
 }
 
@@ -9829,7 +9668,7 @@ export function epicsQueuePlace(locale: string, args: { kind: 'one' | 'two' | 'f
 export function epicsStatusUpNext(locale: string, args: { place: string }): string {
   switch (languageOf(locale)) {
     case 'en': return "Up next · " + args.place;
-    case 'es': return "A continuación · " + args.place;
+    case 'es': return "En cola · " + args.place;
   }
 }
 
@@ -9849,8 +9688,8 @@ export function epicsStatusRunning(locale: string, args: { line: string }): stri
 
 export function epicsStatusNeedsAttention(locale: string, args: { line: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Needs attention · " + args.line;
-    case 'es': return "Requiere atención · " + args.line;
+    case 'en': return "Needs you · " + args.line;
+    case 'es': return "Te necesita · " + args.line;
   }
 }
 
@@ -9861,45 +9700,52 @@ export function epicsTitleFallback(locale: string, args: { issue: string }): str
   }
 }
 
-export function epicsTabAgentOutput(locale: string): string {
+export function epicsSessionAgentOf(locale: string, args: { title: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Agent output";
-    case 'es': return "Salida del agente";
+    case 'en': return "Agent of " + args.title;
+    case 'es': return "Agente de " + args.title;
   }
 }
 
-export function epicsTabFilesChanged(locale: string): string {
+export function epicsSessionUnreadable(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Files changed";
-    case 'es': return "Archivos modificados";
+    case 'en': return "Could not read this session. Trying again…";
+    case 'es': return "No se pudo leer esta sesión. Se intenta otra vez…";
   }
 }
 
-export function epicsTabSlices(locale: string): string {
+export function epicsSessionNoTranscript(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Slices";
-    case 'es': return "Slices";
+    case 'en': return "The transcript of this session was not kept.";
+    case 'es': return "No se guardó la transcripción de esta sesión.";
   }
 }
 
-export function epicsTabReview(locale: string): string {
+export function epicsSessionFleetOff(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Review";
-    case 'es': return "Revisión";
+    case 'en': return "Fleet is stopped. The transcript can be read once it starts.";
+    case 'es': return "Fleet está detenido. La transcripción se puede leer cuando inicie.";
   }
 }
 
-export function epicsTabDetails(locale: string): string {
+export function epicsSessionBack(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Details";
-    case 'es': return "Detalles";
+    case 'en': return "Back";
+    case 'es': return "Volver";
+  }
+}
+
+export function epicsSessionReadOnly(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "This session is read-only.";
+    case 'es': return "Esta sesión es de solo lectura.";
   }
 }
 
 export function epicsStateNeedsAttention(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Needs attention";
-    case 'es': return "Requiere atención";
+    case 'en': return "Needs you";
+    case 'es': return "Te necesita";
   }
 }
 
@@ -9913,7 +9759,7 @@ export function epicsStateRunning(locale: string): string {
 export function epicsStateUpNext(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Up next";
-    case 'es': return "A continuación";
+    case 'es': return "En cola";
   }
 }
 
@@ -9980,17 +9826,731 @@ export function epicsStepSpokenCancelled(locale: string): string {
   }
 }
 
-export function epicsOpenIssue(locale: string): string {
+export function epicsTimelineNoun(locale: string, args: { kind: 'queued' | 'triage' | 'refine' | 'build' | 'review' | 'final' | 'ready' | 'merged' | 'other' }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Open issue";
-    case 'es': return "Abrir issue";
+    case 'en': return ({ "queued": "Up next", "triage": "Triage", "refine": "Refine", "build": "Build", "review": "Review", "final": "Final review", "ready": "Ready for test", "merged": "Merged", "other": "Cancelled" })[args.kind];
+    case 'es': return ({ "queued": "En cola", "triage": "Triaje", "refine": "Refinamiento", "build": "Construcción", "review": "Revisión", "final": "Revisión final", "ready": "Listo para probar", "merged": "Fusionado", "other": "Cancelado" })[args.kind];
   }
 }
 
-export function epicsOpenPr(locale: string): string {
+export function epicsTimelineVerb(locale: string, args: { kind: 'triage' | 'refine' | 'build' | 'fix' | 'other' }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Open PR";
-    case 'es': return "Abrir PR";
+    case 'en': return ({ "triage": "Triaging", "refine": "Refining", "build": "Building", "fix": "Fixing", "other": "Reviewing" })[args.kind];
+    case 'es': return ({ "triage": "Evaluando", "refine": "Refinando", "build": "Construyendo", "fix": "Arreglando", "other": "Revisando" })[args.kind];
+  }
+}
+
+export function epicsTimelineReview(locale: string, args: { number: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Review " + formatNumber(locale, args.number);
+    case 'es': return "Revisión " + formatNumber(locale, args.number);
+  }
+}
+
+export function epicsTimelineReviewOf(locale: string, args: { number: number; max: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "review " + formatNumber(locale, args.number) + " of " + formatNumber(locale, args.max);
+    case 'es': return "revisión " + formatNumber(locale, args.number) + " de " + formatNumber(locale, args.max);
+  }
+}
+
+export function epicsTimelineReviewTitleOf(locale: string, args: { number: number; max: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Review " + formatNumber(locale, args.number) + " of " + formatNumber(locale, args.max);
+    case 'es': return "Revisión " + formatNumber(locale, args.number) + " de " + formatNumber(locale, args.max);
+  }
+}
+
+export function epicsTimelineSlices(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " slice", "other": formatNumber(locale, args.count) + " slices" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " slice", "other": formatNumber(locale, args.count) + " slices" });
+  }
+}
+
+export function epicsTimelineReviews(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " review", "other": formatNumber(locale, args.count) + " reviews" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " revisión", "other": formatNumber(locale, args.count) + " revisiones" });
+  }
+}
+
+export function epicsTimelineChanges(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " change", "other": formatNumber(locale, args.count) + " changes" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " cambio", "other": formatNumber(locale, args.count) + " cambios" });
+  }
+}
+
+export function epicsTimelineChangesFixed(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " change, fixed", "other": formatNumber(locale, args.count) + " changes, fixed" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " cambio, arreglado", "other": formatNumber(locale, args.count) + " cambios, arreglados" });
+  }
+}
+
+export function epicsTimelineChangesAsked(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "changes requested";
+    case 'es': return "cambios pedidos";
+  }
+}
+
+export function epicsTimelineApproved(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "approved";
+    case 'es': return "aprobado";
+  }
+}
+
+export function epicsTimelineContained(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "contained";
+    case 'es': return "acotado";
+  }
+}
+
+export function epicsTimelineShaping(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "needs shaping";
+    case 'es': return "falta definir";
+  }
+}
+
+export function epicsTimelineWork(locale: string, args: { duration: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.duration + " of work";
+    case 'es': return args.duration + " de trabajo";
+  }
+}
+
+export function epicsTimelineIn(locale: string, args: { duration: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "in " + args.duration;
+    case 'es': return "en " + args.duration;
+  }
+}
+
+export function epicsTimelineUnanswered(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " suggestion was left unanswered.", "other": formatNumber(locale, args.count) + " suggestions were left unanswered." });
+    case 'es': return pluralOf(locale, args.count, { "one": "Quedó " + formatNumber(locale, args.count) + " sugerencia sin atender.", "other": "Quedaron " + formatNumber(locale, args.count) + " sugerencias sin atender." });
+  }
+}
+
+export function epicsTimelineOpenPr(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open the pull request";
+    case 'es': return "Abrir el pull request";
+  }
+}
+
+export function epicsTimelineBuildingSlices(locale: string, args: { done: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Building the epic: " + formatNumber(locale, args.done) + " of " + formatNumber(locale, args.total) + " slices done";
+    case 'es': return "Construye el epic: " + formatNumber(locale, args.done) + " de " + formatNumber(locale, args.total) + " slices listos";
+  }
+}
+
+export function epicsTimelineMaking(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Making the change";
+    case 'es': return "Hace el cambio";
+  }
+}
+
+export function epicsTimelineFixing(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "=0": "Fixing the changes", "one": "Fixing the change", "other": "Fixing the " + formatNumber(locale, args.count) + " changes" });
+    case 'es': return pluralOf(locale, args.count, { "=0": "Arregla los cambios", "one": "Arregla el cambio", "other": "Arregla los " + formatNumber(locale, args.count) + " cambios" });
+  }
+}
+
+export function epicsTimelineCheckingFixes(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "=0": "Checking the fixes", "one": "Checking the fix", "other": "Checking the " + formatNumber(locale, args.count) + " fixes" });
+    case 'es': return pluralOf(locale, args.count, { "=0": "Comprueba los arreglos", "one": "Comprueba el arreglo", "other": "Comprueba los " + formatNumber(locale, args.count) + " arreglos" });
+  }
+}
+
+export function epicsTimelineAttending(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": "Working on the suggestion", "other": "Working on the " + formatNumber(locale, args.count) + " suggestions" });
+    case 'es': return pluralOf(locale, args.count, { "one": "Atiende la sugerencia", "other": "Atiende las " + formatNumber(locale, args.count) + " sugerencias" });
+  }
+}
+
+export function epicsTimelineApprovedSuggestions(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": "approved, " + formatNumber(locale, args.count) + " suggestion", "other": "approved, " + formatNumber(locale, args.count) + " suggestions" });
+    case 'es': return pluralOf(locale, args.count, { "one": "aprobado, " + formatNumber(locale, args.count) + " sugerencia", "other": "aprobado, " + formatNumber(locale, args.count) + " sugerencias" });
+  }
+}
+
+export function epicsTimelineLooking(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Looking at the pull request";
+    case 'es': return "Mira el pull request";
+  }
+}
+
+export function epicsTimelineLookingWhole(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Looking at the whole pull request";
+    case 'es': return "Mira el pull request completo";
+  }
+}
+
+export function epicsTimelineDeciding(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Deciding whether it can be done without you";
+    case 'es': return "Decide si puede hacerse sin ti";
+  }
+}
+
+export function epicsTimelineSettling(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Settling what changes and what does not";
+    case 'es': return "Precisa qué se cambia y qué no";
+  }
+}
+
+export function epicsTimelineLeadReviewer(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Lead reviewer";
+    case 'es': return "Revisor líder";
+  }
+}
+
+export function epicsTimelineWaitingForYou(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "waiting for you";
+    case 'es': return "te espera";
+  }
+}
+
+export function epicsTimelineAsked(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "asked";
+    case 'es': return "preguntó";
+  }
+}
+
+export function epicsTimelineFailed(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "failed";
+    case 'es': return "falló";
+  }
+}
+
+export function epicsTimelineAttempt(locale: string, args: { kind: 'second' | 'third' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "second": "2nd attempt", "third": "3rd attempt", "other": "another attempt" })[args.kind];
+    case 'es': return ({ "second": "2.º intento", "third": "3.er intento", "other": "otro intento" })[args.kind];
+  }
+}
+
+export function epicsTimelineThenTriaged(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "If it is clear and small, the build starts. If a decision is missing, it asks you.";
+    case 'es': return "Si es claro y pequeño, empieza la construcción. Si falta una decisión, te pregunta.";
+  }
+}
+
+export function epicsTimelineThenRefined(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Once that is clear, the build starts.";
+    case 'es': return "Con eso claro, empieza la construcción.";
+  }
+}
+
+export function epicsTimelineThenSlices(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "When all " + formatNumber(locale, args.count) + " slices are done, the reviewer looks at it.";
+    case 'es': return "Cuando estén los " + formatNumber(locale, args.count) + " slices, lo mira el revisor.";
+  }
+}
+
+export function epicsTimelineThenBuilt(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "When it is done, a reviewer looks at it.";
+    case 'es': return "Cuando termine, lo mira un revisor.";
+  }
+}
+
+export function epicsTimelineThenFixed(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "When it is done, the reviewer checks the fixes.";
+    case 'es': return "Cuando termine, el revisor comprueba los arreglos.";
+  }
+}
+
+export function epicsTimelineThenFinal(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "When it is done, the final review starts.";
+    case 'es': return "Cuando termine, sigue la revisión final.";
+  }
+}
+
+export function epicsTimelineThenReady(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "When it is done, it is ready for test.";
+    case 'es': return "Cuando termine, queda para probar.";
+  }
+}
+
+export function epicsTimelineThenApproved(locale: string, args: { kind: 'finalAll' | 'readyOne' | 'readyAll' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "finalAll": "If they all approve, the final review starts.", "readyOne": "If it approves, it is ready for test.", "readyAll": "If they all approve, it is ready for test.", "other": "If it approves, the final review starts." })[args.kind];
+    case 'es': return ({ "finalAll": "Si todos aprueban, sigue la revisión final.", "readyOne": "Si aprueba, queda para probar.", "readyAll": "Si todos aprueban, queda para probar.", "other": "Si aprueba, sigue la revisión final." })[args.kind];
+  }
+}
+
+export function epicsTimelineThenChanges(locale: string, args: { number: number; max: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "If it asks for changes, review " + formatNumber(locale, args.number) + " of " + formatNumber(locale, args.max) + " starts.";
+    case 'es': return "Si pide cambios, sigue la revisión " + formatNumber(locale, args.number) + " de " + formatNumber(locale, args.max) + ".";
+  }
+}
+
+export function epicsTimelineThenAnyChanges(locale: string, args: { number: number; max: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "If any asks for changes, review " + formatNumber(locale, args.number) + " of " + formatNumber(locale, args.max) + " starts.";
+    case 'es': return "Si alguno pide cambios, sigue la revisión " + formatNumber(locale, args.number) + " de " + formatNumber(locale, args.max) + ".";
+  }
+}
+
+export function epicsTimelineThenLimit(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "If it asks for changes, it asks you.";
+    case 'es': return "Si pide cambios, te pregunta.";
+  }
+}
+
+export function epicsTimelineThenLead(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "If it approves, it is ready for test. If it asks for changes, the builder fixes them and it looks again.";
+    case 'es': return "Si aprueba, queda para probar. Si pide cambios, el constructor los arregla y vuelve a mirar.";
+  }
+}
+
+export function epicsTimelineThenMerged(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "You merge it on GitHub once you have tested it.";
+    case 'es': return "Lo fusionas tú en GitHub cuando lo hayas probado.";
+  }
+}
+
+export function epicsTimelineThenResume(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It goes on when you resume it.";
+    case 'es': return "Sigue cuando lo reanudes.";
+  }
+}
+
+export function epicsAnswerTitle(locale: string, args: { stage: 'triage' | 'review' | 'lead' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "triage": "Triage needs your answer", "review": "The reviewer needs your answer", "lead": "The lead reviewer needs your answer", "other": "The builder needs your answer" })[args.stage];
+    case 'es': return ({ "triage": "El triaje necesita tu respuesta", "review": "El revisor necesita tu respuesta", "lead": "El revisor líder necesita tu respuesta", "other": "El constructor necesita tu respuesta" })[args.stage];
+  }
+}
+
+export function epicsAnswerStopped(locale: string, args: { stage: 'triage' | 'refine' | 'review' | 'fix' | 'lead' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "triage": "It stopped during triage", "refine": "It stopped while refining", "review": "It stopped during the review", "fix": "It stopped during the fixes", "lead": "It stopped during the final review", "other": "It stopped during the build" })[args.stage];
+    case 'es': return ({ "triage": "Se detuvo en el triaje", "refine": "Se detuvo en el refinamiento", "review": "Se detuvo en la revisión", "fix": "Se detuvo en los arreglos", "lead": "Se detuvo en la revisión final", "other": "Se detuvo en la construcción" })[args.stage];
+  }
+}
+
+export function epicsAnswerAsks(locale: string, args: { stage: 'triage' | 'review' | 'lead' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "triage": "Triage asks · choose one or write", "review": "The reviewer asks · choose one or write", "lead": "The lead reviewer asks · choose one or write", "other": "The builder asks · choose one or write" })[args.stage];
+    case 'es': return ({ "triage": "El triaje pregunta · elige una o escribe", "review": "El revisor pregunta · elige una o escribe", "lead": "El revisor líder pregunta · elige una o escribe", "other": "El constructor pregunta · elige una o escribe" })[args.stage];
+  }
+}
+
+export function epicsAnswerThen(locale: string, args: { stage: 'triage' | 'build' | 'decision' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "triage": "Your answer starts the build.", "build": "Your answer gets the build going again.", "decision": "Your decision gets both going again.", "other": "Your answer gets it going again." })[args.stage];
+    case 'es': return ({ "triage": "Con tu respuesta empieza la construcción.", "build": "Con tu respuesta sigue la construcción.", "decision": "Con tu decisión siguen los dos.", "other": "Con tu respuesta sigue el trabajo." })[args.stage];
+  }
+}
+
+export function epicsAnswerTriageWords(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Triage left a decision for you.";
+    case 'es': return "El triaje dejó una decisión para ti.";
+  }
+}
+
+export function epicsAnswerPlaceholder(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Write your answer";
+    case 'es': return "Escribe tu respuesta";
+  }
+}
+
+export function epicsAnswerPlaceholderDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Another answer, or a detail about the one you chose";
+    case 'es': return "Otra respuesta, o un detalle de la que elegiste";
+  }
+}
+
+export function epicsAnswerSend(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Send answer";
+    case 'es': return "Enviar respuesta";
+  }
+}
+
+export function epicsAnswerSending(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Sending your answer…";
+    case 'es': return "Enviando tu respuesta…";
+  }
+}
+
+export function epicsAnswerChecking(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet did not confirm it got your answer. Checking before you can send it again.";
+    case 'es': return "Fleet no confirmó que recibió tu respuesta. Se comprueba antes de que puedas enviarla otra vez.";
+  }
+}
+
+export function epicsAnswerNotTaken(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet did not take your answer. It is still here, so you can send it again.";
+    case 'es': return "Fleet no tomó tu respuesta. Sigue aquí, así que puedes enviarla otra vez.";
+  }
+}
+
+export function epicsAnswerTooLong(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " character", "other": formatNumber(locale, args.count) + " characters" }) + " over what an answer takes (8,000).";
+    case 'es': return pluralOf(locale, args.count, { "one": "Sobra " + formatNumber(locale, args.count) + " carácter", "other": "Sobran " + formatNumber(locale, args.count) + " caracteres" }) + ": una respuesta admite 8.000.";
+  }
+}
+
+export function epicsAnswerTooManyFiles(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "An answer takes at most 10 files.";
+    case 'es': return "Una respuesta admite hasta 10 archivos.";
+  }
+}
+
+export function epicsAnswerBadFile(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Take out the files that cannot go before you send.";
+    case 'es': return "Quita los archivos que no pueden ir antes de enviar.";
+  }
+}
+
+export function epicsAnswerResumeBlocked(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Send or clear what you wrote before you resume.";
+    case 'es': return "Envía o borra lo que escribiste antes de reanudar.";
+  }
+}
+
+export function epicsAnswerSent(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Answer sent.";
+    case 'es': return "Respuesta enviada.";
+  }
+}
+
+export function epicsAnswerNoFolders(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "A folder cannot go with an answer. Attach files.";
+    case 'es': return "Una carpeta no puede ir con una respuesta. Adjunta archivos.";
+  }
+}
+
+export function epicsAnswerAlreadyDid(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Already did what it asked? Resume without answering.";
+    case 'es': return "¿Ya hiciste lo que pidió? Reanuda sin responder.";
+  }
+}
+
+export function epicsAnswerYou(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "You";
+    case 'es': return "Tú";
+  }
+}
+
+export function epicsAnswerSide(locale: string, args: { side: 'author' | 'reviewer' | 'more' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "author": "Go with the builder", "reviewer": "Go with the reviewer", "more": "Let them go on with more reviews", "other": "You decided the disagreement" })[args.side];
+    case 'es': return ({ "author": "Que se haga como dice el constructor", "reviewer": "Que se haga como dice el revisor", "more": "Que sigan con más revisiones", "other": "Decidiste el desacuerdo" })[args.side];
+  }
+}
+
+export function epicsAnswerBox(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Your answer";
+    case 'es': return "Tu respuesta";
+  }
+}
+
+export function epicsAnswerDisagreeTitle(locale: string, args: { who: 'lead' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "lead": "The lead reviewer and the builder do not agree", "other": "The reviewer and the builder do not agree" })[args.who];
+    case 'es': return ({ "lead": "El revisor líder y el constructor no se ponen de acuerdo", "other": "El revisor y el constructor no se ponen de acuerdo" })[args.who];
+  }
+}
+
+export function epicsAnswerDisagreeLimit(locale: string, args: { limit: 'lead' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "lead": "Lead review limit reached · choose one or write", "other": "Review limit reached · choose one or write" })[args.limit];
+    case 'es': return ({ "lead": "Se alcanzó el límite de la revisión líder · elige una o escribe", "other": "Se alcanzó el límite de revisiones · elige una o escribe" })[args.limit];
+  }
+}
+
+export function epicsAnswerGoWith(locale: string, args: { who: 'lead' | 'named' | 'other'; name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "lead": "Go with the lead reviewer", "named": "Go with " + args.name, "other": "Go with the reviewer" })[args.who];
+    case 'es': return ({ "lead": "Seguir al revisor líder", "named": "Seguir a " + args.name, "other": "Seguir al revisor" })[args.who];
+  }
+}
+
+export function epicsAnswerMore(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": "Let them go on for " + formatNumber(locale, args.count) + " more review", "other": "Let them go on for " + formatNumber(locale, args.count) + " more reviews" });
+    case 'es': return pluralOf(locale, args.count, { "one": "Que sigan " + formatNumber(locale, args.count) + " revisión más", "other": "Que sigan " + formatNumber(locale, args.count) + " revisiones más" });
+  }
+}
+
+export function epicsAnswerMoreDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Without your decision";
+    case 'es': return "Sin decidir tú";
+  }
+}
+
+export function epicsAnswerNoSummary(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The builder left no summary.";
+    case 'es': return "El constructor no dejó un resumen.";
+  }
+}
+
+export function epicsAnswerPlaceholderDecision(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Another decision, or a detail about the one you chose";
+    case 'es': return "Otra decisión, o un detalle de la que elegiste";
+  }
+}
+
+export function epicsAnswerShowPositions(locale: string, args: { open: 'shown' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "shown": "Show less", "other": "Show the full positions" })[args.open];
+    case 'es': return ({ "shown": "Ver menos", "other": "Ver las posturas completas" })[args.open];
+  }
+}
+
+export function epicsAnswerBoth(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Both";
+    case 'es': return "Los dos";
+  }
+}
+
+export function epicsAnswerDecideNothing(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fixed it yourself? Resume without deciding.";
+    case 'es': return "¿Ya lo arreglaste tú? Reanuda sin decidir.";
+  }
+}
+
+export function epicsYourTurnAnswer(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Answer";
+    case 'es': return "Responder";
+  }
+}
+
+export function epicsYourTurnDecide(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Decide";
+    case 'es': return "Decidir";
+  }
+}
+
+export function epicsYourTurnChoose(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Choose";
+    case 'es': return "Elegir";
+  }
+}
+
+export function epicsQuotaAt(locale: string, args: { kind: 'today' | 'tomorrow' | 'other'; time: string; day: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "today": "at " + args.time, "tomorrow": "tomorrow at " + args.time, "other": args.day + " at " + args.time })[args.kind];
+    case 'es': return ({ "today": "a las " + args.time, "tomorrow": "mañana a las " + args.time, "other": "el " + args.day + " a las " + args.time })[args.kind];
+  }
+}
+
+export function epicsQuotaUntil(locale: string, args: { kind: 'today' | 'tomorrow' | 'other'; time: string; day: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "today": args.time, "tomorrow": "tomorrow at " + args.time, "other": args.day + " at " + args.time })[args.kind];
+    case 'es': return ({ "today": "las " + args.time, "tomorrow": "mañana a las " + args.time, "other": "el " + args.day + " a las " + args.time })[args.kind];
+  }
+}
+
+export function epicsQuotaTitle(locale: string, args: { name: string; until: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " has no quota until " + args.until;
+    case 'es': return args.name + " no tiene cuota hasta " + args.until;
+  }
+}
+
+export function epicsQuotaTitleNoTime(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " has no quota";
+    case 'es': return args.name + " no tiene cuota";
+  }
+}
+
+export function epicsQuotaTitleBack(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " has its quota back";
+    case 'es': return args.name + " ya tiene cuota";
+  }
+}
+
+export function epicsQuotaProvider(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The account";
+    case 'es': return "La cuenta";
+  }
+}
+
+export function epicsQuotaChoose(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Choose how it goes on";
+    case 'es': return "Elige cómo sigue";
+  }
+}
+
+export function epicsQuotaWait(locale: string, args: { until: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Wait until " + args.until;
+    case 'es': return "Esperar a " + args.until;
+  }
+}
+
+export function epicsQuotaWaitDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Goes on by itself, from what is done";
+    case 'es': return "Sigue solo, desde lo ya hecho";
+  }
+}
+
+export function epicsQuotaGoOn(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Go on now with " + args.name;
+    case 'es': return "Seguir ahora con " + args.name;
+  }
+}
+
+export function epicsQuotaGoOnDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Starts a new session from what is done";
+    case 'es': return "Empieza una sesión nueva desde lo ya hecho";
+  }
+}
+
+export function epicsQuotaGoOnSame(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Go on with " + args.name;
+    case 'es': return "Seguir con " + args.name;
+  }
+}
+
+export function epicsQuotaGoOnSameDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "At the next check, from what is done";
+    case 'es': return "En la próxima búsqueda, desde lo ya hecho";
+  }
+}
+
+export function epicsQuotaContinue(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Continue";
+    case 'es': return "Seguir";
+  }
+}
+
+export function epicsQuotaUnchanged(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fixed it yourself? Resume on the same account.";
+    case 'es': return "¿Ya lo arreglaste tú? Reanuda con la misma cuenta.";
+  }
+}
+
+export function epicsQuotaGoesOn(locale: string, args: { when: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Goes on " + args.when;
+    case 'es': return "Sigue " + args.when;
+  }
+}
+
+export function epicsQuotaGoesOnResumed(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Goes on when Fleet is resumed";
+    case 'es': return "Sigue cuando reanudes Fleet";
+  }
+}
+
+export function epicsQuotaNextCheck(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "at the next check";
+    case 'es': return "en la próxima búsqueda";
+  }
+}
+
+export function epicsQuotaWaitingLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It goes on by itself. To go on sooner, resume it.";
+    case 'es': return "Sigue solo. Para seguir antes, reanúdalo.";
+  }
+}
+
+export function epicsTimelineReviewerLooks(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "A reviewer looks at it";
+    case 'es': return "Lo mira un revisor";
+  }
+}
+
+export function epicsTimelineLeadLooks(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The lead reviewer looks at everything";
+    case 'es': return "El revisor líder mira todo";
+  }
+}
+
+export function epicsTimelineYouTest(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "You test it and merge it on GitHub";
+    case 'es': return "Lo pruebas tú y lo fusionas en GitHub";
+  }
+}
+
+export function epicsTimelineQueuedRoom(locale: string, args: { busy: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It starts when there is room. There are " + formatNumber(locale, args.busy) + " at work and the limit is " + formatNumber(locale, args.total) + ", so it goes in at the next check.";
+    case 'es': return "Empieza cuando se libere un lugar. Ahora hay " + formatNumber(locale, args.busy) + " trabajando y el límite es " + formatNumber(locale, args.total) + ", así que entra en la próxima búsqueda.";
+  }
+}
+
+export function epicsTimelineQueuedFull(locale: string, args: { busy: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It starts when there is room. There are " + formatNumber(locale, args.busy) + " at work and the limit is " + formatNumber(locale, args.total) + ", so it goes in when one finishes.";
+    case 'es': return "Empieza cuando se libere un lugar. Ahora hay " + formatNumber(locale, args.busy) + " trabajando y el límite es " + formatNumber(locale, args.total) + ", así que entra cuando termine uno.";
   }
 }
 
@@ -10012,20 +10572,6 @@ export function epicsOpenRepository(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Open the repository";
     case 'es': return "Abrir el repositorio";
-  }
-}
-
-export function epicsLoadingTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Loading activity";
-    case 'es': return "Cargando la actividad";
-  }
-}
-
-export function epicsLoadingLine(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Reading what the agents did on this epic.";
-    case 'es': return "Leyendo lo que hicieron los agentes en este epic.";
   }
 }
 
@@ -10074,7 +10620,7 @@ export function epicsUpNextWaiting(locale: string, args: { duration: string }): 
 export function epicsYourTurn(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Your turn";
-    case 'es': return "Tu turno";
+    case 'es': return "Te toca a ti";
   }
 }
 
@@ -10082,62 +10628,6 @@ export function epicsItems(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " item", "other": formatNumber(locale, args.count) + " items" });
     case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " elemento", "other": formatNumber(locale, args.count) + " elementos" });
-  }
-}
-
-export function epicsPlanHeading(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "When it starts";
-    case 'es': return "Cuando empiece";
-  }
-}
-
-export function epicsPlanShip(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Builds each slice in its own lane and merges it into the epic branch.";
-    case 'es': return "Construye cada slice en su propio carril y lo fusiona en la rama del epic.";
-  }
-}
-
-export function epicsPlanReview(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Reads the PR and lists the blockers it will not approve with.";
-    case 'es': return "Lee el PR y lista los bloqueantes con los que no aprobará.";
-  }
-}
-
-export function epicsPlanFix(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Fixes the blockers; review and fix repeat until the reviewer approves.";
-    case 'es': return "Corrige los bloqueantes; la revisión y la corrección se repiten hasta que el revisor apruebe.";
-  }
-}
-
-export function epicsPlanReady(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "You try it and merge it. Carrier never merges to main.";
-    case 'es': return "Tú lo pruebas y lo fusionas. Carrier nunca fusiona en main.";
-  }
-}
-
-export function epicsPlanSlotFree(locale: string, args: { busy: number; total: number; ahead: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "A slot is free (" + formatNumber(locale, args.busy) + " of " + formatNumber(locale, args.total) + " busy). " + pluralOf(locale, args.ahead, { "=0": "It starts on its own at the next check.", "one": "It starts on its own after the " + formatNumber(locale, args.ahead) + " epic ahead of it.", "other": "It starts on its own after the " + formatNumber(locale, args.ahead) + " epics ahead of it." });
-    case 'es': return "Hay un slot libre (" + formatNumber(locale, args.busy) + " de " + formatNumber(locale, args.total) + " ocupados). " + pluralOf(locale, args.ahead, { "=0": "Empieza solo en la próxima comprobación.", "one": "Empieza solo después del " + formatNumber(locale, args.ahead) + " epic que tiene por delante.", "other": "Empieza solo después de los " + formatNumber(locale, args.ahead) + " epics que tiene por delante." });
-  }
-}
-
-export function epicsPlanSlotsBusy(locale: string, args: { total: number; busy: number; ahead: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.total, { "one": "It starts on its own when one of the " + formatNumber(locale, args.total) + " slots is free.", "other": "It starts on its own when one of the " + formatNumber(locale, args.total) + " slots is free." }) + " " + pluralOf(locale, args.busy, { "one": formatNumber(locale, args.busy) + " is busy now.", "other": formatNumber(locale, args.busy) + " are busy now." }) + pluralOf(locale, args.ahead, { "=0": '', "one": " " + formatNumber(locale, args.ahead) + " epic goes first.", "other": " " + formatNumber(locale, args.ahead) + " epics go first." });
-    case 'es': return pluralOf(locale, args.total, { "one": "Empieza solo cuando se libere su slot.", "other": "Empieza solo cuando se libere uno de los " + formatNumber(locale, args.total) + " slots." }) + " " + pluralOf(locale, args.busy, { "one": "Ahora hay " + formatNumber(locale, args.busy) + " ocupado.", "other": "Ahora hay " + formatNumber(locale, args.busy) + " ocupados." }) + pluralOf(locale, args.ahead, { "=0": '', "one": " " + formatNumber(locale, args.ahead) + " epic va primero.", "other": " " + formatNumber(locale, args.ahead) + " epics van primero." });
-  }
-}
-
-export function epicsPlanSlotUnknown(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "It starts on its own when a slot is free.";
-    case 'es': return "Empieza solo cuando haya un slot libre.";
   }
 }
 
@@ -10414,157 +10904,10 @@ export function epicsPrepSlowDetail(locale: string): string {
   }
 }
 
-export function epicsFileBinary(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Binary file: no preview";
-    case 'es': return "Archivo binario: sin vista previa";
-  }
-}
-
-export function epicsFileTooBig(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Too big: no preview";
-    case 'es': return "Demasiado grande: sin vista previa";
-  }
-}
-
-export function epicsFileNoChanges(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No changes: the file is as it was";
-    case 'es': return "Sin cambios: el archivo está como estaba";
-  }
-}
-
-export function epicsFileNoPreview(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No preview";
-    case 'es': return "Sin vista previa";
-  }
-}
-
-export function epicsFilesTotal(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Epic total";
-    case 'es': return "Total del epic";
-  }
-}
-
-export function epicsFileWord(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "file", "other": "files" });
-    case 'es': return pluralOf(locale, args.count, { "one": "archivo", "other": "archivos" });
-  }
-}
-
-export function epicsFilesSpoken(locale: string, args: { files: number; added: number; removed: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Epic total: " + pluralOf(locale, args.files, { "one": formatNumber(locale, args.files) + " file", "other": formatNumber(locale, args.files) + " files" }) + ", " + pluralOf(locale, args.added, { "one": formatNumber(locale, args.added) + " line added", "other": formatNumber(locale, args.added) + " lines added" }) + ", " + formatNumber(locale, args.removed) + " removed";
-    case 'es': return "Total del epic: " + pluralOf(locale, args.files, { "one": formatNumber(locale, args.files) + " archivo", "other": formatNumber(locale, args.files) + " archivos" }) + ", " + pluralOf(locale, args.added, { "one": formatNumber(locale, args.added) + " línea añadida", "other": formatNumber(locale, args.added) + " líneas añadidas" }) + ", " + pluralOf(locale, args.removed, { "one": formatNumber(locale, args.removed) + " eliminada", "other": formatNumber(locale, args.removed) + " eliminadas" });
-  }
-}
-
-export function epicsFilesTotalHelp(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Every session together: each file counted once, the lines of every session added up";
-    case 'es': return "Todas las sesiones juntas: cada archivo se cuenta una vez y se suman las líneas de cada sesión";
-  }
-}
-
-export function epicsFilesNotMerged(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "not merged yet";
-    case 'es': return "sin fusionar aún";
-  }
-}
-
-export function epicsFilesMerged(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "merged";
-    case 'es': return "fusionado";
-  }
-}
-
-export function epicsFileSpoken(locale: string, args: { path: string; added: number; removed: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.path + ", " + pluralOf(locale, args.added, { "one": formatNumber(locale, args.added) + " line added", "other": formatNumber(locale, args.added) + " lines added" }) + ", " + formatNumber(locale, args.removed) + " removed";
-    case 'es': return args.path + ", " + pluralOf(locale, args.added, { "one": formatNumber(locale, args.added) + " línea añadida", "other": formatNumber(locale, args.added) + " líneas añadidas" }) + ", " + pluralOf(locale, args.removed, { "one": formatNumber(locale, args.removed) + " eliminada", "other": formatNumber(locale, args.removed) + " eliminadas" });
-  }
-}
-
-export function epicsExpanded(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "expanded";
-    case 'es': return "expandido";
-  }
-}
-
-export function epicsCollapsed(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "collapsed";
-    case 'es': return "contraído";
-  }
-}
-
-export function epicsFileHide(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Hides the changes";
-    case 'es': return "Oculta los cambios";
-  }
-}
-
-export function epicsFileShow(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Shows the changes";
-    case 'es': return "Muestra los cambios";
-  }
-}
-
-export function epicsFileCut(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "The diff was cut: it is longer than Carrier shows";
-    case 'es': return "El diff se cortó: es más largo de lo que Carrier muestra";
-  }
-}
-
-export function epicsFileFailed(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "The changes cannot be loaded";
-    case 'es': return "No se pueden cargar los cambios";
-  }
-}
-
-export function epicsFileLoading(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Loading the changes…";
-    case 'es': return "Cargando los cambios…";
-  }
-}
-
-export function epicsFileAlsoIn(locale: string, args: { sessions: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "⚠ also in " + args.sessions;
-    case 'es': return "⚠ también en " + args.sessions;
-  }
-}
-
 export function epicsMarkNew(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "new";
     case 'es': return "nuevo";
-  }
-}
-
-export function epicsMarkSince(locale: string, args: { round: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "since R" + formatNumber(locale, args.round);
-    case 'es': return "desde R" + formatNumber(locale, args.round);
-  }
-}
-
-export function epicsMarkCarriedOver(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "carried over";
-    case 'es': return "arrastrado";
   }
 }
 
@@ -10582,202 +10925,6 @@ export function epicsMarkFixed(locale: string): string {
   }
 }
 
-export function epicsReviewTheAuthor(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "The author";
-    case 'es': return "El autor";
-  }
-}
-
-export function epicsReviewTheReviewer(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "The reviewer";
-    case 'es': return "El revisor";
-  }
-}
-
-export function epicsReviewIsReviewing(locale: string, args: { who: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.who + " is reviewing";
-    case 'es': return args.who + " está revisando";
-  }
-}
-
-export function epicsReviewRound(locale: string, args: { round: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "round " + formatNumber(locale, args.round);
-    case 'es': return "ronda " + formatNumber(locale, args.round);
-  }
-}
-
-export function epicsReviewIfBlockers(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "if it finds blockers";
-    case 'es': return "si encuentra bloqueantes";
-  }
-}
-
-export function epicsReviewVerdict(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Verdict";
-    case 'es': return "Veredicto";
-  }
-}
-
-export function epicsReviewAfterReview(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "after the review";
-    case 'es': return "después de la revisión";
-  }
-}
-
-export function epicsChipReviewing(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "reviewing";
-    case 'es': return "revisando";
-  }
-}
-
-export function epicsReviewReviewed(locale: string, args: { who: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.who + " reviewed";
-    case 'es': return args.who + " revisó";
-  }
-}
-
-export function epicsReviewIsFixing(locale: string, args: { who: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.who + " is fixing";
-    case 'es': return args.who + " está corrigiendo";
-  }
-}
-
-export function epicsChipFixingNow(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "fixing now";
-    case 'es': return "corrigiendo ahora";
-  }
-}
-
-export function epicsReviewPushedFix(locale: string, args: { who: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.who + " pushed a fix";
-    case 'es': return args.who + " subió una corrección";
-  }
-}
-
-export function epicsReviewPushedCommits(locale: string, args: { count: number; who: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": args.who + " pushed " + formatNumber(locale, args.count) + " commit", "other": args.who + " pushed " + formatNumber(locale, args.count) + " commits" });
-    case 'es': return pluralOf(locale, args.count, { "one": args.who + " subió " + formatNumber(locale, args.count) + " commit", "other": args.who + " subió " + formatNumber(locale, args.count) + " commits" });
-  }
-}
-
-export function epicsReviewWaitingAuthor(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "waiting for the author";
-    case 'es': return "esperando al autor";
-  }
-}
-
-export function epicsReviewApproved(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Approved";
-    case 'es': return "Aprobado";
-  }
-}
-
-export function epicsReviewLimit(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Limit reached";
-    case 'es': return "Límite alcanzado";
-  }
-}
-
-export function epicsReviewLimitDetail(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Fleet stopped and is waiting for you";
-    case 'es': return "Fleet se detuvo y te espera";
-  }
-}
-
-export function epicsReviewReReviewed(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Re-reviewed";
-    case 'es': return "Revisado de nuevo";
-  }
-}
-
-export function epicsReviewInRound(locale: string, args: { round: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "in round " + formatNumber(locale, args.round);
-    case 'es': return "en la ronda " + formatNumber(locale, args.round);
-  }
-}
-
-export function epicsReviewReReview(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Re-review";
-    case 'es': return "Nueva revisión";
-  }
-}
-
-export function epicsReviewChecksAgain(locale: string, args: { who: string }): string {
-  switch (languageOf(locale)) {
-    case 'en': return args.who + " checks again when the fixes are in";
-    case 'es': return args.who + " vuelve a comprobar cuando estén las correcciones";
-  }
-}
-
-export function epicsChipApproved(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "approved";
-    case 'es': return "aprobado";
-  }
-}
-
-export function epicsChipStillOpen(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "still open";
-    case 'es': return "sigue abierto";
-  }
-}
-
-export function epicsChipAllFixed(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "all fixed";
-    case 'es': return "todo corregido";
-  }
-}
-
-export function epicsChipCarriedOver(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return formatNumber(locale, args.count) + " carried over";
-    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " arrastrado", "other": formatNumber(locale, args.count) + " arrastrados" });
-  }
-}
-
-export function epicsChipChangesRequested(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "changes requested";
-    case 'es': return "cambios solicitados";
-  }
-}
-
-export function epicsReviewHeading(locale: string, args: { kind: 'now' | 'result'; round: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return ({ "now": "Now · Round " + formatNumber(locale, args.round), "result": "Result · Round " + formatNumber(locale, args.round) })[args.kind];
-    case 'es': return ({ "now": "Ahora · Ronda " + formatNumber(locale, args.round), "result": "Resultado · Ronda " + formatNumber(locale, args.round) })[args.kind];
-  }
-}
-
-export function epicsReviewHeadlineOf(locale: string, args: { round: number; max: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "round " + formatNumber(locale, args.round) + " of " + formatNumber(locale, args.max);
-    case 'es': return "ronda " + formatNumber(locale, args.round) + " de " + formatNumber(locale, args.max);
-  }
-}
-
 export function epicsThreadUnknown(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "unknown";
@@ -10789,90 +10936,6 @@ export function epicsThreadBot(locale: string, args: { name: string }): string {
   switch (languageOf(locale)) {
     case 'en': return args.name + " (bot)";
     case 'es': return args.name + " (bot)";
-  }
-}
-
-export function epicsReviewHistory(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "History · newest first";
-    case 'es': return "Historial · el más reciente primero";
-  }
-}
-
-export function epicsReviewNotStartedAgain(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Review has not started again";
-    case 'es': return "La revisión no ha vuelto a empezar";
-  }
-}
-
-export function epicsThreadsTitle(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Review threads";
-    case 'es': return "Hilos de revisión";
-  }
-}
-
-export function epicsThreadsNone(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No review threads on the pull request.";
-    case 'es': return "No hay hilos de revisión en el pull request.";
-  }
-}
-
-export function epicsThreadsPartial(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Partial list: the pull request has more threads than are shown.";
-    case 'es': return "Lista parcial: el pull request tiene más hilos de los que se muestran.";
-  }
-}
-
-export function epicsThreadOutdated(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "outdated";
-    case 'es': return "desactualizado";
-  }
-}
-
-export function epicsThreadResolved(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "resolved";
-    case 'es': return "resuelto";
-  }
-}
-
-export function epicsThreadUnresolved(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "unresolved";
-    case 'es': return "sin resolver";
-  }
-}
-
-export function epicsReviewNoBlockers(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "No blockers";
-    case 'es': return "Sin bloqueantes";
-  }
-}
-
-export function epicsReviewApproximate(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Marks are approximate: the reviewer gave no blocker ids, so they come from matching titles.";
-    case 'es': return "Las marcas son aproximadas: el revisor no dio ids de los bloqueantes, así que salen de comparar títulos.";
-  }
-}
-
-export function epicsMoreCommits(locale: string, args: { count: number }): string {
-  switch (languageOf(locale)) {
-    case 'en': return "+ " + formatNumber(locale, args.count) + " more";
-    case 'es': return "+ " + formatNumber(locale, args.count) + " más";
-  }
-}
-
-export function epicsReviewObservation(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "observation";
-    case 'es': return "observación";
   }
 }
 
@@ -11030,10 +11093,10 @@ export function epicsToolbarForward(locale: string): string {
   }
 }
 
-export function epicsToolbarBackToOutput(locale: string): string {
+export function epicsToolbarBackToSession(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Back to Agent output";
-    case 'es': return "Volver a la salida del agente";
+    case 'en': return "Back to the session";
+    case 'es': return "Volver a la sesión";
   }
 }
 
@@ -11097,13 +11160,6 @@ export function epicsToolbarCheckNow(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Check now";
     case 'es': return "Comprobar ahora";
-  }
-}
-
-export function epicsToolbarChecking(locale: string): string {
-  switch (languageOf(locale)) {
-    case 'en': return "Checking GitHub…";
-    case 'es': return "Comprobando GitHub…";
   }
 }
 
@@ -21805,29 +21861,29 @@ export function behaviorWrong(locale: string): string {
 
 export function behaviorReviewsTitle(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Review rounds before asking you";
-    case 'es': return "Rondas de revisión antes de consultarte";
+    case 'en': return "Reviews before asking you";
+    case 'es': return "Revisiones antes de consultarte";
   }
 }
 
 export function behaviorReviewsDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "A round counts once, however many reviewers it has. Then the epic waits for you";
-    case 'es': return "Una ronda cuenta una vez, tenga los revisores que tenga. Después el epic queda esperándote";
+    case 'en': return "A review counts once, however many reviewers take part. Then the epic waits for you";
+    case 'es': return "Una revisión cuenta una vez, participen los revisores que participen. Después el epic queda esperándote";
   }
 }
 
 export function behaviorLeadTitle(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Lead reviewer rounds before asking you";
-    case 'es': return "Rondas del revisor líder antes de consultarte";
+    case 'en': return "Lead reviews before asking you";
+    case 'es': return "Revisiones del revisor líder antes de consultarte";
   }
 }
 
 export function behaviorLeadDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "The lead reviewer and the author, one exchange at a time, apart from review rounds. Then the epic waits for you";
-    case 'es': return "El revisor líder y el autor, un intercambio cada vez, aparte de las rondas de revisión. Después el epic queda esperándote";
+    case 'en': return "The lead reviewer and the author, one exchange at a time, apart from the other reviews. Then the epic waits for you";
+    case 'es': return "El revisor líder y el autor, un intercambio cada vez, aparte de las demás revisiones. Después el epic queda esperándote";
   }
 }
 
@@ -21840,8 +21896,8 @@ export function behaviorLeadOffTitle(locale: string): string {
 
 export function behaviorLeadOffDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Lead reviewer rounds apply once you turn one on in Roles";
-    case 'es': return "Las rondas del revisor líder se aplican cuando activas uno en Roles";
+    case 'en': return "Lead reviews apply once you turn one on in Roles";
+    case 'es': return "Las revisiones del revisor líder se aplican cuando activas uno en Roles";
   }
 }
 
@@ -22659,8 +22715,8 @@ export function rolesRailLeadOff(locale: string): string {
 
 export function rolesRailPasses(locale: string, args: { rounds: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return "When every reviewer agrees · up to " + pluralOf(locale, args.rounds, { "one": formatNumber(locale, args.rounds) + " round", "other": formatNumber(locale, args.rounds) + " rounds" }) + " with the author";
-    case 'es': return "Cuando todos los revisores coinciden · hasta " + pluralOf(locale, args.rounds, { "one": formatNumber(locale, args.rounds) + " ronda", "other": formatNumber(locale, args.rounds) + " rondas" }) + " con el autor";
+    case 'en': return "When every reviewer agrees · up to " + pluralOf(locale, args.rounds, { "one": formatNumber(locale, args.rounds) + " review", "other": formatNumber(locale, args.rounds) + " reviews" }) + " with the author";
+    case 'es': return "Cuando todos los revisores coinciden · hasta " + pluralOf(locale, args.rounds, { "one": formatNumber(locale, args.rounds) + " revisión", "other": formatNumber(locale, args.rounds) + " revisiones" }) + " con el autor";
   }
 }
 
@@ -29953,8 +30009,8 @@ export function dictationFailFixtureNoMicrophone(locale: string): string {
 
 export function notificationEpicNeedsAttentionTitle(locale: string, args: { repo: string; issue: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return args.repo + " #" + args.issue + " needs your attention";
-    case 'es': return args.repo + " #" + args.issue + " necesita tu atención";
+    case 'en': return args.repo + " #" + args.issue + " needs you";
+    case 'es': return args.repo + " #" + args.issue + " te necesita";
   }
 }
 
@@ -30296,8 +30352,43 @@ export function alertStopTitle(locale: string): string {
 
 export function alertStopMessage(locale: string, args: { running: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.running, { "one": formatNumber(locale, args.running) + " epic will be interrupted. It resumes on the next start, but what it was doing right now is lost.", "other": formatNumber(locale, args.running) + " epics will be interrupted. They resume on the next start, but what they were doing right now is lost." });
-    case 'es': return pluralOf(locale, args.running, { "one": "Se interrumpirá " + formatNumber(locale, args.running) + " epic. Se reanuda en el próximo inicio, pero lo que estaba haciendo ahora mismo se pierde.", "other": "Se interrumpirán " + formatNumber(locale, args.running) + " epics. Se reanudan en el próximo inicio, pero lo que estaban haciendo ahora mismo se pierde." });
+    case 'en': return pluralOf(locale, args.running, { "=0": "Agents are working and will be interrupted. Their epics resume on the next start, but what they were doing right now is lost.", "one": formatNumber(locale, args.running) + " epic will be interrupted. It resumes on the next start, but what it was doing right now is lost.", "other": formatNumber(locale, args.running) + " epics will be interrupted. They resume on the next start, but what they were doing right now is lost." });
+    case 'es': return pluralOf(locale, args.running, { "=0": "Hay agentes trabajando y se van a interrumpir. Sus epics se reanudan en el próximo inicio, pero lo que estaban haciendo ahora mismo se pierde.", "one": "Se interrumpirá " + formatNumber(locale, args.running) + " epic. Se reanuda en el próximo inicio, pero lo que estaba haciendo ahora mismo se pierde.", "other": "Se interrumpirán " + formatNumber(locale, args.running) + " epics. Se reanudan en el próximo inicio, pero lo que estaban haciendo ahora mismo se pierde." });
+  }
+}
+
+export function stopChoiceMessage(locale: string, args: { running: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.running, { "=0": "Agents are working.", "one": formatNumber(locale, args.running) + " agent is working.", "other": formatNumber(locale, args.running) + " agents are working." }) + "\n\nWhen they finish: takes nothing new and stops when each agent ends the step it is in, not the whole epic.\n\nStop now: cuts them. They go on in the same session when you start again.";
+    case 'es': return pluralOf(locale, args.running, { "=0": "Hay agentes trabajando.", "one": "Hay " + formatNumber(locale, args.running) + " agente trabajando.", "other": "Hay " + formatNumber(locale, args.running) + " agentes trabajando." }) + "\n\nCuando terminen: no toma nada nuevo y se detiene cuando cada agente acaba el paso en el que está, no el epic entero.\n\nDetener ahora: los corta. Al iniciar siguen en la misma sesión.";
+  }
+}
+
+export function stopChoiceFinish(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "When they finish";
+    case 'es': return "Cuando terminen";
+  }
+}
+
+export function stopChoiceNow(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Stop now";
+    case 'es': return "Detener ahora";
+  }
+}
+
+export function stopKeepFailedTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet could not keep running";
+    case 'es': return "Fleet no pudo seguir en marcha";
+  }
+}
+
+export function stopKeepNoAnswer(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet did not answer, so it may still stop.";
+    case 'es': return "Fleet no respondió, así que puede que se detenga igual.";
   }
 }
 
@@ -30368,6 +30459,20 @@ export function connectionRunningLine(locale: string, args: { epics: number; bus
   switch (languageOf(locale)) {
     case 'en': return "Fleet running · " + pluralOf(locale, args.epics, { "one": formatNumber(locale, args.epics) + " epic", "other": formatNumber(locale, args.epics) + " epics" }) + " · " + formatNumber(locale, args.busy) + "/" + formatNumber(locale, args.total) + " slots";
     case 'es': return "Fleet en marcha · " + pluralOf(locale, args.epics, { "one": formatNumber(locale, args.epics) + " epic", "other": formatNumber(locale, args.epics) + " epics" }) + " · " + formatNumber(locale, args.busy) + "/" + formatNumber(locale, args.total) + " slots";
+  }
+}
+
+export function connectionStopping(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet stopping";
+    case 'es': return "Fleet deteniéndose";
+  }
+}
+
+export function connectionStoppingWait(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "=0": "The agents are done", "one": "Waiting for " + formatNumber(locale, args.count) + " agent to end its step", "other": "Waiting for " + formatNumber(locale, args.count) + " agents to end their step" });
+    case 'es': return pluralOf(locale, args.count, { "=0": "Los agentes terminaron", "one": "Espera a que " + formatNumber(locale, args.count) + " agente termine su paso", "other": "Espera a que " + formatNumber(locale, args.count) + " agentes terminen su paso" });
   }
 }
 
@@ -36213,5 +36318,145 @@ export function chatGoneDetail(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "What was read of it stays here.";
     case 'es': return "Lo que se leyó de ella queda aquí.";
+  }
+}
+
+export function epicsPanelPullRequest(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Pull request";
+    case 'es': return "Pull request";
+  }
+}
+
+export function epicsPanelPrState(locale: string, args: { state: 'draft' | 'open' | 'merged' | 'closed' | 'none' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "draft": "draft", "open": "open", "merged": "merged", "closed": "closed", "none": "not yet" })[args.state];
+    case 'es': return ({ "draft": "borrador", "open": "abierto", "merged": "fusionado", "closed": "cerrado", "none": "todavía no" })[args.state];
+  }
+}
+
+export function epicsPanelPrAfterSlices(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": "Opens when its slice is done.", "other": "Opens when the " + formatNumber(locale, args.count) + " slices are done." });
+    case 'es': return pluralOf(locale, args.count, { "one": "Se abre cuando esté su slice.", "other": "Se abre cuando estén los " + formatNumber(locale, args.count) + " slices." });
+  }
+}
+
+export function epicsPanelPrAfterBuild(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Opens when the build ends.";
+    case 'es': return "Se abre cuando termine la construcción.";
+  }
+}
+
+export function epicsPanelPrNone(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It has no pull request.";
+    case 'es': return "No tiene pull request.";
+  }
+}
+
+export function epicsPanelPrUnread(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Not read from GitHub yet.";
+    case 'es': return "Todavía no se leyó de GitHub.";
+  }
+}
+
+export function epicsPanelChecksPass(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " check passes", "other": formatNumber(locale, args.count) + " checks pass" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " check pasa", "other": formatNumber(locale, args.count) + " checks pasan" });
+  }
+}
+
+export function epicsPanelChecksFail(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " check fails", "other": formatNumber(locale, args.count) + " checks fail" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " check falla", "other": formatNumber(locale, args.count) + " checks fallan" });
+  }
+}
+
+export function epicsPanelChecksRun(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " check running", "other": formatNumber(locale, args.count) + " checks running" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " check en curso", "other": formatNumber(locale, args.count) + " checks en curso" });
+  }
+}
+
+export function epicsPanelChecksNone(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No checks";
+    case 'es': return "Sin checks";
+  }
+}
+
+export function epicsPanelMoreNames(locale: string, args: { names: string; count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.names + " and " + formatNumber(locale, args.count) + " more";
+    case 'es': return args.names + " y " + formatNumber(locale, args.count) + " más";
+  }
+}
+
+export function epicsPanelConflicts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Has conflicts";
+    case 'es': return "Tiene conflictos";
+  }
+}
+
+export function epicsPanelNoConflicts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No conflicts";
+    case 'es': return "Sin conflictos";
+  }
+}
+
+export function epicsPanelConflictsUnknown(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Looking for conflicts";
+    case 'es': return "Buscando conflictos";
+  }
+}
+
+export function epicsPanelFiles(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Changed files";
+    case 'es': return "Archivos cambiados";
+  }
+}
+
+export function epicsPanelComments(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Unresolved comments";
+    case 'es': return "Comentarios sin resolver";
+  }
+}
+
+export function epicsPanelCommentsPartial(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Only the first hundred comments are read.";
+    case 'es': return "Solo se leen los primeros cien comentarios.";
+  }
+}
+
+export function epicsPanelSlices(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Slices";
+    case 'es': return "Slices";
+  }
+}
+
+export function epicsPanelOf(locale: string, args: { done: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return formatNumber(locale, args.done) + " of " + formatNumber(locale, args.total);
+    case 'es': return formatNumber(locale, args.done) + " de " + formatNumber(locale, args.total);
+  }
+}
+
+export function epicsPanelRead(locale: string, args: { when: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Read from GitHub · " + args.when;
+    case 'es': return "Leído de GitHub · " + args.when;
   }
 }

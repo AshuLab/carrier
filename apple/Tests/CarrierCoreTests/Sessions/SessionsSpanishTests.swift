@@ -110,17 +110,7 @@ private func row(
     #expect(page(sample, query: "zzz").emptyState == .noSessionsMatch)
 }
 
-// MARK: the Agent output list
-
-private func section(
-    _ state: SessionSection.State = .done, id: String = "a", role: String = "Constructor", place: String = "Ship", profile: String? = nil,
-    account: String? = nil, model: String? = nil, counts: SessionCounts? = nil, time: String? = "31m", result: ResultCard? = nil, duration: Int? = nil
-) -> SessionSection {
-    SessionSection(
-        id: id, state: state, agent: "Claude", initial: "C", role: role, place: place, counts: counts, timeLabel: time, openByDefault: false,
-        result: result, engineRole: "author", profile: profile, account: account, model: model, durationMs: duration
-    )
-}
+// MARK: results
 
 @Test func aResultAndItsVerdictAreSaidInSpanish() {
     func card(_ outcome: String, ci: String? = nil) -> ResultCard? {
@@ -135,25 +125,6 @@ private func section(
     #expect(ciVerdictText("passed", bundle: es.bundle, locale: es.locale) == "CI superado")
     #expect(ciVerdictText("absent", bundle: es.bundle, locale: es.locale) == "Sin CI")
     #expect(ciVerdictText("flaky", bundle: es.bundle, locale: es.locale) == "CI flaky")
-}
-
-@Test func theRowsWordsAndItsSummaryAreSpanishInEveryPlural() {
-    let text = sessionRowText(section(profile: "acme-author", account: "pro", model: "sonnet"), bundle: es.bundle, locale: es.locale)
-    #expect(text.details == ["cuenta pro", "sonnet"])
-    func said(_ summary: SessionSummary) -> String { summary.text(bundle: es.bundle, locale: es.locale) }
-    func summary(_ section: SessionSection, open: Bool = true) -> SessionSummary { sessionSummary(section, open: open, bundle: es.bundle, locale: es.locale) }
-    #expect(said(summary(section(.running, counts: SessionCounts(calls: 62), time: "desde 16:09"))) == "Trabajando, desde 16:09, 62 llamadas")
-    #expect(said(summary(section(.running, counts: SessionCounts(calls: 1), time: nil))) == "Trabajando, 1 llamada")
-    #expect(said(.stopped(reason: "killed: SIGKILL")) == "detenida, killed: SIGKILL")
-    #expect(said(.stopped(reason: nil)) == "detenida")
-    let many = SessionCounts(calls: 229, edits: 23, added: 10, removed: 2, tests: 27, errors: 9)
-    #expect(said(summary(section(counts: many))) == "229 llamadas, 23 ediciones +10 −2, 27 ejecuciones de tests, 9 errores, 31m")
-    let single = SessionCounts(calls: 1, edits: 1, added: 3, removed: 1, tests: 1, errors: 1)
-    #expect(said(summary(section(counts: single))) == "1 llamada, 1 edición +3 −1, 1 ejecución de tests, 1 error, 31m")
-    let done = ResultCard(outcome: "Completado", tone: .good, ci: .init(verdict: "passed", evidence: "ok"), reason: nil)
-    #expect(said(summary(section(result: done), open: false)) == "Completado, CI superado, 31m")
-    #expect(sessionRowLabel(section(counts: SessionCounts(calls: 4)), open: true, bundle: es.bundle, locale: es.locale) == "Claude. Constructor · Ship. 4 llamadas, 31m. Abierto")
-    #expect(sessionRowLabel(section(), open: false, bundle: es.bundle, locale: es.locale) == "Claude. Constructor · Ship. 31m. Plegado")
 }
 
 // MARK: the ages
@@ -209,13 +180,12 @@ private func snapshot(_ epics: [PanelEpic] = [], queue: [PanelSnapshot.QueuedEpi
         finished: [ended(6, .merged, 12), ended(7, .merged, nil), ended(8, .cancelled, nil)]
     )
     let groups = sidebarGroups(all, by: .status, bundle: es.bundle, locale: es.locale)
-    #expect(groups.map(\.title) == ["Requieren atención", "En marcha", "A continuación", "Listos para probar", "Hechos", "Cancelados"])
-    #expect(groups[0].rows.map(\.detail) == ["tiempo agotado"])
-    #expect(groups[1].rows.map(\.detail) == ["ship"])
-    #expect(groups[2].rows.map(\.detail) == ["esperando un slot"])
-    #expect(groups[3].rows.map(\.detail) == ["PR #9", "listo para probar"])
-    #expect(groups[4].rows.map(\.detail) == ["PR #12 fusionado", "fusionado"])
-    #expect(groups[5].rows.map(\.detail) == ["cancelado"])
+    #expect(groups.map(\.title) == ["Te necesitan", "Listos para probar", "Trabajando", "En cola", "Terminados"])
+    #expect(groups[0].rows.map(\.detail) == ["Tiempo agotado"] && groups[0].rows.map(\.age) == ["Falló"])
+    #expect(groups[2].rows.map(\.detail) == ["Construyendo"])
+    #expect(groups[2].countLabel(bundle: es.bundle, locale: es.locale).contains(" de "))
+    #expect(groups[3].rows.map(\.age) == ["1.º"])
+    #expect(groups[4].rows.map(\.detail) == ["Fusionado", "Fusionado", "Cancelado"])
 }
 
 @Test func everyKindOfInterventionIsSpanish() {

@@ -10,6 +10,10 @@ They may not be at the machine you run on, so put what they need to see in your 
 const DIAGRAMS = `## Diagrams
 This chat draws Mermaid. When a diagram helps explain something, write it in a \`\`\`mermaid block instead of ASCII art.`;
 
+/** Of a session with the MCP that is nobody's child: what a child shows would stay in a run the person seldom opens. */
+const PAGES = `## HTML pages
+This chat shows HTML pages. When a chart, a mockup or a report is clearer seen than read, or the person asks for one, make it and show it with \`html_show\`.`;
+
 /** What the session of a voice call is told in place of `INTRO` and `DIAGRAMS`: the app says its answers aloud, so nothing it writes is looked at. It goes last, over what the person asks of every session. */
 const CALL = `## This session is a voice call
 You are the operator of Carrier, on a call with the person. They run coding agents on their machines, each one a session, and talk to you to know how those are going and to send them work.
@@ -82,5 +86,5 @@ ${text}`;
 
 /** The instructions a conversation opens with. `call` is the session of a voice call; `user` is the person's own text, which a delegated session is not given; `handoff` is what a switched or forked session knows of the conversation before it, and goes last. */
 export function chatInstructions({ mcp, child = false, call = false, user = '', handoff }: { mcp: boolean; child?: boolean; call?: boolean; user?: string; handoff?: string }): string {
-  return [...(call ? [] : [INTRO, DIAGRAMS]), ...(mcp ? [tools(child)] : []), ...(child || user.trim() === '' ? [] : [own(user.trim())]), ...(call ? [CALL] : []), ...(handoff === undefined ? [] : [handoff])].join('\n\n');
+  return [...(call ? [] : [INTRO, DIAGRAMS]), ...(mcp && !child && !call ? [PAGES] : []), ...(mcp ? [tools(child)] : []), ...(child || user.trim() === '' ? [] : [own(user.trim())]), ...(call ? [CALL] : []), ...(handoff === undefined ? [] : [handoff])].join('\n\n');
 }

@@ -1,6 +1,7 @@
 # The Agent output tab lets you open the sessions it folds away
 
-Status: superseded. The Agent output tab now lists every session, oldest first with the newest at the bottom, so there is no cut and no `Earlier sessions` row. Kept as the record of the decision.
+Status: superseded by [fleet-timeline-and-answers](fleet-timeline-and-answers.md).
+The Agent output tab now lists every session, oldest first with the newest at the bottom, so there is no cut and no `Earlier sessions` row. Kept as the record of the decision.
 
 ## Problem
 

@@ -5,14 +5,15 @@ import SwiftUI
 struct Running: View {
     let snapshot: PanelSnapshot
     @Binding var selection: Selection
+    let epics: EpicStore
 
     var body: some View {
         switch selection {
         case .carrier:
-            Overview(snapshot: snapshot, selection: $selection)
-        case .epic(let repo, let issue):
+            Overview(snapshot: snapshot, selection: $selection, epics: epics)
+        case .epic(let repo, let issue), .agent(let repo, let issue, _):
             // not in the snapshot (any more)
-            Text("\(repo) #\(issue)")
+            Text(verbatim: "\(repo) #\(issue)")
         case .sessions, .session, .newSession, .terminals, .terminal, .archive, .usage:
             EmptyView()  // PanelView shows these pages
         }
@@ -22,9 +23,10 @@ struct Running: View {
 struct Overview: View {
     let snapshot: PanelSnapshot
     @Binding var selection: Selection
+    let epics: EpicStore
 
     var body: some View {
-        YourTurnView(snapshot: snapshot, selection: $selection)
+        YourTurnView(snapshot: snapshot, selection: $selection, epics: epics)
         RunningView(snapshot: snapshot, selection: $selection)
         if snapshot.queue.isEmpty == false { UpNextView(snapshot: snapshot, selection: $selection) }
         WatchedReposView(snapshot: snapshot)

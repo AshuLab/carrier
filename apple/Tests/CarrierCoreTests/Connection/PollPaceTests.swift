@@ -16,3 +16,14 @@ import Testing
     }
 }
 
+
+@Test func aPersonArrivesWhenTheWindowGetsTheKeyboardAndNotWhileItKeepsIt() {
+    let pace = PollPace()
+    pace.set(.focused, lowPower: false)
+    let first = pace.arrivals
+    pace.set(.focused, lowPower: true)
+    pace.set(.visible, lowPower: false)
+    #expect(pace.arrivals == first)
+    pace.set(.focused, lowPower: false)
+    #expect(pace.arrivals == first + 1)
+}

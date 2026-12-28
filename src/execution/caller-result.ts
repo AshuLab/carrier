@@ -10,6 +10,9 @@ const distinct = (ids: string[]) => new Set(ids).size === ids.length;
 /** What only a completed result of the lead reviewer carries: whether it submitted the pull request's formal approval, and where. */
 const Approval = z.strictObject({ submitted: z.boolean(), url: z.string().url().optional() });
 const noApproval = z.never({ error: 'approval is only for a completed result of the lead' }).optional();
+/** The choices an agent offers with its question. A list that does not fit is dropped, never a reason to run again. */
+const Options = z.array(z.object({ title: z.string().min(1).max(200), detail: z.string().max(1000).optional() })).min(2).max(4).optional().catch(undefined);
+export type AgentOption = { title: string; detail?: string };
 const Common = {
   executionId: z.string().min(1),
   repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
@@ -44,14 +47,14 @@ export const CallerResult = z.discriminatedUnion('outcome', [
     resolved: Resolved,
   }).refine((r) => distinct(r.blockers.flatMap(({ id }) => id ?? [])), { message: 'two blockers share an id' })
     .refine((r) => distinct([...r.blockers.flatMap(({ id }) => id ?? []), ...(r.resolved ?? [])]), { message: 'resolved has a duplicate id or one that is still a blocker' }),
-  z.object({ ...Common, outcome: z.literal('needs_human'), reason: z.string().min(1), approval: noApproval }),
+  z.object({ ...Common, outcome: z.literal('needs_human'), reason: z.string().min(1), options: Options, approval: noApproval }),
 ]);
 export type CallerResult = z.infer<typeof CallerResult>;
 
 /** What a triage or a refine leaves: it opens no pull request and verifies nothing, and its route is read from the issue's labels, not from here (ADR 0113). */
 export const TriageResult = z.discriminatedUnion('outcome', [
-  z.object({ ...Common, stage: z.enum(['triage', 'refine']), outcome: z.literal('completed') }),
-  z.object({ ...Common, stage: z.enum(['triage', 'refine']), outcome: z.literal('needs_human'), reason: z.string().min(1) }),
+  z.object({ ...Common, stage: z.enum(['triage', 'refine']), outcome: z.literal('completed'), options: Options }),
+  z.object({ ...Common, stage: z.enum(['triage', 'refine']), outcome: z.literal('needs_human'), reason: z.string().min(1), options: Options }),
 ]);
 export type TriageResult = z.infer<typeof TriageResult>;
 

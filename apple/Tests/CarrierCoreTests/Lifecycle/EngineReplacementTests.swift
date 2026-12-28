@@ -11,6 +11,7 @@ private final class WorkingEngine: @unchecked Sendable {
     private var version: String
     private var paused: Bool
     private var inFlight: Int
+    private var stopping = false
     private let path: String
 
     init(version: String = "0.1.0", paused: Bool = false, inFlight: Int = 0) {
@@ -26,8 +27,9 @@ private final class WorkingEngine: @unchecked Sendable {
     var isPaused: Bool { locked { paused } }
     var isUp: Bool { locked { server != nil } }
 
-    func set(inFlight: Int? = nil, paused: Bool? = nil) {
+    func set(inFlight: Int? = nil, paused: Bool? = nil, stopping: Bool? = nil) {
         locked {
+            if let stopping { self.stopping = stopping }
             if let inFlight { self.inFlight = inFlight }
             if let paused { self.paused = paused }
         }
@@ -57,6 +59,7 @@ private final class WorkingEngine: @unchecked Sendable {
                 case "snapshot":
                     var reply = snapshot
                     reply["paused"] = locked { paused }
+                    reply["stopping"] = locked { stopping } ? true : nil
                     reply["sessions"] = Array(repeating: one, count: locked { inFlight })
                     let body = String(decoding: try! JSONSerialization.data(withJSONObject: reply), as: UTF8.self)
                     connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(body)}\n")
@@ -127,6 +130,21 @@ private let quick = Duration.milliseconds(20)
     let result = await replaceEngine(socketPath: engine.socketPath, installed: "0.2.0", poll: quick) { started.set(true); return true }
     #expect(result == .left)
     #expect(started.value == false)
+}
+
+@Test(arguments: [0, 1]) func anEngineThatIsStoppingIsNeitherPausedNorReplacedAndStaysStopped(inFlight: Int) async {
+    let engine = WorkingEngine(inFlight: inFlight)
+    defer { engine.close() }
+    engine.set(stopping: true)
+    let started = Locked(false)
+    Task {
+        try? await Task.sleep(for: .milliseconds(100))
+        engine.close()
+    }
+    let result = await replaceEngine(socketPath: engine.socketPath, installed: "0.2.0", poll: quick) { started.set(true); return true }
+    #expect(result == .left)
+    #expect(started.value == false)
+    #expect(Set(engine.commands) == ["snapshot"])
 }
 
 private final class Locked<T>: @unchecked Sendable {

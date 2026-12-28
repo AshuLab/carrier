@@ -197,6 +197,13 @@ test('the stage lead is reported as review with a lead flag, never as lead, in t
   expect(renderPanel(s).join('\n')).toContain('#1'); // the terminal panel reads the same stage
 });
 
+test('a fix the lead asked for says so, and a fix the reviewers asked for does not', () => {
+  add(71, 'running', { stage: 'fix', leadRound: 1 });
+  add(72, 'running', { stage: 'fix' });
+  add(73, 'running', { stage: 'review', leadRound: 1 });
+  expect(snapshot().epics.filter((e) => e.issue > 70).map((e) => e.leadFix ?? false)).toEqual([true, false, false]);
+});
+
 test('a triage or a refine is reported as ship with what it prepares, never as triage, in the epic and in its session', () => {
   const { id } = add(1, 'running', { stage: 'triage', startedAt: 500, config: leadConfig });
   run(id, 'triage-run', 2_000, { stage: 'triage', status: 'running', harness: 'claude', model: 'opus' });
@@ -238,4 +245,14 @@ test('an epic that was approved carries the head the lead approved beside the he
   db.update(epics).set({ approvedSha: 'H3' }).where(eq(epics.id, running.id)).run();
   expect(snapshot().epics.find((e) => e.issue === 4)).toMatchObject({ reviewedSha: 'H3', approvedSha: 'H3' }); // no event yet: the flag is absent
   expect(snapshot().epics.find((e) => e.issue === 4)).not.toHaveProperty('leadApproval');
+});
+
+test('a stopped epic carries the options its agent offered, redacted, and no other does', () => {
+  const needsHumanOptions = [{ title: 'use ghp_abcdefghijklmnopqrstuvwxyz0123456789' }, { title: 'B', detail: 'token ghp_abcdefghijklmnopqrstuvwxyz0123456789' }];
+  add(1, 'needs_human', { needsHumanKind: 'agent_needs_human', needsHumanOptions });
+  add(2, 'running', { needsHumanOptions });
+  const [stopped, running] = snapshot().epics;
+  expect(stopped!.needsHumanOptions?.map((o) => o.title)).toHaveLength(2);
+  expect(JSON.stringify(stopped!.needsHumanOptions)).not.toContain('ghp_abc');
+  expect(running).not.toHaveProperty('needsHumanOptions');
 });

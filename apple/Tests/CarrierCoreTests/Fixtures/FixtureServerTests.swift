@@ -19,7 +19,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.socketPath))
     let hello = try client.hello()
-    #expect(hello.capabilities == [.sessions, .events, .epic, .files, .fileDiff, .availableRepos, .availableReposPaged, .resumeEpic, .resumeFromStage, .resumeReviewerOptions, .recoverEpic, .dismissEpic, .reload])
+    #expect(hello.capabilities == [.sessions, .events, .epic, .files, .fileDiff, .availableRepos, .availableReposPaged, .resumeEpic, .resumeFromStage, .resumeReviewerOptions, .resumeWithAnswer, .waitForQuota, .refreshEpic, .stopWhenFinished, .recoverEpic, .dismissEpic, .reload])
     let repo = ",\"repo\":\"AshuLab/web\",\"issue\":5"
     let id = ",\"executionId\":\"3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c\""
     #expect(try sameJSON(client.request("snapshot"), golden("snapshot.json")))
@@ -84,11 +84,12 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
 }
 
 @Test func theMonitorShowsTheFixtureAsRunning() throws {
-    let server = try FixtureServer(fixtures: fixtures)
+    let server = try FixtureServer(fixtures: fixtures, stopping: false)
     defer { server.stop() }
     var states: [ConnectionState] = []
     ControlMonitor(socketPath: { server.socketPath }, wait: { _ in false }, log: { _ in }, onChange: { states.append($0) }).run()
-    let snapshot = try decodeSnapshot(golden("snapshot.json"))
+    var snapshot = try decodeSnapshot(golden("snapshot.json"))
+    (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, true)
     #expect(states == [.running(snapshot)])
     #expect(states[0].menuLine(bundle: english.bundle, locale: english.locale) == "Fleet running · \(snapshot.epics.count) \(snapshot.epics.count == 1 ? "epic" : "epics") · \(snapshot.slots.busy)/\(snapshot.slots.total) slots")
 }

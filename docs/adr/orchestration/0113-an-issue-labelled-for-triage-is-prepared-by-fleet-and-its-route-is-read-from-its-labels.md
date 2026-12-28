@@ -1,6 +1,6 @@
 # 0113 - An issue labelled for triage is prepared by Fleet, and its route is read from its labels
 
-- Status: accepted; amends [0043](0043-labels-are-named-by-who-writes-them-and-every-one-is-configurable.md) (the default of `ready` is `solve:ready`) and [0045](0045-each-stage-runs-a-skill-the-config-names-and-carrier-keeps-the-contract.md) (the default triage and refine skills are checked before a run)
+- Status: accepted; amends [0043](0043-labels-are-named-by-who-writes-them-and-every-one-is-configurable.md) (the default of `ready` is `solve:ready`) and [0045](0045-each-stage-runs-a-skill-the-config-names-and-carrier-keeps-the-contract.md) (the default triage and refine skills are checked before a run); amended by [0116](0116-a-person-answers-a-stopped-epic-from-the-app-and-the-answer-goes-into-the-agents-session.md) (a person can also answer a stop from the app)
 - Date: 2026-12-23
 
 ## Context

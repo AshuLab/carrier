@@ -147,7 +147,7 @@ public func newRowCount(in items: [FeedItem], after seen: String?) -> Int {
     return items[(at + 1)...].filter {
         guard case .row(let row) = $0.content else { return false }
         switch row {
-        case .agent, .error, .stopped, .handedBack: return true
+        case .agent, .error, .stopped, .handedBack, .page: return true
         default: return false
         }
     }.count

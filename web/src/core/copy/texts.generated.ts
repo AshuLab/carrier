@@ -275,7 +275,7 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
     '': { takes: { reason: 'string' }, en: (locale, args) => "the lead reviewer cannot conclude: " + args.reason, es: (locale, args) => "el revisor líder no puede concluir: " + args.reason },
   } },
   'epic.stop.leadLimit': { variants: {
-    '': { takes: { limit: 'number', blockers: 'string' }, en: (locale, args) => "the lead reviewer still asked for changes in each of its " + formatNumber(locale, args.limit) + " rounds (limits.maxLeadRounds): " + args.blockers + " · fix them yourself or raise limits.maxLeadRounds, then resume the epic", es: (locale, args) => "el revisor líder siguió pidiendo cambios en cada una de sus " + pluralOf(locale, args.limit, { "one": formatNumber(locale, args.limit) + " ronda", "other": formatNumber(locale, args.limit) + " rondas" }) + " (limits.maxLeadRounds): " + args.blockers + " · corrígelos tú o sube limits.maxLeadRounds y reanuda el epic" },
+    '': { takes: { limit: 'number', blockers: 'string' }, en: (locale, args) => "the lead reviewer still asked for changes in each of its " + formatNumber(locale, args.limit) + " reviews (limits.maxLeadRounds): " + args.blockers + " · fix them yourself or raise limits.maxLeadRounds, then resume the epic", es: (locale, args) => "el revisor líder siguió pidiendo cambios en cada una de sus " + pluralOf(locale, args.limit, { "one": formatNumber(locale, args.limit) + " revisión", "other": formatNumber(locale, args.limit) + " revisiones" }) + " (limits.maxLeadRounds): " + args.blockers + " · corrígelos tú o sube limits.maxLeadRounds y reanuda el epic" },
   } },
   'epic.stop.noRoute': { variants: {
     '': { takes: { stage: 'string' }, en: (locale, args) => args.stage + " ended without leaving a route on the issue", es: (locale, args) => args.stage + " terminó sin dejar una ruta en el issue" },
@@ -296,13 +296,13 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
     '': { takes: { stage: 'string', attempts: 'number', failure: 'string', idle: 'number' }, en: (locale, args) => "ran out of " + args.stage + " retries (" + formatNumber(locale, args.attempts) + " attempts): " + args.failure + pluralOf(locale, args.idle, { "=0": '', "other": " · limits.idleMinutes ended it: raise it or remove it" }), es: (locale, args) => "se agotaron los reintentos de " + args.stage + " (" + pluralOf(locale, args.attempts, { "one": formatNumber(locale, args.attempts) + " intento", "other": formatNumber(locale, args.attempts) + " intentos" }) + "): " + args.failure + pluralOf(locale, args.idle, { "=0": '', "other": " · limits.idleMinutes lo terminó: súbelo o quítalo" }) },
   } },
   'epic.stop.reviewLimit': { variants: {
-    '': { takes: { round: 'string', cap: 'string' }, en: (locale, args) => "review limit: round " + args.round + " of " + args.cap + " still has requested changes", es: (locale, args) => "límite de revisión: la ronda " + args.round + " de " + args.cap + " aún tiene cambios pedidos" },
+    '': { takes: { round: 'string', cap: 'string' }, en: (locale, args) => "review limit: review " + args.round + " of " + args.cap + " still has requested changes", es: (locale, args) => "límite de revisiones: la revisión " + args.round + " de " + args.cap + " aún tiene cambios pedidos" },
   } },
   'epic.stop.reviewersFailed': { variants: {
-    '': { takes: { round: 'string', detail: 'string' }, en: (locale, args) => "no reviewer gave a verdict in round " + args.round + " · " + args.detail + " · fix what each says, then resume the epic", es: (locale, args) => "ningún revisor dio un veredicto en la ronda " + args.round + " · " + args.detail + " · corrige lo que dice cada uno y reanuda el epic" },
+    '': { takes: { round: 'string', detail: 'string' }, en: (locale, args) => "no reviewer gave a verdict in review " + args.round + " · " + args.detail + " · fix what each says, then resume the epic", es: (locale, args) => "ningún revisor dio un veredicto en la revisión " + args.round + " · " + args.detail + " · corrige lo que dice cada uno y reanuda el epic" },
   } },
   'epic.stop.reviewersNotAgreed': { variants: {
-    '': { takes: { round: 'string', detail: 'string' }, en: (locale, args) => "round " + args.round + " is not agreed: " + args.detail + " · fix what each says, then resume the epic", es: (locale, args) => "la ronda " + args.round + " no tiene acuerdo: " + args.detail + " · corrige lo que dice cada uno y reanuda el epic" },
+    '': { takes: { round: 'string', detail: 'string' }, en: (locale, args) => "review " + args.round + " is not agreed: " + args.detail + " · fix what each says, then resume the epic", es: (locale, args) => "la revisión " + args.round + " no tiene acuerdo: " + args.detail + " · corrige lo que dice cada uno y reanuda el epic" },
   } },
   'epic.stop.skillMissing': { variants: {
     '': { takes: { skill: 'string', key: 'string', role: 'string', harness: 'string' }, en: (locale, args) => "the skill " + args.skill + " (skills." + args.key + ") is not installed for the " + args.role + ": " + args.harness + " lists the skills of the account it runs on and does not list it · install it, or name another in skills." + args.key + ", then resume the epic", es: (locale, args) => "la skill " + args.skill + " (skills." + args.key + ") no está instalada para el " + args.role + ": " + args.harness + " lista las skills de la cuenta en la que corre y no la lista · instálala, o nombra otra en skills." + args.key + ", y reanuda el epic" },
@@ -311,7 +311,7 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
     '': { takes: { stage: 'string', limit: 'string' }, en: (locale, args) => "the " + args.stage + " execution exceeded the time limit of " + args.limit + " (limits.maxExecutionHours) · session and worktree are kept: raise the limit or set it to \"unlimited\", then resume the epic", es: (locale, args) => "la ejecución de " + args.stage + " superó el límite de tiempo de " + args.limit + " (limits.maxExecutionHours) · la sesión y el worktree se conservan: sube el límite o ponlo en \"unlimited\" y reanuda el epic" },
   } },
   'epic.stop.triageHuman': { variants: {
-    '': { takes: { label: 'string' }, en: (locale, args) => "triage left a decision for a person: answer its comment on the issue, then put the label " + args.label + " back", es: (locale, args) => "triage dejó una decisión para una persona: responde a su comentario en el issue y vuelve a poner la etiqueta " + args.label },
+    '': { takes: { label: 'string' }, en: (locale, args) => "triage left a decision for a person: answer its comment on the issue, then put the label " + args.label + " back", es: (locale, args) => "el triaje dejó una decisión para una persona: responde a su comentario en el issue y vuelve a poner la etiqueta " + args.label },
   } },
   'epic.stop.usageLimit': { variants: {
     '': { takes: {}, en: (locale, args) => "the agent ran out of usage (or the provider answered with a server error) · wait and resume the epic, or restart it with another option", es: (locale, args) => "el agente se quedó sin uso (o el proveedor respondió con un error de servidor) · espera y reanuda el epic, o reinícialo con otra opción" },
@@ -370,6 +370,18 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   } },
   'files.unreadable': { variants: {
     '': { takes: {}, en: (locale, args) => "That file cannot be read", es: (locale, args) => "Ese archivo no se puede leer" },
+  } },
+  'page.missing': { variants: {
+    '': { takes: {}, en: (locale, args) => "This page is no longer there", es: (locale, args) => "Esta página ya no está" },
+  } },
+  'page.outside': { variants: {
+    '': { takes: { address: 'string' }, en: (locale, args) => "The page has no network and no files beside it, so " + args.address + " would not load: put its content inside the page", es: (locale, args) => "La página no tiene red ni archivos al lado, así que " + args.address + " no cargaría: pon su contenido dentro de la página" },
+  } },
+  'page.tooBig': { variants: {
+    '': { takes: { megabytes: 'number' }, en: (locale, args) => "A page can have at most " + formatNumber(locale, args.megabytes) + " MB", es: (locale, args) => "Una página puede tener como máximo " + formatNumber(locale, args.megabytes) + " MB" },
+  } },
+  'page.unreadable': { variants: {
+    '': { takes: {}, en: (locale, args) => "That page cannot be read: pass the path of an .html file that exists", es: (locale, args) => "Esa página no se puede leer: pasa la ruta de un archivo .html que exista" },
   } },
   'folder.insideCarrier': { variants: {
     '': { takes: { folder: 'string' }, en: (locale, args) => "That folder is inside Carrier's own " + args.folder + " folder; a chat never works there", es: (locale, args) => "Esa carpeta está dentro de la carpeta " + args.folder + " del propio Carrier; un chat nunca trabaja ahí" },
@@ -560,6 +572,9 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'recover.nothingToRecover': { variants: {
     '': { takes: {}, en: (locale, args) => "The epic is in a state a recovery does not move (a retry or the next check takes it from here), so nothing was changed.", es: (locale, args) => "El epic está en un estado que una recuperación no mueve (un reintento o la próxima comprobación lo toma desde aquí), así que no se cambió nada." },
   } },
+  'recover.stopping': { variants: {
+    '': { takes: {}, en: (locale, args) => "Fleet is stopping when its agents finish, so nothing is launched.", es: (locale, args) => "Fleet se detiene cuando sus agentes terminen, así que no se lanza nada." },
+  } },
   'request.extraRounds': { variants: {
     '': { takes: {}, en: (locale, args) => "invalid request: extraRounds takes a positive whole number", es: (locale, args) => "petición no válida: extraRounds toma un número entero positivo" },
   } },
@@ -575,6 +590,12 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'request.tooLong': { variants: {
     '': { takes: {}, en: (locale, args) => "line too long", es: (locale, args) => "línea demasiado larga" },
   } },
+  'resume.answerFileRefused': { variants: {
+    '': { takes: {}, en: (locale, args) => "One of the files attached to the answer cannot be used, so nothing was changed. Attach it again.", es: (locale, args) => "No se puede usar uno de los archivos adjuntos a la respuesta, así que no se cambió nada. Vuelve a adjuntarlo." },
+  } },
+  'resume.answerFileTooLarge': { variants: {
+    '': { takes: {}, en: (locale, args) => "A file attached to the answer is larger than 25 MB, so nothing was changed.", es: (locale, args) => "Un archivo adjunto a la respuesta supera los 25 MB, así que no se cambió nada." },
+  } },
   'resume.didNotRestart': { variants: {
     '': { takes: {}, en: (locale, args) => "The epic did not restart", es: (locale, args) => "El epic no se reinició" },
   } },
@@ -582,16 +603,19 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
     '': { takes: { key: 'string' }, en: (locale, args) => "The epic does not have an extra reviewer with the key " + args.key + ". Name only the keys its configuration has.", es: (locale, args) => "El epic no tiene un revisor extra con la clave " + args.key + ". Nombra solo las claves que tiene su configuración." },
   } },
   'resume.extraRoundsNeedReviewLimit': { variants: {
-    '': { takes: {}, en: (locale, args) => "--extra-rounds grants rounds to an epic that stopped on the review limit, and this epic stopped for another reason.", es: (locale, args) => "--extra-rounds concede rondas a un epic que se detuvo por el límite de revisión, y este epic se detuvo por otro motivo." },
+    '': { takes: {}, en: (locale, args) => "--extra-rounds grants more reviews to an epic that stopped on the review limit, and this epic stopped for another reason.", es: (locale, args) => "--extra-rounds concede más revisiones a un epic que se detuvo por el límite de revisión, y este epic se detuvo por otro motivo." },
   } },
   'resume.extraRoundsNeedStage': { variants: {
-    '': { takes: {}, en: (locale, args) => "--extra-rounds needs --from review or --from fix: a restart from ship starts the rounds over.", es: (locale, args) => "--extra-rounds necesita --from review o --from fix: un reinicio desde ship empieza las rondas de nuevo." },
+    '': { takes: {}, en: (locale, args) => "--extra-rounds needs --from review or --from fix: a restart from ship starts the reviews over.", es: (locale, args) => "--extra-rounds necesita --from review o --from fix: un reinicio desde ship empieza las revisiones de nuevo." },
+  } },
+  'resume.notOnQuota': { variants: {
+    '': { takes: {}, en: (locale, args) => "The epic is not stopped on its quota, so there is no window to wait for.", es: (locale, args) => "El epic no está detenido por cuota, así que no hay ventana que esperar." },
   } },
   'resume.noPullRequest': { variants: {
-    '': { takes: {}, en: (locale, args) => "The epic has no pull request yet, so it can only be restarted from ship.", es: (locale, args) => "El epic aún no tiene pull request, así que solo se puede reiniciar desde ship." },
+    '': { takes: {}, en: (locale, args) => "The epic has no pull request yet, so it can only start over.", es: (locale, args) => "El epic aún no tiene pull request, así que solo se puede empezar de nuevo." },
   } },
   'resume.notShippedYet': { variants: {
-    '': { takes: {}, en: (locale, args) => "The issue is still being triaged or refined, so there is nothing to restart from ship, review or fix. Restart it with no --from: it goes on from the stage where it stopped.", es: (locale, args) => "El issue todavía está en triage o en refinamiento, así que no hay nada que reiniciar desde ship, review o fix. Reinícialo sin --from: sigue desde la etapa en la que se detuvo." },
+    '': { takes: {}, en: (locale, args) => "The issue is still being triaged or refined, so there is nothing to restart from ship, review or fix. Restart it with no --from: it goes on from the stage where it stopped.", es: (locale, args) => "El issue todavía está en triaje o en refinamiento, así que no hay nada que reiniciar desde ship, review o fix. Reinícialo sin --from: sigue desde la etapa en la que se detuvo." },
   } },
   'resume.notStopped': { variants: {
     '': { takes: {}, en: (locale, args) => "The epic is not stopped", es: (locale, args) => "El epic no está detenido" },
@@ -600,16 +624,37 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
     '': { takes: {}, en: (locale, args) => "That account is not declared in providers.json. Use a name declared there.", es: (locale, args) => "Esa cuenta no está declarada en providers.json. Usa un nombre declarado allí." },
   } },
   'resume.pullRequestHeadChanged': { variants: {
-    '': { takes: {}, en: (locale, args) => "The pull request has a different head than the one Carrier saved, so nothing was changed. Restart it with --from review to review the new head, or from ship to start over.", es: (locale, args) => "La pull request tiene un head distinto del que Carrier guardó, así que no se cambió nada. Reiníciala con --from review para revisar el nuevo head, o desde ship para empezar de nuevo." },
+    '': { takes: {}, en: (locale, args) => "The pull request has a different head than the one Carrier saved, so nothing was changed. Restart it with --from review to review the new head, or start it over.", es: (locale, args) => "La pull request tiene un head distinto del que Carrier guardó, así que no se cambió nada. Reiníciala con --from review para revisar el nuevo head, o empieza de nuevo." },
   } },
   'resume.pullRequestNotOpen': { variants: {
-    '': { takes: {}, en: (locale, args) => "The epic's pull request is not open any more, so nothing was changed. Restart it from ship, or reopen the pull request.", es: (locale, args) => "La pull request del epic ya no está abierta, así que no se cambió nada. Reinícialo desde ship, o reabre la pull request." },
+    '': { takes: {}, en: (locale, args) => "The epic's pull request is not open any more, so nothing was changed. Start it over, or reopen the pull request.", es: (locale, args) => "La pull request del epic ya no está abierta, así que no se cambió nada. Empieza de nuevo, o reabre la pull request." },
+  } },
+  'resume.quotaTimeUnknown': { variants: {
+    '': { takes: {}, en: (locale, args) => "The provider did not say when the window comes back, so there is nothing to wait for.", es: (locale, args) => "El proveedor no dijo cuándo vuelve la ventana, así que no hay nada que esperar." },
   } },
   'resume.reviewersWithoutKey': { variants: {
     '': { takes: {}, en: (locale, args) => "The epic was saved before its extra reviewers had names, so it cannot be restarted. Start it again from its issue.", es: (locale, args) => "El epic se guardó antes de que sus revisores extra tuvieran nombre, así que no se puede reiniciar. Empiézalo de nuevo desde su issue." },
   } },
   'resume.roleUnknown': { variants: {
     '': { takes: {}, en: (locale, args) => "The epic does not have that reviewer or lead. Name only the roles its configuration has.", es: (locale, args) => "El epic no tiene ese revisor ni ese líder. Nombra solo los roles que tiene su configuración." },
+  } },
+  'resume.shuttingDown': { variants: {
+    '': { takes: {}, en: (locale, args) => "Carrier is already shutting down.", es: (locale, args) => "Carrier ya se está apagando." },
+  } },
+  'resume.sideNeedsDisagreement': { variants: {
+    '': { takes: {}, en: (locale, args) => "Only an epic stopped on a disagreement takes a side, and this one stopped for another reason.", es: (locale, args) => "Solo un epic detenido por un desacuerdo admite tomar partido, y este se detuvo por otro motivo." },
+  } },
+  'resume.sideTakesNoStage': { variants: {
+    '': { takes: {}, en: (locale, args) => "A side already says where the epic goes on: send it without a stage.", es: (locale, args) => "Tomar partido ya dice por dónde sigue el epic: envíalo sin etapa." },
+  } },
+  'resume.savedWhileStopping': { variants: {
+    '': { takes: {}, en: (locale, args) => "Saved. Fleet is stopping, and this goes on when it runs again. There is nothing to send again.", es: (locale, args) => "Guardado. Fleet se está deteniendo y esto sigue cuando vuelva a estar en marcha. No hace falta enviarlo de nuevo." },
+  } },
+  'resume.savedNotRestarted': { variants: {
+    '': { takes: {}, en: (locale, args) => "Saved. The epic has not restarted yet, and the next check takes it. There is nothing to send again.", es: (locale, args) => "Guardado. El epic aún no se reinició y la próxima comprobación lo recoge. No hace falta enviarlo de nuevo." },
+  } },
+  'resume.stopping': { variants: {
+    '': { takes: {}, en: (locale, args) => "Fleet is stopping when its agents finish. Restart the epic once it runs again.", es: (locale, args) => "Fleet se detiene cuando sus agentes terminen. Reinicia el epic cuando vuelva a estar en marcha." },
   } },
   'session.action.failed': { variants: {
     '': { takes: { action: 'string', output: 'string' }, en: (locale, args) => args.action + " failed: " + args.output, es: (locale, args) => args.action + " falló: " + args.output },

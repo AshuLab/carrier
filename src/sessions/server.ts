@@ -225,6 +225,8 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('sessionChanges'), sessionId }),
   z.strictObject({ id, cmd: z.literal('sessionFile'), sessionId, path: relativePath, secret: z.boolean().optional(), attachment: z.uuid().optional() }),
   z.strictObject({ id, cmd: z.literal('sessionDiff'), sessionId, path: relativePath, secret: z.boolean().optional() }),
+  // an HTML page the agent showed, by the id its `page` event says (`pages.ts`)
+  z.strictObject({ id, cmd: z.literal('sessionPage'), sessionId, page: z.uuid() }),
   // what is typed to find a file by name: words, never a path
   z.strictObject({ id, cmd: z.literal('sessionSearch'), sessionId, query: z.string().min(1).max(MAX_QUERY).refine((query) => query.includes('\0') === false) }),
   // the one that takes names a path of the host may be: absolute, or under `~`, as the agent wrote them
@@ -384,6 +386,8 @@ export type ChatControls = {
   sessionChanges(args: Args<'sessionChanges'>): Promise<unknown>;
   /** A `FileContent`: a file's text, an image's bytes or why it is not drawn (`explorer.ts`), in the session's folder or, with `attachment`, in that upload of a message that was sent; refused with `files.absolute`, `files.climbs`, `files.git` or `files.unreadable`. */
   sessionFile(args: Args<'sessionFile'>): Promise<unknown>;
+  /** `{ data }`: the page in base64, at most 5 MiB (`pages.ts`); refused with `session.unknown` or `page.missing`. */
+  sessionPage(args: Args<'sessionPage'>): Promise<unknown>;
   /** `{ rows, truncated, note }`: how one file differs from the folder before the first message, the rows of the engine's `fileDiff` (`diff.ts`), at most 1000 and 4 MiB; `note` says why there are none (`binary`, `too-big`, `no-changes`, or `secret` for a probable secret until `secret` is true). Refused as `sessionFile` for its path, and with `files.notTracked` or `files.diffFailed`. Neither wakes an agent nor renews a session's idle time. */
   sessionDiff(args: Args<'sessionDiff'>): Promise<unknown>;
   /** `{ links }`: which of the names a conversation holds are a file or a folder of the host, at most 200 asked, each as the agent wrote it (`links.ts`); refused as `sessionRoot`. It is the one explorer request that takes a name that may be absolute or under `~`, and it answers only whether it is there, what it is and where. */
@@ -567,6 +571,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.sessionChanges({ sessionId: request.sessionId });
     case 'sessionFile':
       return controls.sessionFile({ sessionId: request.sessionId, path: request.path, secret: request.secret, attachment: request.attachment });
+    case 'sessionPage':
+      return controls.sessionPage({ sessionId: request.sessionId, page: request.page });
     case 'sessionDiff':
       return controls.sessionDiff({ sessionId: request.sessionId, path: request.path, secret: request.secret });
     case 'sessionLinks':

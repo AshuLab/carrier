@@ -99,7 +99,14 @@ export type PullRequestBlock = {
   mergeState: string;
   reviewDecision: string | null;
   checks: { passing: number; failing: number; pending: number } | null;
+  /** The names of the checks that fail, among the first hundred. */
+  failing?: string[];
+  /** How many files it changes. */
+  files?: number;
 };
+
+/** The block as the epic keeps it: with the state and the time of the read. A row stored before them has neither. */
+export type StoredPullRequest = PullRequestBlock & { state?: PullRequestState; readAt?: number };
 
 /** A conversation on a line of the final pull request's diff, as GitHub says it is now. */
 export type ReviewThread = {
@@ -144,6 +151,11 @@ export interface GitHub {
   readSlices(repo: string, issue: number): Promise<{ slices: EpicSlice[]; truncated: boolean }>;
   /** One query: the pull request's merge state, review decision and checks, and its first hundred review threads (`truncated` when it has more); null when it does not exist. Throws GitHubUnavailable like the call above. */
   readPullRequest(repo: string, number: number): Promise<{ pr: PullRequestBlock; threads: ReviewThread[]; truncated: boolean; state: PullRequestState } | null>;
+  /**
+   * Calls `onChange` when GitHub says the pull request changed (state, head, conflict, review, a check suite that ended) and each time it starts listening,
+   * since nothing before that is told. `onEnd` is called once with why when it cannot go on; never after the returned function, which stops it.
+   */
+  watchPullRequest(repo: string, number: number, onChange: () => void, onEnd: (reason: string) => void): () => void;
   /** Throws GitHubUnavailable like every call below. */
   getIssue(repo: string, issue: number): Promise<{ state: 'open' | 'closed'; labels: string[] }>;
   /** Null when the PR does not exist; `closed` is closed without merge, a merged PR is `merged`. `headRef` is the branch it comes from. */

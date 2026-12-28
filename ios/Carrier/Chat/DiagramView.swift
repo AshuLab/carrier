@@ -58,9 +58,10 @@ import SwiftUI
     }
 }
 
-/// Gives the messages under it their diagrams and opens the one tapped over the whole screen. It is the stack's and not the row's: a row that scrolls away would take the screen with it.
+/// Gives the messages under it their diagrams and opens the one tapped, or a page of the agent, over the whole screen. It is the stack's and not the row's: a row that scrolls away would take the screen with it.
 struct DrawsDiagrams: ViewModifier {
     @State private var shown: DrawnDiagram?
+    @State private var page: (page: ChatPage, model: ConversationModel)?
 
     func body(content: Content) -> some View {
         content
@@ -68,7 +69,32 @@ struct DrawsDiagrams: ViewModifier {
                 guard let diagram = DrawnDiagram.of(source, dark: dark, accent: accent) else { return .failed(Copy.chatDiagramFailed()) }
                 return .image(diagram.image) { shown = diagram }
             }
+            .environment(\.opensPage) { page = ($0, $1) }
             .fullScreenCover(item: $shown) { DiagramScreen(diagram: $0).themed() }
+            .fullScreenCover(isPresented: Binding(get: { page != nil }, set: { if $0 == false { page = nil } })) {
+                if let page { PageScreen(page: page.page, model: page.model).themed() }
+            }
+    }
+}
+
+/// The agent's page over the whole screen: it scrolls by itself.
+private struct PageScreen: View {
+    let page: ChatPage
+    let model: ConversationModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            PageContent(page: page, model: model)
+                .ignoresSafeArea(edges: .bottom)
+                .navigationTitle(page.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(Copy.chatClose())
+                    }
+                }
+        }
     }
 }
 

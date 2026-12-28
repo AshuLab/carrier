@@ -11,8 +11,8 @@ private func utc() -> Calendar {
 /// Noon of 15 November 2026, UTC.
 private let noon = Date(timeIntervalSince1970: 1_794_744_000)
 
-/// With CARRIER_PERF_FIXTURES=<folder>: `<folder>/fixtures`, a copy of the golden files whose `files` reply has 2000 paths and whose diff has
-/// 1000 rows (for `--fixture <folder>/fixtures`), and `<folder>/home/app/state/dictations.jsonl` with 10,000 dictations (for
+/// With CARRIER_PERF_FIXTURES=<folder>: `<folder>/fixtures`, a copy of the golden files
+/// (for `--fixture <folder>/fixtures`), and `<folder>/home/app/state/dictations.jsonl` with 10,000 dictations (for
 /// CARRIER_HOME=<folder>/home). Run it to measure by hand: `swift test --filter writesTheLargeFixtures`.
 @MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["CARRIER_PERF_FIXTURES"] != nil))
 func writesTheLargeFixturesForAMeasurementByHand() async throws {
@@ -26,11 +26,6 @@ func writesTheLargeFixturesForAMeasurementByHand() async throws {
     try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
     try? fileManager.removeItem(at: fixtures)
     try fileManager.copyItem(at: golden, to: fixtures)
-
-    let encoder = JSONEncoder()
-    try encoder.encode(largeFilesReply(paths: 2000)).write(to: fixtures.appendingPathComponent("reply-files.json"))
-    // the fixture server answers every file with the first reply of this array
-    try encoder.encode([longFileDiff(rows: 1000)]).write(to: fixtures.appendingPathComponent("reply-filediff.json"))
 
     // the format of `DictationRecords`: ISO 8601 dates, one entry to a line
     let lines = JSONEncoder()

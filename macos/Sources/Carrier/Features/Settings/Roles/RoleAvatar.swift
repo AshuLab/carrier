@@ -75,8 +75,7 @@ import SwiftUI
 }
 
 /// Who a role works as, as a picture: the bot's own (its GitHub App's logo) or, with none, its initials (of the bot's name) on a color; your gh login is your own GitHub picture, a person while it is not there; an
-/// identity that is not there is a dashed square with a question mark. The corner wears the mark of the account the role runs on, as a session's
-/// avatar does (`AgentAvatar`), so which model is working is seen before it is read.
+/// identity that is not there is a dashed square with a question mark. The corner wears the mark of the account the role runs on, so which model is working is seen before it is read.
 struct RoleAvatar: View {
     let identity: RoleIdentity
     /// The GitHub App id of the bot, when the registry has one.

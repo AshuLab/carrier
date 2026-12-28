@@ -67,7 +67,12 @@ public struct CarrierLauncher {
                 case .failed(let failure)?:
                     let exited = if case .exited = failure { true } else { false }
                     return (LaunchFailure(reason: startFailureText(failure, name: name, bundle: bundle, locale: locale), tail: tail(of: log, bundle: bundle, locale: locale)), exited)
-                case nil: try? await Task.sleep(for: poll)
+                case nil:
+                    if Task.isCancelled {
+                        process.terminate()
+                        return nil
+                    }
+                    try? await Task.sleep(for: poll)
                 }
             }
         } catch {
@@ -118,9 +123,6 @@ public final class CarrierStart: @unchecked Sendable {
     private let launcher: CarrierLauncher
     private let lock = NSLock()
     private var running = false
-    /// Called, on the thread that changed it, when a start begins and when it ends.
-    public var onStartingChange: ((Bool) -> Void)?
-
     public init(launcher: CarrierLauncher) { self.launcher = launcher }
 
     public var starting: Bool { lock.withLock { running } }
@@ -128,18 +130,17 @@ public final class CarrierStart: @unchecked Sendable {
     public func start(_ command: StartCommand?, configExists: Bool, retry: StartRetry? = nil) async -> StartResult {
         guard configExists, let command, begin() else { return .notStarted }
         defer { end() }
-        if let failure = await launcher.launch(command, retry: retry) { return .failed(failure) }
+        let failure = await launcher.launch(command, retry: retry)
+        if Task.isCancelled { return .notStarted }
+        if let failure { return .failed(failure) }
         return .up
     }
 
     private func begin() -> Bool {
-        guard lock.withLock({ guard running == false else { return false }; running = true; return true }) else { return false }
-        onStartingChange?(true)
-        return true
+        lock.withLock { guard running == false else { return false }; running = true; return true }
     }
 
     private func end() {
         lock.withLock { running = false }
-        onStartingChange?(false)
     }
 }

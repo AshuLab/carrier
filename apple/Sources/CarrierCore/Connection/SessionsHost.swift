@@ -210,6 +210,8 @@ public protocol SessionsHost {
     func sessionChanges(_ id: String) async throws -> SessionChanges
     /// A file of the session's folder, or why it is not drawn; `secret` says the person asked for a probable secret, which sends no content otherwise.
     func sessionFile(_ id: String, path: String, secret: Bool) async throws -> SessionFile
+    /// The HTML of a page the agent showed, by the id of its `page` event; refused in words when the host no longer has it.
+    func sessionPage(_ id: String, page: String) async throws -> String
     /// How a file differs from the folder before the session's first message; `secret` says the person asked for the diff of a probable secret, which is withheld otherwise.
     func sessionDiff(_ id: String, path: String, secret: Bool) async throws -> SessionFileDiff
     /// Which of the names a conversation holds are a file or a folder of the host (at most `SessionLink.most` at once, each as the agent wrote it); the others are left out of the answer.

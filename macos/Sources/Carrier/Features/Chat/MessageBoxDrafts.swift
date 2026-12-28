@@ -37,9 +37,15 @@ extension MessageBox {
     func useDraft(_ id: PromptDraft.ID) {
         if endsDictation() { return }
         endWalk()
+        // a box that takes no folders leaves the draft in the list: taken, it would lose them
+        if let folderRefusal, PromptDrafts.standard.holdsFolder(id) {
+            attachNotice = folderRefusal
+            return
+        }
         // what the box holds is put aside first; when it cannot be, the draft stays in the list and the box as it is
         if content.isEmpty == false, putAside() == false { return }
         guard let taken = PromptDrafts.standard.take(id) else { return }
+        attachNotice = nil
         fill(taken.content, release: taken.release)
     }
 

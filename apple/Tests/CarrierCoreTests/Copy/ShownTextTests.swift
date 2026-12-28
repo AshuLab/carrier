@@ -27,12 +27,53 @@ private let es = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")
     // lacks one the key takes
     #expect(Copy.text("account.taken", [:], bundle: en.bundle, locale: en.locale) == nil)
     #expect(Copy.text("account.inUse", ["name": "work"], bundle: en.bundle, locale: en.locale) == nil)
-    // a number where the key takes a string, and a string or a fraction where it takes a number
-    #expect(Copy.text("account.taken", ["name": 7], bundle: en.bundle, locale: en.locale) == nil)
+    // a fraction where the key takes a string, and a string or a fraction where it takes a number
+    #expect(Copy.text("account.taken", ["name": .number(1.5)], bundle: en.bundle, locale: en.locale) == nil)
     #expect(Copy.text("workspace.dirty", ["branch": "main", "count": "two"], bundle: en.bundle, locale: en.locale) == nil)
     #expect(Copy.text("workspace.dirty", ["branch": "main", "count": .number(1.5)], bundle: en.bundle, locale: en.locale) == nil)
     // a param the key does not take is not a reason to hide the copy (a golden code lists params that its sentence already says)
     #expect(Copy.text("account.taken", ["name": "work", "extra": "x"], bundle: en.bundle, locale: en.locale) == "There is already an account named work.")
+}
+
+// the params as `src/orchestration/engine.ts` writes them: issues, pull requests and counts are numbers there, whatever the shape says
+private let engineStops: [String: [String: TextParam]] = [
+    "epic.stop.agentNeedsHuman": ["reason": "r"],
+    "epic.stop.auth": ["profile": "forge", "detail": ""],
+    "epic.stop.authProfileRemoved": ["profile": "forge"],
+    "epic.stop.branchInProjectFolder": ["branch": "b", "folder": "/f"],
+    "epic.stop.engineError": ["detail": "d"],
+    "epic.stop.headChangedRepeatedly": ["pr": 4321, "times": 3],
+    "epic.stop.leadCannotConclude": ["reason": "r"],
+    "epic.stop.leadLimit": ["limit": 2, "blockers": "x"],
+    "epic.stop.noRoute": ["stage": "triage"],
+    "epic.stop.pullRequestHeadMismatch": ["pr": 4321, "found": "abc", "reported": "def"],
+    "epic.stop.pullRequestMissing": ["pr": 4321],
+    "epic.stop.pullRequestNotLinked": ["pr": 4321, "issue": 1234],
+    "epic.stop.pullRequestNotOpen": ["pr": 4321],
+    "epic.stop.retriesExhausted": ["stage": "review", "attempts": 3, "failure": "f", "idle": 0],
+    "epic.stop.reviewLimit": ["round": 4321, "cap": 5],
+    "epic.stop.reviewersFailed": ["round": 4321, "detail": "d"],
+    "epic.stop.reviewersNotAgreed": ["round": 4321, "detail": "d"],
+    "epic.stop.skillMissing": ["skill": "s", "key": "ship", "role": "author", "harness": "claude"],
+    "epic.stop.timeout": ["stage": "ship", "limit": "2 h"],
+    "epic.stop.triageHuman": ["label": "solve:triage"],
+    "epic.stop.usageLimit": ["cause": "quota", "runs": 1, "issue": 1234],
+    "epic.stop.usageLimitWakeRefused": ["cause": "quota", "runs": 1, "stage": "ship", "option": "o", "role": "author", "flag": "--author o", "repo": "acme/web", "issue": 4321, "detail": "d", "ranOut": "x", "why": "w"],
+    "epic.stop.workspacePrepare": ["error": "e"],
+    "epic.stop.worktreeListFailed": ["repo": "acme/web", "attempts": 4, "error": "e"],
+    "epic.stop.worktreeNotFound": ["branch": "b", "repo": "acme/web"],
+]
+
+@Test func everyStopOfTheEngineHasItsWordsInBothLanguages() {
+    #expect(Set(engineStops.keys) == Set(textShapes.keys.filter { $0.hasPrefix("epic.stop.") }))
+    for language in [en, es] {
+        for (code, params) in engineStops {
+            let words = Copy.text(code, params, bundle: language.bundle, locale: language.locale)
+            #expect(words != nil, "\(code)")
+            #expect(words?.contains("4,321") != true && words?.contains("4.321") != true, "\(code)")
+        }
+    }
+    #expect(Copy.text("epic.stop.pullRequestNotOpen", ["pr": 4321], bundle: es.bundle, locale: es.locale)?.contains("#4321") == true)
 }
 
 // MARK: each place
@@ -56,3 +97,10 @@ private let es = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")
     #expect(try quota("").shownMessage(bundle: es.bundle, locale: es.locale) == "words")
 }
 
+
+@Test func aStopReasonNamesTheStageAsTheTimelineDoes() throws {
+    var epic = try #require(try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot-old-engine.json"))).epics.first)
+    (epic.needsHumanKind, epic.needsHumanReason, epic.needsHumanCode) = ("retries_exhausted", "ran out of ship retries", "epic.stop.retriesExhausted")
+    epic.needsHumanParams = ["stage": "ship", "attempts": 3, "failure": "f", "idle": 0]
+    #expect(epic.shownNeedsHumanReason(bundle: es.bundle, locale: es.locale) == "se agotaron los reintentos de construcción (3 intentos): f")
+}

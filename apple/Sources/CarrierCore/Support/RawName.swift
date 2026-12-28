@@ -6,3 +6,6 @@ import Foundation
 func capitalizingFirst(_ name: String) -> String {
     name.split(separator: " ", omittingEmptySubsequences: false).map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
 }
+
+/// Only the first letter, for a lower-case copy that starts a line.
+func sentenceCased(_ words: String) -> String { words.prefix(1).uppercased() + words.dropFirst() }

@@ -308,7 +308,6 @@ export interface Preferences {
   "sidebar.open": "sessions" | "terminal" | "carrier" | "archive" | "snoozed" | "none";
   "sidebar.slotsTotal"?: number;
   "sidebar.width": number;
-  "inspector.tab"?: "slices" | "review" | "details";
   "palette.recent": string;
   "palette.lastTerminalGroup": string;
 }
@@ -879,7 +878,6 @@ export const preferenceShapes = {
   "sidebar.open": ["sessions","terminal","carrier","archive","snoozed","none"],
   "sidebar.slotsTotal": "number",
   "sidebar.width": "number",
-  "inspector.tab": ["slices","review","details"],
   "palette.recent": "string",
   "palette.lastTerminalGroup": "string",
 } as const;
@@ -1192,7 +1190,6 @@ export const preferencePages = {
   "sidebar.open": 'none',
   "sidebar.slotsTotal": 'none',
   "sidebar.width": 'sidebar',
-  "inspector.tab": 'none',
   "palette.recent": 'none',
   "palette.lastTerminalGroup": 'none',
 } as const;

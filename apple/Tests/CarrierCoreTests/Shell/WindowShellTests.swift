@@ -317,3 +317,29 @@ private let aSubagentsList = SubagentsList(subagents: [Subagent(task: ChatEvent(
     shell.toggleUsage()
     #expect(shell.selection == .newSession)
 }
+
+@Test func anAgentsSessionIsAPlaceOfItsOwnOnItsEpicsPage() {
+    let shell = WindowShell(open: nil)
+    let epic = Selection.epic(repo: "acme/web", issue: 7)
+    shell.selection = epic
+    shell.selection = .agent(repo: "acme/web", issue: 7, session: "s")
+    #expect(shell.selection.page == epic && shell.open == .carrier)
+    shell.goBack()
+    #expect(shell.selection == epic && shell.history.canGoForward)
+    #expect(Selection.carrier.page == .carrier)
+}
+
+@Test func backFromAnAgentsSessionGoesToItsTimelineWhateverWasBefore() {
+    let timeline = Selection.epic(repo: "acme/web", issue: 1), agent = Selection.agent(repo: "acme/web", issue: 1, session: "a")
+    let shell = WindowShell()
+    shell.selection = timeline
+    shell.selection = agent
+    shell.leaveAgent()
+    #expect(shell.selection == timeline && shell.history.canGoForward)
+    shell.goForward()
+    shell.selection = .usage
+    shell.toggleUsage()
+    #expect(shell.selection == agent && shell.history.previous == .usage)
+    shell.leaveAgent()
+    #expect(shell.selection == timeline)
+}

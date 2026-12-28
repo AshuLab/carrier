@@ -3,11 +3,11 @@ import CarrierUI
 import SwiftUI
 
 extension GlyphTint {
-    /// The system's color of that name.
+    /// The system's color of that name; orange is what waits for the person.
     var color: Color {
         switch self {
         case .red: .red
-        case .orange: .orange
+        case .orange: .attention
         case .blue: .blue
         case .green: .green
         case .gray: .gray

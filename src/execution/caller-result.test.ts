@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseCallerResult, type Expected } from './caller-result.ts';
+import { parseCallerResult, parseTriageResult, type Expected } from './caller-result.ts';
 
 const expected: Expected = { executionId: 'e1', repo: 'AshuLab/carrier', epic: 3, stage: 'review' };
 const sha = 'a'.repeat(40);
@@ -135,4 +135,26 @@ test('a review result is not a lead result and the other way round: the stage is
 
 test('a lead that completes may list observations, as a reviewer does', () => {
   expect(parse({ ...leadCompleted, observations: [{ title: 'rename it' }] }, lead)).toMatchObject({ ok: true });
+});
+
+const options = [{ title: 'A' }, { title: 'B', detail: 'the other' }];
+const triaged = { executionId: 'e1', repo: 'AshuLab/carrier', epic: 3, stage: 'triage' as const, summary: 's' };
+
+test.each([human, { ...triaged, outcome: 'needs_human', reason: 'r' }, { ...triaged, outcome: 'completed' }])('keeps the options offered with %o', (value) => {
+  const parser = value.stage === 'triage' ? parseTriageResult : parseCallerResult;
+  expect(parser(JSON.stringify({ ...value, options }), value as Expected)).toMatchObject({ ok: true, result: { options } });
+});
+
+test.each([
+  ['one option', options.slice(0, 1)],
+  ['five options', Array(5).fill(options[0])],
+  ['not a list', 'A or B'],
+  ['an option with no title', [{ detail: 'x' }, options[0]]],
+  ['a title too long', [{ title: 'x'.repeat(201) }, options[0]]],
+  ['a detail too long', [{ title: 'x', detail: 'y'.repeat(1001) }, options[0]]],
+  ['null', null],
+])('drops %s and keeps the result', (_name, given) => {
+  const parsed = parse({ ...human, options: given });
+  expect(parsed).toMatchObject({ ok: true, result: { reason: 'stuck' } });
+  expect(parsed.ok && parsed.result.outcome === 'needs_human' && parsed.result.options).toBeUndefined();
 });

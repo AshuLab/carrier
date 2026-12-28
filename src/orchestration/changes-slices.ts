@@ -4,3 +4,7 @@
  */
 export const changesSlices = (command: string) =>
   /(^|[\s;&|(])gh\s+(?:issue\s+(?:edit|close)|pr\s+(?:create|merge|ready|close))(?=\s|$)/.test(command);
+
+/** The same signal for the final pull request: a push, what `gh pr` writes, and the answers and closed threads of a review, which `gh api` sends. */
+export const changesPullRequest = (command: string) =>
+  /(^|[\s;&|(])(?:git\s+(?:-C\s+\S+\s+)?push|gh\s+pr\s+(?:create|merge|ready|close|reopen|edit|comment|review))(?=\s|$)/.test(command) || /\bgh\s+api\b[\s\S]*(?:resolveReviewThread|\/replies\b)/.test(command);

@@ -144,7 +144,7 @@ import Testing
             parentTaskId: "p", switched: ChatEvent.Switched(from: "f", to: "t", fromModel: "fm", toModel: "tm"), reason: "r", resetsAt: 1, resetText: "r", trigger: "t",
             before: 1, after: 1, error: "e", code: "c", params: params, summary: "s",
             references: [reference],
-            from: ChatEvent.SentFrom(sessionId: "s", title: "t"), session: "s", title: "t", run: true, answer: "a", waited: true
+            from: ChatEvent.SentFrom(sessionId: "s", title: "t"), session: "s", title: "t", run: true, answer: "a", waited: true, page: "p"
         )
         event.providerTurnId = "p"
         event.forkable = true
@@ -164,9 +164,9 @@ import Testing
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(event))
         let keys = Set(paths(json, "")).subtracting(["usage.u", "params.n", "answers.q"]).sorted()
         let byFormat: [Int: [String]] = [
-            3: [
+            4: [
                 "action", "after", "agentType", "answer", "answers", "arg", "approvalId", "at", "background", "before", "callId", "choiceId", "choices", "choices.allow", "choices.id",
-                "choices.label", "code", "detail", "error", "forkable", "from", "from.sessionId", "from.title", "id", "kind", "lastTool", "model", "ms", "outcome", "output",
+                "choices.label", "code", "detail", "error", "forkable", "from", "from.sessionId", "from.title", "id", "kind", "lastTool", "model", "ms", "outcome", "output", "page",
                 "params", "parentCallId", "parentTaskId", "providerTurnId", "questions", "questions.header", "questions.multiSelect", "questions.options",
                 "questions.options.description", "questions.options.label", "questions.options.preview", "questions.question", "reason", "references", "references.agent",
                 "references.effort", "references.kind", "references.model", "references.sessionId", "references.token", "resetText", "resetsAt", "run", "session", "state", "status",

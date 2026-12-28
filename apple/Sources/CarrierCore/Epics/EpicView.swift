@@ -1,6 +1,6 @@
 import Foundation
 
-// What an epic's view shows as plain values: the pipeline strip, the header with its links and the two tabs
+// What an epic's view shows as plain values: the pipeline of the sidebar's card and the header with its links
 // (docs/specs/macos-app-redesign.md, stories 17 and 18). The views map them one to one. Everything works from the snapshot
 // alone; the `epic` reply, when the engine answers it, adds the time of each finished stage and the number of rounds.
 
@@ -20,12 +20,6 @@ public enum EpicSubject: Equatable {
         case .finished(let epic): epic.repo
         case .ended(let epic): epic.repo
         }
-    }
-
-    /// The empty state the Agent output tab shows while no agent has started; only a queued epic has one.
-    public var outputEmptyState: EmptyState? {
-        if case .queued = self { return .waitingForSlot }
-        return nil
     }
 
     public var issue: Int {
@@ -56,7 +50,7 @@ public enum Attention: Equatable {
     /// nil kind and kinds the app does not know are `.input`: a person has to act either way.
     public init(kind: String?) {
         switch kind {
-        case "retries_exhausted", "timeout", "auth", "workspace", "pr_invalid": self = .error
+        case "retries_exhausted", "timeout", "auth", "workspace", "pr_invalid", "skill_missing", "engine_error", "reviewers_failed": self = .error
         default: self = .input
         }
     }
@@ -64,52 +58,6 @@ public enum Attention: Equatable {
 
 public enum StepState: Equatable {
     case done, current, waiting, input, error, cancelled
-}
-
-public struct PipelineStep: Equatable {
-    public var name: String
-    public var state: StepState
-    /// Only the words of a stuck or cancelled step; never a time or a count.
-    public var label: String?
-    /// True only for Review / Fix while the epic is in review or fix and not stuck.
-    public var loops: Bool
-}
-
-/// Queued, Ship, Review / Fix and Ready, each with its state; a stuck or cancelled step carries its words.
-public func pipelineSteps(_ subject: EpicSubject, reply: EpicReply? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> [PipelineStep] {
-    let names = [
-        Copy.epicsStepQueued(bundle: bundle, locale: locale), Copy.sessionPlaceShip(bundle: bundle, locale: locale),
-        Copy.epicsStepReviewFix(bundle: bundle, locale: locale), Copy.epicsStepReady(bundle: bundle, locale: locale),
-    ]
-    func steps(_ states: [StepState], words: String? = nil, loops: Bool = false) -> [PipelineStep] {
-        (0..<4).map {
-            PipelineStep(
-                name: names[$0], state: states[$0], label: [.input, .error, .cancelled].contains(states[$0]) ? words : nil,
-                loops: loops && $0 == 2 && states[$0] == .current
-            )
-        }
-    }
-
-    switch subject {
-    case .queued:
-        return steps([.current, .waiting, .waiting, .waiting])
-    case .finished:
-        return steps([.done, .done, .done, .done])
-    case .ended(let epic):
-        // a merged epic went through every step; a cancelled one stopped at the first step it had not reached
-        if epic.status == .merged { return steps([.done, .done, .done, .done]) }
-        let shipped = reply?.stages.contains { $0.stage == "ship" && $0.endedAt != nil } ?? false
-        let reached = [true, shipped, reply.map { $0.rounds.isEmpty == false } ?? false, false]
-        var states = reached.map { $0 ? StepState.done : .waiting }
-        states[reached.firstIndex(of: false) ?? 3] = .cancelled
-        return steps(states, words: Copy.epicsStepCancelled(bundle: bundle, locale: locale))
-    case .active(let epic):
-        let at = epic.stage == .review || epic.stage == .fix ? 2 : 1
-        let stuck: StepState = Attention(kind: epic.needsHumanKind) == .error ? .error : .input
-        var states = [StepState.done, .waiting, .waiting, .waiting]
-        for i in 1...3 { states[i] = i < at ? .done : i == at ? (epic.status == .needsHuman ? stuck : .current) : .waiting }
-        return steps(states, words: interventionLine(epic, bundle: bundle, locale: locale), loops: at == 2)
-    }
 }
 
 /// "1st in queue", "2nd in queue", "11th in queue": English tells its ordinals apart by the last digits, so the place says which kind it is and the
@@ -143,17 +91,24 @@ public struct EpicHeader: Equatable {
     public var issueURL: String
     /// The glyph beside the title.
     public var state: EpicMenuState
+    /// Why it needs you, for the glyph's and the pill's colour; nil in any other state.
+    public var attention: Attention?
     /// The state in words, for the pill: "Running · review · round 2/5", "Needs attention · review limit reached", "Up next · 2nd in queue", "Ready for test", "Done", "Cancelled · closed before start".
     public var status: String
+    /// The engine's own reason of a quota stop, whose `status` gives only the kind.
+    public var reason: String? = nil
+    /// An issue Fleet took alone, with no tickets.
+    public var single = false
 }
 
-public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> EpicHeader {
+public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, off: Bool = false, now: Int? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> EpicHeader {
     let (repo, issue) = (subject.repo, subject.issue)
     var title: String?
     var labels: [String] = []
     var state = EpicMenuState.ready
     var status = EpicMenuState.ready.label(bundle: bundle, locale: locale)
     var prURL: String?
+    var attention: Attention?
     var issueURL = "https://github.com/\(repo)/issues/\(issue)"
     switch subject {
     case .queued(let epic, let position): (title, state, status) = (epic.title, .waiting, Copy.epicsStatusUpNext(place: queuePlaceLine(position, bundle: bundle, locale: locale), bundle: bundle, locale: locale))
@@ -165,7 +120,14 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, bundle: 
             : (.cancelled, epic.cancelReason.flatMap { $0.isEmpty ? nil : Copy.epicsStatusCancelledWhy(reason: $0, bundle: bundle, locale: locale) } ?? EpicMenuState.cancelled.label(bundle: bundle, locale: locale))
     case .active(let epic):
         (title, labels, prURL, issueURL) = (epic.title, epic.labels ?? [], epic.prUrl, epic.issueUrl)
-        (state, status) = epic.status == .running
+        attention = epic.status == .needsHuman ? Attention(kind: epic.needsHumanKind) : nil
+        if off == false, let line = goesOnLine(epic, now: now ?? Date().epochMilliseconds, bundle: bundle, locale: locale) {
+            (state, status) = (.waiting, line)
+            break
+        }
+        (state, status) = (epic.status == .running || epic.isWaiting) && off
+            ? (.waiting, Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale))
+            : epic.status == .running
             ? (.running, Copy.epicsStatusRunning(line: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale))
             : (.needsYou, Copy.epicsStatusNeedsAttention(line: interventionLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale))
     }
@@ -182,29 +144,22 @@ public func epicHeader(_ subject: EpicSubject, reply: EpicReply? = nil, bundle: 
         prNumber: number,
         issueURL: issueURL,
         state: state,
-        status: status
+        attention: attention,
+        status: status,
+        reason: state == .needsYou && subject.quotaStop != nil ? subject.quotaStop?.shownNeedsHumanReason(bundle: bundle, locale: locale) : nil,
+        single: subject.single
     )
 }
 
-// MARK: tabs
-
-public enum EpicTab: CaseIterable {
-    case agentOutput, filesChanged
-
-    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+private extension EpicSubject {
+    var single: Bool {
         switch self {
-        case .agentOutput: Copy.epicsTabAgentOutput(bundle: bundle, locale: locale)
-        case .filesChanged: Copy.epicsTabFilesChanged(bundle: bundle, locale: locale)
+        case .queued(let epic, _): epic.single == true
+        case .active(let epic): epic.single == true
+        case .finished(let epic): epic.single == true
+        case .ended(let epic): epic.single == true
         }
     }
 
-    /// The tab's label: Files changed carries the count only when it is above zero.
-    public func title(filesChanged: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        self == .filesChanged && filesChanged > 0 ? "\(title(bundle: bundle, locale: locale)) · \(filesChanged)" : title(bundle: bundle, locale: locale)
-    }
-}
-
-/// How many files the epic changed: each path once, whatever number of sessions touched it.
-public func filesChangedCount(_ reply: FilesReply?) -> Int {
-    Set((reply?.sections ?? []).flatMap { $0.files.map(\.path) }).count
+    var quotaStop: PanelEpic? { if case .active(let epic) = self, epic.needsHumanKind == "usage_limit" { epic } else { nil } }
 }

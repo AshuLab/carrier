@@ -81,3 +81,8 @@ test('the session of a call is told to speak, after what the person asks of ever
   expect(text.indexOf('This session is a voice call')).toBeGreaterThan(text.indexOf('Always answer with a table.'));
   expect(chatInstructions({ mcp: true })).not.toContain('voice call');
 });
+
+test('a session is told it can show HTML pages only when it has the tool: not a delegated one, nor a call', () => {
+  expect(chatInstructions({ mcp: true })).toContain('show it with `html_show`');
+  for (const without of [{ mcp: false }, { mcp: true, child: true }, { mcp: true, call: true }]) expect(chatInstructions(without)).not.toContain('html_show');
+});

@@ -114,11 +114,11 @@ public enum Tokens {
     public enum Status {
         public static let working = SchemePair<UInt32>(light: 0x6b38b8, dark: 0xc9a1ff)
         public static let background = SchemePair<UInt32>(light: 0x007ab3, dark: 0x59c7fa)
-        public static let attention = SchemePair<UInt32>(light: 0xb35c00, dark: 0xff9f0a)
+        public static let attention = SchemePair<UInt32>(light: 0x8f6500, dark: 0xf2c14e)
         public static let done = SchemePair<UInt32>(light: 0x1f8c3d, dark: 0x30b34f)
         public static let failed = SchemePair<UInt32>(light: 0xb3261f, dark: 0xff6b63)
         public static let thought = SchemePair<UInt32>(light: 0xc9a1ff, dark: 0xc9a1ff)
-        public static let slowCall = SchemePair<UInt32>(light: 0xb35c00, dark: 0xff9f0a)
+        public static let slowCall = SchemePair<UInt32>(light: 0x8f6500, dark: 0xf2c14e)
     }
 
     public enum ToolCall {
@@ -130,7 +130,8 @@ public enum Tokens {
     }
 
     public enum Attention {
-        public static let approval = SchemePair<UInt32>(light: 0xc78d63, dark: 0xc78d63)
+        public static let approval = SchemePair<UInt32>(light: 0x8f6500, dark: 0xf2c14e)
+        public static let ink = SchemePair<UInt32>(light: 0xffffff, dark: 0x2a2005)
     }
 
     public enum Tile {

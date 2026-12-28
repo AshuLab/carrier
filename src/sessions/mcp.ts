@@ -97,6 +97,8 @@ export type McpSessions = {
   snapshot(sessionId: string): { id: string; agent: string; harness: string; folder: string; model: string | null; options: Record<string, string> };
   /** Why the session may not delegate now, in words, or undefined when it may: its current options, the harness and whether it is a child. */
   delegationRefusal(sessionId: string): string | undefined;
+  /** Keeps the page an agent shows and says it in its conversation; refuses with words one that cannot be shown. */
+  showPage(sessionId: string, title: string, source: { html: string } | { path: string }): Promise<void>;
   /** The configured chat agents. */
   agents(): { name: string; harness: string; account: string; model?: string; found: boolean }[];
   /** The options the agent is configured with (its model apart), by the harness's own ids; refuses an agent that is not configured. */

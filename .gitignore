@@ -36,3 +36,6 @@ DerivedData/
 macos/Carrier.app/
 macos/Carrier.dSYM/
 macos/release/
+
+# App Store Connect API keys: they live in ~/.appstoreconnect, never here
+*.p8

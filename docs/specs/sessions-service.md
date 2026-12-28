@@ -232,13 +232,15 @@ Every reply is checked against the shape the tool reads, and no answer holds an 
 A host takes this request when its `offers` say `createSession` ([ADR 0120](../adr/server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 
 ```ts
-{ cmd: 'createSession'; task: string; account: string; model?: string; effort?: string; project?: string /* a name or a folder of `listProjects` */; origin: { serverId: string; sessionId: string }; requestId: string }
+{ cmd: 'createSession'; task: string; account: string; model?: string; effort?: string; project?: string /* a name or a folder of `listProjects` */; repository?: string /* `owner/name` */; origin: { serverId: string; sessionId: string }; requestId: string }
 // reply data
 { sessionId: string; title: string }
 ```
 
 The host applies its own rules.
-`project` is one of its registered projects and is required.
+`project` is one of its registered projects.
+With no `project`, it is the registered one whose `origin` is `repository`, when exactly one is; none, several or no `repository` create nothing and list the projects.
+The creator's server sends `repository` only with no `project`: the GitHub `owner/name` of the session's `origin` (of its base folder for a worktree), and nothing for a scratch session or any other address.
 In a git repository the session works in a new worktree cut from the default branch.
 It starts with what the person set there, as a new session of the app does: a project whose defaults name an agent gives its access to any account, over the one of `newSession` of `sessions.json`, and its model and effort only to that agent; without them `newSession` does the same.
 The same `origin` and `requestId` answer the same session.

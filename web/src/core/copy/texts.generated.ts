@@ -856,10 +856,16 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
     '': { takes: { project: 'string' }, en: (locale, args) => "The project \"" + args.project + "\" has no branch to cut a worktree from, or git cannot read it", es: (locale, args) => "El proyecto \"" + args.project + "\" no tiene una rama desde la cual crear un worktree, o git no puede leerlo" },
   } },
   'session.fromHost.projectMissing': { variants: {
-    '': { takes: { projects: 'string' }, en: (locale, args) => "With no project nothing is created: name one of the projects of that host: " + args.projects, es: (locale, args) => "Sin proyecto no se crea nada: indica uno de los proyectos de ese host: " + args.projects },
+    '': { takes: { projects: 'string' }, en: (locale, args) => "With no project, and no GitHub repository of the asking session to match, nothing is created: name one of the projects of that host: " + args.projects, es: (locale, args) => "Sin proyecto, y sin un repositorio de GitHub de la sesión que lo pide con el que coincidir, no se crea nada: indica uno de los proyectos de ese host: " + args.projects },
   } },
   'session.fromHost.projectUnknown': { variants: {
     '': { takes: { project: 'string', projects: 'string' }, en: (locale, args) => "That host has no registered project named or located at \"" + args.project + "\"; it has: " + args.projects, es: (locale, args) => "Ese host no tiene un proyecto registrado con el nombre o la carpeta \"" + args.project + "\"; tiene: " + args.projects },
+  } },
+  'session.fromHost.repositoryNone': { variants: {
+    '': { takes: { repository: 'string', projects: 'string' }, en: (locale, args) => "That host has no registered project of the repository \"" + args.repository + "\"; name one of its projects: " + args.projects, es: (locale, args) => "Ese host no tiene ningún proyecto registrado del repositorio \"" + args.repository + "\"; indica uno de sus proyectos: " + args.projects },
+  } },
+  'session.fromHost.repositorySeveral': { variants: {
+    '': { takes: { repository: 'string', projects: 'string' }, en: (locale, args) => "That host has several registered projects of the repository \"" + args.repository + "\"; name one of them: " + args.projects, es: (locale, args) => "Ese host tiene varios proyectos registrados del repositorio \"" + args.repository + "\"; indica uno de ellos: " + args.projects },
   } },
   'session.gone': { variants: {
     '': { takes: {}, en: (locale, args) => "This session no longer exists", es: (locale, args) => "Esta sesión ya no existe" },

@@ -1066,7 +1066,7 @@ test('session_create on another host creates there, and what is missing creates 
     expect(await nothing({ model: 'gpt' })).toBe('"gpt" is not a model of the agent "claude"; it lists: opus');
     expect(await nothing({ effort: 'high' })).toBe('"high" is not a reasoning effort of the agent "claude"; it lists: none');
     expect(await nothing({ project: 'Site' })).toBe(`That host has no registered project named or located at "Site"; it has: App (${project})`);
-    expect(await nothing({ project: undefined })).toBe(`With no project nothing is created: name one of the projects of that host: App (${project})`);
+    expect(await nothing({ project: undefined })).toBe(`With no project, and no GitHub repository of the asking session to match, nothing is created: name one of the projects of that host: App (${project})`);
     mini.unreachable = 'unreachable';
     expect(await nothing({})).toBe('That host does not answer at this address; host_list says which hosts can take it');
     mini.unreachable = 'incompatible';

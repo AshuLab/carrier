@@ -69,7 +69,9 @@ test('an agent of one sessions service creates a session on another over loopbac
       const current = claude.opened.at(-1)!.options?.permissionMode ?? 'default';
       conversation.options = [{ id: 'permissionMode', label: 'Permission mode', values: ['default', 'acceptEdits', 'plan', 'auto'].map((id) => ({ id, label: id })), current }];
     };
-    const host = await startSessionsHost({ installLogging: () => {}, signals: false, exit: () => {}, runners: { claude }, git: new FakeGit(), binaryFound: () => true, textGenerator: new FakeTextGenerator() });
+    const git = new FakeGit();
+    git.repos.set(work, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app' });
+    const host = await startSessionsHost({ installLogging: () => {}, signals: false, exit: () => {}, runners: { claude }, git, binaryFound: () => true, textGenerator: new FakeTextGenerator() });
     closers.push(host.stop);
     const client = await connectControl(sessionsSocketIn(sessionsPlacesOf().state));
     closers.push(() => client.close());
@@ -86,11 +88,13 @@ test('an agent of one sessions service creates a session on another over loopbac
     const below = await creator('plan');
     const above = await creator('auto');
     const made: { id: string; from: string }[] = [];
-    for (const from of [below, above]) {
-      const { isError, text } = await from.call('session_create', { task: 'Build it', host: 'Mini', project: 'App', requestId: 'r1' });
+    // the second names no project: the other host finds its own of the same repository
+    for (const [from, named] of [[below, { project: 'App' }], [above, {}]] as const) {
+      const args = { task: 'Build it', host: 'Mini', ...named, requestId: 'r1' };
+      const { isError, text } = await from.call('session_create', args);
       expect(isError, text).toBe(false);
       expect(JSON.parse(text)).toEqual({ sessionId: expect.any(String), host: 'Mini' });
-      expect(await from.call('session_create', { task: 'Build it', host: 'Mini', project: 'App', requestId: 'r1' })).toEqual({ isError, text });
+      expect(await from.call('session_create', args)).toEqual({ isError, text });
       made.push({ id: JSON.parse(text).sessionId, from: from.id });
     }
     expect((await below.call('session_read', { sessionId: made[0]!.id })).text).toContain('That session is on another host, "Mini"');

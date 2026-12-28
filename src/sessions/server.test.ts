@@ -1420,9 +1420,9 @@ test('allowHost keeps a host across a restart, a second time replaces it, remove
 test('createSession takes what another host asks to create and nothing else', async () => {
   await open();
   const c = await client();
-  const request = { task: 'do it', account: 'claude', model: 'opus', effort: 'high', project: 'App', origin: { serverId: remoteHost.serverId, sessionId: '33333333-3333-4333-8333-333333333333' }, requestId: 'r1' };
+  const request = { task: 'do it', account: 'claude', model: 'opus', effort: 'high', project: 'App', repository: 'acme/app.web', origin: { serverId: remoteHost.serverId, sessionId: '33333333-3333-4333-8333-333333333333' }, requestId: 'r1' };
   expect(await c.ask(JSON.stringify({ id: 1, cmd: 'createSession', ...request }))).toEqual({ id: 1, ok: true, data: { args: request } });
-  for (const bad of [{ options: { permissionMode: 'auto' } }, { folder: '/x' }, { origin: { serverId: 'mini', sessionId: 's' } }, { requestId: '' }, { account: undefined }]) {
+  for (const bad of [{ options: { permissionMode: 'auto' } }, { folder: '/x' }, { origin: { serverId: 'mini', sessionId: 's' } }, { requestId: '' }, { account: undefined }, { repository: 'https://user:secret@github.com/acme/app' }, { repository: 'acme/app?token=x' }, { repository: `acme/${'a'.repeat(200)}` }]) {
     expect(await c.ask(JSON.stringify({ id: 2, cmd: 'createSession', ...request, ...bad })), JSON.stringify(bad)).toMatchObject({ ok: false, code: 'request.invalid' });
   }
 });

@@ -26,6 +26,7 @@ Read the doc of the area before you change it, and update it in the same change.
 `CarrierUITests/ProjectsTests.swift` taps the Projects tab: its groups, a project's page and back, New session, the project's sessions, the filter.
 `CarrierUITests/SettingsTests.swift` taps the Settings tab: each page's rows and none of the Mac's alone, a choice that opens its own screen, the screen of the themes, Reset asking first, and a search that opens its row.
 `CarrierUITests/ConnectionTests.swift` taps the status capsule: its sheet, an approval off while offline, the toast of a swipe that cannot be done.
+`CarrierUITests/CallTests.swift` opens fixture mode's call, turns the device or unfolds the Duo with it open, and keeps a picture of each state: run it on an iPhone, an iPad and an iPhone Duo.
 `CarrierUITests/RemoteHostsTests.swift` taps the Remote Hosts tab: the groups of the list, a host's page, a host that does not answer, Edit host and Network.
 `CarrierUITests/SuggestionTests.swift` types `/` and `@` in the box and taps a row, in a session and in a new one, sends a mention, and checks the box in landscape and with large text.
 `CarrierUITests/WideTests.swift` taps the wide layout ([On a wide screen](../docs/ios/servers.md#on-a-wide-screen)) and folds or turns the device: run it on an iPad and on an iPhone Duo simulator, and on a Pro Max for the one test that a phone on its side keeps its tabs.

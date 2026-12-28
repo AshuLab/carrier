@@ -1607,7 +1607,7 @@ public enum Copy {
         String(localized: "callsListenInCall", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum CallsVoiceTrait: Sendable { case gentle; case bright; case warm; case playful; case dynamic; case clear; case husky; case youthful; case mellow; case american; case british; case other }
+    public enum CallsVoiceTrait: Sendable { case gentle; case bright; case warm; case playful; case dynamic; case clear; case husky; case youthful; case mellow; case announcer; case confident; case deep; case polished; case american; case british; case other }
     public static func callsVoiceTrait(trait: CallsVoiceTrait, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch trait {
         case .gentle: return String(localized: "callsVoiceTrait.gentle", bundle: bundle ?? carrierResources, locale: locale)
@@ -1619,6 +1619,10 @@ public enum Copy {
         case .husky: return String(localized: "callsVoiceTrait.husky", bundle: bundle ?? carrierResources, locale: locale)
         case .youthful: return String(localized: "callsVoiceTrait.youthful", bundle: bundle ?? carrierResources, locale: locale)
         case .mellow: return String(localized: "callsVoiceTrait.mellow", bundle: bundle ?? carrierResources, locale: locale)
+        case .announcer: return String(localized: "callsVoiceTrait.announcer", bundle: bundle ?? carrierResources, locale: locale)
+        case .confident: return String(localized: "callsVoiceTrait.confident", bundle: bundle ?? carrierResources, locale: locale)
+        case .deep: return String(localized: "callsVoiceTrait.deep", bundle: bundle ?? carrierResources, locale: locale)
+        case .polished: return String(localized: "callsVoiceTrait.polished", bundle: bundle ?? carrierResources, locale: locale)
         case .american: return String(localized: "callsVoiceTrait.american", bundle: bundle ?? carrierResources, locale: locale)
         case .british: return String(localized: "callsVoiceTrait.british", bundle: bundle ?? carrierResources, locale: locale)
         case .other: return String(localized: "callsVoiceTrait.other", bundle: bundle ?? carrierResources, locale: locale)
@@ -21176,6 +21180,30 @@ public enum Copy {
 
     public static func phoneServerHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneServerHidden", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneCallShowWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneCallShowWords", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneCallSettingsNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneCallSettingsNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneCallBoxDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneCallBoxDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneCallVoiceNotThere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneCallVoiceNotThere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneHostNoProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneHostNoProjects", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneCallHideWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneCallHideWords", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func phoneServersClose(bundle: Bundle? = nil, locale: Locale = .current) -> String {

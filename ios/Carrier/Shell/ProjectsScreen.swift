@@ -58,7 +58,7 @@ struct ProjectsScreen: View {
             }
             ForEach(sections) { section in
                 Section {
-                    content(of: section, counts: counts)
+                    HostProjectRows(section: section, counts: counts, emptySize: .compact)
                 } header: {
                     header(of: section)
                 }
@@ -83,16 +83,6 @@ struct ProjectsScreen: View {
         searching ? Copy.projectsHostCount(count: sections.reduce(0) { $0 + $1.projects.count }) : filter.summary(hosts: hosts)
     }
 
-    @ViewBuilder private func content(of section: PickerSection, counts: [String: Int]) -> some View {
-        if section.loading {
-            ForEach(0..<3, id: \.self) { SkeletonRow(variant: $0) }.accessibilityLabel(section.status)
-        } else if let note = section.note {
-            Text(note).scaledFont(14).foregroundStyle(.secondary)
-        } else {
-            ForEach(section.projects) { ProjectRowView(project: $0, sessions: counts[$0.id] ?? 0) }
-        }
-    }
-
     /// The server's icon and name at the left and how many projects it shows at the right, as the Sessions groups say theirs; a server that does not answer is dimmed and says so instead.
     private func header(of section: PickerSection) -> some View {
         let color = servers.hostColors[section.id]
@@ -112,6 +102,31 @@ struct ProjectsScreen: View {
         .opacity(section.answers ? 1 : 0.55)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// What a server's group shows: its projects, skeleton rows while it is read, why it could not say them, or what to do when it has none.
+struct HostProjectRows: View {
+    let section: PickerSection
+    let counts: [String: Int]
+    var emptySize = EmptyStateSize.regular
+    @Environment(\.shell) private var shell
+
+    var body: some View {
+        if section.loading {
+            ForEach(0..<3, id: \.self) { SkeletonRow(variant: $0) }.accessibilityLabel(section.status)
+        } else if section.hasNone {
+            EmptyStateView(
+                icon: .folder, title: Copy.projectsHostEmpty(), line: Copy.phoneHostNoProjects(),
+                action: (Copy.projectsOpenFolderTitle(), { shell.addProject(.folder(host: section.id)) }), other: (Copy.projectsNewTitle(), { shell.addProject(.newProject(host: section.id)) }),
+                size: emptySize
+            )
+            .frame(maxWidth: .infinity)
+        } else if let note = section.note {
+            Text(note).scaledFont(14).foregroundStyle(.secondary)
+        } else {
+            ForEach(section.projects) { ProjectRowView(project: $0, sessions: counts[$0.id] ?? 0) }
+        }
     }
 }
 

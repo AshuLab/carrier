@@ -216,6 +216,12 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'audio.stopped': { variants: {
     '': { takes: { detail: 'string' }, en: (locale, args) => "The speech model stopped: " + args.detail, es: (locale, args) => "El modelo de voz se detuvo: " + args.detail },
   } },
+  'call.noSessions': { variants: {
+    '': { takes: {}, en: (locale, args) => "The sessions service does not answer", es: (locale, args) => "El servicio de sesiones no responde" },
+  } },
+  'call.taken': { variants: {
+    '': { takes: {}, en: (locale, args) => "Another device is in a call with this host", es: (locale, args) => "Otro dispositivo está en una llamada con este host" },
+  } },
   'audio.streamTaken': { variants: {
     '': { takes: {}, en: (locale, args) => "That name is already in use", es: (locale, args) => "Ese nombre ya se está usando" },
   } },

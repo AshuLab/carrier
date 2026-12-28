@@ -8,7 +8,7 @@ import type { Microphone, Speaker } from './devices.ts';
 export const model = (id: string, does: 'hears' | 'speaks', is: 'ready' | 'absent' = 'ready') =>
   ({
     id, does, name: id, bytes: 2_500_000, state: { is }, inUse: false, languages: ['es', 'en'], maker: '', licence: '', card: '',
-    ...(does === 'hears' ? { detectsLanguage: true, partial: 'chunked', inCalls: true } : { voices: [{ id: 'f1', name: 'F1', female: true }, { id: 'm1', name: 'M1', female: false }] }),
+    ...(does === 'hears' ? { detectsLanguage: true, partial: 'chunked', inCalls: true } : { voices: [{ id: 'f1', name: 'Sarah', female: true, trait: 'mellow' }, { id: 'm1', name: 'Alex', female: false, trait: 'dynamic' }] }),
   }) as ModelStatus;
 
 export function fakeAudio() {

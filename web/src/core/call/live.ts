@@ -213,6 +213,12 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
   return {
     heard,
     said: () => saidSoFar,
+    /** What the person writes is as what they say: it takes the word, and is answered out loud. */
+    write: (words: string) => {
+      clearTimeout(half?.wait);
+      half = undefined;
+      return send(words);
+    },
     mute: (muted: boolean) => {
       audio.mute(muted);
       set({ muted });

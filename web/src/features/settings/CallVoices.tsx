@@ -37,7 +37,7 @@ export function CallVoices({ model, language, voiceSample, calls, preferences }:
       {problem && <Problem>{problem.message}</Problem>}
       <RadioGroup aria-label={copy.callsVoice(locale)} value={chosen ?? ''} onValueChange={(id: string) => preferences.set('call.voice', id)} className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-2">
         {voices.filter(({ female }) => kind === 'other' || female === (kind === 'female')).map((voice) => {
-          const { id, name, female } = voice;
+          const { id, name, female, trait } = voice;
           const isMine = sounds === id;
           const words = isMine ? copy.callsListenStop(locale) : copy.callsListen(locale, { name });
           return (
@@ -45,7 +45,7 @@ export function CallVoices({ model, language, voiceSample, calls, preferences }:
               <RadioGroupItem value={id} id={`voice-${id}`} />
               <ItemContent className="min-w-0 gap-0.5">
                 <ItemTitle><Label htmlFor={`voice-${id}`} className="after:absolute after:inset-0">{name}</Label></ItemTitle>
-                <ItemDescription className="text-xs">{isMine && isSounding === false ? copy.callsVoiceActivating(locale) : copy.callsVoiceKind(locale, { kind: female ? 'female' : 'other' })}</ItemDescription>
+                <ItemDescription className="text-xs">{isMine && isSounding === false ? copy.callsVoiceActivating(locale) : copy.callsVoiceDescribed(locale, { kind: copy.callsVoiceKind(locale, { kind: female ? 'female' : 'other' }), trait: copy.callsVoiceTrait(locale, { trait }) })}</ItemDescription>
               </ItemContent>
               <ItemActions className="relative">
                 <Button variant="secondary" size="icon-sm" className="rounded-full" disabled={why !== undefined} title={why ?? words} aria-label={words} onClick={() => void voiceSample.play({ model: model.id, voice, language })}>{isMine ? (isSounding ? <SquareIcon /> : <Spinner role="presentation" />) : <PlayIcon />}</Button>

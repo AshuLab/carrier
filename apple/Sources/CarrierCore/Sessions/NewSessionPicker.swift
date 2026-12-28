@@ -51,6 +51,8 @@ public struct PickerSection: Equatable, Identifiable, Sendable {
     public let note: String?
     /// The server has projects and the search matches none of them.
     public let unmatched: Bool
+    /// The server was read and has no project to offer.
+    public var hasNone = false
 }
 
 /// The picker's sections, in the order of `hosts`. A project the person hid from New session, one whose folder is gone and one that is a clone on its way are not offered; a server that does not answer has no projects listed, only its
@@ -62,7 +64,7 @@ public func pickerSections(_ hosts: [PickerHost], query: String = "", bundle: Bu
         let loading = host.answers && host.loaded == false
         let status: String
         let note: String?
-        var unmatched = false
+        var unmatched = false, hasNone = false
         if host.answers == false {
             (status, note) = (host.standing?.words(bundle: bundle, locale: locale) ?? Copy.phoneServerNotAnswering(bundle: bundle, locale: locale), nil)
         } else if loading {
@@ -72,11 +74,12 @@ public func pickerSections(_ hosts: [PickerHost], query: String = "", bundle: Bu
         } else {
             status = Copy.projectsHostCount(count: listed.count, bundle: bundle, locale: locale)
             unmatched = listed.isEmpty && offered.isEmpty == false
+            hasNone = offered.isEmpty
             note = listed.isEmpty ? (unmatched ? Copy.phoneNewSessionNoMatch(bundle: bundle, locale: locale) : Copy.phoneNewSessionNoProjects(bundle: bundle, locale: locale)) : nil
         }
         return PickerSection(
             id: host.id, name: host.name, icon: host.icon, status: status, answers: host.answers, loading: loading,
-            projects: listed.map { PickerProject(host: host.id, hostName: host.name, hostIcon: host.icon, row: $0, home: host.home) }, note: note, unmatched: unmatched)
+            projects: listed.map { PickerProject(host: host.id, hostName: host.name, hostIcon: host.icon, row: $0, home: host.home) }, note: note, unmatched: unmatched, hasNone: hasNone)
     }
 }
 

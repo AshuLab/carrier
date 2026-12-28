@@ -151,6 +151,8 @@ export function callStore({ host, preferences, locale, engine, isShown }: Parts)
     hangUp: () => end(),
     /** What sounds in it now, asked for each time it is drawn. */
     voice: () => call?.audio?.voice() ?? SILENCE,
+    /** Tells its agent something with no voice. */
+    write: async (words: string) => call?.live?.write(words),
     setMuted: (muted: boolean) => call?.live?.mute(muted),
     /** Allows what its agent asks for, or not. A question is answered in the conversation. */
     answer: async (allow: boolean) => {

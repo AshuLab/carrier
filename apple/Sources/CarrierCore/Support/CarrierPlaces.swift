@@ -60,6 +60,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var audio: String { folder + "/audio" }
     public var audioStartLog: String { audio + "/logs/app-start.log" }
     public var audioSocket: String { audio + "/state/audio.sock" }
+    /// The calls of phones.
+    public var callSocket: String { folder + "/call/state/call.sock" }
     /// `<model>/`, and the speech detector's.
     public var audioModels: String { audio + "/models" }
 

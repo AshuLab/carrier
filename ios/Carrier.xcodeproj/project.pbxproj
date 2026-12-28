@@ -245,6 +245,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Carrier;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Carrier uses the camera to read your server's code and to take photos you attach to a message.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Carrier uses the microphone in a call, and sends what it hears only to your server.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Carrier uses Face ID so nobody else gets into your servers from this device.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -268,6 +269,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Carrier;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Carrier uses the camera to read your server's code and to take photos you attach to a message.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Carrier uses the microphone in a call, and sends what it hears only to your server.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Carrier uses Face ID so nobody else gets into your servers from this device.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

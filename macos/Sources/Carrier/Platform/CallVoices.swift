@@ -117,7 +117,7 @@ enum CallVoiceModel: String, CaseIterable, Sendable {
     func voices(_ language: CallLanguage) -> [Voice] {
         switch self {
         case .supertonic:
-            return AudioCatalog.voices.map { Voice(id: $0.id, name: $0.name, female: $0.female, trait: .other) }
+            return AudioCatalog.voices.map { Voice(id: $0.id, name: $0.name, female: $0.female, trait: callVoiceTrait($0.trait)) }
         case .qwen:
             func voice(_ speaker: Qwen3Speaker, _ female: Bool, _ trait: Copy.CallsVoiceTrait) -> Voice { Voice(id: speaker.rawValue, name: speaker.displayName, female: female, trait: trait) }
             return [

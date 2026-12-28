@@ -19,8 +19,8 @@ public final class FixtureHosts: @unchecked Sendable {
         public let thisMac: [[String: Any]]
         let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?, book: [String: Any])]
 
-        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list; `empty` leaves every host with none, for the empty list.
-        public init(fixtures: String, generated: Int = 0, empty: Bool = false) throws {
+        /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list; `empty` leaves every host with none, for the empty list, and `noProjects` with no project.
+        public init(fixtures: String, generated: Int = 0, empty: Bool = false, noProjects: Bool = false) throws {
             let path = fixtures + "/hosts.json"
             guard let file = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any], let hosts = file["hosts"] as? [[String: Any]]
             else { throw FixtureError.unreadable(path) }
@@ -30,7 +30,7 @@ public final class FixtureHosts: @unchecked Sendable {
                 guard let name = host["name"] as? String else { return nil }
                 let given = empty ? [] : host["sessions"] as? [[String: Any]] ?? []
                 let sessions = (given + (host["access"] as? String == "down" || empty ? [] : Self.generate(generated, host: host["name"] as? String ?? ""))).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], Self.relativeUsage(host["usage"] as? [String: Any] ?? [:], nowMs: now), host["serverId"] as? String, host["access"] as? String, host)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any] ?? [:], host["harnessModels"] as? [String: Any] ?? [:], host["sessionsSettings"] as? [String: Any] ?? [:], Self.relativeUsage(host["usage"] as? [String: Any] ?? [:], nowMs: now), host["serverId"] as? String, host["access"] as? String, noProjects ? host.filter { $0.key != "projects" } : host)
             }
         }
 
@@ -147,6 +147,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var followers: [(connection: NWConnection, ids: Set<String>)] = []
     /// The revision of the list: `subscribe` says 1, each mark makes the next.
     private var revision = 1
+    /// What is chosen for the calls of phones (FixtureHosts+Call.swift), under `lock`.
+    private var calls = FixtureCallSettings()
     /// How many worktree names were suggested, so each ask is another name.
     private var suggestions = 0
     /// What the host says of its agents and accounts (`hosts.json`'s `offers`), with the revision it works out.
@@ -373,6 +375,8 @@ private final class FixtureHostServer: @unchecked Sendable {
                     say(connection, FixtureNewSession.line(id, [String: Any]()))
                 case "events", "send", "interrupt", "answer", "setOption", "switchAgent", "retryPreparation", "cancelPreparation", "stopTask", "sessionPage":
                     say(connection, chats.reply(command, id: id, request: request) ?? #"{"id":\#(id),"ok":false,"error":"invalid request","code":"request.invalid","params":{}}"#)
+                case "settings", "change", "sample":
+                    say(connection, lock.withLock { calls.reply(command, id: id, request: request) })
                 default:
                     say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)
                 }

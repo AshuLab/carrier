@@ -2707,10 +2707,10 @@ export function callsListenInCall(locale: string): string {
   }
 }
 
-export function callsVoiceTrait(locale: string, args: { trait: 'gentle' | 'bright' | 'warm' | 'playful' | 'dynamic' | 'clear' | 'husky' | 'youthful' | 'mellow' | 'american' | 'british' | 'other' }): string {
+export function callsVoiceTrait(locale: string, args: { trait: 'gentle' | 'bright' | 'warm' | 'playful' | 'dynamic' | 'clear' | 'husky' | 'youthful' | 'mellow' | 'announcer' | 'confident' | 'deep' | 'polished' | 'american' | 'british' | 'other' }): string {
   switch (languageOf(locale)) {
-    case 'en': return ({ "gentle": "Warm, gentle", "bright": "Bright, edgy", "warm": "Warm, lively", "playful": "Playful, light", "dynamic": "Dynamic", "clear": "Sunny, clear", "husky": "Lively, husky", "youthful": "Youthful", "mellow": "Low, mellow", "american": "American", "british": "British", "other": "Neutral" })[args.trait];
-    case 'es': return ({ "gentle": "Cálida, suave", "bright": "Brillante", "warm": "Cálida, viva", "playful": "Juguetona", "dynamic": "Dinámica", "clear": "Alegre, clara", "husky": "Animada, ronca", "youthful": "Juvenil", "mellow": "Grave, serena", "american": "EE. UU.", "british": "Británica", "other": "Neutra" })[args.trait];
+    case 'en': return ({ "gentle": "Warm, gentle", "bright": "Bright, edgy", "warm": "Warm, lively", "playful": "Playful, light", "dynamic": "Dynamic", "clear": "Sunny, clear", "husky": "Lively, husky", "youthful": "Youthful", "mellow": "Low, mellow", "announcer": "Clear, announcer", "confident": "Crisp, confident", "deep": "Deep, serious", "polished": "Polished, assured", "american": "American", "british": "British", "other": "Neutral" })[args.trait];
+    case 'es': return ({ "gentle": "Cálida, suave", "bright": "Brillante", "warm": "Cálida, viva", "playful": "Juguetona", "dynamic": "Dinámica", "clear": "Alegre, clara", "husky": "Animada, ronca", "youthful": "Juvenil", "mellow": "Grave, serena", "announcer": "Clara, de locución", "confident": "Nítida, segura", "deep": "Profunda, seria", "polished": "Pulida, firme", "american": "EE. UU.", "british": "Británica", "other": "Neutra" })[args.trait];
   }
 }
 
@@ -35583,6 +35583,48 @@ export function phoneServerHidden(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Hidden";
     case 'es': return "Oculto";
+  }
+}
+
+export function phoneCallShowWords(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Show what Carrier says";
+    case 'es': return "Mostrar lo que dice Carrier";
+  }
+}
+
+export function phoneCallSettingsNote(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Kept on this host, for every phone and tablet that calls it. A change starts with the next call.";
+    case 'es': return "Se guarda en este host, para cada teléfono y tableta que lo llame. Un cambio vale desde la próxima llamada.";
+  }
+}
+
+export function phoneCallBoxDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It shows as the call opens";
+    case 'es': return "Aparece al abrir la llamada";
+  }
+}
+
+export function phoneCallVoiceNotThere(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "This host downloads its voice with the first call. Then you can listen to each one here.";
+    case 'es': return "Este host descarga su voz con la primera llamada. Después puedes escuchar cada una aquí.";
+  }
+}
+
+export function phoneHostNoProjects(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open a folder of this host or start a new project, and it shows here.";
+    case 'es': return "Abre una carpeta de este host o crea un proyecto nuevo, y aparecerá aquí.";
+  }
+}
+
+export function phoneCallHideWords(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Hide what Carrier says";
+    case 'es': return "Ocultar lo que dice Carrier";
   }
 }
 

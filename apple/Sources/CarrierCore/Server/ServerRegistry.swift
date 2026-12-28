@@ -128,7 +128,11 @@ public final class ServerRegistry: Sendable {
         switch choice {
         case .thisMac:
             let places = places()
-            return .unix(path: service == .engine ? places.controlSocket : places.sessionsSocket)
+            return switch service {
+            case .engine: .unix(path: places.controlSocket)
+            case .sessions: .unix(path: places.sessionsSocket)
+            case .call: .unix(path: places.callSocket)
+            }
         case .remote(let record): return address(of: record, for: service)
         }
     }

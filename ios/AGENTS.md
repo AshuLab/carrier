@@ -43,6 +43,25 @@ From the repository root, for the simulator and with no signing:
 To see it: boot a device (`xcrun simctl boot <udid>`), then `xcrun simctl install <udid> ios/.build/Build/Products/Debug-iphonesimulator/Carrier.app` and `xcrun simctl launch <udid> dev.ashulab.carrier.ios`.
 Shut down the device you booted when you finish, and delete `ios/.build` (gitignored).
 
+## Install on an iPhone over the network
+
+For a phone on the same network as the Mac; away from it, use [TestFlight](../docs/ios/testflight.md).
+Once: pair the phone with the Mac by cable, trust it and turn on Developer Mode (Settings > Privacy & Security).
+`xcrun xctrace list devices` prints the phone's UDID.
+Then, from the repository root, with `CARRIER_IOS_TEAM_ID` set and only when the person asks:
+
+```bash
+xcodebuild -project ios/Carrier.xcodeproj -scheme Carrier -configuration Release -destination "platform=iOS,id=<udid>" \
+  -derivedDataPath ios/.build -allowProvisioningUpdates DEVELOPMENT_TEAM="$CARRIER_IOS_TEAM_ID" \
+  MARKETING_VERSION="$(node -p 'require("./package.json").version')" CURRENT_PROJECT_VERSION="$(date +%y%m%d%H%M)" build
+xcrun devicectl device install app --device <udid> ios/.build/Build/Products/Release-iphoneos/Carrier.app
+```
+
+It installs over the app already there, TestFlight's included.
+Never uninstall first: that loses the paired hosts.
+A first install can drop with "Connection interrupted", and a retry works.
+`xcrun devicectl device process launch` fails while the phone is locked.
+
 ## Tree
 
 - `Carrier/`: the app's sources (`Onboarding/`, `Shell/` (the tabs' shell: `RootShell`, `SettingsScreen`, `ShellActions`, and the Projects tab's `Projects*` and `ProjectPageScreen`, `SessionsByStatePage` and `ChatDestinations`: [the shell](../docs/ios/servers.md#the-shell)), `Settings/` (the pages of the Settings tab and the screen of each choice), `Servers/`, `Lock/`, `Sessions/`, `Chat/` (`Chat/Background/`: the capsule, its pages and a subagent's view), `NewSession/`, `MessageBox/`, `Showcase.swift` and `CodeShowcase.swift` for fixture mode's showcases of the `CarrierUI` pieces, reached from the Remote Hosts tab's last rows; `--fixture-open code` opens the second, `--fixture-code-at <block|long|file|diff>` scrolls it; `FeedShowcase.swift` shows the feed's views of the agent's work, `--fixture-open feed`, `--fixture-feed-at <steps|live|failed|handover|handback|prep>`), a synchronized folder: a Swift file added here is in the target with no change to `project.pbxproj`, and so is a resource (`Fixtures/hosts.json`).

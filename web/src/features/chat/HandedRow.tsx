@@ -5,13 +5,16 @@ import { Facts } from '@/components/Facts';
 import { FoldCard } from '@/components/FoldCard';
 import type { Reading, Row } from '../../core/chat/feed/rows.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
+import { SAID } from './go-to-quote.ts';
 import { Markdown } from './Markdown.tsx';
 
 const locale = navigator.language;
 
 /** What the agent gave to another: a session it made or a run on another agent. */
 export function HandedOver({ row, open }: { row: Row<'handedOver'>; open(sessionId: string): void }) {
-  const { made, agent, model, effort, task, to, status, problem } = row;
+  const { made, agent, model, effort, project, task, to, status, problem } = row;
+  const isSession = made === 'session';
+  const place = isSession ? (project ? copy.chatHandOverWhereProject(locale, { name: project }) : copy.chatHandOverWhereSession(locale)) : copy.chatHandOverWhereRun(locale);
   return (
     <FoldCard
       status={status === 'running' ? 'running' : problem || status === 'failed' ? 'failed' : 'done'} icon={<ArrowUpRightIcon />} startsOpen={status === 'running'}
@@ -22,6 +25,8 @@ export function HandedOver({ row, open }: { row: Row<'handedOver'>; open(session
       <Facts facts={[
         ...(task ? [{ label: copy.chatDelegationTask(locale), value: <span className="whitespace-pre-wrap">{task}</span> }] : []),
         ...(agent ? [{ label: copy.chatHandOverRunsOn(locale), value: [agent, model, effort].filter(Boolean).join(' · ') }] : []),
+        { label: copy.chatHandOverWhere(locale), value: place },
+        { label: copy.chatHandOverPermissions(locale), value: isSession ? copy.chatHandOverPermissionsSession(locale) : copy.chatHandOverPermissionsRun(locale) },
       ]} />
     </FoldCard>
   );
@@ -41,7 +46,7 @@ export function HandedBack({ row: { event, reading }, isBusy, open, read }: { ro
       action={<Button variant="ghost" size="icon-xs" aria-label={openWords} title={openWords} onClick={() => open(session)}><ArrowRightIcon /></Button>}
       footer={reading === 'unread' && <Button size="sm" disabled={isBusy} title={isBusy ? copy.chatHandBackReadItBusy(locale) : undefined} onClick={read}>{copy.chatHandBackReadIt(locale)}</Button>}
     >
-      <Markdown text={answer} />
+      <div {...{ [SAID]: '' }}><Markdown text={answer} /></div>
     </FoldCard>
   );
 }

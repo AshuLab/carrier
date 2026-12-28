@@ -127,7 +127,7 @@ test('one begun from a session is cut from its branch where the project has it, 
   expect(draft.state().place).toEqual({ kind: 'scratch' });
 
   draft.setText('why?');
-  askApart(app, row('pushed'), '> before\n\nBecause of this');
+  askApart(app, row('pushed'), 'Because of this');
   await service.reply(service.take('workspace'), repository('/w', { branches }));
   await service.reply(service.take('suggestName'), { name: 'blue-owl' });
   expect(await plan()).toMatchObject({ text: '> Because of this\n\n@The login why?', branch: 'pushed', worktree: { name: 'blue-owl', startFrom: 'remote' }, references: [{ kind: 'session', sessionId: 's1' }] });

@@ -133,6 +133,8 @@
     @apply font-sans;
     }
 }
+/* The words a quote came from, for a moment (`features/chat/go-to-quote.ts`) */
+::highlight(quote) { background-color: oklch(0.86 0.17 92); color: black; }
 /* What goes along a line of the network map; as long as its dash with its gap */
 @keyframes flow { to { stroke-dashoffset: -40.1; } }
 /* `platform/color-scheme.ts` gives these the values the person chose */

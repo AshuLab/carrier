@@ -5,7 +5,7 @@ import { store } from '../base/store.ts';
 import type { HostConnection } from '../host/host.ts';
 import { attachments, messageWith, splitMessage, uploading } from '../message/attachments.ts';
 import { recall } from '../message/recall.ts';
-import { invokedCommand, joined, quoted, referencesIn, sendAction, type SendAction, type WhileWorking } from '../message/composing.ts';
+import { invokedCommand, joined, quoted, referencesIn, sendAction, unquoted, type SendAction, type WhileWorking } from '../message/composing.ts';
 import { sentBefore } from './feed/around.ts';
 import { boxDraft } from './box-draft.ts';
 import type { MessageBoxState } from './box-state.ts';
@@ -45,8 +45,9 @@ export function messageBox(host: HostConnection, conversation: ConversationStore
   /** The box with a message back in it, over what is written. */
   const withBack = (message: string): Partial<MessageBoxState> => {
     const back = splitMessage(message);
-    const { text, files: attached } = state();
-    return { text: [back.text, text].filter(Boolean).join('\n\n'), files: [...back.files, ...attached] };
+    const { text, files: attached, quote } = state();
+    const words = quote === undefined ? unquoted(back.text) : { text: back.text, quote }; // one that is there already stays
+    return { quote: words.quote, text: [words.text, text].filter(Boolean).join('\n\n'), files: [...back.files, ...attached] };
   };
   /**
    * Sends one message, taken from where `from` leaves it; what it is and that it goes change at once, so that it is never in neither.
@@ -141,7 +142,7 @@ export function messageBox(host: HostConnection, conversation: ConversationStore
         return true;
       },
     },
-    replace: (content: Pick<MessageBoxState, 'text' | 'references'>) => set({ text: content.text, references: content.references, quote: undefined, files: [], problem: undefined }),
+    replace: (content: Pick<MessageBoxState, 'text' | 'references'>) => set({ ...unquoted(content.text), references: content.references, files: [], problem: undefined }),
     setQuote: (quote: string | undefined) => set({ quote }),
     /** Keeps what the words `reference.token` of the text name. */
     pick: (reference: Reference) => set({ references: [...state().references.filter(({ token }) => token !== reference.token), reference] }),

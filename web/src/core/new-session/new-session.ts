@@ -6,7 +6,7 @@ import type { HostConnection } from '../host/host.ts';
 import { choose, shownOptions } from '../message/agent-options.ts';
 import { attachments, messageWith, uploading } from '../message/attachments.ts';
 import { recall } from '../message/recall.ts';
-import { quoted, referencesIn } from '../message/composing.ts';
+import { quoted, referencesIn, unquoted } from '../message/composing.ts';
 import { branchChange, type Side } from '../projects/workspace.ts';
 import { agentChoice } from './agent.ts';
 import { draftKeeper } from './draft.ts';
@@ -70,7 +70,7 @@ export function newSessionStore(host: HostConnection, catalog: Catalog, memory: 
     setText: (text: string) => set({ text }),
     /** The first messages of the sessions before, in the box. */
     walk,
-    replace: (content: Pick<NewSessionState, 'text' | 'references'>) => set({ text: content.text, references: content.references, quote: undefined, files: [], problem: undefined }),
+    replace: (content: Pick<NewSessionState, 'text' | 'references'>) => set({ ...unquoted(content.text), references: content.references, files: [], problem: undefined }),
     setQuote: (quote: string | undefined) => set({ quote }),
     /** Keeps what the words `reference.token` of the text name. */
     pick: (reference: Reference) => set({ references: [...state().references.filter(({ token }) => token !== reference.token), reference] }),

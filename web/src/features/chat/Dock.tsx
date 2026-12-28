@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Notice, Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { Refused } from '../../connection/service.ts';
@@ -20,6 +20,7 @@ export function Dock({ host, where, otherHost, preferences, aside, openSession: 
   const { sessions } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
   const [approval] = approvals;
+  const [small, setSmall] = useState<string>();
   const isAsleep = session !== undefined && session.live === false && session.archived === false && session.preparation === null && sending === undefined && gone === false;
   const parent = session?.parentSessionId;
   const isRefusedFor = (code: string) => [problem, optionProblem, refused].some((one) => one instanceof Refused && one.code === code);
@@ -32,14 +33,14 @@ export function Dock({ host, where, otherHost, preferences, aside, openSession: 
       {session?.preparation === 'running' && <Button className="self-start" variant="outline" size="sm" onClick={() => run(conversation.cancelPreparation().then((plan) => plan && cancelled(plan)))}>{copy.alertCancel(locale)}</Button>}
       {problems.map((words) => <Problem key={words} action={problem?.message === words && <Button variant="ghost" size="xs" onClick={box.clearProblem}>{copy.explorerFileChangedDismiss(locale)}</Button>}>{words}</Problem>)}
       {isRefusedFor('agent.notLoggedIn') && <p className="text-xs text-muted-foreground">{copy.chatSignInHint(locale)}</p>}
-      {approval && <ApprovalCard key={approval.approvalId} approval={approval} behind={approvals.length - 1} answer={(choiceId, answers) => conversation.answer(approval.approvalId, choiceId, answers).catch((error: Error) => run(Promise.reject(error)))} />}
+      {approval && <ApprovalCard key={approval.approvalId} approval={approval} behind={approvals.length - 1} isSmall={small === approval.approvalId} setSmall={(isSmall) => setSmall(isSmall ? approval.approvalId : undefined)} answer={(choiceId, answers) => conversation.answer(approval.approvalId, choiceId, answers).catch((error: Error) => run(Promise.reject(error)))} />}
       {queued && <QueuedMessage box={box} host={host.connection} message={queued} isAsking={approval !== undefined} />}
       {gone && notice(copy.chatGoneTitle(locale), copy.chatGoneDetail(locale))}
       {loaded && gone === false && session?.archived && notice(copy.chatArchivedTitle(locale), copy.chatArchivedDetail(locale), <Button size="sm" onClick={() => run(host.sessionActions.restore(sessionId))}>{copy.sessionResume(locale)}</Button>)}
       {isFolderGone && notice(copy.chatFolderGoneTitle(locale), copy.chatFolderGoneDetail(locale))}
       {isAsleep && isFolderGone === false && parent == null && <p className="text-center text-xs text-muted-foreground"><span className="font-medium text-foreground">{copy.chatAsleepTitle(locale)}</span> · {Object.keys(picked).length > 0 ? copy.chatAsleepChosen(locale) : copy.chatAsleepDetail(locale)}</p>}
       {parent && <Button variant="outline" size="sm" className="self-center" onClick={() => open(parent)}>{copy.chatReferenceOpen(locale)}</Button>}
-      {gone === false && box.takesMessages() && <Composer {...{ box, conversation, sessionId, sessions, preferences, aside, context, otherHost, run }} host={host.connection} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} catalog={host.catalog} usage={host.usage} />}
+      {gone === false && box.takesMessages() && <Composer {...{ box, conversation, sessionId, sessions, preferences, aside, context, otherHost, run }} escape={approval && queued === undefined ? () => setSmall(approval.approvalId) : undefined} host={host.connection} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} catalog={host.catalog} usage={host.usage} />}
     </div>
   );
 }

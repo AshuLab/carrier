@@ -1,4 +1,4 @@
-import { quoteOf, tokenFor } from '../message/composing.ts';
+import { cutQuote, tokenFor } from '../message/composing.ts';
 import type { SessionRow } from '../sessions/rows.ts';
 import type { Hosts } from './hosts.ts';
 import type { Navigation } from './navigation.ts';
@@ -31,7 +31,7 @@ export function askApart(app: App, row: SessionRow, words: string): void {
   const { id, title } = row.session;
   const token = tokenFor(title ?? id, id, draft.state().references);
   const { text } = draft.state();
-  draft.setQuote(quoteOf(words));
+  draft.setQuote(cutQuote(words));
   draft.pick({ kind: 'session', sessionId: id, token });
   if (text.includes(token) === false) draft.setText(`${token} ${text}`);
 }

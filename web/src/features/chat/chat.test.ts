@@ -3,7 +3,7 @@ import type { Call, Row } from '../../core/chat/feed/rows.ts';
 import { answersOf } from './answers.ts';
 import { linkFiles } from './file-names.ts';
 import { durationWords } from './figures.ts';
-import { callLabel, callSubject, doingWords, runMs, runSummary, runTitle, stepsOf } from './tool-words.ts';
+import { callLabel, callSubject, doingWords, runMs, runSummary, resultWords, runTitle, sessionDetail, stepsOf } from './tool-words.ts';
 
 const call = (id: string, kind: Call['kind'], more: Partial<Call> = {}): Call => ({ id, tool: 'Read', kind, arg: id, status: 'ok', startedAt: 1000, endedAt: 3000, output: [], ...more });
 const run = (calls: Call[], more: Partial<Row<'tools'>> = {}): Row<'tools'> => ({ id: 'r', row: 'tools', calls, thoughts: [], subagents: [], erred: false, ...more });
@@ -28,6 +28,17 @@ test('what it does now, and how long it took', () => {
 test('a call of an MCP server is named by its tool', () => {
   const mcp = call('a', 'mcp', { tool: 'mcp__linear__create_issue', arg: '{}' });
   expect([callLabel(mcp), callSubject(mcp)]).toEqual(['create_issue', 'linear']);
+});
+
+test('a call on another session is said by its title, with what it brought', () => {
+  const own = (what: string, more: Partial<Call>) => call('a', 'mcp', { tool: `mcp__carrier-sessions__session_${what}`, arg: '{"sessionId":"s1"}', ...more });
+  const titleOf = (id: string) => (id === 's1' ? 'The login' : undefined);
+  const read = own('read', { output: ['{"events":[{"kind":"user","text":"hi"},{"kind":"assistant","text":"hello"}]}'] });
+  expect([callLabel(read), callSubject(read, titleOf), callSubject(read), resultWords(read)]).toEqual(['Read', 'The login', 'a session that is gone', '2 messages']);
+  expect(sessionDetail(read)).toEqual(['> hi', '', 'hello']);
+  expect(doingWords(run([own('send', { status: 'running' })]), titleOf)).toBe('Sending to The login');
+  expect(runSummary(run([read, call('b', 'other', { tool: 'WebSearch' })]))).toBe('1 session read · 1 web lookup');
+  expect(resultWords(call('c', 'edit', { output: ['-a', '+b', '+c'] }))).toBe('+2 −1');
 });
 
 test('the thoughts go between the calls they came between, and none is lost', () => {

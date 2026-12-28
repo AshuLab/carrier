@@ -4,10 +4,9 @@ import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import * as copy from '../../core/copy/copy.generated.ts';
+import { SAID } from './go-to-quote.ts';
 
 const locale = navigator.language;
-/** On an agent's text, so that what is selected in it can be answered. */
-export const SAID = 'data-said';
 type Selected = { words: string; x: number; y: number; isBelow: boolean };
 type Props = { reply?(words: string, agent?: string): void; /** The agents that can take the words here. */ agents: string[]; askApart?(words: string): void };
 

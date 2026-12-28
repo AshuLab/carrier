@@ -16,11 +16,11 @@ import type { OpenHere } from '../message/SentFiles.tsx';
 import { durationWords, tokenWords } from './figures.ts';
 import { JsonReport } from './JsonReport.tsx';
 import { Markdown } from './Markdown.tsx';
-import { SAID } from './SelectionPill.tsx';
+import { SAID } from './go-to-quote.ts';
 
 const locale = navigator.language;
 export type FilesOfMessage = { links: FileLinks; files: FileExplorer; /** The session's, when its files are on this machine. */ folder?: string; openHere: OpenHere };
-type Props = FilesOfMessage & { row: Row<'agent'>; /** The end of its turn, when this is what the turn ended with. */ turn?: { summary: TurnSummary; at?: number }; isLast: boolean; chosen: Preferences; quote?(): void; fork?(): void };
+type Props = FilesOfMessage & { row: Row<'agent'>; /** The end of its turn, when this is what the turn ended with. */ turn?: { summary: TurnSummary; at?: number }; isLast: boolean; chosen: Preferences; quote?(words: string): void; fork?(): void };
 
 function numbersOf({ input = 0, cacheRead = 0, cacheWrite = 0, output, context }: TurnSummary, which: Preferences['chat.footerNumbers']) {
   const read = input + cacheRead + cacheWrite;
@@ -80,7 +80,7 @@ export function AgentMessage({ row, turn, isLast, chosen, quote, fork, links, fi
                 <DropdownMenuItem onClick={() => copyAs(said.current!.innerText)}>{copy.chatCopyAsPlainText(locale)}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {quote && <Action words={copy.chatReplyToMessage(locale)} onClick={quote}><ReplyIcon /></Action>}
+            {quote && <Action words={copy.chatReplyToMessage(locale)} onClick={() => quote(said.current!.innerText)}><ReplyIcon /></Action>}
             {fork && <Action words={copy.chatForkFromHere(locale)} onClick={fork}><GitForkIcon /></Action>}
             <span className="truncate pl-1 font-normal tabular-nums" title={turn && breakdown(turn.summary)}>{details}</span>
           </MessageFooter>

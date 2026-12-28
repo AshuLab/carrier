@@ -8,7 +8,7 @@ import type { BackgroundWork, ClearedWork } from '../../core/chat/background.ts'
 import type { HandedOut } from '../../core/chat/feed/handed.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { durationWords } from './figures.ts';
-import { Timer } from './ToolRun.tsx';
+import { Timer } from './Timer.tsx';
 
 const locale = navigator.language;
 type Props = { work: BackgroundWork; cleared: ClearedWork; stop(taskIds: string[]): void; openSubagent(callId: string): void; open(sessionId: string): void };

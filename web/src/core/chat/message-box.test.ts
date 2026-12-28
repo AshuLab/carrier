@@ -110,6 +110,22 @@ test('the host keeps what is not sent, the message that waits too, and gives it 
   expect(other.asked('setDraft')).toBe(false); // it is what the host has
 });
 
+test('what comes back to the box has what it quotes over the text again, unless something is quoted already', async () => {
+  const { box, submit } = await open(working);
+  box.setQuote('the plan');
+  box.setText('why?');
+  await submit('queue');
+  expect(box.state()).toMatchObject({ queued: '> the plan\n\nwhy?', quote: undefined, text: '' });
+  box.editQueued();
+  expect(box.state()).toMatchObject({ queued: undefined, quote: 'the plan', text: 'why?' });
+  await submit('queue');
+  box.setQuote('another');
+  box.editQueued();
+  expect(box.state()).toMatchObject({ quote: 'another', text: '> the plan\n\nwhy?' });
+  const other = await open({ ...idle, draft: { text: '> the plan\n\nwhy?', files: [], references: [], updatedAt: 1 } });
+  expect(other.box.state()).toMatchObject({ quote: 'the plan', text: 'why?' });
+});
+
 test('another agent gets the session with the next message; escape gives back a message the agent did nothing with', async () => {
   const { box, service, submit, read } = await open(idle);
   box.chooseAgent('codex');

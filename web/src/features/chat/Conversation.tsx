@@ -10,7 +10,7 @@ import { feedRows } from '../../core/chat/feed/feed.ts';
 import { subagentWork } from '../../core/chat/feed/launched.ts';
 import { preparations } from '../../core/chat/feed/preparations.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
-import { quoteOf } from '../../core/message/composing.ts';
+import { agentMatches, cutQuote, quoteOf, referencesIn, tokenFor } from '../../core/message/composing.ts';
 import { activityOf } from '../../core/sessions/activity.ts';
 import { CallHeader } from '../call/CallHeader.tsx';
 import { FilesPanel } from '../files/FilesPanel.tsx';
@@ -62,6 +62,10 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     files: { links, files, folder, openHere: (action) => openHere && run(openHere(action)) },
     openSession: open,
     openSubagent: setSubagent,
+    titleOf: (id) => {
+      const other = host.sessions.find(id);
+      return other && titleOf(other);
+    },
     ...(canWrite && {
       quote: (words: string) => {
         box.setQuote(quoteOf(words));
@@ -72,10 +76,14 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     fork: (eventId) => run(conversation.fork(eventId).then(({ session: made }) => open(made.id))),
   }), [host, session?.agent, isBusy, links, files, folder, openHere, open, canWrite, box, conversation, run]);
 
-  const answering = written.agent ?? session?.agent;
   const reply = (words: string, agent?: string) => {
-    actions.quote?.(words);
-    if (agent) box.chooseAgent(agent);
+    box.setQuote(cutQuote(words));
+    document.getElementById('message')?.focus();
+    if (agent === undefined) return;
+    const { text, references } = box.state();
+    const token = tokenFor(agent, agent, references); // named first, so that what is written after it is for that agent
+    box.pick({ kind: 'agent', agent, token });
+    if (referencesIn(text, [{ kind: 'agent', agent, token }]).length === 0) box.setText(`${token} ${text}`);
   };
   const isFirst = events.every(({ kind }) => kind !== 'user');
   const cards = (after: string | undefined) => steps.filter((one) => one.after === after).map((one) => <PreparationCard key={one.id} preparation={one} />);
@@ -86,8 +94,9 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     under: Object.fromEntries(steps.flatMap(({ after }) => (after === undefined ? [] : [[after, cards(after)]]))),
     after: written.sending && (message !== written.sending || isFirst === false) && <PersonMessage isSending><SentMessage host={host.connection} message={written.sending} /></PersonMessage>,
   };
+  const stopTasks = (tasks: string[]) => run(Promise.all(tasks.map((taskId) => conversation.stopTask(taskId))));
   const place = session && (session.scratch ? copy.sessionScratchFolder(locale) : session.workspace.kind === 'worktree' ? session.workspace.branch : session.folder.split('/').at(-1));
-  const menus = <BackgroundMenus work={work} cleared={cleared} open={open} openSubagent={setSubagent} stop={(tasks) => run(Promise.all(tasks.map((taskId) => conversation.stopTask(taskId))))} />;
+  const menus = <BackgroundMenus work={work} cleared={cleared} open={open} openSubagent={setSubagent} stop={stopTasks} />;
   return (
     <>
       {session?.call ? <CallHeader where={where} sessionId={sessionId} calls={calls} open={open}>{menus}</CallHeader> : <PageHeader where={where} title={titleOf(session ?? { title: null })} subtitle={[session?.agent, place].filter(Boolean).join(' · ')}>
@@ -95,10 +104,10 @@ export function Conversation(props: ConversationProps & OpenConversation) {
         <Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} title={explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale)} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderTreeIcon /></Button>
       </PageHeader>}
       <WithPanel label={copy.explorerResize(navigator.language)} size={420} isFull={isFull} panel={explorer.isOpen && <FilesPanel explorer={files} preferences={preferences} isFull={isFull} setFull={setFull} openHere={folder ? (how, path) => run(openHere!({ do: how, path: [folder, path].filter(Boolean).join('/') })) : undefined} mention={canWrite ? (name) => box.setText(`${box.state().text}${box.state().text === '' ? '' : ' '}${name} `) : undefined} />}>
-        {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} feed={{ events, chosen, actions: { ...actions, quote: undefined, fork: undefined, send: undefined } }} /> : (
+        {looked ? <SubagentView key={subagent} work={looked} back={() => setSubagent(undefined)} stop={(taskId) => stopTasks([taskId])} feed={{ events, chosen, actions: { ...actions, quote: undefined, fork: undefined, send: undefined } }} /> : (
           <>
             <Feed key="feed" rows={rows} {...feed} />
-            <SelectionPill reply={canWrite ? reply : undefined} agents={(offers?.agents ?? []).filter(({ name, found }) => found && name !== answering).map(({ name }) => name)} askApart={askApart} />
+            <SelectionPill reply={canWrite ? reply : undefined} agents={agentMatches(offers?.agents ?? [], '').map(({ name }) => name).filter((name) => name !== session?.agent)} askApart={askApart} />
             <Dock {...props} context={contextUse(rows)} run={run} />
           </>
         )}

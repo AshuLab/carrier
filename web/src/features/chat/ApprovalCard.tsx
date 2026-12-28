@@ -1,19 +1,21 @@
 import { ChevronDownIcon, ShieldQuestionIcon } from '@/components/icons';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoiceDescription, QuestionnaireChoices, QuestionnaireDescription, QuestionnaireInput, QuestionnaireItem, QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSubmit, QuestionnaireTitle } from '@/components/ui/questionnaire';
 import type { EventsReply } from '../../connection/protocol.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { answersOf } from './answers.ts';
+import { useApprovalKeys } from './useApprovalKeys.ts';
 
 const locale = navigator.language;
 type Approval = EventsReply['approvals'][number];
-type Props = { approval: Approval; /** How many more wait behind it. */ behind: number; answer(choiceId: string, answers?: Record<string, string>): Promise<unknown> };
+type Props = { approval: Approval; /** How many more wait behind it. */ behind: number; /** Out of the way, in one line. */ isSmall: boolean; setSmall(isSmall: boolean): void; answer(choiceId: string, answers?: Record<string, string>): Promise<unknown> };
 
 /** What the agent asks before it goes on: whether it may use a tool, or questions of its own. */
-export function ApprovalCard({ approval, behind, answer }: Props) {
-  const [isSmall, setSmall] = useState(false);
+export function ApprovalCard({ approval, behind, isSmall, setSmall, answer }: Props) {
+  const card = useRef<HTMLDivElement>(null);
+  useApprovalKeys(card);
   const [isAnswering, setAnswering] = useState(false);
   const say = (choiceId: string, answers?: Record<string, string>) => {
     setAnswering(true);
@@ -27,17 +29,17 @@ export function ApprovalCard({ approval, behind, answer }: Props) {
       <Button variant="ghost" size="icon-xs" aria-label={copy.chatApprovalMinimize(locale)} title={copy.chatApprovalMinimize(locale)} onClick={() => setSmall(true)}><ChevronDownIcon /></Button>
     </CardAction>
   );
-  if (isSmall) return <Button variant="outline" size="sm" className="self-center" aria-label={copy.chatApprovalShow(locale, { title })} onClick={() => setSmall(false)}><ShieldQuestionIcon className="text-amber-500" /><span className="max-w-96 truncate">{title}</span></Button>;
-  if (questions) return <Questions questions={questions} more={more} disabled={isAnswering} send={(answers) => say('allow', answers)} skip={() => say('deny')} />;
+  if (isSmall) return <div ref={card} className="self-center"><Button data-key="1" title="⌃1" variant="outline" size="sm" aria-label={copy.chatApprovalShow(locale, { title })} onClick={() => setSmall(false)}><ShieldQuestionIcon className="text-amber-500" /><span className="max-w-96 truncate">{title}</span></Button></div>;
+  if (questions) return <div ref={card}><Questions questions={questions} more={more} disabled={isAnswering} send={(answers) => say('allow', answers)} skip={() => say('deny')} /></div>;
   return (
-    <Card size="sm" role="group" aria-label={copy.chatApprovalAllow(locale, { tool })}>
+    <Card ref={card} size="sm" role="group" aria-label={copy.chatApprovalAllow(locale, { tool })}>
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><ShieldQuestionIcon className="size-4 shrink-0 text-amber-500" />{title}</CardTitle>
         {more}
       </CardHeader>
       {arg && <CardContent><pre className="max-h-60 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs whitespace-pre-wrap">{arg}</pre></CardContent>}
       <CardFooter className="flex-wrap gap-2">
-        {choices.map(({ id, label, allow }, at) => <Button key={id} size="sm" variant={allow && at === choices.findIndex((one) => one.allow) ? 'default' : 'outline'} disabled={isAnswering} onClick={() => say(id)}>{label}</Button>)}
+        {choices.map(({ id, label, allow }, at) => <Button key={id} data-key={at + 1} title={at < 9 ? `⌃${at + 1}` : undefined} size="sm" variant={allow && at === choices.findIndex((one) => one.allow) ? 'default' : 'outline'} disabled={isAnswering} onClick={() => say(id)}>{label}</Button>)}
       </CardFooter>
     </Card>
   );
@@ -69,10 +71,10 @@ function Questions({ questions, more, disabled, send, skip }: { questions: NonNu
             </QuestionnaireItem>
           ))}
           <QuestionnaireActions>
-            <Button type="button" variant="ghost" size="sm" className="mr-auto" disabled={disabled} onClick={skip}>{copy.chatQuestionSkip(locale)}</Button>
+            <Button type="button" variant="ghost" size="sm" className="mr-auto" data-key="skip" title={copy.chatQuestionSkipHelp(locale)} disabled={disabled} onClick={skip}>{copy.chatQuestionSkip(locale)}</Button>
             <QuestionnairePrevious>{copy.chatQuestionBack(locale)}</QuestionnairePrevious>
-            <QuestionnaireNext>{copy.chatNext(locale)}</QuestionnaireNext>
-            <QuestionnaireSubmit disabled={disabled}>{copy.chatSend(locale)}</QuestionnaireSubmit>
+            <QuestionnaireNext title={copy.chatQuestionNextHelp(locale)}>{copy.chatNext(locale)}</QuestionnaireNext>
+            <QuestionnaireSubmit title={copy.chatQuestionSendHelp(locale)} disabled={disabled}>{copy.chatSend(locale)}</QuestionnaireSubmit>
           </QuestionnaireActions>
         </Questionnaire>
       </CardContent>

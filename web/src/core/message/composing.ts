@@ -97,6 +97,12 @@ export function splitQuote(message: string): { quote?: string; rest: string } {
   return rest === '' ? { rest: message } : { quote: lines.slice(0, taken).map((line) => line.replace(/^> ?/, '')).join('\n'), rest };
 }
 
+/** A message that goes back to a box: what it quotes is over the text again and not in it. */
+export function unquoted(message: string): { text: string; quote?: string } {
+  const { quote, rest } = splitQuote(message);
+  return { text: rest, quote };
+}
+
 /** What quoting a whole message quotes: what it says and not what it quoted, cut. */
 export const quoteOf = (message: string) => cutQuote(splitQuote(message).rest, WHOLE_MESSAGE_QUOTE);
 

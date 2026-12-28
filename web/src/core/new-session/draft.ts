@@ -1,6 +1,6 @@
 import type { NewSessionDraftPlan, PlanRequest } from '../../connection/protocol.ts';
 import { attachedAt, splitMessage } from '../message/attachments.ts';
-import { quoted } from '../message/composing.ts';
+import { quoted, unquoted } from '../message/composing.ts';
 import { draftOf, draftReference, referenceOf } from '../message/drafts.ts';
 import type { NewSessionDraft } from '../sessions/sessions.ts';
 import type { AgentChoice } from './agent.ts';
@@ -106,16 +106,18 @@ export function draftKeeper({ host, catalog, state, set, subscribe, endWalk }: P
       if (draft.id === state().draftId || state().sending) return;
       await leave();
       saved = '';
-      set({ text: draft.text, references: draft.references.flatMap(referenceOf), draftId: draft.id, files: draft.files.map(({ id, name, size, path }) => attachedAt(id, name, path, size)) });
+      set({ ...unquoted(draft.text), references: draft.references.flatMap(referenceOf), draftId: draft.id, files: draft.files.map(({ id, name, size, path }) => attachedAt(id, name, path, size)) });
       await fill(draft.plan);
     },
     /** Puts back the plan of a session that was cancelled before its agent answered, over what is written now. */
     restore: async (plan: PlanRequest) => {
       endWalk();
       const message = splitMessage(plan.text);
-      const { text, files: attached, references } = state();
+      const { text, quote, files: attached, references } = state();
+      const words = quote === undefined ? unquoted(message.text) : { text: message.text, quote };
       set({
-        text: text === '' ? message.text : `${message.text}\n${text}`,
+        quote: words.quote,
+        text: text === '' ? words.text : `${words.text}\n${text}`,
         files: [...message.files, ...attached],
         references: [...(plan.references ?? []), ...references],
         problem: undefined,

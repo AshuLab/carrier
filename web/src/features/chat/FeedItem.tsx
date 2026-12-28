@@ -16,6 +16,7 @@ import { Cut } from './Cut.tsx';
 import { durationWords, tokenWords } from './figures.ts';
 import { HandedBack, HandedOver } from './HandedRow.tsx';
 import { ToolRun } from './ToolRun.tsx';
+import type { TitleOf } from './tool-words.ts';
 
 const locale = navigator.language;
 export type Turn = { summary: TurnSummary; at?: number };
@@ -30,12 +31,14 @@ export type ItemActions = {
   send?(message: string): void;
   openSession(sessionId: string): void;
   openSubagent(callId: string): void;
+  /** The title of another session, while it is known. */
+  titleOf: TitleOf;
 };
 type Props = { row: FeedRow; turn?: Turn; isLast: boolean; chosen: Preferences; actions: ItemActions };
 
 /** One row of a conversation. */
 export function FeedItem({ row, turn, isLast, chosen, actions }: Props): ReactNode {
-  const { host, agent = '', files, isBusy, quote, fork, send, openSession, openSubagent } = actions;
+  const { host, agent = '', files, isBusy, quote, fork, send, openSession, openSubagent, titleOf } = actions;
   switch (row.row) {
     case 'user':
       return (
@@ -47,9 +50,9 @@ export function FeedItem({ row, turn, isLast, chosen, actions }: Props): ReactNo
         </Message>
       );
     case 'agent':
-      return <AgentMessage row={row} turn={turn} isLast={isLast} chosen={chosen} quote={quote && (() => quote(row.text))} fork={fork && row.forkAt !== undefined ? () => fork(row.forkAt!) : undefined} {...files} />;
+      return <AgentMessage row={row} turn={turn} isLast={isLast} chosen={chosen} quote={quote} fork={fork && row.forkAt !== undefined ? () => fork(row.forkAt!) : undefined} {...files} />;
     case 'tools':
-      return <ToolRun run={row} chosen={chosen} openSubagent={openSubagent} />;
+      return <ToolRun run={row} chosen={chosen} {...{ openSubagent, openSession, titleOf }} />;
     case 'turnEnd':
       return row.summary.ms !== undefined && <p className="text-xs text-muted-foreground tabular-nums">{[row.summary.model, durationWords(row.summary.ms)].filter(Boolean).join(' · ')}</p>;
     case 'approval':

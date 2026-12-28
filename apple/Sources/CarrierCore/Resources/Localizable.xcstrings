@@ -103273,6 +103273,159 @@
         }
       }
     },
+    "text.host.blocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host has blocked this server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host bloqueó este servidor"
+          }
+        }
+      }
+    },
+    "text.host.down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host answers, but its sessions service is not running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host responde, pero su servicio de sesiones no está en marcha"
+          }
+        }
+      }
+    },
+    "text.host.incompatible": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host runs a version of Carrier that does not fit this one; update both"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host tiene una versión de Carrier que no es compatible con esta; actualiza los dos"
+          }
+        }
+      }
+    },
+    "text.host.itself": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host is this server itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host es este mismo servidor"
+          }
+        }
+      }
+    },
+    "text.host.listUnreadable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cannot be read as the list of allowed hosts; fix it or delete it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer %1$@ como la lista de hosts permitidos; corrígelo o bórralo"
+          }
+        }
+      }
+    },
+    "text.host.otherServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That address answers as another server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En esa dirección responde otro servidor"
+          }
+        }
+      }
+    },
+    "text.host.token": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host refused the token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host rechazó el token"
+          }
+        }
+      }
+    },
+    "text.host.unanswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host could not check who this server is: its Tailscale did not answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host no pudo comprobar quién es este servidor: su Tailscale no respondió"
+          }
+        }
+      }
+    },
+    "text.host.unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host does not answer at this address"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host no responde en esta dirección"
+          }
+        }
+      }
+    },
     "text.models.failed %@": {
       "extractionState": "manual",
       "localizations": {

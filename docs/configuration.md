@@ -72,6 +72,11 @@ The top of the folder holds only the files you edit; each process has its own fo
   app/             the macOS app's own folder: state/, logs/, cache/
 ```
 
+`sessions/state/allowed-hosts.json` holds the other hosts this server may use for its agents, each with its name, address, server id and, when it takes one, its token.
+It is made when the person first allows a host, only your user can read it (mode 0600) and only the sessions service writes it, on the requests `allowHost` and `removeAllowedHost` ([sessions service](specs/sessions-service.md#allowed-hosts)).
+A token there is full control of that host, so treat the file like `server.token`.
+If it cannot be read, the service says so and leaves it as it is; fix it, or delete it and allow the hosts again.
+
 A file dropped in a message is copied to the sessions service's `pending/<id>/`; when the message is sent the service moves it to `data/<session>/attachments/<id>/`, and deleting the session deletes it.
 A copy never sent is swept from `pending/` after a day.
 

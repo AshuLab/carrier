@@ -25,6 +25,7 @@ test('every place of the sessions service is under <folder>/sessions/, the socke
   expect(sessionsPlacesOf('/h')).toEqual({
     dir: '/h/sessions',
     state: '/h/sessions/state',
+    allowedHosts: '/h/sessions/state/allowed-hosts.json',
     socket: '/h/sessions/state/sessions.sock',
     logs: '/h/sessions/logs',
     worktrees: '/h/sessions/worktrees',

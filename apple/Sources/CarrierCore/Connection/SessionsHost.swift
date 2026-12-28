@@ -19,6 +19,11 @@ public protocol SessionsHost {
     var heldOffers: HostOffers? { get }
     /// One element (the revision the host now has) each time the host says its offers changed, for as long as the stream is iterated; the caller asks `offers` when it is not the revision it holds. nil for a host that cannot be asked now: the caller asks again later. The stream ends when the host stops pushing.
     func offerNotices() async -> AsyncStream<String>?
+    /// The other hosts this host's agents may use; nil when its `offers` do not say it takes these three requests (`SessionsClient+AllowedHosts.swift`).
+    func allowedHosts() async throws -> [AllowedHost]?
+    /// The host tries the other one first; a refusal's code says why it kept nothing.
+    func allowHost(name: String, address: String, serverId: String, token: String?) async throws -> [AllowedHost]?
+    func removeAllowedHost(_ serverId: String) async throws -> [AllowedHost]?
     func list(archived: Bool) async throws -> [SessionRecord]
     /// The sessions as the host reports them, one update at each read and the last one at once: the active list, the archived one, and whether
     /// the host answered (`SessionsUpdate`). The reads are shared by everyone who asks and end with the task that iterates.

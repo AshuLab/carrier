@@ -1841,7 +1841,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
    */
   const offers = (): OffersReply => {
     const accounts = readAccounts();
-    return { rev: digestOf(accounts), scratch: true, keepBackground: true, steer: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
+    return { rev: digestOf(accounts), scratch: true, keepBackground: true, steer: true, allowedHosts: true, agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
   };
 
   /** Whether an account's binary is there: its own `command`, else its harness's on the PATH. */

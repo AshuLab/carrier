@@ -180,17 +180,38 @@ What a host offers is its own, and the client asks it, never a file of the machi
 ```ts
 { cmd: 'offers' }
 // reply data
-{ rev: string; scratch?: true /* the host has scratch sessions (ADR 0105); a host before them leaves it out */; keepBackground?: true /* its `interrupt` takes `keepBackground`; an older host refuses the field and leaves this out */; steer?: true /* its `send` takes `steer`; an older host refuses the field and leaves this out */; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
+{ rev: string; scratch?: true /* the host has scratch sessions (ADR 0105); a host before them leaves it out */; keepBackground?: true /* its `interrupt` takes `keepBackground`; an older host refuses the field and leaves this out */; steer?: true /* its `send` takes `steer`; an older host refuses the field and leaves this out */; allowedHosts?: true /* it takes the allowed hosts' requests; a host that leaves it out is asked none of them */; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
 { cmd: 'subscribe'; offers?: boolean; ... }                       // off when left out, like the other fields; alone it is enough
 { event: 'changed'; topic: 'offers'; rev: string }                // no data: a client that holds `rev` reads nothing
 ```
 
-`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found, that the host has scratch sessions and, when the file is wrong, its errors.
+`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found, that the host has scratch sessions, mid-turn steering and allowed hosts and, when the file is wrong, its errors.
 A host that gains scratch sessions with an update says another revision, so a client that kept its offers asks again; a client reads a host whose offers have no `scratch` as having none.
 It is a digest of content, so it survives a restart of the host when nothing changed.
 The notice is sent after `setAccounts`, `addAccount`, `editAccount`, `removeAccount` and `setTextGenerator` write the file, coalesced like the other notices; a hand edit is found by the client's safety read.
 A host whose `providers.json` is invalid refuses `offers` as it refuses `agents`.
 The golden is `apple/Tests/Fixtures/chat-offers.json`.
+
+### Allowed hosts
+
+The other hosts this server may use for its agents, each because the person allowed it ([ADR 0120](../adr/server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+A client asks them only of a host whose `offers` say `allowedHosts`.
+
+```ts
+{ cmd: 'allowedHosts' }
+{ cmd: 'allowHost'; name: string; address: string /* ws://host:port or wss://host */; serverId: string /* the other server's `GET /info` */; token?: string }
+{ cmd: 'removeAllowedHost'; serverId: string }
+// reply data of the three: the list as it is after the request, never a token
+{ hosts: { serverId: string; name: string; address: string; hasToken: boolean }[] }
+```
+
+`allowHost` connects to the address before it keeps anything, and a second time with the same `serverId` replaces the name, address and token.
+A refusal keeps nothing and says which it was: `host.itself`, `host.otherServer` (the address answers as another server), `host.unreachable`, `host.token`, `host.blocked`, `host.unanswered` (the other host's Tailscale did not answer), `host.down` (no sessions service there) and `host.incompatible` (another protocol version).
+`removeAllowedHost` of a host that is not listed changes nothing.
+The hosts and their tokens are in `<folder>/sessions/state/allowed-hosts.json`, readable by the user only and written through a temporary file.
+A file that cannot be read or is not that shape refuses the three with `host.listUnreadable`: it is left as it is and never read as empty.
+Inside the service, `createAllowedHosts` (`allowed-hosts.ts`) also gives `read()`, the hosts with their tokens, and `onChange`.
+The golden is `apple/Tests/Fixtures/chat-allowed-hosts.json`.
 
 ### Projects notices
 

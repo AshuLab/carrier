@@ -1,0 +1,101 @@
+{
+  "empty": {
+    "request": {
+      "cmd": "allowedHosts"
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "hosts": []
+      }
+    }
+  },
+  "allow": {
+    "request": {
+      "cmd": "allowHost",
+      "name": "Mac mini",
+      "address": "ws://mac-mini.tail1234.ts.net:47770",
+      "serverId": "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d",
+      "token": "c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffee"
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "hosts": [
+          {
+            "serverId": "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d",
+            "name": "Mac mini",
+            "address": "ws://mac-mini.tail1234.ts.net:47770",
+            "hasToken": true
+          }
+        ]
+      }
+    }
+  },
+  "list": {
+    "request": {
+      "cmd": "allowedHosts"
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "hosts": [
+          {
+            "serverId": "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d",
+            "name": "Mac mini",
+            "address": "ws://mac-mini.tail1234.ts.net:47770",
+            "hasToken": true
+          }
+        ]
+      }
+    }
+  },
+  "again": {
+    "request": {
+      "cmd": "allowHost",
+      "name": "Studio",
+      "address": "ws://127.0.0.1:47771",
+      "serverId": "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d"
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "hosts": [
+          {
+            "serverId": "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d",
+            "name": "Studio",
+            "address": "ws://127.0.0.1:47771",
+            "hasToken": false
+          }
+        ]
+      }
+    }
+  },
+  "refused": {
+    "request": {
+      "cmd": "allowHost",
+      "name": "Mac mini",
+      "address": "ws://mac-mini.tail1234.ts.net:47770",
+      "serverId": "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d",
+      "token": "c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffee"
+    },
+    "reply": {
+      "ok": false,
+      "error": "That host refused the token",
+      "code": "host.token",
+      "params": {}
+    }
+  },
+  "remove": {
+    "request": {
+      "cmd": "removeAllowedHost",
+      "serverId": "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d"
+    },
+    "reply": {
+      "ok": true,
+      "data": {
+        "hosts": []
+      }
+    }
+  }
+}

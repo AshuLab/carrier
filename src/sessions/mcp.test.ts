@@ -1047,7 +1047,7 @@ test('session_create on another host creates there, and what is missing creates 
   const allowed = [{ serverId: miniId, name: 'Mini', address: 'ws://mini.ts.net', token: hostToken }];
   const hosts = createOtherHosts({ clock, name: 'box', allowed: () => allowed, connect: mini.connect });
   const nearDb = openSessionsDatabase(join(root, 'near.db'));
-  const elsewhere = createElsewhere({ db: nearDb, hosts, ownId: () => twinId, limit: 4, workingHere: () => 0, guard: () => {} });
+  const elsewhere = createElsewhere({ db: nearDb, hosts, ownId: () => twinId, limit: 4, workingHere: () => 0, guard: () => {}, clock, ended: () => {}, needsYou: () => {}, changed: () => {} });
   const own = await startMcpServer({ registry, tools: [sessionCreate], sessions: { ...store, hosts, delegationRefusal: () => undefined, createSessionOn: (host, caller, { account = 'claude', ...args }) => elsewhere.create(caller, host, { ...args, account }) } });
   const token = issue(['read', 'act']);
   const ask = async (args: object) => {

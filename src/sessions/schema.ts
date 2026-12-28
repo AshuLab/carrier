@@ -46,6 +46,9 @@ export type NewSessionDraftPlan = {
 /** `first_line`: the first line of the first message; `provider`: the title the agent's own provider gave; `generated`: the text generator's; `renamed`: the person's. */
 export const titleSources = ['first_line', 'provider', 'generated', 'renamed'] as const;
 
+/** A wake a creator or parent is still owed; `at` orders the ones that wait. */
+export type OwedWake = { at: number; text: string; event: Extract<ChatEvent, { kind: 'wake' }> };
+
 /** A user session: one conversation with a provider's agent in a folder. */
 export const sessions = sqliteTable(
   'sessions',
@@ -95,12 +98,13 @@ export const sessions = sqliteTable(
     createdBySessionId: text(), // set for a session another one created, which may be deleted since
     creatorRequestId: text(), // the `requestId` of the `session_create` that made it, so a retry returns it
     creatorTold: integer({ mode: 'boolean' }).notNull().default(false), // set once, when the creator (or the parent of a provider run) was told how this session's first task, or the run's one task, ended (ADR 0099, 0101)
-    creatorWake: text({ mode: 'json' }).$type<{ at: number; text: string; event: Extract<ChatEvent, { kind: 'wake' }> }>(), // the wake this session's end owes its creator or parent, until a turn of theirs took it or a wait answered it (ADR 0099, 0101); `at` orders the ones that wait
+    creatorWake: text({ mode: 'json' }).$type<OwedWake>(), // the wake this session's end owes its creator or parent, until a turn of theirs took it or a wait answered it (ADR 0099, 0101)
     ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
     startState: text({ mode: 'json' }).$type<StartState>(), // what the folder held before the first message (ADR 0092); null with no git, or when it could not be taken
     originServerId: text(), // the three below are set for a session a session of another host created (ADR 0120): where it came from, and the `requestId` a retry repeats
     originSessionId: text(),
     originRequestId: text(),
+    originEnd: text({ mode: 'json' }).$type<{ outcome: 'ok' | 'failed'; answer: string }>(), // how its first task ended, which the creator's host reads (`firstTasks`)
   },
   (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId), uniqueIndex('sessions_origin_request').on(table.originServerId, table.originSessionId, table.originRequestId)],
 );
@@ -115,6 +119,8 @@ export const createdElsewhere = sqliteTable(
     sessionId: text().notNull(), // its id there
     title: text().notNull(), // as known when it was created
     creatorTold: integer({ mode: 'boolean' }).notNull().default(false), // the creator was told how its first task ended, or asked not to be
+    creatorWake: text({ mode: 'json' }).$type<OwedWake>(), // as `sessions.creatorWake`, for a session that lives on the other host
+    asked: integer(), // the last wait for an approval there the creator has a row of
     working: integer({ mode: 'boolean' }).notNull().default(true), // counts towards the creator's limit of sessions working at once
   },
   (table) => [primaryKey({ columns: [table.creatorSessionId, table.serverId, table.requestId] })],

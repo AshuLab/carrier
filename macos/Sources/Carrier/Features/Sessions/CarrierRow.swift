@@ -3,8 +3,8 @@ import CarrierUI
 import SwiftUI
 
 /// The Fleet section: its name and Fleet's state as a pill with the search and the grouping menu, and its slots as bars under
-/// them, nothing else; the epics follow it. Choosing it shows the Carrier home. Hovering it shows when the next check
-/// is, the uptime and the rate limit. Without an `engine.json` it says Stopped and the page is Fleet's setup.
+/// them, nothing else; the epics follow it. Choosing it shows the Carrier home. Hovering it shows
+/// the uptime and the rate limit. Without an `engine.json` it says Stopped and the page is Fleet's setup.
 struct CarrierRow: View {
     /// The programs Fleet needs are part of its state (`FleetModel.state`): the row draws again when they change.
     @ObservedObject private var setup = SetupController.shared
@@ -27,11 +27,12 @@ struct CarrierRow: View {
         let badge = fleetRowBadge(fleet, connection: state, starting: start.starting, failure: start.failure?.reason)
         let snapshot: PanelSnapshot? = if case .running(let snapshot)? = state { snapshot } else { nil }
         let failed = snapshot == nil && start.starting == false && start.failure != nil
-        // the hover: running says when the next check is, uptime and rate limit; an incompatible engine says why
+        // the hover: running says the uptime and the rate limit; an incompatible engine says why
         let detail: String? = if let snapshot { Self.hover(snapshot) } else if case .incompatible(let update)? = state { update ?? state?.menuLine() } else { nil }
         SidebarSectionRow(title: Copy.fleetName(), icon: .send, selected: selected, keepActions: groupMenu || searching, action: select, actions: {
             Badge(badge, tone: failed ? .danger : Self.tone(card.kind))
-            if let button = fleetRowButton(fleetControl(fleet, connection: state, starting: start.starting, failure: start.failure?.reason)) {
+            // the home has the same button, larger
+            if selected == false, let button = fleetRowButton(fleetControl(fleet, connection: state, starting: start.starting, failure: start.failure?.reason)) {
                 IconButton(icon: button == .pause ? .pauseFilled : .playFilled, name: Self.name(button), filled: true) { button.press() }
             }
         }, hoverActions: {

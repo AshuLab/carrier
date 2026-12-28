@@ -4,7 +4,7 @@ import CarrierUI
 import SwiftUI
 
 /// The window's header, which changes with the page (`WindowHeader`, drawn by us: the window has no native toolbar): ‹ › (or a subagent view's own
-/// ‹ Back) and the title at the left (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's links and inspector, a session's capsule and terminal, Usage's check (Fleet adds nothing: its controls are on its home)
+/// ‹ Back) and the title at the left (the sidebar's button is not in it: it stays by the window's buttons, `sidebarToggle`); at the right what the page contributes: the epic's inspector, a session's capsule and terminal, Usage's check (Fleet adds nothing: its controls are on its home)
 /// and for the pages that keep their own state (Sessions, Archive, Terminal) what they put there with `windowHeaderTrailing`.
 extension PanelView {
     /// The session of the agent that is open over the epic's timeline, by the execution id it was opened with.
@@ -57,8 +57,6 @@ extension PanelView {
             if let open = shell.subagentHeader {
                 // a slice card's subagent view: its state in a glass capsule like the conversation's (the session's counts are not this epic's)
                 SubagentStateSegment(header: open).glassSurface(in: .capsule)
-            } else {
-                EpicLinks(prURL: epic.header.prURL, issueURL: epic.header.issueURL)
             }
             inspectorToggle
         }

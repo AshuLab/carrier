@@ -151,8 +151,8 @@ private struct HiddenWhenCovered: ViewModifier {
     func body(content: Content) -> some View { content.accessibilityHidden(covered) }
 }
 
-/// The title block: the state's glyph centred beside the title, and under it a pill with the state in words, the repository and
-/// the issue as chips, and the labels. The PR is not here, the header has it.
+/// The title block: the state's glyph centred beside the title, and under it a pill with the state in words, the repository,
+/// the issue and the pull request as chips, the only links to them, and the labels.
 private struct EpicHeaderView: View {
     let header: EpicHeader
 
@@ -170,6 +170,10 @@ private struct EpicHeaderView: View {
                     if let url = browserURL(header.issueURL) {
                         Button { NSWorkspace.shared.open(url) } label: { Chip(text: "#\(header.issue)", mark: nil, opens: true) }
                             .buttonStyle(.plain).help(Copy.epicsOpenIssueHelp())
+                    }
+                    if let label = header.prLabel, let url = header.prURL.flatMap(browserURL) {
+                        Button { NSWorkspace.shared.open(url) } label: { Chip(text: label, mark: nil, opens: true) }
+                            .buttonStyle(.plain).help(Copy.epicsOpenPullRequestHelp())
                     }
                     if header.single { Badge(Copy.sidebarSingleIssue()) }
                     ForEach(header.labels, id: \.self) { label in
@@ -238,21 +242,6 @@ private struct Chip: View {
                 Text(text).lineLimit(1)
                 if opens { Glyph(.arrowUpRight, size: 9).opacity(0.8) }
             }
-        }
-    }
-}
-
-/// The epic's links in the window's header, the size of the other pills (Search and Filter, Pause and Stop): its pull request (when it
-/// has one) and its issue. Each shows only when the engine gave a web link.
-struct EpicLinks: View {
-    let prURL: String?
-    let issueURL: String?
-
-    var body: some View {
-        let pr = prURL.flatMap(browserURL), issue = issueURL.flatMap(browserURL)
-        HStack(spacing: Tokens.Space.none) {
-            if let pr { ToolbarPillButton(title: Copy.epicsOpenPr(), mark: GitHubMark.image) { NSWorkspace.shared.open(pr) }.help(Copy.epicsOpenPullRequestHelp()) }
-            if let issue { ToolbarPillButton(title: Copy.epicsOpenIssue(), icon: .hash) { NSWorkspace.shared.open(issue) }.help(Copy.epicsOpenIssueHelp()) }
         }
     }
 }

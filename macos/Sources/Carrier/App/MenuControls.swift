@@ -44,7 +44,6 @@ final class MenuControls: NSObject, NSMenuItemValidation {
     private let keepItem: NSMenuItem
     private var state = ConnectionState.stopped
     private var wasPausedAtSelfTest = false
-    private var reviewTabCheck = CheckThrottle()
 
     /// Adds the five items at the end of `menu`; `react` shows the ones that make sense.
     func install(in menu: NSMenu) {
@@ -128,12 +127,6 @@ final class MenuControls: NSObject, NSMenuItemValidation {
     @objc func keepRunning() {
         AppNotifications.engine.expectRunning()
         deliver(.keepRunning)
-    }
-
-    /// The Review tab opened: its threads are as old as the last poll, so GitHub is checked now (at most every thirty seconds).
-    func reviewTabOpened() {
-        guard case .running = state, reviewTabCheck.take() else { return }
-        checkNow()
     }
 
     /// Every Stop of the app comes here. While Fleet already waits for its agents, it is Stop now and asks nothing.

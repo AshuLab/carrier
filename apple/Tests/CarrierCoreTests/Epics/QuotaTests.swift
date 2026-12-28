@@ -130,8 +130,6 @@ private func piece(_ epic: PanelEpic, can: QuotaCan = all, running: Bool = true,
     #expect(EngineNotificationSource(bundle: english.bundle, locale: english.locale).events(from: before, to: snapshot).isEmpty)
     #expect(repoEpics(epic("quota-waiting").repo, snapshot: snapshot)?.needsYou == 0)
     #expect(IconState(.running(snapshot)).attention == 0)
-    let details = detailsTab(.active(epic("quota-waiting")), reply: nil, now: file.now, bundle: english.bundle, locale: english.locale)
-    #expect(details.groups.flatMap(\.rows).first { $0.field == .stage }?.value.lowercased().contains("needs you") == false)
 
     #expect(leftHalfway(snapshot).count == 1)
 }

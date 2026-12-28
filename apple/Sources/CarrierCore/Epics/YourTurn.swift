@@ -14,12 +14,10 @@ public struct YourTurnItem: Equatable {
     public var detail: String
     /// Clicking the row selects this; nil for the engine problem.
     public var selection: Selection?
-    /// The word of the button that opens the epic at what it asks; nil is Open issue.
+    /// The word of the button that opens the epic at what it asks; nil when it asks nothing there, and the row opens it.
     public var action: String?
     /// The button leads to a box to write in: the only case that asks for the keyboard.
     public var focuses = false
-    /// Open issue (needs you, of an engine that takes no answers). Only a web link survives `browserURL`.
-    public var issueLink: URL?
     /// Why an epic that needs you does, for its colour.
     public var attention: Attention?
 }
@@ -32,7 +30,7 @@ public func yourTurn(_ snapshot: PanelSnapshot, canAnswer: Bool = false, quota: 
     func title(_ subject: EpicSubject) -> String { epicHeader(subject, bundle: bundle, locale: locale).title }
 
     let problem = snapshot.problem.map {
-        YourTurnItem(kind: .problem, title: Copy.appName(bundle: bundle, locale: locale), detail: $0, selection: nil, action: nil, issueLink: nil)
+        YourTurnItem(kind: .problem, title: Copy.appName(bundle: bundle, locale: locale), detail: $0, selection: nil, action: nil)
     }
     // ponytail: recency is when the epic stopped, else its last activity, else its stage start; nothing better in the snapshot
     func stoppedAt(_ epic: PanelEpic) -> Int { epic.finishedAt ?? epic.lastActivityAt ?? epic.stageSince }
@@ -45,7 +43,6 @@ public func yourTurn(_ snapshot: PanelSnapshot, canAnswer: Bool = false, quota: 
             kind: .needsYou, title: title(.active(epic)), detail: parts.joined(separator: " · "),
             selection: .epic(repo: epic.repo, issue: epic.issue), action: action,
             focuses: [Copy.epicsYourTurnAnswer(bundle: bundle, locale: locale), Copy.epicsYourTurnDecide(bundle: bundle, locale: locale)].contains(action),
-            issueLink: action == nil ? browserURL(epic.issueUrl) : nil,
             attention: Attention(kind: epic.needsHumanKind)
         )
     }
@@ -55,21 +52,21 @@ public func yourTurn(_ snapshot: PanelSnapshot, canAnswer: Bool = false, quota: 
         parts.append(agoLine(done.finishedAt, now: snapshot.now, bundle: bundle, locale: locale))
         return YourTurnItem(
             kind: .ready, title: title(.finished(done)), detail: parts.joined(separator: " · "),
-            selection: .epic(repo: done.repo, issue: done.issue), action: Copy.epicsYourTurnSee(bundle: bundle, locale: locale), issueLink: nil
+            selection: .epic(repo: done.repo, issue: done.issue), action: nil
         )
     }
     return (problem.map { [$0] } ?? []) + needsYou + ready
 }
 
-/// Answer, Decide or Choose when the epic's page has that piece, See otherwise.
-private func rowAction(_ epic: PanelEpic, quota: QuotaCan, stopping: Bool, now: Int, bundle: Bundle?, locale: Locale) -> String {
+/// Answer, Decide or Choose when the epic's page has that piece.
+private func rowAction(_ epic: PanelEpic, quota: QuotaCan, stopping: Bool, now: Int, bundle: Bundle?, locale: Locale) -> String? {
     switch epic.needsHumanKind {
     case "agent_needs_human", "triage_human": Copy.epicsYourTurnAnswer(bundle: bundle, locale: locale)
     case "review_limit" where epic.positions?.reviewer.blockers.isEmpty == false, "lead_limit" where epic.positions?.reviewer.blockers.isEmpty == false:
         Copy.epicsYourTurnDecide(bundle: bundle, locale: locale)
     case "usage_limit" where quotaPiece(epic, can: quota, running: stopping == false, now: now, name: { $0 }, bundle: bundle, locale: locale) != nil:
         Copy.epicsYourTurnChoose(bundle: bundle, locale: locale)
-    default: Copy.epicsYourTurnSee(bundle: bundle, locale: locale)
+    default: nil
     }
 }
 

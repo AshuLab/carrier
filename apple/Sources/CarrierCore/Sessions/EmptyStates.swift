@@ -4,13 +4,11 @@ import Foundation
 // (docs/specs/macos-app-redesign.md, story 24; the wording is the mockup's gallery).
 
 public enum EmptyState: CaseIterable {
-    case reviewNotStarted, noSlices, nothingWaiting, nothingNeedsYou, idle, nothingToTest, noActivity
+    case nothingWaiting, nothingNeedsYou, idle, nothingToTest, noActivity
     case noSessions, noSessionsMatch, nothingArchived, noResults, noEpics, noTerminals
 
     public var icon: AppIcon {
         switch self {
-        case .reviewNotStarted: .history
-        case .noSlices: .stack
         case .nothingWaiting: .inbox
         case .nothingNeedsYou: .checkCircle
         case .idle: .pause
@@ -28,8 +26,6 @@ public enum EmptyState: CaseIterable {
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
-        case .reviewNotStarted: Copy.emptyReviewNotStartedTitle(bundle: bundle, locale: locale)
-        case .noSlices: Copy.emptyNoSlicesTitle(bundle: bundle, locale: locale)
         case .nothingWaiting: Copy.emptyNothingWaitingTitle(bundle: bundle, locale: locale)
         case .nothingNeedsYou: Copy.emptyNothingNeedsYouTitle(bundle: bundle, locale: locale)
         case .idle: Copy.emptyIdleTitle(bundle: bundle, locale: locale)
@@ -46,8 +42,6 @@ public enum EmptyState: CaseIterable {
 
     public func line(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
-        case .reviewNotStarted: Copy.emptyReviewNotStartedLine(bundle: bundle, locale: locale)
-        case .noSlices: Copy.emptyNoSlicesLine(bundle: bundle, locale: locale)
         case .nothingWaiting: Copy.emptyNothingWaitingLine(bundle: bundle, locale: locale)
         case .nothingNeedsYou: Copy.emptyNothingNeedsYouLine(bundle: bundle, locale: locale)
         case .idle: Copy.emptyIdleLine(bundle: bundle, locale: locale)

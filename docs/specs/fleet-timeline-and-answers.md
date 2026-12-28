@@ -101,12 +101,12 @@ Close
 - "Stop when the epic finishes": it could take several more reviews, so it waits for the stage run.
 - The app waiting to stop: closing it would lose the stop, so the engine waits.
 - An epic of three parts: the pieces only make sense together.
-- The Files changed tab of the epic's page: it added little next to the timeline, so the page has no tabs; where the changed files go is decided later, and the engine still answers `files` and `fileDiff`.
+- The Files changed tab of the epic's page: it added little next to the timeline, so the page has no tabs; the changed files are a link to GitHub in the right panel, and the engine still answers `files` and `fileDiff`.
+- The right panel's Slices, Review and Details tabs: they told again what the timeline tells, so the panel says only how the epic is on GitHub now.
 
 ## Out of scope
 
 - Onboarding and Settings.
-- The right panel, which stays as it is.
 - The iPhone, the web page and the desktop app.
 - Writing to an agent while it works.
 - Merging from Fleet: Ready for test leads to the pull request.

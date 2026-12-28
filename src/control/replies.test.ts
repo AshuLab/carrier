@@ -180,7 +180,7 @@ test('the epic reply equals reply-epic.json', () => {
     approvedSha: '7777777ggggggg',
     leadApproval: true,
     lead: claude,
-    pr: { number: 50, url: 'https://github.com/acme/web/pull/50', draft: false, mergeState: 'CLEAN', reviewDecision: null, checks: { passing: 3, failing: 1, pending: 0 } },
+    pr: { number: 50, url: 'https://github.com/acme/web/pull/50', draft: false, mergeState: 'CLEAN', reviewDecision: null, checks: { passing: 3, failing: 1, pending: 0 }, failing: ['Tests on Linux'], files: 23, state: 'open', readAt: 2_000 },
   };
   golden('epic', epic);
 });

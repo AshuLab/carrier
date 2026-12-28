@@ -294,7 +294,7 @@ struct PanelView: View {
                 // a transition would not move like the sidebar does
                 if let epic {
                     let data = model.epics.data[EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)]
-                    InspectorTabsView(subject: epic.subject, reply: data?.epic, sessions: data?.sessions, fleetOff: off)
+                    EpicPanelView(panel: epicPanel(epic.subject, reply: data?.epic, off: off, now: Date().epochMilliseconds))
                         .frame(width: Self.inspectorWidth)
                         .panelCard(layout)
                         .padding(.leading, layout.gap)

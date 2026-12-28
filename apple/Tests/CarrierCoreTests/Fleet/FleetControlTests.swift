@@ -137,14 +137,3 @@ private func control(
     let live = try #require(sidebarGroups(kept, by: .status, bundle: english.bundle, locale: english.locale).first { $0.title == "Working" })
     #expect(live.rows.allSatisfy { $0.halfway == false && $0.age.isEmpty == false && $0.card.facts.contains { $0.label == "In this step" } })
 }
-
-@Test func theDetailsOfAnEpicLeftHalfwayHaveNoStepTime() throws {
-    let kept = try fixture()
-    let epic = try #require(kept.epics.first { $0.status == .running })
-    func rows(off: Bool) -> [DetailsRow] {
-        detailsTab(.active(epic), reply: nil, off: off, now: kept.now + 3_600_000, bundle: english.bundle, locale: english.locale).groups.flatMap(\.rows)
-    }
-    let halted = rows(off: true)
-    #expect(halted.first { $0.field == .stage }?.value == DetailsRow.dash && halted.first { $0.field == .totalTime }?.value == DetailsRow.dash)
-    #expect(halted.contains { $0.field == .lastActivity } == false && rows(off: false).contains { $0.field == .lastActivity })
-}

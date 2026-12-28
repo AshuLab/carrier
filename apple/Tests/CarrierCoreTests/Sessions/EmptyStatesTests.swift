@@ -2,17 +2,8 @@ import Testing
 @testable import CarrierCore
 
 @Test func noTwoEmptyStatesShareAnIconOrATitle() {
-    #expect(Set(EmptyState.allCases.map(\.icon)).count == 13)
-    #expect(Set(EmptyState.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) }).count == 13)
-}
-
-@Test func slicesUnavailableHasItsOwnIconTitleAndLine() {
-    let cases: [SlicesUnavailable] = [.notShared, .notReadYet]
-    #expect(Set(cases.map { $0.title(bundle: english.bundle, locale: english.locale) }).count == 2 && Set(cases.map(\.icon)).count == 2)
-    #expect(cases.allSatisfy {
-        let line = $0.line(bundle: english.bundle, locale: english.locale)
-        return line.isEmpty == false && line.contains("\n") == false
-    })
+    #expect(Set(EmptyState.allCases.map(\.icon)).count == 11)
+    #expect(Set(EmptyState.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) }).count == 11)
 }
 
 @Test func noEpicsHasItsOwnIconTitleAndALineThatNamesTheLabelThatStartsOne() {

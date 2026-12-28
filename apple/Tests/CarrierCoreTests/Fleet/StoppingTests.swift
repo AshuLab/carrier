@@ -42,8 +42,6 @@ struct StoppingTests {
         let snapshot = try snapshot()
         let room = runningSection(snapshot, bundle: english.bundle, locale: english.locale).room
         #expect(room.line == "Nothing new starts: Fleet is stopping.")
-        #expect(overviewSubtitle(snapshot, repos: 1, bundle: english.bundle, locale: english.locale).contains("check") == false)
-        #expect(carrierBox(snapshot, bundle: english.bundle, locale: english.locale).rows.contains { $0.label == Copy.lifecycleBoxNextCheck(bundle: english.bundle, locale: english.locale) } == false)
         #expect(sidebarGroups(snapshot, by: .status, bundle: english.bundle, locale: english.locale).first { $0.id == "upNext" }?.title == "Waits until you start")
         let queued = try #require(snapshot.queue.first)
         let page = epicTimeline(.queued(queued, position: 1), sessions: nil, reply: nil, stopping: true, now: snapshot.now, bundle: english.bundle, locale: english.locale)

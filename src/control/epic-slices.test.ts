@@ -103,7 +103,7 @@ test('the epic reply carries the pull request block, null while the epic has non
   db.update(epics).set({ prNumber: 50 }).where(eq(epics.issue, 1)).run();
   await clock.advance(5 * MIN);
   engine.stop();
-  expect((await askEpic()).data.pr).toEqual(pr);
+  expect((await askEpic()).data.pr).toEqual({ ...pr, state: 'open', readAt: clock.now() });
 });
 
 test('the epic reply carries the cached review threads in GitHub order and says when the list is partial; an epic with none answers an empty list', async () => {

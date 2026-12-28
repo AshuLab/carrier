@@ -44,26 +44,6 @@ public enum StopAnswer: Equatable, Sendable {
     }
 }
 
-/// Opening the Review tab asks the engine to check GitHub now, but not more than once in `every` seconds per app run.
-public struct CheckThrottle {
-    private let every: TimeInterval
-    private let now: () -> Date
-    private var last: Date?
-
-    public init(every: TimeInterval = 30, now: @escaping () -> Date = Date.init) {
-        self.every = every
-        self.now = now
-    }
-
-    /// True when a check may go out now; that moment starts the next wait.
-    public mutating func take() -> Bool {
-        let moment = now()
-        if let last, moment.timeIntervalSince(last) < every { return false }
-        last = moment
-        return true
-    }
-}
-
 /// A Check now the person pressed: when, and the snapshot's `nextCheckAt` at that moment.
 public struct CheckAsked: Equatable {
     public var at: Date

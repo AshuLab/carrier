@@ -1,6 +1,6 @@
 # Epics
 
-An epic in the window: its timeline, its resume card, its slices and findings, and its Agent output; the epic's starting card is in [the app shell](app-shell.md#starting), and the session views the Agent output reuses are in [chat](chat.md).
+An epic in the window: its timeline, its right panel, its resume card, its slices and findings, and its Agent output; the epic's starting card is in [the app shell](app-shell.md#starting), and the session views the Agent output reuses are in [chat](chat.md).
 
 ## The timeline
 
@@ -25,6 +25,24 @@ A repository's own `agents` override is not read.
 
 While Fleet is stopped, the step that was running is halfway (a pause on the line), its agent says "cut" and that it goes on in the same session, and the pill under the title says where it stopped ([what is kept](lifecycle.md#the-fleet-home-while-the-engine-starts-stops-and-is-off)).
 
+## The right panel
+
+It answers one question: how the epic is on GitHub now (`CarrierCore/Epics/EpicPanel.swift` decides every word, `Carrier/Features/Epics/EpicPanelView.swift` draws it).
+What happened, who did it and how long it took is the timeline's, so none of it is here.
+
+- **Pull request**: draft, open, merged, closed or not yet; its checks, with the first two that fail by name; whether it has conflicts, only while it is open; and how many files it changes.
+  Before there is one, a line says when it opens.
+- **Unresolved comments**: the review threads nobody resolved, in GitHub's order; with none, no section.
+- **Slices**: how many are done, a bar, and the ones under way with what their agent does; an epic with none has no section.
+
+A row that leads somewhere is one link: the checks, the changed files, the comment, and a slice's pull request (its issue when it has none).
+The last line says when GitHub was read, but for an epic that ended, which is not read again.
+The names of the checks and the number of files come from the pull request block of the `epic` reply (`failing`, `files`, `state`, `readAt`); an older engine sends none and its rows have less in them.
+Right after a push GitHub is still looking for conflicts and tells nobody when it ends, so the engine reads the pull request once more ten seconds later.
+
+The links to the repository, the issue and the pull request are the chips under the title, and nowhere else but the Ready step's Open the pull request.
+Tested in `EpicPanelTests`; the view with the fixture states `con` (`--fixture-epic 2241`), `fix` (2243), `single` (2251), `ready` (2259) and `merged` (2260).
+
 ## With an older engine
 
 The app offers a piece only when the engine's hello lists it, and every newer reply field is optional.
@@ -33,7 +51,7 @@ Against an engine without them the timeline shows with less in it, a stop has th
 
 ## An agent's session
 
-It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header goes back through the history; Back (Volver in Spanish) under the session and Esc always return to the timeline, where it was, scroll and folds included.
+It takes the timeline's place, read only, and the timeline stays mounted under it: ‹ in the header goes back through the history; Esc always returns to the timeline, where it was, scroll and folds included.
 It is a place of the window's history (`Selection.agent`), so › opens it again.
 Esc does nothing while the epic's terminal drawer or the command palette is open.
 The session of the agent the epic waits for has the [box of the timeline](#answering-an-agent) in the place of the read-only note, with the same draft and the same send; while the person writes in it, Esc is the box's, and ‹ in the header is the way back.
@@ -127,7 +145,7 @@ Tested in `QuotaTests`; the view with the fixture states `quota` (`--fixture-epi
 
 In the builder's session each slice is a glass card of its own, in the order it happened between what the builder said and did: its state, `#730` and title, a quiet line (the step it is on while it works, calls, edits, test runs, errors, the lane, when it ran) and its pull request with a dot for its state (merged, open, draft), which opens GitHub.
 Tapping the card opens that subagent's **Subagent view** over the session, the one a row of the Subagents list opens in a conversation (`subagentWork(lane:in:epic:)` gives it the lane's own call groups, thoughts and messages, all the runs of a resumed subagent in one view, and `brief: nil`, wearing the same Brief card when a brief is present and none without one).
-The window's header then has a ‹ Back button next to the sidebar's, the slice's title as the title (the subagent's own description when the slice is not in the epic's list), "<Builder or Reviewer> · <the epic's title>" under it and the state (Running with a timer, or alone while the lane's start has not arrived; Finished with its duration; Failed) where the epic's links are, with no Stop button; Back, or the ‹ Back to the session button where the message box would be, returns to the session.
+The window's header then has a ‹ Back button next to the sidebar's, the slice's title as the title (the subagent's own description when the slice is not in the epic's list), "<Builder or Reviewer> · <the epic's title>" under it and the state (Running with a timer, or alone while the lane's start has not arrived; Finished with its duration; Failed) at the right, with no Stop button; Back, or the ‹ Back to the session button where the message box would be, returns to the session.
 In a reviewer's session a second card shows the review: its verdict ("Ready", "Changes requested"), the review's number and the reviewer's name, its blockers first and then its suggestions, each with its kind as a word, its id, a line, whether it is new, carried (still open) or fixed (verified by the next review, dimmed), and the whole row opens the discussion on GitHub.
 An approval's suggestions wait behind one line ("4 suggestions").
 The reviewer's verification (CI passed or no CI) is the foot of that card and opens on its evidence, so the reviewer's session has no separate "Completed" row (a stop keeps its row); the engine sends no commit, so the foot names none.

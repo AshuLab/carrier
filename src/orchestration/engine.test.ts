@@ -2340,12 +2340,12 @@ test('a failing pull request read keeps the last block and the poll goes on', as
   github.pullRequestUnavailable = new GitHubUnavailable('network', 'down');
   github.pullRequestBlocks['AshuLab/a#50'] = block({ draft: true });
   await clock.advance(5 * MIN);
-  expect(cachedPr(engine.db, 1)).toEqual(block());
+  expect(cachedPr(engine.db, 1)).toMatchObject(block());
   expect(engine.error).toBeNull();
 
   github.pullRequestUnavailable = null;
   await clock.advance(5 * MIN);
-  expect(cachedPr(engine.db, 1)).toEqual(block({ draft: true }));
+  expect(cachedPr(engine.db, 1)).toMatchObject(block({ draft: true }));
 });
 
 test('a finished epic with a pull request and no cached block is read once; one that has a block is never read', async () => {
@@ -2354,12 +2354,12 @@ test('a finished epic with a pull request and no cached block is read once; one 
   github.pullRequestBlocks['AshuLab/a#50'] = block();
   await clock.advance(5 * MIN);
   expect(github.pullRequestReads).toEqual(['AshuLab/a#50']);
-  expect(cachedPr(engine.db, 1)).toEqual(block());
+  expect(cachedPr(engine.db, 1)).toMatchObject(block());
 
   github.pullRequestBlocks['AshuLab/a#50'] = block({ draft: true });
   await clock.advance(5 * MIN);
   expect(github.pullRequestReads).toEqual(['AshuLab/a#50']);
-  expect(cachedPr(engine.db, 1)).toEqual(block());
+  expect(cachedPr(engine.db, 1)).toMatchObject(block());
 });
 
 // --- the pull request read when something changes it, not only by the poll ---
@@ -2380,7 +2380,7 @@ test('what GitHub says of the pull request, a command of the agent and a person 
   github.pullRequestBlocks['AshuLab/a#50'] = block({ checks: { passing: 2, failing: 1, pending: 0 } });
   github.watches.get('AshuLab/a#50')!.onChange();
   await settle();
-  expect(cachedPr(engine.db, 1)).toEqual(block({ checks: { passing: 2, failing: 1, pending: 0 } }));
+  expect(cachedPr(engine.db, 1)).toMatchObject(block({ checks: { passing: 2, failing: 1, pending: 0 } }));
 
   run('c1', 'git push');
   engine.refreshEpic('AshuLab/a', 1);
@@ -2390,7 +2390,7 @@ test('what GitHub says of the pull request, a command of the agent and a person 
   await clock.advance(10_000);
   await settle();
   expect(github.pullRequestReads).toHaveLength(2);
-  expect(cachedPr(engine.db, 1)).toEqual(block({ draft: true }));
+  expect(cachedPr(engine.db, 1)).toMatchObject(block({ draft: true }));
 
   await clock.advance(10_000);
   run('c2', 'git push');
@@ -2400,6 +2400,19 @@ test('what GitHub says of the pull request, a command of the agent and a person 
   await settle();
   expect(github.pullRequestReads).toHaveLength(4);
   engine.refreshEpic('AshuLab/a', 99); // unknown: nothing to read
+});
+
+test('a pull request whose conflicts GitHub has not worked out yet is read once more, not for ever', async () => {
+  const { engine } = await workingWithPr();
+  github.pullRequestBlocks['AshuLab/a#50'] = block({ mergeState: 'UNKNOWN' });
+  github.watches.get('AshuLab/a#50')!.onChange();
+  await settle();
+  expect(cachedPr(engine.db, 1)).toMatchObject({ mergeState: 'UNKNOWN', state: 'open', readAt: clock.now() });
+  await clock.advance(10_000);
+  await settle();
+  await clock.advance(30_000);
+  await settle();
+  expect(github.pullRequestReads).toHaveLength(2);
 });
 
 test('a pull request merged on GitHub ends its epic when GitHub says so, and is not watched any more', async () => {
@@ -2449,7 +2462,7 @@ test('a failing read keeps the previous threads; a pull request GitHub does not 
   delete github.pullRequestBlocks['AshuLab/a#50'];
   await clock.advance(5 * MIN);
   expect(storedThreads(engine.db, 1)).toEqual(before);
-  expect(cachedPr(engine.db, 1)).toEqual(block());
+  expect(cachedPr(engine.db, 1)).toMatchObject(block());
 
   github.pullRequestBlocks['AshuLab/a#50'] = block();
   await clock.advance(5 * MIN);

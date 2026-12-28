@@ -48,22 +48,9 @@ public func uptimeLine(_ snapshot: PanelSnapshot, bundle: Bundle? = nil, locale:
     Copy.epicsUptime(duration: formatDuration(snapshot.now - snapshot.startedAt), bundle: bundle, locale: locale)
 }
 
-/// The Carrier home's toolbar subtitle: "5 repos · up 22m · next check in 3m".
+/// The Fleet home's subtitle: "5 repos · up 22m". When the next check is, its block of controls says.
 public func overviewSubtitle(_ snapshot: PanelSnapshot, repos: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    [Copy.epicsRepos(count: repos, bundle: bundle, locale: locale), uptimeLine(snapshot, bundle: bundle, locale: locale), snapshot.isStopping ? nil : nextCheckLine(snapshot, bundle: bundle, locale: locale)]
-        .compactMap { $0 }.joined(separator: " · ")
-}
-
-/// "in 3m", "checking now" or "starting": what the Carrier box says beside its Next check label.
-public func nextCheckValue(_ snapshot: PanelSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    guard let at = snapshot.nextCheckAt else { return Copy.epicsNextCheckStarting(bundle: bundle, locale: locale) }
-    return at <= snapshot.now ? Copy.epicsNextCheckNow(bundle: bundle, locale: locale) : Copy.epicsNextCheckIn(duration: formatDuration(at - snapshot.now), bundle: bundle, locale: locale)
-}
-
-/// "next check in 3m", "checking now" or "starting".
-public func nextCheckLine(_ snapshot: PanelSnapshot, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    guard let at = snapshot.nextCheckAt, at > snapshot.now else { return nextCheckValue(snapshot, bundle: bundle, locale: locale) }
-    return Copy.epicsNextCheckLine(duration: formatDuration(at - snapshot.now), bundle: bundle, locale: locale)
+    "\(Copy.epicsRepos(count: repos, bundle: bundle, locale: locale)) · \(uptimeLine(snapshot, bundle: bundle, locale: locale))"
 }
 
 /// "2m 05s ago", or the time of the event when Time format is clock; "a while ago" when the engine has no time.

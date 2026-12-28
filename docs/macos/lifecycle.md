@@ -111,7 +111,7 @@ It holds only what is drawn while the engine is off: no session, no engine or re
 It is written when something in it changes, and once a minute when only the clock moved.
 It is not shown when it cannot be decoded, is of another format or was written for another Carrier folder.
 While the engine is stopped the window draws it: the sidebar's rows dimmed and still, "Left halfway" with the epics that were running or waiting for their quota, what needs the person and what is ready, and each epic's timeline with its current step halfway and its agent "cut".
-Nothing of an epic left halfway has an age or a step time: not its sidebar row, its card, its timeline or its Details.
+Nothing of an epic left halfway has an age or a step time: not its sidebar row, its card or its timeline.
 Before the app has heard from the engine it draws neither, so a launch over a running engine never reads as stopped.
 Nothing drawn from it offers Resume, Check now, Pause or Stop, and a live snapshot always replaces it.
 An epic that needs the person says to start Fleet to answer or resume it.
@@ -119,8 +119,8 @@ The finished steps of an epic's timeline come from the `sessions` and `epic` rep
 
 ## The buttons of Your turn
 
-Each epic of the Fleet home's Your turn has one button that opens it at what it asks: Answer for a question, Decide for a disagreement (for these two the box takes the keyboard), Choose for its quota, See for every other stop, and See for one ready for test.
-With an engine that does not list `resumeWithAnswer`, and while Fleet is stopped, a stopped epic keeps Open issue (`CarrierCore/Epics/YourTurn.swift`, `YourTurnTests`).
+An epic of the Fleet home's Your turn that asks something has one button that opens it there: Answer for a question, Decide for a disagreement (for these two the box takes the keyboard) and Choose for its quota.
+A row opens its epic, so any other stop and one ready for test have no button; neither has a stopped epic with an engine that does not list `resumeWithAnswer`, or while Fleet is stopped (`CarrierCore/Epics/YourTurn.swift`, `YourTurnTests`).
 The issue and the pull request stay on the epic's page.
 
 ## Where it lives in the code

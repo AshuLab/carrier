@@ -225,6 +225,14 @@ public struct EpicReply: Codable, Equatable {
         public var reviewDecision: String?
         /// nil when the pull request has no checks, which is not the same as pending.
         public var checks: Checks?
+        /// The names of the failing checks, among the first hundred. This and the rest are absent from an older engine, and until the next read after an update.
+        public var failing: [String]? = nil
+        /// How many files it changes.
+        public var files: Int? = nil
+        /// `open`, `closed` or `merged`.
+        public var state: String? = nil
+        /// When GitHub was asked.
+        public var readAt: Int? = nil
     }
 
     public var stages: [Stage]

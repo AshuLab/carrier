@@ -23,6 +23,7 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 - The Fleet sidebar has play and pause, groups what needs you, what is ready for test and what is working, and each epic shows its step and who is working on it.
 - An epic's pull request, its checks and its comments are read from GitHub when they change, when an agent pushes and when you open the epic or come back to the app, instead of every five minutes, and an epic you merge on GitHub ends at once.
   It uses `gh event listen`; where your `gh` or your account does not have it, the rest still works and the five-minute check stays.
+- The right panel of an epic says how it is on GitHub now, in place of its three tabs: the pull request with the checks that fail by name, its conflicts and its changed files, the comments nobody resolved, and the slices under way.
 - What waits for you is yellow in the whole app, in place of orange; in Fleet, blue is at work, green is done or ready for test and red is an error.
 - Errors are red with their cause and how to fix it, and reviews are counted as "reviews", no longer as "rounds", in the app and in the terminal.
 - With `limits.autoResume`, a scheduled wait ends after about an hour without an answer from the provider, is cancelled when the new time is beyond `limits.autoResumeMaxHours`, and is removed when you turn `autoResume` off.
@@ -30,6 +31,8 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 ### Removed
 
 - The Files changed tab of an epic's page in the Mac app: the page is the timeline alone.
+- Buttons that did the same as another one in Fleet: See and Open issue in the rows of its home, Open PR and Open issue in the window's header, Back under an agent's session, and the sidebar's play and pause while the home is open.
+  When the next check is, only the home's block of controls says.
 
 ## [0.44.0] - 2026-12-27
 

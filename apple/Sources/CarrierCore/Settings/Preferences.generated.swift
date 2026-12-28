@@ -60,7 +60,6 @@ extension GroupBy: PreferenceValue {}
 extension SessionSort: PreferenceValue {}
 extension ArchiveSort: PreferenceValue {}
 extension HostStyle: PreferenceValue {}
-extension InspectorTab: PreferenceValue {}
 
 public enum Preference {
     public static let menuAnimate = PreferenceKey<Bool>("menu.animate", default: true)
@@ -367,7 +366,6 @@ public enum Preference {
     public static let sidebarOpen = PreferenceKey<String>("sidebar.open", default: "sessions")
     public static let sidebarSlotsTotal = OptionalPreferenceKey<Int>("sidebar.slotsTotal")
     public static let sidebarWidth = PreferenceKey<Double>("sidebar.width", default: 360)
-    public static let inspectorTab = OptionalPreferenceKey<InspectorTab>("inspector.tab")
     public static let paletteRecent = PreferenceKey<String>("palette.recent", default: "")
     public static let paletteLastTerminalGroup = PreferenceKey<String>("palette.lastTerminalGroup", default: "")
 

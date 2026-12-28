@@ -182,6 +182,13 @@ export type EpicReply = {
     reviewDecision: string | null;
     /** null when there are no checks, which is not the same as pending. */
     checks: { passing: number; failing: number; pending: number } | null;
+    /** The names of the checks that fail, among the first hundred. This and the rest are absent until the pull request is read again after an update of Carrier. */
+    failing?: string[];
+    /** How many files it changes. */
+    files?: number;
+    state?: 'open' | 'closed' | 'merged';
+    /** When GitHub was asked. */
+    readAt?: number;
   } | null;
 };
 

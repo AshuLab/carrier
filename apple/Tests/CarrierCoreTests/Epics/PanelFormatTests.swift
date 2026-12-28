@@ -22,15 +22,10 @@ private func fixture() throws -> PanelSnapshot {
 }
 
 @Test func theHeaderLines() throws {
-    var snapshot = try fixture()
+    let snapshot = try fixture()
     #expect(uptimeLine(snapshot, bundle: english.bundle, locale: english.locale) == "up 1m")
-    #expect(nextCheckLine(snapshot, bundle: english.bundle, locale: english.locale) == "next check in 1m")
-    #expect(overviewSubtitle(snapshot, repos: 5, bundle: english.bundle, locale: english.locale) == "5 repos · up 1m · next check in 1m")
+    #expect(overviewSubtitle(snapshot, repos: 5, bundle: english.bundle, locale: english.locale) == "5 repos · up 1m")
     #expect(overviewSubtitle(snapshot, repos: 1, bundle: english.bundle, locale: english.locale).hasPrefix("1 repo ·"))
-    snapshot.nextCheckAt = snapshot.now
-    #expect(nextCheckLine(snapshot, bundle: english.bundle, locale: english.locale) == "checking now")
-    snapshot.nextCheckAt = nil
-    #expect(nextCheckLine(snapshot, bundle: english.bundle, locale: english.locale) == "starting")
 }
 
 @Test func finishedEpicsLinkToGitHub() throws {

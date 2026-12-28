@@ -1916,7 +1916,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // one in flight, so it starts after the other has written and an older answer never lands over a newer one.
   // `soon` reads now, or once at the end of the window when one was read less than readWindowMs ago: a burst makes one read per window and the
   // last change is seen; one slower than the window is followed by the next, never overlapped.
-  function epicReads<T>(readNow: (repo: string, id: number, issue: number) => Promise<T>, after: (result: T) => void = () => {}) {
+  function epicReads<T>(readNow: (repo: string, id: number, issue: number) => Promise<T>, after: (result: T, again: () => void) => void = () => {}) {
     const reads = new Map<number, Promise<unknown>>();
     const readAt = new Map<number, number>();
     const later = new Map<number, () => void>();
@@ -1935,7 +1935,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
         if (stopping || suspended || parked(id)) return; // the repo left the configuration while the read waited for its window
         readAt.set(id, clock.now());
         try {
-          after(await read(repo, id, issue));
+          after(await read(repo, id, issue), () => soon(id, repo, issue));
         } catch (e) {
           failed(e); // only a rejected profile or a rate limit gets here: it suspends the engine or records the error like in a poll
         }
@@ -1994,14 +1994,16 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     try {
       const read = await github.readPullRequest(repo, number);
       if (read === null) return null;
-      const { pr, threads, truncated, state } = read;
+      const { threads, truncated, state } = read;
       const readAt = clock.now();
+      const pr = { ...read.pr, state, readAt };
+      const unsettled = pr.mergeState === 'UNKNOWN' && db.select({ pr: epics.pr }).from(epics).where(eq(epics.id, id)).get()?.pr?.mergeState !== 'UNKNOWN';
       db.transaction((tx) => {
         tx.update(epics).set({ pr }).where(eq(epics.id, id)).run();
         tx.delete(epicReviewThreads).where(eq(epicReviewThreads.epicId, id)).run();
         if (threads.length > 0) tx.insert(epicReviewThreads).values(threads.map((thread, position) => ({ ...thread, epicId: id, position, readAt, truncated }))).run();
       });
-      return { number, state };
+      return { number, state, unsettled };
     } catch (e) {
       if (endsPoll(e)) throw e;
       log.error('pull request read failed, keeping the last block and threads', e);
@@ -2009,8 +2011,10 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     }
   }
   // Merged or closed on GitHub: the check that ends the epic runs now, after the one that is running if there is one.
-  const pullRequestReads = epicReads(readPullRequestNow, (read) => {
-    if (read === null || read.state === 'open' || stopping) return;
+  // Open and still working out whether it has conflicts, which GitHub does after a push and tells nobody: read once more.
+  const pullRequestReads = epicReads(readPullRequestNow, (read, again) => {
+    if (read === null || stopping) return;
+    if (read.state === 'open') return read.unsettled ? again() : undefined;
     if (polling) pollAgain = true;
     else {
       cancel?.();

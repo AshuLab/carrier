@@ -99,7 +99,14 @@ export type PullRequestBlock = {
   mergeState: string;
   reviewDecision: string | null;
   checks: { passing: number; failing: number; pending: number } | null;
+  /** The names of the checks that fail, among the first hundred. */
+  failing?: string[];
+  /** How many files it changes. */
+  files?: number;
 };
+
+/** The block as the epic keeps it: with the state and the time of the read. A row stored before them has neither. */
+export type StoredPullRequest = PullRequestBlock & { state?: PullRequestState; readAt?: number };
 
 /** A conversation on a line of the final pull request's diff, as GitHub says it is now. */
 export type ReviewThread = {

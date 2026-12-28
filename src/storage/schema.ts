@@ -1,5 +1,5 @@
 import type { EffectiveRepoConfig } from '../config/resolve.ts';
-import type { PullRequestBlock } from '../orchestration/github.ts';
+import type { StoredPullRequest } from '../orchestration/github.ts';
 import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const needsHumanKinds = ['review_limit', 'agent_needs_human', 'retries_exhausted', 'timeout', 'auth', 'workspace', 'pr_invalid', 'usage_limit', 'engine_error', 'skill_missing', 'reviewers_failed', 'lead_limit', 'triage_human'] as const;
@@ -33,7 +33,7 @@ export const epics = sqliteTable(
     round: integer(), // review round, from 1 once the final PR is validated
     prNumber: integer(),
     prHeadSha: text(),
-    pr: text({ mode: 'json' }).$type<PullRequestBlock>(), // what GitHub said about the PR the last time the poll asked: a cache, never read to decide anything
+    pr: text({ mode: 'json' }).$type<StoredPullRequest>(), // what GitHub said about the PR the last time the poll asked: a cache, never read to decide anything
     reviewedSha: text(), // head the reviewers agreed on, set when the epic goes to the lead reviewer or becomes ready_for_test
     leadRound: integer(), // the number of the lead reviewer's review in this attempt; null until the lead runs
     approvedSha: text(), // head the lead reviewer approved, set when it completes; null without a lead

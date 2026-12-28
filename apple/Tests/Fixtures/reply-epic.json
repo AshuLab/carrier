@@ -392,6 +392,12 @@
       "passing": 3,
       "failing": 1,
       "pending": 0
-    }
+    },
+    "failing": [
+      "Tests on Linux"
+    ],
+    "files": 23,
+    "state": "open",
+    "readAt": 2000
   }
 }

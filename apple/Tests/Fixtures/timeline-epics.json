@@ -74,17 +74,20 @@
      {
       "number": 103,
       "title": "Slice 4",
-      "state": "closed",
+      "state": "in_progress",
       "blockedBy": [],
       "prNumber": null,
       "closedAt": null,
-      "readAt": 1800000000000
+      "readAt": 1800000000000,
+      "activity": "Edit CallList.swift"
      },
      {
       "number": 104,
       "title": "Slice 5",
-      "state": "closed",
-      "blockedBy": [],
+      "state": "waiting",
+      "blockedBy": [
+       103
+      ],
       "prNumber": null,
       "closedAt": null,
       "readAt": 1800000000000
@@ -326,7 +329,7 @@
     "stageSince": 1799999760000,
     "lastActivityAt": 1800000000000,
     "issueUrl": "https://github.com/acme/web/issues/2243",
-    "prUrl": "https://github.com/acme/web/pull/2251",
+    "prUrl": "https://github.com/acme/web/pull/2260",
     "lastError": null,
     "needsHumanReason": null,
     "slices": null,
@@ -438,12 +441,69 @@
      }
     ],
     "branch": "feat/timeline/epic",
-    "pr": null,
+    "pr": {
+     "number": 2260,
+     "url": "https://github.com/acme/web/pull/2260",
+     "draft": true,
+     "mergeState": "DIRTY",
+     "reviewDecision": null,
+     "checks": {
+      "passing": 6,
+      "failing": 3,
+      "pending": 1
+     },
+     "failing": [
+      "Tests on Linux",
+      "Bundle (arm64)",
+      "Lint"
+     ],
+     "files": 23,
+     "state": "open",
+     "readAt": 1799999992000
+    },
     "lead": {
      "harness": "claude",
      "model": "claude-opus-5",
      "provider": "claude"
-    }
+    },
+    "threads": [
+     {
+      "id": "T1",
+      "path": "src/export.ts",
+      "line": 42,
+      "resolved": false,
+      "outdated": false,
+      "author": "acme-reviewer",
+      "bot": true,
+      "firstLine": "**CSV dates** carry no time zone",
+      "commentCount": 1,
+      "url": "https://github.com/acme/web/pull/2260#discussion_r1"
+     },
+     {
+      "id": "T2",
+      "path": "src/old.ts",
+      "line": null,
+      "resolved": false,
+      "outdated": true,
+      "author": "acme-reviewer",
+      "bot": true,
+      "firstLine": "Rename this",
+      "commentCount": 1,
+      "url": "https://github.com/acme/web/pull/2260#discussion_r2"
+     },
+     {
+      "id": "T3",
+      "path": "src/a.ts",
+      "line": 3,
+      "resolved": true,
+      "outdated": false,
+      "author": "acme-reviewer",
+      "bot": true,
+      "firstLine": "Solved",
+      "commentCount": 1,
+      "url": "https://github.com/acme/web/pull/2260#discussion_r3"
+     }
+    ]
    },
    "sessions": [
     {
@@ -3837,13 +3897,18 @@
       "passing": 3,
       "failing": 0,
       "pending": 0
-     }
+     },
+     "failing": [],
+     "files": 14,
+     "state": "open",
+     "readAt": 1799999992000
     },
     "lead": {
      "harness": "claude",
      "model": "claude-opus-5",
      "provider": "claude"
-    }
+    },
+    "threads": []
    },
    "live": []
   },

@@ -20,6 +20,14 @@ public struct OverviewLinkRow<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture { action?() }
+        // a row can hold a button of its own, so it is not a `Button`: the keyboard reaches it as it reaches one
+        .focusable(action != nil, interactions: .activate)
+        .onKeyPress(keys: [.return, .space]) { _ in
+            guard let action else { return .ignored }
+            action()
+            return .handled
+        }
+        .accessibilityAction { action?() }
         .accessibilityAddTraits(action == nil ? [] : .isButton)
     }
 }

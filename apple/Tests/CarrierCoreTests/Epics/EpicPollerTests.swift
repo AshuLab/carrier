@@ -13,6 +13,7 @@ private final class Rig {
     let poller: EpicPoller
     var seconds: TimeInterval = 0
     var updates: [EpicRef] = []
+    var arrivals = 0
 
     init(capabilities: [String] = ["sessions", "events", "epic"]) throws {
         engine = FixtureEngine(capabilities: capabilities, replies: ["refreshEpic": "null"])
@@ -20,10 +21,12 @@ private final class Rig {
         _ = try client.hello()
         let box = UpdateBox()
         var clock: () -> Date = { Date() }
-        let poller = EpicPoller(now: { clock() }, onUpdate: { key, _ in box.append(key) })
+        var arrived: () -> Int = { 0 }
+        let poller = EpicPoller(now: { clock() }, arrivals: { arrived() }, onUpdate: { key, _ in box.append(key) })
         self.poller = poller
         self.box = box
         clock = { [unowned self] in Date(timeIntervalSince1970: self.seconds) }
+        arrived = { [unowned self] in self.arrivals }
     }
 
     private let box: UpdateBox
@@ -190,7 +193,15 @@ private final class UpdateBox {
     #expect(try rig.tick(at: 0) == ["refreshEpic", "epic"])
     #expect(try rig.tick(at: 1).isEmpty)
     #expect(try rig.tick(at: 4) == ["epic"])
+    // in sight without the keyboard the app asks every five or ten seconds: that is nobody coming back
+    #expect(try rig.tick(at: 10) == ["epic"])
+    #expect(try rig.tick(at: 20) == ["epic"])
+    rig.arrivals += 1
     #expect(try rig.tick(at: 60) == ["refreshEpic", "epic"])
     rig.poller.show(EpicFocus(epic: api, epicRunning: true))
     #expect(try rig.tick(at: 61) == ["refreshEpic", "epic"])
+    rig.poller.show(nil)
+    #expect(try rig.tick(at: 62).isEmpty)
+    rig.poller.show(EpicFocus(epic: api, epicRunning: true))
+    #expect(try rig.tick(at: 63).contains("refreshEpic"))
 }

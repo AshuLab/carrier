@@ -1,6 +1,6 @@
 # Epics
 
-An epic in the window: its timeline, its right panel, its resume card, its slices and findings, and its Agent output; the epic's starting card is in [the app shell](app-shell.md#starting), and the session views the Agent output reuses are in [chat](chat.md).
+An epic in the window: its timeline, its right panel, its resume card, its slices and findings, and its agents' sessions; the epic's starting card is in [the app shell](app-shell.md#starting), and the session views they reuse are in [chat](chat.md).
 
 ## The timeline
 
@@ -12,7 +12,7 @@ A time is time worked: the sessions' own spans, parallel ones once, so the hours
 A review is told apart by the sessions it had, so a restart from the build, which counts reviews from 1 again, keeps each attempt's verdicts.
 A review set aside because the head moved, or run again by a resume, decides no line and shows no verdict.
 The pass after an approval says "Working on the 2 suggestions", and its done step "approved, 2 suggestions".
-What GitHub says of the epic is read when something changes it, not only by the engine's poll ([ADR 0008](../adr/orchestration/0008-slices-are-kept-in-sqlite-as-a-cache-of-github.md)): opening the epic, or coming back to the app after five seconds or more, asks for it too (`refreshEpic`, sent by `EpicPoller`).
+What GitHub says of the epic is read when something changes it, not only by the engine's poll ([ADR 0008](../adr/orchestration/0008-slices-are-kept-in-sqlite-as-a-cache-of-github.md)): opening the epic, or coming back to the app, asks for it too (`refreshEpic`, sent by `EpicPoller`).
 The page never waits for `sessions`: while it is missing or failing the timeline draws what the snapshot and `epic` say, the resume card included.
 An agent shows its role, account, model, effort and GitHub identity, only what is set; while it works, one card under it shows its latest action.
 Clicking an agent opens [its whole session](#an-agents-session) in the centre.
@@ -36,9 +36,10 @@ What happened, who did it and how long it took is the timeline's, so none of it 
 - **Slices**: how many are done, a bar, and the ones under way with what their agent does; an epic with none has no section.
 
 A row that leads somewhere is one link: the checks, the changed files, the comment, and a slice's pull request (its issue when it has none).
-The last line says when GitHub was read, but for an epic that ended, which is not read again.
+The last line says when GitHub was read; an epic that ended is not read again.
+With Fleet stopped, checks that were running are drawn still.
 The names of the checks and the number of files come from the pull request block of the `epic` reply (`failing`, `files`, `state`, `readAt`); an older engine sends none and its rows have less in them.
-Right after a push GitHub is still looking for conflicts and tells nobody when it ends, so the engine reads the pull request once more ten seconds later.
+Right after a push GitHub is still looking for conflicts and tells nobody when it ends, so the engine reads the pull request again, twice at most, ten seconds apart.
 
 The links to the repository, the issue and the pull request are the chips under the title, and nowhere else but the Ready step's Open the pull request.
 Tested in `EpicPanelTests`; the view with the fixture states `con` (`--fixture-epic 2241`), `fix` (2243), `single` (2251), `ready` (2259) and `merged` (2260).
@@ -155,7 +156,7 @@ The mark of a step says how it goes by its colour, in the header too: blue at wo
 The marks of the header and of the steps are one column, and everything a step says (its title, each agent, its account with its mark, its words, its card) starts at one edge.
 How they are drawn is in [the look of the app](../ui.md#cards-in-the-feed).
 
-## The epic's Agent output
+## What an agent's session draws
 
 An agent's session draws its work with these same views.
 The engine's events (`ExecEvent`, from the harness parser) are turned into the chat's `ToolCall`s and `ToolGroup`s by `Transcript` and `flowItems` (`CarrierCore/Chat/TranscriptItems.swift`, `CarrierCore/Dictation/TranscriptFlow.swift`), so a run reads the same as in a session: one work card per run of calls, folded until opened (open already when Settings has Tool output on expanded), the agent's text as markdown, an error as the red banner.
@@ -168,7 +169,7 @@ The calls are hidden when Tool output is hidden.
 
 ## Where it lives in the code
 
-What the person sees: [the epic's Agent output](#the-epics-agent-output) and [the log's slices and findings](#slices-and-findings-in-an-epics-log); the resume card words and request are tested, the sheet, its "Resuming…" state and layout not.
+What the person sees: [an agent's session](#what-an-agents-session-draws) and [the log's slices and findings](#slices-and-findings-in-an-epics-log); the resume card words and request are tested, the sheet, its "Resuming…" state and layout not.
 The rows, words and marks are two pure functions, `sliceCard(lane:)` (`SliceCard.swift`, `SliceCardTests`) and `findingsCard(_:stage:round:)` (`FindingsCard.swift`, `FindingsCardTests`, which also reads the golden epic reply); the views only for their heights (`LaneHeaderTests`).
 The words of the whole area are copy keys (`epics*` in `design/copy/`), and `EpicsSpanishTests` and `EpicViewSpanishTests` render each function that builds a sentence in Spanish.
 The timeline is one pure function, `epicTimeline` (`EpicTimelineTests` over `timeline-epics.json`, whose states `--fixture --fixture-epic <issue>` opens in the app); the epic's events become the chat's calls in `flowItems` (`EpicTranscriptAdapterTests`).

@@ -903,7 +903,6 @@
   "sessionRoleReview": "Reviewer",
   "sessionRoleFix": "Fixer",
   "sessionPlaceFix": "Fix",
-  "sessionPlaceRound": "Review {round}",
   "sessionOutcomeCompleted": "Completed",
   "sessionOutcomeChangesRequested": "Changes requested",
   "sessionOutcomeNeedsHuman": "Needs a human",

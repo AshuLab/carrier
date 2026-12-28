@@ -1,6 +1,6 @@
 import Foundation
 
-// What an epic's view shows as plain values: the pipeline of the sidebar's card, the header with its links and the two tabs
+// What an epic's view shows as plain values: the pipeline of the sidebar's card and the header with its links
 // (docs/specs/macos-app-redesign.md, stories 17 and 18). The views map them one to one. Everything works from the snapshot
 // alone; the `epic` reply, when the engine answers it, adds the time of each finished stage and the number of rounds.
 

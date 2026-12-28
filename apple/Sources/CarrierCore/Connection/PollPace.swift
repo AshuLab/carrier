@@ -19,6 +19,7 @@ public final class PollPace: Sendable {
     private struct Mirror {
         var state = ViewingState.hidden
         var lowPower = false
+        var arrivals = 0
     }
 
     private let mirror = Mutex(Mirror())
@@ -26,7 +27,15 @@ public final class PollPace: Sendable {
     public init() {}
 
     /// Called by `Viewing` when something it tells changed.
-    public func set(_ state: ViewingState, lowPower: Bool) { mirror.withLock { $0 = Mirror(state: state, lowPower: lowPower) } }
+    public func set(_ state: ViewingState, lowPower: Bool) {
+        mirror.withLock {
+            if state == .focused, $0.state != .focused { $0.arrivals += 1 }
+            ($0.state, $0.lowPower) = (state, lowPower)
+        }
+    }
+
+    /// How many times the person came to the window: what is read only when they come back compares it with the last one it saw.
+    public var arrivals: Int { mirror.withLock { $0.arrivals } }
 
     /// The wait before the next ask.
     public var seconds: TimeInterval {

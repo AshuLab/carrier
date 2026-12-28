@@ -2202,10 +2202,6 @@ public enum Copy {
         String(localized: "sessionPlaceFix", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionPlaceRound(round: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceRound \(round)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionOutcomeCompleted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionOutcomeCompleted", bundle: bundle ?? carrierResources, locale: locale)
     }

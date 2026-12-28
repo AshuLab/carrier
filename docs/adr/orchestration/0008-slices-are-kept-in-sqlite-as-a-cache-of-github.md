@@ -42,7 +42,9 @@ The final pull request's block and threads follow the slices: they are no longer
 GitHub says when the pull request changes, through one `gh event listen` per live epic that has one: its state, its head, a conflict, a submitted review, a check suite that ended.
 A read also happens when a command of the agent that changes it ends (`git push`, `gh pr create`, `merge`, `ready`, `close`, `reopen`, `edit`, `comment`, `review`, and the `gh api` calls that answer or resolve a thread), when an agent's result is imported, and when a person opens the epic in the app or comes back to it (`refreshEpic`).
 Every one of them is only a signal to look, at most one read per epic every ten seconds, and the data still comes from the same query.
-A read that finds the pull request merged or closed runs the check that ends the epic at once.
+A read that finds the pull request merged runs the check that ends the epic at once.
+One that finds it closed waits for the poll: a person closes and opens a pull request to run its checks again, and a cancelled epic loses its branches.
+Under a rate limit no read of these starts before the time GitHub gave.
 
 A shorter poll was the alternative: it spends GitHub's budget while nothing changes and is still late.
 `gh event listen` is a preview of `gh`, only for accounts GitHub has enabled and with a limited number of subscriptions for each account.

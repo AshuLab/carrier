@@ -1,6 +1,6 @@
 # The app shell
 
-How `Carrier.app` sits on the Mac: the Dock, the menu bar item, the window and its sidebar and file icons; an epic's timeline, resume card and Agent output are in [epics](epics.md).
+How `Carrier.app` sits on the Mac: the Dock, the menu bar item, the window and its sidebar and file icons; an epic's timeline, resume card and agents' sessions are in [epics](epics.md).
 The first-run flow that can cover the window is in [onboarding](onboarding.md).
 
 ## Dock and menu bar
@@ -115,7 +115,7 @@ A window open and the app in front is two connections to the engine (the state, 
 
 ## An epic's view
 
-An epic's timeline, resume card, slices and findings, and Agent output are in [epics](epics.md).
+An epic's timeline, resume card, slices and findings, and its agents' sessions are in [epics](epics.md).
 
 ## Starting
 

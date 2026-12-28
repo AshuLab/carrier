@@ -33,7 +33,7 @@ public struct EpicPanel: Equatable {
     public var partial: Bool
     /// nil for an epic with none.
     public var slices: Slices?
-    /// When GitHub was read; nil for an epic that ended, which is not read again.
+    /// When GitHub was read; nil when it is not known.
     public var read: String?
 }
 
@@ -69,7 +69,7 @@ public func epicPanel(
         case "closed": .closed
         default: ended?.status == .merged ? .merged : pull.draft ? .draft : .open
         }
-        rows.append(checksRow(pull, url: url, bundle: bundle, locale: locale))
+        rows.append(checksRow(pull, url: url, live: off == false && ended == nil, bundle: bundle, locale: locale))
         // GitHub says nothing of the conflicts of one that is not open
         if state == .open || state == .draft {
             let conflicts: EpicPanel.Row = switch pull.mergeState.uppercased() {
@@ -103,7 +103,7 @@ public func epicPanel(
             mark: .waiting, title: thread.firstLine.isEmpty ? place : plainForQuote(thread.firstLine), detail: thread.firstLine.isEmpty ? author : "\(place) · \(author)", url: thread.url
         )
     }
-    let readAt = ended == nil ? pull?.readAt ?? all.map(\.readAt).max() : nil
+    let readAt = pull == nil ? all.map(\.readAt).max() : pull?.readAt
     return EpicPanel(
         state: state.map { Copy.epicsPanelPrState(state: $0, bundle: bundle, locale: locale) }, pullRequest: rows, line: line, comments: comments,
         partial: reply?.threadsTruncated == true, slices: slices,
@@ -111,7 +111,7 @@ public func epicPanel(
     )
 }
 
-private func checksRow(_ pull: EpicReply.PullRequest, url: String?, bundle: Bundle?, locale: Locale) -> EpicPanel.Row {
+private func checksRow(_ pull: EpicReply.PullRequest, url: String?, live: Bool, bundle: Bundle?, locale: Locale) -> EpicPanel.Row {
     let link = url.map { $0 + "/checks" }
     guard let checks = pull.checks, checks.passing + checks.failing + checks.pending > 0 else {
         return .init(mark: .waiting, title: Copy.epicsPanelChecksNone(bundle: bundle, locale: locale))
@@ -122,6 +122,6 @@ private func checksRow(_ pull: EpicReply.PullRequest, url: String?, bundle: Bund
         let detail = names.count > 2 ? Copy.epicsPanelMoreNames(names: shown, count: names.count - 2, bundle: bundle, locale: locale) : shown
         return .init(mark: .bad, title: Copy.epicsPanelChecksFail(count: checks.failing, bundle: bundle, locale: locale), detail: detail.isEmpty ? nil : detail, url: link)
     }
-    if checks.pending > 0 { return .init(mark: .running, title: Copy.epicsPanelChecksRun(count: checks.pending, bundle: bundle, locale: locale), url: link) }
+    if checks.pending > 0 { return .init(mark: live ? .running : .waiting, title: Copy.epicsPanelChecksRun(count: checks.pending, bundle: bundle, locale: locale), url: link) }
     return .init(mark: .good, title: Copy.epicsPanelChecksPass(count: checks.passing, bundle: bundle, locale: locale), url: link)
 }

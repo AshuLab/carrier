@@ -49,9 +49,9 @@ private func panel(_ name: String, off: Bool = false, _ texts: (bundle: Bundle, 
     #expect(try rows(nil)[0].title == "No checks" && rows(nil)[0].url == nil)
     #expect(try rows(nil, state: "merged").map(\.title) == ["No checks", "Changed files"])
     let es = (spanish.bundle, spanish.locale)
-    #expect(try rows(.init(passing: 8, failing: 0, pending: 0), es).map(\.title) == ["8 pruebas pasan", "Sin conflictos", "Archivos cambiados"])
-    #expect(try rows(.init(passing: 8, failing: 1, pending: 0), merge: "DIRTY", es).map(\.title).prefix(2) == ["1 prueba falla", "Tiene conflictos"])
-    #expect(try rows(.init(passing: 8, failing: 0, pending: 1), merge: "UNKNOWN", es).map(\.title).prefix(2) == ["1 prueba en curso", "Buscando conflictos"])
+    #expect(try rows(.init(passing: 8, failing: 0, pending: 0), es).map(\.title) == ["8 checks pasan", "Sin conflictos", "Archivos cambiados"])
+    #expect(try rows(.init(passing: 8, failing: 1, pending: 0), merge: "DIRTY", es).map(\.title).prefix(2) == ["1 check falla", "Tiene conflictos"])
+    #expect(try rows(.init(passing: 8, failing: 0, pending: 1), merge: "UNKNOWN", es).map(\.title).prefix(2) == ["1 check en curso", "Buscando conflictos"])
 }
 
 @Test func beforeThePullRequestThePanelSaysWhenItOpensAndWhichSlicesAreUnderWay() throws {
@@ -62,6 +62,7 @@ private func panel(_ name: String, off: Bool = false, _ texts: (bundle: Bundle, 
     #expect(slices.rows.isEmpty == false && slices.rows.allSatisfy { $0.mark == .running && $0.url?.hasPrefix("https://github.com/acme/") == true })
     // stopped, nothing is being built
     #expect(try panel("con", off: true).slices?.rows.allSatisfy { $0.mark == .waiting && $0.detail?.contains("·") == false } == true)
+    #expect(try panel("fix", off: true) { $0.reply?.pr?.checks = .init(passing: 1, failing: 0, pending: 1) }.pullRequest[0].mark == .waiting)
     let single = try panel("single", (spanish.bundle, spanish.locale))
     #expect(single.slices == nil && single.line == "Se abre cuando termine la construcción." && single.state == "todavía no")
 }
@@ -69,8 +70,8 @@ private func panel(_ name: String, off: Bool = false, _ texts: (bundle: Bundle, 
 @Test func aPullRequestNotReadYetAndAnEpicThatEndedSayOnlyWhatIsKnown() throws {
     let unread = try panel("fix") { $0.reply?.pr = nil }
     #expect(unread.state == nil && unread.line == "Not read from GitHub yet.")
-    let merged = try panel("merged")
-    #expect(merged.state == "merged" && merged.read == nil && merged.pullRequest.contains { $0.title == "No conflicts" } == false)
+    let merged = try panel("merged") { $0.reply?.pr?.readAt = 1_799_999_992_000 }
+    #expect(merged.state == "merged" && merged.read != nil && merged.pullRequest.contains { $0.title == "No conflicts" } == false)
     let none = try panel("cancelled") {
         $0.reply = nil
         $0.finished?.prNumber = nil

@@ -31103,13 +31103,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg prueba falla"
+                      "value": "%arg check falla"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg pruebas fallan"
+                      "value": "%arg checks fallan"
                     }
                   }
                 }
@@ -31131,7 +31131,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin pruebas"
+            "value": "Sin checks"
           }
         }
       }
@@ -31181,13 +31181,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg prueba pasa"
+                      "value": "%arg check pasa"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg pruebas pasan"
+                      "value": "%arg checks pasan"
                     }
                   }
                 }
@@ -31242,13 +31242,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg prueba en curso"
+                      "value": "%arg check en curso"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "%arg pruebas en curso"
+                      "value": "%arg checks en curso"
                     }
                   }
                 }
@@ -80165,23 +80165,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arreglo"
-          }
-        }
-      }
-    },
-    "sessionPlaceRound %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Review %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revisión %1$@"
           }
         }
       }

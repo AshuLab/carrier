@@ -2402,7 +2402,7 @@ test('what GitHub says of the pull request, a command of the agent and a person 
   engine.refreshEpic('AshuLab/a', 99); // unknown: nothing to read
 });
 
-test('a pull request whose conflicts GitHub has not worked out yet is read once more, not for ever', async () => {
+test('a pull request whose conflicts GitHub has not worked out yet is read twice more, not for ever', async () => {
   const { engine } = await workingWithPr();
   github.pullRequestBlocks['AshuLab/a#50'] = block({ mergeState: 'UNKNOWN' });
   github.watches.get('AshuLab/a#50')!.onChange();
@@ -2410,9 +2410,11 @@ test('a pull request whose conflicts GitHub has not worked out yet is read once 
   expect(cachedPr(engine.db, 1)).toMatchObject({ mergeState: 'UNKNOWN', state: 'open', readAt: clock.now() });
   await clock.advance(10_000);
   await settle();
+  await clock.advance(10_000);
+  await settle();
   await clock.advance(30_000);
   await settle();
-  expect(github.pullRequestReads).toHaveLength(2);
+  expect(github.pullRequestReads).toHaveLength(3);
 });
 
 test('a pull request merged on GitHub ends its epic when GitHub says so, and is not watched any more', async () => {
@@ -2421,6 +2423,38 @@ test('a pull request merged on GitHub ends its epic when GitHub says so, and is 
   github.watches.get('AshuLab/a#50')!.onChange();
   await vi.waitFor(() => expect(rows(engine.db)[0]!.status).toBe('merged'));
   await vi.waitFor(() => expect(github.watches.has('AshuLab/a#50')).toBe(false));
+});
+
+test('a pull request closed on GitHub is left to the poll: one opened again a moment later keeps its epic', async () => {
+  const { engine } = await workingWithPr();
+  github.pulls['AshuLab/a#50'] = { state: 'closed', body: '', headSha: 'x' };
+  github.watches.get('AshuLab/a#50')!.onChange();
+  await settle();
+  expect(cachedPr(engine.db, 1)).toMatchObject({ state: 'closed' });
+  expect(rows(engine.db)[0]!.status).toBe('running');
+  github.pulls['AshuLab/a#50'] = { state: 'open', body: '', headSha: 'x' };
+  await clock.advance(5 * MIN);
+  expect(rows(engine.db)[0]!.status).toBe('running');
+});
+
+test('under a rate limit no event reads before the time GitHub gave, and then one read says it', async () => {
+  const { engine } = await workingWithPr();
+  github.pullRequestUnavailable = new GitHubUnavailable('rate_limited', 'HTTP 403', 60_000);
+  const { onChange } = github.watches.get('AshuLab/a#50')!;
+  onChange();
+  await settle();
+  github.pullRequestUnavailable = null;
+  for (let i = 0; i < 5; i++) {
+    onChange();
+    await clock.advance(10_000);
+    await settle();
+  }
+  expect(github.pullRequestReads).toHaveLength(1);
+  github.pullRequestBlocks['AshuLab/a#50'] = block({ draft: true });
+  await clock.advance(10_000);
+  await settle();
+  expect(github.pullRequestReads).toHaveLength(2);
+  expect(cachedPr(engine.db, 1)).toMatchObject({ draft: true });
 });
 
 test('a watch that ends is tried again at the next poll, and a stop ends them all', async () => {
@@ -2433,6 +2467,14 @@ test('a watch that ends is tried again at the next poll, and a stop ends them al
   expect([...github.watches.keys()]).toEqual(['AshuLab/a#50']);
   await engine.shutdown();
   expect(github.watches.size).toBe(0);
+});
+
+test('an engine that starts again listens at once to the pull request of an epic the last run left', async () => {
+  const { engine } = await workingWithPr();
+  await engine.shutdown();
+  expect(github.watches.size).toBe(0);
+  await start(1);
+  expect([...github.watches.keys()]).toEqual(['AshuLab/a#50']);
 });
 
 // --- the review threads of the pull request: read with the block, a cache of GitHub ---

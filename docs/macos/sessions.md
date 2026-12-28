@@ -183,7 +183,7 @@ The repeated host is still connected and is still listed in Settings › Remote 
 
 ## Conversation
 
-The conversation of a session, changing its agent and the context and limits beside the microphone are in [chat](chat.md); an epic's Agent output is in [epics](epics.md#the-epics-agent-output).
+The conversation of a session, changing its agent and the context and limits beside the microphone are in [chat](chat.md); an epic's agents are in [epics](epics.md#an-agents-session).
 
 ## How the app reads the sessions service
 

@@ -21,7 +21,7 @@ Fleet shows each epic as one timeline, and an epic that stops to ask you somethi
 
 - Fleet has one block of controls in every state, with the steps of a start, and a stopped Fleet still shows its epics as they were.
 - The Fleet sidebar has play and pause, groups what needs you, what is ready for test and what is working, and each epic shows its step and who is working on it.
-- An epic's pull request, its checks and its comments are read from GitHub when they change, when an agent pushes and when you open the epic or come back to the app, instead of every five minutes, and an epic you merge on GitHub ends at once.
+- An epic's pull request, its checks and its comments are read from GitHub when they change, when an agent pushes and when you open the epic or come back to the app, not only every five minutes, and an epic you merge on GitHub ends at once.
   It uses `gh event listen`; where your `gh` or your account does not have it, the rest still works and the five-minute check stays.
 - The right panel of an epic says how it is on GitHub now, in place of its three tabs: the pull request with the checks that fail by name, its conflicts and its changed files, the comments nobody resolved, and the slices under way.
 - What waits for you is yellow in the whole app, in place of orange; in Fleet, blue is at work, green is done or ready for test and red is an error.

@@ -64,7 +64,7 @@ public struct FindingsCard: Equatable {
 
 private func normal(_ title: String) -> String { title.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased() }
 
-/// The same finding in two rounds: by id when both have one, else by title (the Review tab's rule).
+/// The same finding in two rounds: by id when both have one, else by title.
 private func same(_ a: EpicReply.Blocker, _ b: EpicReply.Blocker) -> Bool {
     if let x = a.id, let y = b.id { return x == y }
     return normal(a.title) == normal(b.title)

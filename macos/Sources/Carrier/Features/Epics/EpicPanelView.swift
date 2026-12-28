@@ -16,9 +16,12 @@ struct EpicPanelView: View {
                         ForEach(panel.pullRequest.indices, id: \.self) { PanelRow(row: panel.pullRequest[$0]) }
                     }
                 }
-                if panel.comments.isEmpty == false {
-                    section(Copy.epicsPanelComments(), "\(panel.comments.count)") {
-                        OverviewCard { ForEach(panel.comments.indices, id: \.self) { PanelRow(row: panel.comments[$0]) } }
+                // with more than the engine reads, none among those read does not mean none
+                if panel.comments.isEmpty == false || panel.partial {
+                    section(Copy.epicsPanelComments(), panel.comments.isEmpty ? nil : "\(panel.comments.count)") {
+                        if panel.comments.isEmpty == false {
+                            OverviewCard { ForEach(panel.comments.indices, id: \.self) { PanelRow(row: panel.comments[$0]) } }
+                        }
                         if panel.partial { Text(Copy.epicsPanelCommentsPartial()).font(.caption).foregroundStyle(.secondary) }
                     }
                 }

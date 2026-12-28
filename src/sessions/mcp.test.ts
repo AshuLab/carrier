@@ -14,10 +14,17 @@ import { sessionCreate, sessionList, sessionWait } from './mcp/sessions.ts';
 import { mcpTools } from './mcp/tools.ts';
 import { sessionRead } from './mcp/read.ts';
 import { delegationRefusal } from './levels.ts';
+import { hostList } from './mcp/host.ts';
+import { FakeRemoteHost } from './fake.ts';
+import { createOtherHosts } from './other-hosts.ts';
+import type { AllowedHost } from './allowed-hosts.ts';
+import { RequestRefused, type ConnectHost } from './remote-host.ts';
 import { defineTool, McpSessionRegistry, startMcpServer, type McpServer, type McpSessions, type StoredEvent } from './mcp.ts';
 import { ChatRefused } from './runner.ts';
 
 const DAY = 24 * 60 * 60_000;
+/** A server with no allowed host, called `box`. */
+const noHosts = createOtherHosts({ clock: new FakeClock(), name: 'box' });
 
 let clock: FakeClock;
 let registry: McpSessionRegistry;
@@ -81,7 +88,7 @@ beforeEach(async () => {
   liveOnes = new Set(['s1']);
   seen = [];
   started = [];
-  server = await startMcpServer({ registry, tools, sessions: { host: 'box', exists: (id) => existing.has(id), showPage: async () => {}, live: (id) => liveOnes.has(id), snapshot: () => { throw new Error('not used'); }, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (parentId, args) => (started.push({ parentId, args }), { childId: 'child-1' }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] } });
+  server = await startMcpServer({ registry, tools, sessions: { host: 'box', hosts: noHosts, exists: (id) => existing.has(id), showPage: async () => {}, live: (id) => liveOnes.has(id), snapshot: () => { throw new Error('not used'); }, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (parentId, args) => (started.push({ parentId, args }), { childId: 'child-1' }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] } });
 });
 afterEach(() => server.close());
 
@@ -277,7 +284,7 @@ test('capabilities is a readsAsSession tool that takes no arguments and answers 
   const own = await startMcpServer({
     registry,
     tools: [capabilities],
-    sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, snapshot: (id) => ({ ...view, id }), agents: () => [{ name: 'a', harness: 'claude', account: 'claude', found: true }], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
+    sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, snapshot: (id) => ({ ...view, id }), agents: () => [{ name: 'a', harness: 'claude', account: 'claude', found: true }], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
   });
   try {
     const token = issue();
@@ -312,6 +319,7 @@ const stored: Stored[] = [
 ];
 const store: McpSessions = {
   host: 'box',
+  hosts: noHosts,
   exists: (id) => id === 's1' || id === 's2',
   live: () => true,
   snapshot: () => { throw new Error('not used'); },
@@ -586,7 +594,7 @@ test('account_list lists models and efforts from the probe only when asked, and 
 test('provider_run_start is an actsAsSession tool: a token without act can neither list nor call it, one with act starts a run for its own session and gets its runId', async () => {
   expect(providerRunStart).toMatchObject({ name: 'provider_run_start', access: 'actsAsSession' });
   expect(providerRunStart.description).toContain('Hand a task over only when the person asked for another account');
-  const withDelegate = await startMcpServer({ registry, tools: [providerRunStart], sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined, startChild: async (parentId: string, args: unknown) => (started.push({ parentId, args }), { childId: 'child-1' }) } as any });
+  const withDelegate = await startMcpServer({ registry, tools: [providerRunStart], sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined, startChild: async (parentId: string, args: unknown) => (started.push({ parentId, args }), { childId: 'child-1' }) } as any });
   try {
     const ask = async (token: string, method: string, params?: unknown) => (await (await fetch(withDelegate.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any;
     const delegate = (token: string, args: unknown) => ask(token, 'tools/call', { name: 'provider_run_start', arguments: args });
@@ -609,7 +617,7 @@ test('provider_run_start is an actsAsSession tool: a token without act can neith
     expect((await delegate(token, { account: 'a', task: 'x'.repeat(64_000), requestId: 'r'.repeat(64) })).result.isError).toBe(false);
 
     // the words of a refusal reach the agent as they are
-    const refusing = await startMcpServer({ registry, tools: [providerRunStart], sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined, startChild: async () => { throw new ChatRefused('session.children.full', 'This session already has 4 provider runs'); } } as any });
+    const refusing = await startMcpServer({ registry, tools: [providerRunStart], sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined, startChild: async () => { throw new ChatRefused('session.children.full', 'This session already has 4 provider runs'); } } as any });
     try {
       const refused = (await (await fetch(refusing.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'provider_run_start', arguments: { account: 'a', task: 'x' } } }) })).json()) as any;
       expect(refused.result).toMatchObject({ isError: true, content: [{ text: 'This session already has 4 provider runs' }] });
@@ -624,7 +632,7 @@ test('provider_run_start is an actsAsSession tool: a token without act can neith
 test('a delegation tool is listed and callable only while the session may delegate, and the call re-checks what the listing saw', async () => {
   expect(providerRunStart.delegation).toBe(true);
   let refusal: string | undefined;
-  const own = await startMcpServer({ registry, tools: [providerRunStart, whoami], sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => refusal, startChild: async (parentId: string, args: unknown) => (started.push({ parentId, args }), { childId: 'child-1' }) } as any });
+  const own = await startMcpServer({ registry, tools: [providerRunStart, whoami], sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => refusal, startChild: async (parentId: string, args: unknown) => (started.push({ parentId, args }), { childId: 'child-1' }) } as any });
   try {
     const ask = async (method: string, params?: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any;
     const token = issue(['read', 'act']);
@@ -673,7 +681,7 @@ test('session_read reads a child for its parent and a parent for its child, and 
 test('provider_run_wait is a readsAsSession tool that takes one to four ids and a timeout of 1 to 45 seconds, and answers what the host reports for its own session', async () => {
   const waited: unknown[] = [];
   const reports = [{ childId: 'c1', agent: 'a', state: 'done', message: 'ok' }];
-  const own = await startMcpServer({ registry, tools: [providerRunWait], sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, waitChildren: async (...args: unknown[]) => (waited.push(args), reports) } as any });
+  const own = await startMcpServer({ registry, tools: [providerRunWait], sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, waitChildren: async (...args: unknown[]) => (waited.push(args), reports) } as any });
   try {
     expect(providerRunWait).toMatchObject({ name: 'provider_run_wait', access: 'readsAsSession' });
     const token = issue(['read']);
@@ -698,7 +706,7 @@ test('provider_run_wait is a readsAsSession tool that takes one to four ids and 
 test('session_wait is a readsAsSession tool that takes one to four session ids and a timeout of 1 to 45 seconds, and answers what the host reports for its own session', async () => {
   const waited: unknown[] = [];
   const reports = [{ id: 's2', state: 'done', message: 'ok' }];
-  const own = await startMcpServer({ registry, tools: [sessionWait], sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined, waitSessions: async (...args: unknown[]) => (waited.push(args), reports) } as any });
+  const own = await startMcpServer({ registry, tools: [sessionWait], sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined, waitSessions: async (...args: unknown[]) => (waited.push(args), reports) } as any });
   try {
     expect(sessionWait).toMatchObject({ name: 'session_wait', access: 'readsAsSession', delegation: true });
     const token = issue(['read']);
@@ -720,10 +728,10 @@ test('session_wait is a readsAsSession tool that takes one to four session ids a
 // ---- the names of the tools ----
 
 test('the sessions MCP lists exactly the new names, and a call to an old name is unknown', async () => {
-  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined } as any });
+  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined } as any });
   try {
     const rpcOf = async (method: string, params?: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue(['read', 'act'])}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params !== undefined && { params }) }) })).json()) as any;
-    expect((await rpcOf('tools/list')).result.tools.map((tool: { name: string }) => tool.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'project_list', 'session_create', 'session_send', 'session_stop', 'session_wait', 'html_show']);
+    expect((await rpcOf('tools/list')).result.tools.map((tool: { name: string }) => tool.name)).toEqual(['capabilities', 'session_read', 'host_list', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'project_list', 'session_create', 'session_send', 'session_stop', 'session_wait', 'html_show']);
     for (const old of ['agents', 'sessions', 'delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel']) {
       expect((await rpcOf('tools/call', { name: old, arguments: {} })).error).toEqual({ code: -32602, message: `Unknown tool ${old}` });
     }
@@ -733,7 +741,7 @@ test('the sessions MCP lists exactly the new names, and a call to an old name is
 });
 
 test('a session that may not delegate is not offered session_wait', async () => {
-  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => 'Sessions on gemini cannot start provider runs' } as any });
+  const own = await startMcpServer({ registry, tools: mcpTools, sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => 'Sessions on gemini cannot start provider runs' } as any });
   try {
     const listed = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${issue(['read', 'act'])}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()) as any;
     expect(listed.result.tools.map((tool: { name: string }) => tool.name)).not.toContain('session_wait');
@@ -747,7 +755,7 @@ test('provider_run_list and provider_run_stop speak of runs, and provider_run_st
   const own = await startMcpServer({
     registry,
     tools: [providerRunList, providerRunStop],
-    sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined, listChildren: () => [{ childId: 'c1', agent: 'codex', state: 'working' }], cancelChild: async (...args: unknown[]) => (stopped.push(args), { childId: 'c1', agent: 'codex', state: 'interrupted' }) } as any,
+    sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => undefined, listChildren: () => [{ childId: 'c1', agent: 'codex', state: 'working' }], cancelChild: async (...args: unknown[]) => (stopped.push(args), { childId: 'c1', agent: 'codex', state: 'interrupted' }) } as any,
   });
   try {
     const token = issue(['read', 'act']);
@@ -763,7 +771,7 @@ test('provider_run_list and provider_run_stop speak of runs, and provider_run_st
 
 // ---- host ----
 
-test('host equal to the session\'s own host works on account_list, session_list and session_create, and any other host is refused with words', async () => {
+test('session_list and session_create work on this host only, left out or by its name, and say so of any other', async () => {
   const created: unknown[] = [];
   const own = await startMcpServer({
     registry,
@@ -778,11 +786,11 @@ test('host equal to the session\'s own host works on account_list, session_list 
   try {
     const token = issue(['read', 'act']);
     const ask = async (name: string, args: unknown) => (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) })).json()) as any;
-    const calls: [string, Record<string, unknown>][] = [['account_list', {}], ['session_list', {}], ['session_create', { task: 'do it' }]];
+    const calls: [string, Record<string, unknown>][] = [['session_list', {}], ['session_create', { task: 'do it' }]];
     for (const [name, args] of calls) {
       expect((await ask(name, args)).result.isError, name).toBe(false); // left out, it is this host
       expect((await ask(name, { ...args, host: 'box' })).result.isError, name).toBe(false);
-      expect((await ask(name, { ...args, host: 'elsewhere' })).result, name).toEqual({ content: [{ type: 'text', text: 'The host "elsewhere" is not reachable yet: only this session\'s own host, "box", is' }], isError: true });
+      expect((await ask(name, { ...args, host: 'elsewhere' })).result, name).toEqual({ content: [{ type: 'text', text: 'Sessions on another host cannot be listed or created yet: leave host out, or name this one, "box", not "elsewhere"' }], isError: true });
     }
     // the refused one created nothing, and `account` reaches the host as the agent it is
     expect(created).toHaveLength(2);
@@ -794,6 +802,196 @@ test('host equal to the session\'s own host works on account_list, session_list 
   }
 });
 
+// ---- other hosts ----
+
+const miniId = '11111111-1111-4111-8111-111111111111';
+const twinId = '22222222-2222-4222-8222-222222222222';
+const hostToken = 't'.repeat(64);
+
+const remoteHost = (serverId: string, answers: FakeRemoteHost['answers'] = {}) => Object.assign(new FakeRemoteHost(), { serverId, answers });
+const offering = (...agents: { name: string; harness: string; found: boolean }[]) => ({ offers: () => ({ rev: 'r', agents: agents.map((agent) => ({ ...agent, account: agent.name })), accounts: [] }) });
+
+/** The MCP server of a host called `box` that may use `fakes`, by the name each is under. */
+async function withHosts(fakes: Record<string, FakeRemoteHost>, options: { allowed?: AllowedHost[]; connect?: ConnectHost; ownId?: string } = {}) {
+  const allowed = options.allowed ?? Object.entries(fakes).map(([name, fake]) => ({ serverId: fake.serverId, name, address: `ws://${name}.ts.net`, token: hostToken }));
+  const connect: ConnectHost = options.connect ?? ((target, notice) => fakes[allowed.find((host) => host.address === target.address)!.name]!.connect(target, notice));
+  const hosts = createOtherHosts({ clock, name: 'box', ownId: () => options.ownId ?? null, allowed: () => allowed, connect });
+  const own = await startMcpServer({
+    registry,
+    tools: [hostList, accountList, projectList],
+    sessions: { ...store, hosts, delegationRefusal: () => undefined, agents: () => [{ name: 'claude', harness: 'claude', account: 'claude', found: true }], snapshot: (id) => ({ id, agent: 'claude', harness: 'claude', folder: '/work', model: null, options: { permissionMode: 'default' } }) },
+  });
+  const token = issue(['read']);
+  const ask = async (name: string, args: unknown = {}) => {
+    const res = (await (await fetch(own.url, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) })).json()) as any;
+    return { isError: res.result.isError as boolean, text: res.result.content[0].text as string };
+  };
+  const answer = async (name: string, args?: unknown) => {
+    const { isError, text } = await ask(name, args);
+    expect(isError, text).toBe(false);
+    expect(text).not.toContain(hostToken);
+    expect(text).not.toContain('.ts.net');
+    return JSON.parse(text);
+  };
+  return { ask, answer, close: own.close };
+}
+
+test('host_list answers this host and the allowed ones at once, a down, slow or older one said as such and holding up nothing', async () => {
+  const mini = remoteHost(miniId, offering({ name: 'codex', harness: 'codex', found: false }));
+  const down = Object.assign(remoteHost('d0000000-0000-4000-8000-000000000000'), { unreachable: 'unreachable' as const });
+  const older = Object.assign(remoteHost('d0000000-0000-4000-8000-000000000001'), { unreachable: 'incompatible' as const });
+  const renewed = Object.assign(remoteHost('d0000000-0000-4000-8000-000000000002'), { unreachable: 'token' as const });
+  const slow = remoteHost('d0000000-0000-4000-8000-000000000003', { offers: () => new Promise(() => {}) });
+  const h = await withHosts({ Slow: slow, Mini: mini, Down: down, Older: older, Renewed: renewed });
+  try {
+    const listing = h.answer('host_list');
+    // the others are asked while the slow one, listed first, still has not answered
+    await vi.waitFor(() => expect([slow.requests.length, mini.requests.length]).toEqual([1, 1]));
+    await clock.advance(10_000);
+    expect((await listing).hosts).toEqual([
+      { name: 'box', thisHost: true, answers: true, versionFits: true, accounts: [{ name: 'claude', harness: 'claude', found: true }] },
+      { name: 'Slow', id: slow.serverId, answers: false, problem: 'That host does not answer at this address' },
+      { name: 'Mini', id: miniId, answers: true, versionFits: true, accounts: [{ name: 'codex', harness: 'codex', found: false }] },
+      { name: 'Down', id: down.serverId, answers: false, problem: 'That host does not answer at this address' },
+      { name: 'Older', id: older.serverId, answers: true, versionFits: false, problem: 'That host runs a version of Carrier that does not fit this one; update both' },
+      { name: 'Renewed', id: renewed.serverId, answers: true, problem: '"Renewed" refused its token; ask the person to name it with @ again, which sends the new one' },
+    ]);
+    expect([mini.connections, slow.connections]).toEqual([0, 0]);
+    expect(mini.targets).toEqual([{ address: 'ws://Mini.ts.net', token: hostToken }]);
+  } finally {
+    await h.close();
+  }
+});
+
+test('a connection that opens after the answer gave up on it is closed and asked nothing', async () => {
+  const late = remoteHost(miniId, offering());
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => (open = resolve));
+  let connecting = false;
+  const h = await withHosts({ Late: late }, { connect: async (target) => ((connecting = true), await opened, late.connect(target)) });
+  try {
+    const listing = h.answer('host_list');
+    await vi.waitFor(() => expect(connecting).toBe(true));
+    await clock.advance(10_000);
+    expect((await listing).hosts[1]).toMatchObject({ name: 'Late', answers: false });
+    open();
+    await vi.waitFor(() => expect(late.targets).toHaveLength(1));
+    await vi.waitFor(() => expect(late.connections).toBe(0));
+    expect(late.requests).toEqual([]);
+  } finally {
+    await h.close();
+  }
+});
+
+test('account_list of an allowed host answers its accounts, with models when asked, and nothing about provider runs', async () => {
+  let hanging = false;
+  const mini = remoteHost(miniId, {
+    ...offering({ name: 'codex', harness: 'codex', found: true }, { name: 'gone', harness: 'claude', found: false }, { name: 'broken', harness: 'claude', found: true }, { name: 'stuck', harness: 'claude', found: true }),
+    agentOptions: ({ agent }) => {
+      if (agent === 'broken') throw new RequestRefused('no', 'agent.noRunner');
+      if (agent === 'stuck') return new Promise(() => (hanging = true));
+      return { options: [{ id: 'model', label: 'Model', current: 'gpt', values: [{ id: 'gpt', label: 'GPT' }] }, { id: 'effort', label: 'Effort', current: 'low', values: [{ id: 'low', label: 'low' }] }], commands: [] };
+    },
+  });
+  const h = await withHosts({ Mini: mini });
+  try {
+    const plain = [{ name: 'codex', harness: 'codex', found: true }, { name: 'gone', harness: 'claude', found: false }, { name: 'broken', harness: 'claude', found: true }, { name: 'stuck', harness: 'claude', found: true }];
+    expect(await h.answer('account_list', { host: 'Mini' })).toEqual({ accounts: plain });
+    expect(mini.requests.map((request) => request.cmd)).toEqual(['offers']);
+
+    const listing = h.answer('account_list', { host: miniId, models: true });
+    await vi.waitFor(() => expect(hanging).toBe(true));
+    await clock.advance(30_000);
+    expect((await listing).accounts).toEqual([
+      { ...plain[0], models: [{ id: 'gpt', label: 'GPT' }], efforts: ['low'] },
+      { ...plain[1], modelsUnavailable: 'This account is not found on that host' },
+      { ...plain[2], modelsUnavailable: 'The models of this account could not be listed' },
+      { ...plain[3], modelsUnavailable: 'The models of this account could not be listed' },
+    ]);
+    expect(mini.connections).toBe(0);
+  } finally {
+    await h.close();
+  }
+});
+
+test('project_list of an allowed host answers its projects, without the hidden ones', async () => {
+  const mini = remoteHost(miniId, {
+    listProjects: () => ({
+      rev: 'r',
+      projects: [
+        { path: '~/code/app', origin: 'cloned', tags: ['work'], status: 'ok', isGit: true, repo: 'a/b' },
+        { path: '/srv/notes', name: 'Notes', origin: 'added', status: 'notFound', isGit: false, repo: null },
+        { path: '/srv/tucked', origin: 'added', hidden: true, status: 'ok', isGit: false, repo: null },
+      ],
+    }),
+  });
+  const h = await withHosts({ Mini: mini });
+  try {
+    expect(await h.answer('project_list', { host: 'Mini' })).toEqual({
+      projects: [
+        { name: 'app', folder: '~/code/app', tags: ['work'], repository: true, folderPresent: true },
+        { name: 'Notes', folder: '/srv/notes', tags: [], repository: false, folderPresent: false },
+      ],
+    });
+    expect(mini.connections).toBe(0);
+  } finally {
+    await h.close();
+  }
+});
+
+test('a host that cannot be used is refused in words: not allowed, a shared name, a renewed token, another server, a refusal and a reply of another shape', async () => {
+  const mini = remoteHost(miniId);
+  const twin = remoteHost(twinId, offering({ name: 'twin', harness: 'claude', found: true }));
+  const allowed = [
+    { serverId: miniId, name: 'Mini', address: 'ws://mini.ts.net' },
+    { serverId: twinId, name: 'Mini', address: 'ws://twin.ts.net' },
+    { serverId: 'd0000000-0000-4000-8000-000000000009', name: 'Moved', address: 'ws://mini.ts.net' },
+  ];
+  const h = await withHosts({}, { allowed, connect: (target) => (target.address === 'ws://twin.ts.net' ? twin : mini).connect(target) });
+  const refused = async (name: string, args: unknown) => {
+    const { isError, text } = await h.ask(name, args);
+    expect(isError, text).toBe(true);
+    return text;
+  };
+  try {
+    for (const name of ['account_list', 'project_list']) {
+      expect(await refused(name, { host: 'elsewhere' })).toBe('This server may not use a host named "elsewhere"; the person can allow it by naming it with @');
+      expect(await refused(name, { host: 'Mini' })).toBe(`Several hosts are named "Mini"; repeat the call with the id of one as host: ${miniId}, ${twinId}`);
+    }
+    expect((await h.answer('account_list', { host: twinId })).accounts).toEqual([{ name: 'twin', harness: 'claude', found: true }]);
+    expect(await refused('account_list', { host: 'Moved' })).toBe('That address answers as another server');
+    expect(await refused('project_list', { host: miniId })).toBe('"Mini" refused the request (request.invalid); check it on that host');
+    mini.answers.listProjects = () => ({ projects: [{ path: 7 }] });
+    expect(await refused('project_list', { host: miniId })).toBe('"Mini" answered with something this server does not understand');
+    mini.unreachable = 'token';
+    expect(await refused('account_list', { host: miniId })).toBe('"Mini" refused its token; ask the person to name it with @ again, which sends the new one');
+    expect(mini.connections).toBe(0);
+  } finally {
+    await h.close();
+  }
+});
+
+test('this host is host left out, its id or its name, unless an allowed host shares the name', async () => {
+  const ownId = 'd0000000-0000-4000-8000-00000000000a';
+  const other = remoteHost(miniId, offering());
+  const alone = await withHosts({ Mini: other }, { ownId });
+  try {
+    const here = await alone.answer('account_list');
+    for (const host of ['box', ownId]) expect(await alone.answer('account_list', { host })).toEqual(here);
+    expect(other.targets).toEqual([]);
+  } finally {
+    await alone.close();
+  }
+  const shared = await withHosts({ box: other }, { ownId });
+  try {
+    expect((await shared.ask('account_list', { host: 'box' })).text).toBe(`This host and another are both named "box"; leave host out for this one, or repeat the call with the id of the other as host: ${miniId}`);
+    expect((await shared.answer('account_list', { host: miniId })).accounts).toEqual([]);
+    expect((await shared.answer('account_list')).accounts).toHaveLength(1);
+  } finally {
+    await shared.close();
+  }
+});
+
 // ---- project_list ----
 
 test('project_list lists the entries of projects.json at each call, without the hidden ones, and is offered only where session_create is', async () => {
@@ -801,7 +999,7 @@ test('project_list lists the entries of projects.json at each call, without the 
   vi.stubEnv('CARRIER_HOME', root);
   const write = (projects: unknown[]) => writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects }));
   let delegationRefusal: string | undefined;
-  const own = await startMcpServer({ registry, tools: [projectList], sessions: { host: 'box', exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => delegationRefusal } as any });
+  const own = await startMcpServer({ registry, tools: [projectList], sessions: { host: 'box', hosts: noHosts, exists: () => true, showPage: async () => {}, live: () => true, delegationRefusal: () => delegationRefusal } as any });
   try {
     const repo = join(root, 'repo');
     const plain = join(root, 'plain');

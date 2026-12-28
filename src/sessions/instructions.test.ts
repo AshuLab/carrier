@@ -56,6 +56,12 @@ test('session_create opens in the named project, or as before when none is named
   expect(project).toContain('or as another scratch session when this one is a scratch session');
 });
 
+test('the instructions tell the agent to check a whole request before it starts, to propose and wait, and never to change the host or the account', () => {
+  const text = chatInstructions({ mcp: true });
+  for (const words of ['`host_list`: this host and the other ones', 'check every part of it (host, account, model, project)', 'before you start the first', 'propose what could be done instead and wait', 'never change the host or the account by yourself']) expect(text).toContain(words);
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('host_list');
+});
+
 test('the instructions name none of the old tools', () => {
   const old = ['delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel', '`agents`', '`sessions`'];
   for (const text of [chatInstructions({ mcp: true }), chatInstructions({ mcp: true, child: true })]) for (const name of old) expect(text).not.toContain(name);

@@ -103273,6 +103273,57 @@
         }
       }
     },
+    "text.host.ambiguous %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Several hosts are named \"%1$@\"; repeat the call with the id of one as host: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varios hosts se llaman \"%1$@\"; repite la llamada con el id de uno como host: %2$@"
+          }
+        }
+      }
+    },
+    "text.host.ambiguousWithOwn %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host and another are both named \"%1$@\"; leave host out for this one, or repeat the call with the id of the other as host: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host y otro se llaman \"%1$@\"; omite host para este, o repite la llamada con el id del otro como host: %2$@"
+          }
+        }
+      }
+    },
+    "text.host.badReply %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" answered with something this server does not understand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" respondió algo que este servidor no entiende"
+          }
+        }
+      }
+    },
     "text.host.blocked": {
       "extractionState": "manual",
       "localizations": {
@@ -103358,6 +103409,23 @@
         }
       }
     },
+    "text.host.notAllowed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server may not use a host named \"%1$@\"; the person can allow it by naming it with @"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor no puede usar un host llamado \"%1$@\"; la persona puede permitirlo nombrándolo con @"
+          }
+        }
+      }
+    },
     "text.host.otherServer": {
       "extractionState": "manual",
       "localizations": {
@@ -103375,6 +103443,23 @@
         }
       }
     },
+    "text.host.refused %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" refused the request (%2$@); check it on that host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" rechazó la solicitud (%2$@); revísalo en ese host"
+          }
+        }
+      }
+    },
     "text.host.token": {
       "extractionState": "manual",
       "localizations": {
@@ -103388,6 +103473,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ese host rechazó el token"
+          }
+        }
+      }
+    },
+    "text.host.tokenRenewed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" refused its token; ask the person to name it with @ again, which sends the new one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" rechazó su token; pide a la persona que lo nombre con @ otra vez, lo que envía el nuevo"
           }
         }
       }
@@ -106035,13 +106137,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The host \"%1$@\" is not reachable yet: only this session's own host, \"%2$@\", is"
+            "value": "Sessions on another host cannot be listed or created yet: leave host out, or name this one, \"%1$@\", not \"%2$@\""
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host \"%1$@\" todavía no es alcanzable: solo lo es el host de esta sesión, \"%2$@\""
+            "value": "Todavía no se pueden listar ni crear sesiones en otro host: omite host, o nombra este, \"%1$@\", no \"%2$@\""
           }
         }
       }

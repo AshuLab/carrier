@@ -5,6 +5,7 @@ import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
 import { version } from '../protocol/version.ts';
 import type { Clock } from '../orchestration/clock.ts';
+import type { OtherHosts } from './other-hosts.ts';
 import { ChatRefused } from './runner.ts';
 
 const log = createScopedLogger('sessions');
@@ -91,8 +92,10 @@ export type McpSessions = {
   exists(sessionId: string): boolean;
   /** Whether the session has a live conversation in the host. */
   live(sessionId: string): boolean;
-  /** The name of the host this runs on, which is the only `host` a tool accepts until sessions-across-hosts. */
+  /** The name of the host this runs on. */
   host: string;
+  /** The other hosts a tool's `host` can name. */
+  hosts: OtherHosts;
   /** What the session is, from its row and its live options: nothing that says where a binary or a login is on this machine. */
   snapshot(sessionId: string): { id: string; agent: string; harness: string; folder: string; model: string | null; options: Record<string, string> };
   /** Why the session may not delegate now, in words, or undefined when it may: its current options, the harness and whether it is a child. */

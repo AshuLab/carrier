@@ -24,6 +24,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
 import { SaveField } from '@/components/SaveField';
 import { HeaderSearch } from '@/components/HeaderSearch';
+import { ShareBar, ShareDot } from '@/components/ShareBar';
 import { SidebarSection } from '@/components/SidebarSection';
 import { Slots } from '@/components/Slots';
 import { PeekCard } from '@/components/PeekCard';
@@ -123,6 +124,7 @@ export function Carrier() {
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={2} total={3} />2/3</span>
         <span className="flex w-40 items-center gap-2 text-sm"><Slots busy={1} total={4} next="stopped" />Review</span>
       </Piece>
+      <Piece name="ShareBar, ShareDot"><div className="w-60"><ShareBar shares={[{ key: 'main', value: 6, color: 'var(--primary)' }, { key: 'other', value: 3, color: 'var(--color-pink-500)' }]} /></div><span className="flex items-center gap-1.5 text-sm"><ShareDot color="var(--color-pink-500)" />3 MB</span></Piece>
       <Piece name="HeaderSearch"><HeaderSearch label="Search" closeLabel="Close" query={query ?? ''} setQuery={setQuery} /></Piece>
       <Piece name="SidebarSection">
         <div className="flex h-48 w-72 flex-col border bg-sidebar">

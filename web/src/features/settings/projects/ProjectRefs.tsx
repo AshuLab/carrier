@@ -5,8 +5,9 @@ import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { EmptyState } from '@/components/EmptyState';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
+import { SearchField } from '@/components/SearchField';
+import { ShareBar, ShareDot } from '@/components/ShareBar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import type { ListedProject } from '../../../connection/protocol.ts';
 import type { Host } from '../../../core/app/hosts.ts';
@@ -18,13 +19,15 @@ import type { Projects } from '../../../core/projects/projects.ts';
 import { refQuestion, refsQuestion, type RefQuestion } from '../../../core/projects/ref-questions.ts';
 import { expand } from '../../../core/projects/workspace.ts';
 import { usePreferences } from '../preference-rows.tsx';
-import { sizeWords } from './project-words.ts';
+import { diskWords, sizeWords } from './project-words.ts';
 import { finishedWords, holdsWords, reportWords } from './ref-words.ts';
 import { RefRow } from './RefRow.tsx';
 
 const locale = navigator.language;
 const categories = ['sessions', 'epics', 'other'] as const;
 const about = { sessions: copy.projectsRefsSessionsAbout(locale), epics: copy.projectsRefsEpicsAbout(locale), other: copy.projectsRefsOtherAbout(locale) };
+/** The color of each part of the disk, in the bar and beside its size. */
+const colors = { main: 'var(--primary)', sessions: 'var(--color-teal-500)', epics: 'var(--color-orange-500)', other: 'var(--color-pink-500)' };
 type Scope = '' | (typeof categories)[number];
 type Props = { host: Host; store: Projects; project: ListedProject; preferences: PreferencesStore; /** Shows a folder, when it is on this machine. */ show?(path: string): void };
 
@@ -43,9 +46,10 @@ export function ProjectRefs({ host: { connection, catalog }, store, project: { p
     void store.measure([path]).catch(() => {}); // the figure is one more thing to know
   }, [refs, store, path]);
   const folder = expand(path, info?.home ?? '');
-  const { bytes, parts = {} } = disk[folder] ?? {};
+  const { bytes, measuredAt, parts = {} } = disk[folder] ?? {};
   const sizeOf = (at: string | null) => (at === null ? 0 : (parts[at] ?? 0));
   const sizeOfAll = (some: ProjectRef[]) => some.reduce((sum, ref) => sum + (ref.where === 'worktree' ? sizeOf(ref.path) : 0), 0);
+  const sizes = list && { main: sizeOf(list.main.path), ...Object.fromEntries(categories.map((which) => [which, list.counts[which].worktrees.reduce((sum, at) => sum + sizeOf(at), 0)])) as Record<(typeof categories)[number], number> };
   const main = list?.defaultBranch ?? 'main';
   const remove = async (question: RefQuestion | undefined) => {
     if (question === undefined) return;
@@ -73,6 +77,7 @@ export function ProjectRefs({ host: { connection, catalog }, store, project: { p
     <RefRow
       key={ref.id} listed={ref} checked={checked[ref.id]} problem={failed[ref.id]?.message} isRemoving={removing.includes(ref.id)} remove={() => void removeOne(ref)} show={show}
       age={ref.where === 'main' || ref.at <= 0 ? undefined : timeAgoWords(ref.at, Date.now(), chosen, locale)} bytes={ref.path === null ? undefined : parts[ref.path]}
+      dot={isList ? undefined : colors.main}
       {...(isList && { isPicked: picked.includes(ref.id), pick: (on: boolean) => refs.pick([ref.id], on) })}
     />
   );
@@ -80,13 +85,14 @@ export function ProjectRefs({ host: { connection, catalog }, store, project: { p
   return (
     <div className="flex flex-col gap-6">
       <RowGroup title={copy.projectsWorktreesTitle(locale)} action={<Button size="sm" variant="ghost" disabled={loading} onClick={() => void refs.checkAgain()}>{loading ? <Spinner /> : <RefreshCwIcon />}{copy.pieceCheckAgain(locale)}</Button>}>
-        <Row title={copy.projectsTotal(locale)}><span className="text-sm text-muted-foreground tabular-nums">{measuring.includes(folder) ? copy.projectsDiskMeasuring(locale) : bytes == null ? copy.projectsDiskNotMeasured(locale) : sizeWords(bytes)}</span></Row>
+        <Row title={copy.projectsTotal(locale)} detail={diskWords(measuredAt, measuring.includes(folder), chosen)}>{bytes != null && <span className="text-sm font-semibold tabular-nums">{sizeWords(bytes)}</span>}</Row>
+        {sizes && Object.values(sizes).some((size) => size > 0) && <div className="px-4 py-3"><ShareBar shares={(['main', ...categories] as const).map((key) => ({ key, value: sizes[key], color: colors[key] }))} /></div>}
         {list && row(list.main, false)}
         {list && categories.map((which) => {
           const { worktrees, branches } = list.counts[which];
-          const size = worktrees.reduce((sum, at) => sum + sizeOf(at), 0);
+          const size = sizes?.[which] ?? 0;
           const safe = finished.filter(({ category }) => category === which).length;
-          return <LinkRow key={which} title={copy.projectsRefsScope(locale, { which })} detail={[about[which], holdsWords(worktrees.length, branches), safe > 0 && copy.projectsRefsSafeCount(locale, { count: safe })].filter(Boolean).join(' · ')} value={size > 0 ? sizeWords(size) : undefined} open={() => void refs.show(which, typed.trim())} />;
+          return <LinkRow key={which} title={copy.projectsRefsScope(locale, { which })} detail={[about[which], holdsWords(worktrees.length, branches), safe > 0 && copy.projectsRefsSafeCount(locale, { count: safe })].filter(Boolean).join(' · ')} value={<span className="flex items-center gap-1.5 tabular-nums"><ShareDot color={colors[which]} />{size > 0 ? sizeWords(size) : '—'}</span>} open={() => void refs.show(which, typed.trim())} />;
         })}
         {problem && <p role="alert" className="px-4 py-3 text-sm text-destructive">{problem.message}</p>}
       </RowGroup>
@@ -98,10 +104,10 @@ export function ProjectRefs({ host: { connection, catalog }, store, project: { p
       )}
       <div className="flex flex-col gap-2">
         <div className="flex gap-2">
-          <Input type="search" aria-label={copy.projectsRefsSearch(locale)} placeholder={copy.projectsRefsSearch(locale)} value={typed} onChange={({ target }) => {
-            setTyped(target.value);
-            void refs.show(scope, target.value.trim());
-          }} />
+          <div className="flex-1"><SearchField label={copy.projectsRefsSearch(locale)} query={typed} setQuery={(next) => {
+            setTyped(next);
+            void refs.show(scope, next.trim());
+          }} /></div>
           <ChoiceSelect<Scope> label={copy.projectsRefsScope(locale, { which: 'all' })} value={scope ?? ''} choices={([['', 'all'], ...categories.map((which) => [which, which] as const)] as const).map(([value, which]) => ({ value, words: copy.projectsRefsScope(locale, { which }) }))} choose={(next) => void refs.show(next || undefined, typed.trim())} />
         </div>
         {list && shown.length === 0 && <EmptyState title={typed ? copy.projectsNothingMatches(locale) : copy.projectsRefsEmpty(locale)} line={typed ? copy.projectsRefsNoMatch(locale) : copy.projectsRefsEmptyLine(locale)} />}

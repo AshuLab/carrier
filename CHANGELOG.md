@@ -50,6 +50,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The light round the counts of a session's header also turns while a process, a provider run or a session it started goes on.
 - The words and the lines of a diagram in the chat are easier to read.
 - The rows of Settings › Dictation in the Mac app have an icon each, as in Server and Providers, and the titles of a project's page are written as everywhere else, no longer in capitals.
+- The projects in Settings › Projects of the Mac app show their color at rest, not only under the pointer.
 
 ## [0.45.0] - 2026-12-28
 

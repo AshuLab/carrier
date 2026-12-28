@@ -71,13 +71,14 @@ export function lookVariables({ 'appearance.theme': theme, 'appearance.accent': 
   const main = accentOf(chosen) ?? colors.accent ?? system;
   const { window, sidebar } = surfacesOf({ 'appearance.theme': theme, 'appearance.tint': tint }, scheme);
   const ink = scheme === 'dark' ? '#ffffff' : '#000000';
+  // a line lets through what is under it, or it is lost over a card
   const raised = scheme === 'dark' ? mix(window, ink, 6) : mix(window, '#ffffff', 60);
   return {
     ...((theme !== 'carrier' || tint !== 'off') && {
       '--background': window, '--card': raised, '--popover': raised,
       '--muted': mix(window, ink, 11), '--secondary': mix(window, ink, 11), '--accent': mix(window, ink, 11),
-      '--muted-foreground': mix(window, ink, 64), '--border': mix(window, ink, 12), '--input': mix(window, ink, 17),
-      '--sidebar': sidebar, '--sidebar-accent': mix(sidebar, ink, 8), '--sidebar-border': mix(sidebar, ink, 10),
+      '--muted-foreground': mix(window, ink, 64), '--border': mix('transparent', ink, 12), '--input': mix(window, ink, 17),
+      '--sidebar': sidebar, '--sidebar-accent': mix(sidebar, ink, 8), '--sidebar-border': mix('transparent', ink, 10),
     }),
     '--primary': main, '--primary-foreground': inkOn(main), '--ring': main,
   };

@@ -55,6 +55,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `Tile` | The icon at the left of a row | An icon in a line of text |
 | `TailscaleMark` | What goes through Tailscale | |
 | `Figure`, `Bars`, `Meter`, `Slots` | A number with its name (`isMain` for the one that matters most), columns over time, how much is used, places taken or steps done, with how the `next` one is | |
+| `ShareBar`, `ShareDot` | The parts of one whole, as wide as their share; each has its dot before its figure, in the rows under it | How much of a limit is used (`Meter`) |
 | `CodePanel` | Code, output or a drawing in a box with a band: what it is, a `note`, its `actions` and Copy | Code among words (`chipLook`) |
 | `chipLook` | Code and links among the words of a chat | A state or a tag (`Badge`) |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |

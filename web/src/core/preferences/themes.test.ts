@@ -11,7 +11,7 @@ test("Carrier's own theme changes nothing but the accent, which is the system's 
   expect(lookVariables({ 'appearance.theme': 'carrier', 'appearance.tint': 'off' }, 'dark')).toEqual({ '--primary': '#0a84ff', '--primary-foreground': '#ffffff', '--ring': '#0a84ff' });
   expect(lookVariables({ 'appearance.theme': 'carrier', 'appearance.tint': 'off' }, 'dark', '#ff9f0a')).toMatchObject({ '--primary': '#ff9f0a' });
   expect(lookVariables({ 'appearance.theme': 'carrier', 'appearance.accent': 'orange', 'appearance.tint': 'off' }, 'dark')).toEqual({ '--primary': '#ff9f0a', '--primary-foreground': '#000000', '--ring': '#ff9f0a' });
-  expect(lookVariables({ 'appearance.theme': 'nord', 'appearance.accent': undefined, 'appearance.tint': 'off' }, 'dark')).toMatchObject({ '--background': '#2e3440', '--primary': '#88c0d0' });
+  expect(lookVariables({ 'appearance.theme': 'nord', 'appearance.accent': undefined, 'appearance.tint': 'off' }, 'dark')).toMatchObject({ '--background': '#2e3440', '--primary': '#88c0d0', '--border': 'color-mix(in oklab, transparent, #ffffff 12%)' });
 });
 
 test('an accent is one of ours or a whole color, and what is written on it is read', () => {

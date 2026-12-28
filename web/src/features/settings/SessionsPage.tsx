@@ -8,6 +8,7 @@ import { LOCAL } from '../../core/app/hosts.ts';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { useResource } from '../useResource.ts';
 import { ModelChoice } from './ModelChoice.tsx';
+import { agesLine } from './session-ages.ts';
 import type { SettingsProps } from './settings-props.ts';
 import { useAgentOptions } from '../useAgentOptions.ts';
 
@@ -35,9 +36,10 @@ export function SessionsPage({ settings, hosts }: SettingsProps) {
     const kept = Object.entries({ agent, model, effort, workIn, ...next }).filter(([, one]) => one);
     change(key, { newSession: { ...Object.fromEntries(kept), ...(Object.keys(access).length > 0 && { access }) } });
   };
-  const age = (key: Age, title: string, detail: string) => (
-    <Row title={title} detail={detail} problem={problem(key)}>
-      <ChoiceSelect<number | 'never'> label={title} value={now[key]} choices={[...ages.map((days) => ({ value: days, words: copy.updatesDelay(locale, { days }) })), ...(typeof now[key] === 'number' && !ages.includes(now[key]) ? [{ value: now[key], words: copy.updatesDelay(locale, { days: now[key] }) }] : []), { value: 'never' as const, words: copy.sessionsSettingsNever(locale) }]} choose={(days) => change(key, { [key]: days })} />
+  /** Deleting comes after archiving, so it takes only longer ages, and none while nothing is archived. */
+  const age = (key: Age, title: string, detail: string, archived?: number | 'never') => (
+    <Row title={title} detail={archived === 'never' ? copy.sessionAgeDeleteOff(locale) : detail} problem={problem(key)}>
+      <ChoiceSelect<number | 'never'> label={title} disabled={archived === 'never'} value={now[key]} choices={[...ages.filter((days) => days === now[key] || typeof archived !== 'number' || days > archived).map((days) => ({ value: days, words: copy.updatesDelay(locale, { days }) })), ...(typeof now[key] === 'number' && !ages.includes(now[key]) ? [{ value: now[key], words: copy.updatesDelay(locale, { days: now[key] }) }] : []), { value: 'never' as const, words: copy.sessionsSettingsNever(locale) }]} choose={(days) => change(key, { [key]: days })} />
     </Row>
   );
   return (
@@ -63,13 +65,13 @@ export function SessionsPage({ settings, hosts }: SettingsProps) {
           <ChoiceSelect label={copy.sessionsSettingsSleepAfter(locale)} value={now.idleCloseMinutes} choices={[10, 30, 60].map((minutes) => ({ value: minutes, words: `${minutes} ${copy.behaviorUnit(locale, { which: 'minutes' })}` }))} choose={(minutes) => change('idleCloseMinutes', { idleCloseMinutes: minutes })} />
         </Row>
       </RowGroup>
-      <RowGroup title={copy.sessionsSettingsArchiveAndDelete(locale)} note={copy.sessionsSettingsArchiveFooter(locale)}>
+      <RowGroup title={copy.sessionsSettingsArchiveAndDelete(locale)} note={[agesLine(now.archiveAfterDays, now.deleteAfterDays, new Date(), locale), ...(now.archiveAfterDays === 'never' ? [] : [copy.sessionsSettingsArchiveFooter(locale)])].join(' ')}>
         {age('archiveAfterDays', copy.sessionsSettingsArchiveAfter(locale), copy.sessionsSettingsArchiveAfterDetail(locale))}
-        {age('deleteAfterDays', copy.sessionsSettingsDeleteAfter(locale), copy.sessionsSettingsDeleteAfterDetail(locale))}
+        {age('deleteAfterDays', copy.sessionsSettingsDeleteAfter(locale), copy.sessionsSettingsDeleteAfterDetail(locale), now.archiveAfterDays)}
       </RowGroup>
-      <RowGroup title={copy.sessionsSettingsScratch(locale)} note={copy.sessionsSettingsScratchFooter(locale)}>
+      <RowGroup title={copy.sessionsSettingsScratch(locale)} note={`${agesLine(now.scratchArchiveAfterDays, now.scratchDeleteAfterDays, new Date(), locale)} ${copy.sessionsSettingsScratchFooter(locale)}`}>
         {age('scratchArchiveAfterDays', copy.sessionsSettingsArchiveAfter(locale), copy.sessionsSettingsScratchArchiveAfterDetail(locale))}
-        {age('scratchDeleteAfterDays', copy.sessionsSettingsDeleteAfter(locale), copy.sessionsSettingsScratchDeleteAfterDetail(locale))}
+        {age('scratchDeleteAfterDays', copy.sessionsSettingsDeleteAfter(locale), copy.sessionsSettingsScratchDeleteAfterDetail(locale), now.scratchArchiveAfterDays)}
       </RowGroup>
     </>
   );

@@ -96,7 +96,7 @@ export function ShownFile({ state, explorer, preferences, mention, openHere }: P
         >{copy.explorerFileChangedTitle(locale)}</Notice>
       )}
       {folder ? <FolderList path={path} state={state} explorer={explorer} />
-        : tab === 'changes' ? <ChangeList diff={diff} path={path} />
+        : tab === 'changes' ? <ChangeList diff={diff} path={path} showSecret={() => void explorer.showSecret()} />
         : isDrawn ? <div className="min-h-0 flex-1 overflow-y-auto p-4"><Markdown text={text} /></div>
         : text !== undefined ? <LineList rows={rows} lines={lines} pick={setLines} match={match} cut={isCut === true} />
         : file === undefined && fileProblem === undefined ? <EmptyState isLoading title={copy.explorerFileLoadingTitle(locale)} line={copy.explorerFileLoadingLine(locale)} />

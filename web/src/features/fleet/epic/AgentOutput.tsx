@@ -14,6 +14,7 @@ import { durationWords } from '../../chat/figures.ts';
 import { widthOf } from '../../chat/Feed.tsx';
 import { Execution } from './Execution.tsx';
 import { QueuedPlan } from './QueuedPlan.tsx';
+import { StartingSteps } from './StartingSteps.tsx';
 import { StoppedNotice } from './StoppedNotice.tsx';
 import { earlierWords, SHOWN } from './execution-words.ts';
 
@@ -34,6 +35,7 @@ export function AgentOutput(props: Props) {
 function Agents({ fleet, row, snapshot, detail, chosen, sessions, refused }: Props) {
   if (row.state === 'waiting') return <><EmptyState icon={<HourglassIcon />} title={copy.emptyWaitingForSlotTitle(locale)} line={copy.emptyWaitingForSlotLine(locale)} /><QueuedPlan row={row} snapshot={snapshot} /></>;
   if (sessions === undefined) return refused ? <Problem>{refused}</Problem> : <EmptyState isLoading title={copy.epicsLoadingTitle(locale)} line={copy.epicsLoadingLine(locale)} />;
+  if (sessions.length === 0 && row.state === 'running' && (row.epic.stage ?? 'ship') === 'ship') return <StartingSteps epic={row.epic} detail={detail} chosen={chosen} />;
   if (sessions.length === 0) return <EmptyState icon={<TerminalIcon />} title={copy.emptyNoActivityTitle(locale)} line={copy.emptyNoActivityLine(locale)} />;
   const [earlier, recent] = [sessions.slice(0, -SHOWN), sessions.slice(-SHOWN)];
   const draw = (one: EpicSession) => {

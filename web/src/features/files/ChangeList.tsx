@@ -1,7 +1,10 @@
 import { cn } from 'cn';
 import { useContext } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { FileMark } from '@/components/FileMark';
 import { CodeReading } from '@/components/CodeText';
 import { PieceLook } from '@/components/look';
+import { Button } from '@/components/ui/button';
 import * as copy from '../../core/copy/copy.generated.ts';
 import { diffPairs, type DiffLine } from '../../core/files/diff-pairs.ts';
 import type { ExplorerState } from '../../core/files/explorer.ts';
@@ -13,10 +16,20 @@ const wrapped = 'whitespace-pre-wrap wrap-anywhere';
 const names = { '+': copy.explorerRowAdded(locale), '-': copy.explorerRowDeleted(locale) };
 
 /** What changed in a file since the session began, in one column or side by side, where a half is narrow and its lines always wrap. */
-export function ChangeList({ diff, path }: { diff: ExplorerState['diff']; path: string }) {
+export function ChangeList({ diff, path, showSecret }: { diff: ExplorerState['diff']; path: string; /** Asks for changes held back because they can have a secret. */ showSecret?(): void }) {
   const { diffs } = useContext(PieceLook);
   const { wrap } = useContext(CodeReading);
-  if (diff === undefined || diff.rows.length === 0) return <p className="p-3 text-muted-foreground">{diff === undefined ? copy.explorerDiffLoadingTitle(locale) : (diff.note ?? copy.explorerDiffNoChangesLine(locale, { name: nameOf(path) }))}</p>;
+  if (diff === undefined) return <EmptyState isLoading title={copy.explorerDiffLoadingTitle(locale)} line={copy.explorerDiffLoadingLine(locale)} />;
+  if (diff.rows.length === 0) {
+    const name = nameOf(path);
+    const [title, line] = {
+      binary: [copy.explorerDiffBinaryTitle(locale), copy.explorerDiffBinaryLine(locale)],
+      'too-big': [copy.explorerDiffTooBigTitle(locale), copy.explorerDiffTooBigLine(locale)],
+      secret: [copy.explorerDiffSecretTitle(locale), copy.explorerDiffSecretLine(locale, { name })],
+      'no-changes': [copy.explorerDiffNoChangesTitle(locale), copy.explorerDiffNoChangesLine(locale, { name })],
+    }[diff.note ?? 'no-changes'];
+    return <EmptyState icon={<FileMark path={path} />} title={title} line={line}>{diff.note === 'secret' && showSecret && <Button size="sm" variant="outline" onClick={showSecret}>{copy.explorerSecretShow(locale)}</Button>}</EmptyState>;
+  }
   return (
     <div className="min-h-0 flex-1 overflow-auto py-1 font-mono text-(length:--code-size) leading-(--code-line)" tabIndex={0}>
       {diffs === 'unified' ? diff.rows.map((row, at) => <Line key={at} row={row} className={cn('[content-visibility:auto]', wrap ? wrapped : 'w-max min-w-full')} />) : (

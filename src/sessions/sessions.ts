@@ -14,7 +14,7 @@ import { callAge, type ChatAgent, type NewSessionDefaults, scratchAges, type Ses
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { SessionsDb } from './db.ts';
-import { checkFolder, checkNewSessionFolder, checkProjectFolder } from './folder.ts';
+import { checkFolder, checkNewSessionFolder, checkProjectFolder, repositoryKey } from './folder.ts';
 import { buildHandoff, wakeText } from './handoff.ts';
 import { chatInstructions } from './instructions.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
@@ -63,7 +63,7 @@ import { createSessionData } from './session-data.ts';
 import { githubWorkOf } from './shell-effects.ts';
 import { clearWorktree, createWorktree, deleteWorktree, detachedUnpushed, folderBytes, headDetached, hiddenWork, isAncestor, isWorktreeFolder, listWorktrees, previewMain, previewWorktree, REMOVE_TIMEOUT_MS, removeWorktree, restoreWorktree } from './worktree.ts';
 import { BRANCH_PREFIX, worktreesDir } from './names.ts';
-import { checkout, FETCH_FRESH_MS, fetchFolder, inspectFolder, projectOfRepository } from './workspace.ts';
+import { checkout, FETCH_FRESH_MS, fetchFolder, inspectFolder, projectOfRepository, resolveOrigin } from './workspace.ts';
 
 const log = createScopedLogger('sessions');
 
@@ -170,7 +170,7 @@ export type PendingApproval = { approvalId: string; tool: string; arg?: string; 
 /** A session whose agent process runs: what is only true while it does. */
 
 /** What another host asks to create here (`createSession`). */
-export type FromHost = { task: string; account: string; model?: string; effort?: string; project?: string; origin: { serverId: string; sessionId: string }; requestId: string };
+export type FromHost = { task: string; account: string; model?: string; effort?: string; project?: string; /** The creator's GitHub repository, `owner/name`; sent only with no `project`. */ repository?: string; origin: { serverId: string; sessionId: string }; requestId: string };
 
 /** A turn in progress: when it began, its own tool calls, whether anything ran in it (its subagents' too), the shell commands still running by call id, and the ones that ended well. */
 type Turn = {
@@ -2225,31 +2225,55 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     },
   });
 
+  /** The GitHub repository of a session as `owner/name`, so nothing else of its `origin` reaches another host; a scratch session has none. */
+  async function repositoryOf(sessionId: string): Promise<string | undefined> {
+    const { scratch, worktreeBase, folder } = row(sessionId);
+    if (scratch) return undefined;
+    const url = await git.run(worktreeBase ?? folder, ['remote', 'get-url', 'origin']);
+    const found = url.ok ? await resolveOrigin(git, url.out) : null;
+    return found === null ? undefined : (repositoryKey(`${found.owner}/${found.name}`) ?? undefined);
+  }
+
   /** `createSession` with another host: its account, left out, is the one of the caller's name there. */
-  const createSessionOn = (host: AllowedHost, callerId: string, { account, ...args }: Omit<CreateElsewhere, 'account'> & { account?: string }) => elsewhere.create(callerId, host, { ...args, account: account ?? row(callerId).agent });
+  const createSessionOn = async (host: AllowedHost, callerId: string, { account, ...args }: Omit<CreateElsewhere, 'account' | 'repository'> & { account?: string }) => {
+    const repository = args.project === undefined ? await repositoryOf(callerId) : undefined;
+    return elsewhere.create(callerId, host, { ...args, account: account ?? row(callerId).agent, ...(repository !== undefined && { repository }) });
+  };
 
   /** What this host names a refusal's alternatives with. */
   const named = (names: string[]) => names.join(', ') || 'none';
 
-  /** The registered project another host's creator names, or this host's projects in the refusal. */
-  const projectFor = (project: string | undefined): { folder: string; defaults?: ProjectDefaults } => {
+  /** The registered project another host's creator names, else the only one of its repository; or this host's projects in the refusal. */
+  const projectFor = async (project: string | undefined, repository: string | undefined): Promise<{ folder: string; defaults?: ProjectDefaults }> => {
     const file = readProjectsFile();
     if (file.ok === false) throw refusal(file.errors[0]!);
     const entries = file.projects;
     const projects = () => named(entries.filter((entry) => entry.hidden !== true).map((entry) => `${entry.name ?? basename(entry.path)} (${entry.path})`));
-    if (project === undefined) throw new ChatRefused('session.fromHost.projectMissing', `With no project nothing is created: name one of the projects of that host: ${projects()}`, { projects: projects() });
     let folder: string;
-    try {
-      folder = resolveProject(project);
-    } catch (error) {
-      if (error instanceof ChatRefused === false || error.code !== 'project.unknown') throw error;
-      throw new ChatRefused('session.fromHost.projectUnknown', `That host has no registered project named or located at "${project}"; it has: ${projects()}`, { project, projects: projects() });
+    if (project === undefined) {
+      if (repository === undefined) throw new ChatRefused('session.fromHost.projectMissing', `With no project, and no GitHub repository of the asking session to match, nothing is created: name one of the projects of that host: ${projects()}`, { projects: projects() });
+      const matches = new Set<string>();
+      for (const entry of entries) {
+        const match = await projectOfRepository(git, repository, [entry]);
+        if (match !== undefined) matches.add(match);
+      }
+      const [match, ...more] = matches;
+      if (match === undefined) throw new ChatRefused('session.fromHost.repositoryNone', `That host has no registered project of the repository "${repository}"; name one of its projects: ${projects()}`, { repository, projects: projects() });
+      if (more.length > 0) throw new ChatRefused('session.fromHost.repositorySeveral', `That host has several registered projects of the repository "${repository}"; name one of its projects: ${projects()}`, { repository, projects: projects() });
+      folder = match;
+    } else {
+      try {
+        folder = resolveProject(project);
+      } catch (error) {
+        if (error instanceof ChatRefused === false || error.code !== 'project.unknown') throw error;
+        throw new ChatRefused('session.fromHost.projectUnknown', `That host has no registered project named or located at "${project}"; it has: ${projects()}`, { project, projects: projects() });
+      }
     }
     return { folder, defaults: entries.find((entry) => expandHome(entry.path) === folder)?.defaults };
   };
 
   /** A session for a session of another host, by this host's own rules: it starts as one the person opens here, in a worktree of its own in a repository. */
-  const createForHost = async ({ task, account, model, effort, project, origin, requestId }: FromHost) => {
+  const createForHost = async ({ task, account, model, effort, project, repository: wanted, origin, requestId }: FromHost) => {
     const agents = listAgents();
     const found = agents.find((candidate) => candidate.name === account);
     if (found === undefined) {
@@ -2261,14 +2285,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       throw new ChatRefused('session.fromHost.accountNotFound', `The program of the account "${account}" is not found on that host; the accounts whose program is there: ${accounts}`, { account, accounts });
     }
     driveable(launchOf(listed().find((candidate) => candidate.name === account)!).harness, account);
-    const { folder, defaults } = projectFor(project);
+    const { folder, defaults } = await projectFor(project, wanted);
     if (model !== undefined) await checkModel(account, model);
     if (effort !== undefined) await checkEffort(account, effort);
     const repository = inRepository(folder) ? await inspectFolder(git, folder) : undefined;
     const branch = repository?.defaultBranch ?? repository?.branch ?? undefined;
     // never in the project's own folder: a repository with nothing to cut a worktree from takes no session
     // `repository` and not `repository.git`: git answers that a folder it rejects (another owner) is no repository
-    if (repository !== undefined && branch === undefined) throw new ChatRefused('session.fromHost.noBranch', `The project "${project}" has no branch to cut a worktree from, or git cannot read it`, { project: project! });
+    if (repository !== undefined && branch === undefined) throw new ChatRefused('session.fromHost.noBranch', `The project "${project ?? folder}" has no branch to cut a worktree from, or git cannot read it`, { project: project ?? folder });
     // what the app gives a new session the person opens (`startForNewSession`): a project that names an agent gives its model and reasoning to that account, and its access to any
     const general = ages().newSession;
     const start = defaults?.agent === undefined ? general : { agent: defaults.agent, model: defaults.model, effort: defaults.effort, access: { ...general?.access, ...defaults.access } };

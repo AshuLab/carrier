@@ -1008,6 +1008,18 @@
       "projects": "example"
     }
   },
+  "session.fromHost.repositoryNone": {
+    "params": {
+      "projects": "example",
+      "repository": "example"
+    }
+  },
+  "session.fromHost.repositorySeveral": {
+    "params": {
+      "projects": "example",
+      "repository": "example"
+    }
+  },
   "session.gone": {
     "params": {}
   },

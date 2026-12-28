@@ -5,7 +5,7 @@
 An agent can start a session on another of your hosts: to free this Mac, to use an account only that machine has, or to go on with the laptop closed.
 It can use only a host you allowed. You allow one by naming it with `@` in your message.
 
-Ask for it in your message: "have `@Astra` build it on `@Mac mini`, in the shop project".
+Ask for it in your message: "have `@Astra` build it on `@Mac mini`".
 
 ## What the agent checks first
 
@@ -15,7 +15,9 @@ When something is missing, it says what that host has instead and waits for you.
 ## Where the session works
 
 The new session is in that host's list, and you open it there.
-The project must be one registered on that host, and the agent names it.
+The project must be one registered on that host.
+When you name none, it is the one there with the same GitHub repository as the session that asks, written as https or ssh; a fork is another repository.
+When none or several have it, or the session that asks has no GitHub repository, such as a scratch session, nothing is created and the agent asks you which project.
 In a git repository the session works in a new worktree cut from the default branch, never in the project's own folder.
 
 ## Its permissions

@@ -106919,13 +106919,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With no project nothing is created: name one of the projects of that host: %1$@"
+            "value": "With no project, and no GitHub repository of the asking session to match, nothing is created: name one of the projects of that host: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin proyecto no se crea nada: indica uno de los proyectos de ese host: %1$@"
+            "value": "Sin proyecto, y sin un repositorio de GitHub de la sesión que lo pide con el que coincidir, no se crea nada: indica uno de los proyectos de ese host: %1$@"
           }
         }
       }
@@ -106943,6 +106943,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ese host no tiene un proyecto registrado con el nombre o la carpeta \"%1$@\"; tiene: %2$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.repositoryNone %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host has no registered project of the repository \"%1$@\"; name one of its projects: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host no tiene ningún proyecto registrado del repositorio \"%1$@\"; indica uno de sus proyectos: %2$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.repositorySeveral %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host has several registered projects of the repository \"%1$@\"; name one of its projects: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host tiene varios proyectos registrados del repositorio \"%1$@\"; indica uno de sus proyectos: %2$@"
           }
         }
       }

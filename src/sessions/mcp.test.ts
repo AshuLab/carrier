@@ -1068,9 +1068,9 @@ test('session_create on another host creates there, and what is missing creates 
     expect(await nothing({ project: 'Site' })).toBe(`That host has no registered project named or located at "Site"; it has: App (${project})`);
     expect(await nothing({ project: undefined })).toBe(`With no project nothing is created: name one of the projects of that host: App (${project})`);
     mini.unreachable = 'unreachable';
-    expect(await nothing({})).toBe('That host does not answer at this address');
+    expect(await nothing({})).toBe('That host does not answer at this address; host_list says which hosts can take it');
     mini.unreachable = 'incompatible';
-    expect(await nothing({})).toBe('That host runs a version of Carrier that does not fit this one; update both');
+    expect(await nothing({})).toBe('That host runs a version of Carrier that does not fit this one; update both; host_list says which hosts can take it');
     expect(farDb.$client.prepare('select count(*) n from sessions').get()).toEqual({ n: 0 });
     mini.unreachable = undefined;
     const { text } = await ask({});

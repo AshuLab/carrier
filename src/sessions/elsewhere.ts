@@ -121,7 +121,12 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard }:
             },
             CREATE_BOUND_MS,
           );
-        const nothing = (error: unknown) => (error instanceof ChatRefused ? new ChatRefused('host.createdNothing', `Nothing was created on "${host.name}": ${error.message}`, { host: host.name, reason: error.message }) : error);
+        const nothing = (error: unknown) => {
+          if (error instanceof ChatRefused === false) return error;
+          // a refusal of that host says what it has; a host that cannot be used leaves the others
+          const reason = error.code === 'host.refused' ? error.message : `${error.message}; host_list says which hosts can take it`;
+          return new ChatRefused('host.createdNothing', `Nothing was created on "${host.name}": ${reason}`, { host: host.name, reason });
+        };
         const unknown = () => new ChatRefused('host.createUnknown', `"${host.name}" did not answer after it was asked, so the session may exist there; repeat the call with requestId "${requestId}" to get it without creating a second one`, { host: host.name, requestId });
         const codeOf = (error: unknown) => (error instanceof ChatRefused ? error.code : undefined);
         const reply = await send()

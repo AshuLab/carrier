@@ -6437,10 +6437,10 @@ describe('a session on another host', () => {
     s.db.update(schemaSessions).set({ call: false }).where(eq(schemaSessions.id, me)).run();
     const host = mini.answers;
     mini.unreachable = 'unreachable';
-    await expect(create(me)).rejects.toMatchObject({ code: 'host.createdNothing', message: 'Nothing was created on "Mini": That host does not answer at this address' });
+    await expect(create(me)).rejects.toMatchObject({ code: 'host.createdNothing', message: 'Nothing was created on "Mini": That host does not answer at this address; host_list says which hosts can take it' });
     mini.unreachable = undefined;
     mini.answers = { ...host, offers: () => ({ agents: [] }) };
-    await expect(create(me)).rejects.toMatchObject({ code: 'host.createdNothing', message: 'Nothing was created on "Mini": That host runs a version of Carrier that does not fit this one; update both' });
+    await expect(create(me)).rejects.toMatchObject({ code: 'host.createdNothing', message: 'Nothing was created on "Mini": That host runs a version of Carrier that does not fit this one; update both; host_list says which hosts can take it' });
     mini.answers = { ...host, createSession: () => Promise.reject(new RequestRefused('There is no account named "main" on that host; it has: astra', 'session.fromHost.accountUnknown')) };
     await expect(create(me)).rejects.toMatchObject({ code: 'host.createdNothing', message: 'Nothing was created on "Mini": There is no account named "main" on that host; it has: astra' });
     expect(sent()).toHaveLength(1);

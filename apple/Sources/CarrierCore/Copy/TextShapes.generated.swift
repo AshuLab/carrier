@@ -127,6 +127,7 @@ host.blocked||=
 host.down||=
 host.incompatible||=
 host.itself||=
+host.listUnavailable||=
 host.listUnreadable||=path:s
 host.notAllowed||=host:s
 host.otherServer||=

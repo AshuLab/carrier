@@ -394,19 +394,29 @@ export class FakeRemoteHost {
       end();
     };
     this.open.set(close, notice);
+    // as the real service does, the requests of one connection are answered one at a time
+    let replies: Promise<unknown> = Promise.resolve();
     return {
       serverId: this.serverId,
       version: this.version,
       closed,
       close,
       request: async (cmd, fields = {}) => {
-        if (this.open.has(close) === false) throw new HostUnreachable('unreachable');
+        const alive = () => {
+          if (this.open.has(close) === false) throw new HostUnreachable('unreachable');
+        };
+        alive();
         this.requests.push({ cmd, fields });
-        const answer = this.answers[cmd];
-        if (answer === undefined) throw new RequestRefused('invalid request', 'request.invalid');
-        const data = await Promise.race([answer(fields), closed]);
-        if (this.open.has(close) === false) throw new HostUnreachable('unreachable');
-        return data;
+        const reply = replies.then(async () => {
+          alive();
+          const answer = this.answers[cmd];
+          if (answer === undefined) throw new RequestRefused('invalid request', 'request.invalid');
+          const data = await Promise.race([answer(fields), closed]);
+          alive();
+          return data;
+        });
+        replies = reply.catch(() => {});
+        return reply;
       },
     };
   };

@@ -572,6 +572,7 @@
   "text.host.down": "Ese host responde, pero su servicio de sesiones no está en marcha",
   "text.host.incompatible": "Ese host tiene una versión de Carrier que no es compatible con esta; actualiza los dos",
   "text.host.itself": "Ese host es este mismo servidor",
+  "text.host.listUnavailable": "No se puede leer la lista de los otros hosts que este servidor puede usar; solo se puede usar este host hasta que la persona la arregle",
   "text.host.listUnreadable": "No se puede leer {path} como la lista de hosts permitidos; corrígelo o bórralo",
   "text.host.notAllowed": "Este servidor no puede usar un host llamado \"{host}\"; la persona puede permitirlo nombrándolo con @",
   "text.host.otherServer": "En esa dirección responde otro servidor",

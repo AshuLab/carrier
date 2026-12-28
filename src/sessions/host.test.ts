@@ -785,7 +785,6 @@ test('a host whose MCP cannot bind keeps running: sessions open without it and s
   client.close();
 });
 
-/** A raw line client of the sessions socket: what it is sent, in order, notices and replies alike. */
 test('the agents are given the hosts this server may use', async () => {
   const serverId = '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d';
   const allowed = sessionsPlacesOf(root).allowedHosts;
@@ -800,6 +799,7 @@ test('the agents are given the hosts this server may use', async () => {
   }
 });
 
+/** A raw line client of the sessions socket: what it is sent, in order, notices and replies alike. */
 async function lines() {
   const socket = connect(join(root, 'sessions', 'state', 'sessions.sock'));
   socket.setEncoding('utf8');

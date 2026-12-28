@@ -451,6 +451,9 @@
   "host.itself": {
     "params": {}
   },
+  "host.listUnavailable": {
+    "params": {}
+  },
   "host.listUnreadable": {
     "params": {
       "path": "example"

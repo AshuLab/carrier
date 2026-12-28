@@ -217,7 +217,9 @@ The golden is `apple/Tests/Fixtures/chat-allowed-hosts.json`.
 
 The sessions MCP's `host_list`, and `account_list` and `project_list` with a `host`, ask the other host its `offers`, `agentOptions` and `listProjects` (`other-hosts.ts`).
 Each call opens a connection, checks the server id, and closes it when the answer is in.
-A host has 10 s to connect and answer (45 s with models, where one account's probe has 30 s), and `host_list` asks them all at once.
+A host has 10 s to connect and answer, and `host_list` asks them all at once.
+With models, each account's probe has its own connection and 30 s, all at once, because a host answers one connection's requests one at a time.
+While the list cannot be read, this host still answers, `host_list` says so in `problem`, and naming another is refused with `host.listUnavailable`, without the file's path.
 Every reply is checked against the shape the tool reads, and no answer holds an address or a token.
 `host` is a name or a server id: this host's own answers as when it is left out, a name two hosts share is refused with their ids (`host.ambiguous`, `host.ambiguousWithOwn`), and one that is not allowed with `host.notAllowed`.
 `session_list` and `session_create` take this host only.

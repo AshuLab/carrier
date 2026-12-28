@@ -572,6 +572,7 @@
   "text.host.down": "That host answers, but its sessions service is not running",
   "text.host.incompatible": "That host runs a version of Carrier that does not fit this one; update both",
   "text.host.itself": "That host is this server itself",
+  "text.host.listUnavailable": "The list of the other hosts this server may use cannot be read; only this host can be used until the person fixes it",
   "text.host.listUnreadable": "{path} cannot be read as the list of allowed hosts; fix it or delete it",
   "text.host.notAllowed": "This server may not use a host named \"{host}\"; the person can allow it by naming it with @",
   "text.host.otherServer": "That address answers as another server",

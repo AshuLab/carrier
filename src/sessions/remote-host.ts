@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { HostUnreachable, openRemoteSocket, type HostTarget } from '../connection/outbound/remote-socket.ts';
 import { requestTable } from '../protocol/client.ts';
 import { protocolVersion } from '../protocol/messages.ts';
@@ -5,6 +6,17 @@ import type { ChangeNotice } from './changes.ts';
 
 export { HostUnreachable, type HostTarget, type UnreachableReason } from '../connection/outbound/remote-socket.ts';
 export { RequestRefused } from '../protocol/client.ts';
+
+const word = z.string().max(4096);
+/** A notice of another host is external input: one of another shape is dropped. */
+const noticeShape: z.ZodType<ChangeNotice> = z.discriminatedUnion('topic', [
+  z.object({ event: z.literal('changed'), topic: z.literal('sessions'), rev: z.number() }),
+  z.object({ event: z.literal('changed'), topic: z.literal('session'), sessionId: word, cursor: z.number() }),
+  z.object({ event: z.literal('changed'), topic: z.literal('offers'), rev: word }),
+  z.object({ event: z.literal('changed'), topic: z.literal('projects'), rev: word }),
+  z.object({ event: z.literal('changed'), topic: z.literal('engineConfig'), rev: word }),
+  z.object({ event: z.literal('changed'), topic: z.literal('files'), sessionId: word }),
+]);
 
 /** One connection to the sessions service of another host. */
 export type HostConnection = {
@@ -44,7 +56,11 @@ export const hostConnector =
         greeted = true;
         return greet();
       }
-      if (message?.event === 'changed') return notice?.(message as ChangeNotice);
+      if (message?.event === 'changed') {
+        const heard = noticeShape.safeParse(message);
+        if (heard.success) notice?.(heard.data);
+        return;
+      }
       if (typeof message === 'object' && message !== null) table.reply(message);
     };
 

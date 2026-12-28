@@ -103392,6 +103392,23 @@
         }
       }
     },
+    "text.host.listUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of the other hosts this server may use cannot be read; only this host can be used until the person fixes it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer la lista de los otros hosts que este servidor puede usar; solo se puede usar este host hasta que la persona la arregle"
+          }
+        }
+      }
+    },
     "text.host.listUnreadable %@": {
       "extractionState": "manual",
       "localizations": {

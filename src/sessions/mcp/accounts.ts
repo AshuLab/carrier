@@ -20,16 +20,11 @@ export const accountList = defineTool({
   handler: async ({ models = false, host }, { sessionId, sessions }) => {
     const other = sessions.hosts.find(host);
     if (other !== undefined) {
-      const accounts = await sessions.hosts.ask(
-        other,
-        async (ask) => {
-          // a probe starts the agent over there; one that hangs leaves only its own account without models
-          const offer = async (agent: string) => (await ask('agentOptions', options, { agent }, 30_000)).options;
-          return Promise.all((await remoteAccounts(ask)).map(async (account) => ({ ...account, ...(models && (await listModels(offer, account.name, account.found, 'that host'))) })));
-        },
-        models ? 45_000 : undefined,
-      );
-      return { accounts };
+      const accounts = await sessions.hosts.ask(other, remoteAccounts);
+      if (models === false) return { accounts };
+      // a probe starts the agent over there, and a host answers one connection's requests one at a time: each probe has its own connection, so a hung one leaves only its own account without models
+      const offer = (agent: string) => sessions.hosts.ask(other, async (ask) => (await ask('agentOptions', options, { agent })).options, 30_000);
+      return { accounts: await Promise.all(accounts.map(async (account) => ({ ...account, ...(await listModels(offer, account.name, account.found, 'that host')) }))) };
     }
     const caller = sessions.snapshot(sessionId);
     const notOffered = sessions.delegationRefusal(sessionId);

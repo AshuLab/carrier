@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { connect } from 'node:net';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
@@ -17,7 +17,8 @@ import { delegationRefusal } from './levels.ts';
 import { hostList } from './mcp/host.ts';
 import { FakeRemoteHost } from './fake.ts';
 import { createOtherHosts } from './other-hosts.ts';
-import type { AllowedHost } from './allowed-hosts.ts';
+import { sessionsPlacesOf } from '../config/places.ts';
+import { type AllowedHost, createAllowedHosts } from './allowed-hosts.ts';
 import { RequestRefused, type ConnectHost } from './remote-host.ts';
 import { defineTool, McpSessionRegistry, startMcpServer, type McpServer, type McpSessions, type StoredEvent } from './mcp.ts';
 import { ChatRefused } from './runner.ts';
@@ -812,10 +813,10 @@ const remoteHost = (serverId: string, answers: FakeRemoteHost['answers'] = {}) =
 const offering = (...agents: { name: string; harness: string; found: boolean }[]) => ({ offers: () => ({ rev: 'r', agents: agents.map((agent) => ({ ...agent, account: agent.name })), accounts: [] }) });
 
 /** The MCP server of a host called `box` that may use `fakes`, by the name each is under. */
-async function withHosts(fakes: Record<string, FakeRemoteHost>, options: { allowed?: AllowedHost[]; connect?: ConnectHost; ownId?: string } = {}) {
+async function withHosts(fakes: Record<string, FakeRemoteHost>, options: { allowed?: AllowedHost[]; read?: () => AllowedHost[]; connect?: ConnectHost; ownId?: string } = {}) {
   const allowed = options.allowed ?? Object.entries(fakes).map(([name, fake]) => ({ serverId: fake.serverId, name, address: `ws://${name}.ts.net`, token: hostToken }));
   const connect: ConnectHost = options.connect ?? ((target, notice) => fakes[allowed.find((host) => host.address === target.address)!.name]!.connect(target, notice));
-  const hosts = createOtherHosts({ clock, name: 'box', ownId: () => options.ownId ?? null, allowed: () => allowed, connect });
+  const hosts = createOtherHosts({ clock, name: 'box', ownId: () => options.ownId ?? null, allowed: options.read ?? (() => allowed), connect });
   const own = await startMcpServer({
     registry,
     tools: [hostList, accountList, projectList],
@@ -886,7 +887,7 @@ test('a connection that opens after the answer gave up on it is closed and asked
 test('account_list of an allowed host answers its accounts, with models when asked, and nothing about provider runs', async () => {
   let hanging = false;
   const mini = remoteHost(miniId, {
-    ...offering({ name: 'codex', harness: 'codex', found: true }, { name: 'gone', harness: 'claude', found: false }, { name: 'broken', harness: 'claude', found: true }, { name: 'stuck', harness: 'claude', found: true }),
+    ...offering({ name: 'stuck', harness: 'claude', found: true }, { name: 'codex', harness: 'codex', found: true }, { name: 'gone', harness: 'claude', found: false }, { name: 'broken', harness: 'claude', found: true }),
     agentOptions: ({ agent }) => {
       if (agent === 'broken') throw new RequestRefused('no', 'agent.noRunner');
       if (agent === 'stuck') return new Promise(() => (hanging = true));
@@ -895,17 +896,18 @@ test('account_list of an allowed host answers its accounts, with models when ask
   });
   const h = await withHosts({ Mini: mini });
   try {
-    const plain = [{ name: 'codex', harness: 'codex', found: true }, { name: 'gone', harness: 'claude', found: false }, { name: 'broken', harness: 'claude', found: true }, { name: 'stuck', harness: 'claude', found: true }];
+    const plain = [{ name: 'stuck', harness: 'claude', found: true }, { name: 'codex', harness: 'codex', found: true }, { name: 'gone', harness: 'claude', found: false }, { name: 'broken', harness: 'claude', found: true }];
     expect(await h.answer('account_list', { host: 'Mini' })).toEqual({ accounts: plain });
     expect(mini.requests.map((request) => request.cmd)).toEqual(['offers']);
 
     const listing = h.answer('account_list', { host: miniId, models: true });
-    await vi.waitFor(() => expect(hanging).toBe(true));
+    // only the hung probe is still connected once the others have their answer
+    await vi.waitFor(() => expect([hanging, mini.connections]).toEqual([true, 1]));
     await clock.advance(30_000);
     expect((await listing).accounts).toEqual([
-      { ...plain[0], models: [{ id: 'gpt', label: 'GPT' }], efforts: ['low'] },
-      { ...plain[1], modelsUnavailable: 'This account is not found on that host' },
-      { ...plain[2], modelsUnavailable: 'The models of this account could not be listed' },
+      { ...plain[0], modelsUnavailable: 'The models of this account could not be listed' },
+      { ...plain[1], models: [{ id: 'gpt', label: 'GPT' }], efforts: ['low'] },
+      { ...plain[2], modelsUnavailable: 'This account is not found on that host' },
       { ...plain[3], modelsUnavailable: 'The models of this account could not be listed' },
     ]);
     expect(mini.connections).toBe(0);
@@ -989,6 +991,25 @@ test('this host is host left out, its id or its name, unless an allowed host sha
     expect((await shared.answer('account_list')).accounts).toHaveLength(1);
   } finally {
     await shared.close();
+  }
+});
+
+test('a damaged list of allowed hosts leaves this host usable and gives an agent no path to the file', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'dl-')));
+  const path = sessionsPlacesOf(root).allowedHosts;
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `{"hosts":[{"token":"${hostToken}"`);
+  const ownId = 'd0000000-0000-4000-8000-00000000000a';
+  const h = await withHosts({}, { ownId, read: createAllowedHosts({ folder: root, connect: new FakeRemoteHost().connect }).read });
+  const unreadable = 'The list of the other hosts this server may use cannot be read; only this host can be used until the person fixes it';
+  try {
+    const here = await h.answer('account_list');
+    for (const host of ['box', ownId]) expect(await h.answer('account_list', { host })).toEqual(here);
+    expect(await h.answer('host_list')).toMatchObject({ hosts: [{ name: 'box', thisHost: true }], problem: unreadable });
+    for (const name of ['account_list', 'project_list']) expect(await h.ask(name, { host: 'Mini' })).toEqual({ isError: true, text: unreadable });
+  } finally {
+    await h.close();
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

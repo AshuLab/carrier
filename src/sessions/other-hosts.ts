@@ -1,15 +1,18 @@
 import { hostname } from 'node:os';
+import { createScopedLogger } from '@ashulab/universal-logger';
 import type { z } from 'zod';
 import type { Clock } from '../orchestration/clock.ts';
 import { type AllowedHost, otherServer, unreachableRefusals } from './allowed-hosts.ts';
 import { type ConnectHost, type HostConnection, HostUnreachable, RequestRefused } from './remote-host.ts';
 import { ChatRefused } from './runner.ts';
 
+const log = createScopedLogger('sessions');
+
 /** How long another host has to be connected to and answer: under every MCP tool timeout. */
 export const hostBoundMs = 10_000;
 
-/** One request to the other host, its reply held to a shape because it is external input; `ms` bounds this one alone. */
-export type AskHost = <T>(cmd: string, shape: z.ZodType<T>, fields?: Record<string, unknown>, ms?: number) => Promise<T>;
+/** One request to the other host, its reply held to a shape because it is external input. */
+export type AskHost = <T>(cmd: string, shape: z.ZodType<T>, fields?: Record<string, unknown>) => Promise<T>;
 
 /** The hosts an agent of this server names besides this one, and how they are asked. */
 export type OtherHosts = ReturnType<typeof createOtherHosts>;
@@ -31,11 +34,28 @@ export function createOtherHosts({
   /** This server's id, or null while `carrier server` never ran here. */
   ownId?: () => string | null;
 }) {
+  const readable = (): AllowedHost[] | undefined => {
+    try {
+      return allowed();
+    } catch (error) {
+      log.warn('the list of allowed hosts cannot be read', error);
+      return undefined;
+    }
+  };
+
+  /** The allowed hosts for an agent: a list that cannot be read is refused without the path of the file, which holds their tokens. */
+  const list = (): AllowedHost[] => {
+    const hosts = readable();
+    if (hosts === undefined) throw new ChatRefused('host.listUnavailable', 'The list of the other hosts this server may use cannot be read; only this host can be used until the person fixes it');
+    return hosts;
+  };
+
   /** Whether `host` is this one: left out, its id, or its name when no allowed host has it too. */
   const isOwn = (host: string | undefined) => {
     if (host === undefined || host === ownId()) return true;
     if (host !== name) return false;
-    const ids = allowed()
+    // an unreadable list hides a namesake, and this host still answers to its name
+    const ids = (readable() ?? [])
       .filter((other) => other.name === host)
       .map((other) => other.serverId)
       .join(', ');
@@ -46,7 +66,7 @@ export function createOtherHosts({
   /** The allowed host `host` names, by name or id; undefined for this one. */
   const find = (host: string | undefined): AllowedHost | undefined => {
     if (isOwn(host)) return undefined;
-    const hosts = allowed();
+    const hosts = list();
     const byId = hosts.find((other) => other.serverId === host);
     if (byId !== undefined) return byId;
     const named = hosts.filter((other) => other.name === host);
@@ -87,9 +107,8 @@ export function createOtherHosts({
         throw new HostUnreachable('unreachable');
       }
       if (opened.serverId !== host.serverId) throw otherServer();
-      return work(async (cmd, shape, fields, limit) => {
-        const reply = opened.request(cmd, fields);
-        const data = shape.safeParse(await (limit === undefined ? reply : within(limit, reply)));
+      return work(async (cmd, shape, fields) => {
+        const data = shape.safeParse(await opened.request(cmd, fields));
         if (data.success === false) throw new ChatRefused('host.badReply', `"${host.name}" answered with something this server does not understand`, { host: host.name });
         return data.data;
       });
@@ -104,5 +123,5 @@ export function createOtherHosts({
     }
   };
 
-  return { name, allowed, isOwn, find, ask };
+  return { name, allowed: list, isOwn, find, ask };
 }

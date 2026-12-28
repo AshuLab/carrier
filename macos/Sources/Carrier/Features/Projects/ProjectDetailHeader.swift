@@ -36,7 +36,7 @@ extension ProjectDetailView {
     /// The project's icon at the page's size; under the pointer it says Change, and a click opens the colours, marks and the image chooser.
     private var iconButton: some View {
         Button { pickingIcon = true } label: {
-            ProjectIcon(tile: row.tile, images: model.iconImages, side: ProjectIcon.heroSize)
+            ProjectIcon(tile: row.tile, images: model.iconImages, side: ProjectIcon.heroSize, solid: true)
                 .overlay {
                     let shape = RoundedRectangle(cornerRadius: ProjectIcon.radius * (ProjectIcon.heroSize / ProjectIcon.size), style: .continuous)
                     shape.fill(Color.black.opacity(0.55)).overlay { Text(Copy.projectsChange()).scaledFont(12, weight: .semibold).foregroundStyle(.white) }

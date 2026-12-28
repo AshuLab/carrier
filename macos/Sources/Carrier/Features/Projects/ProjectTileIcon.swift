@@ -63,7 +63,7 @@ extension ProjectColor {
 extension ProjectIcon {
     /// The icon of a project's tile: its color (a chosen one, else the palette's at the tile's index), its mark or initials, and its picture from `images` (the pictures of the host the tile's project is on;
     /// This Mac's when not given).
-    @MainActor init(tile: ProjectTile, images: ProjectIconImages? = nil, working: Bool = false, background: Bool = false, finished: Bool = false, side: CGFloat? = nil) {
+    @MainActor init(tile: ProjectTile, images: ProjectIconImages? = nil, working: Bool = false, background: Bool = false, finished: Bool = false, side: CGFloat? = nil, solid: Bool = false) {
         let color: Color
         switch tile.color {
         case .named(let named): color = named.color
@@ -77,7 +77,7 @@ extension ProjectIcon {
             }
         self.init(
             initials: content.initials, color: color, mark: content.mark, image: tile.image.flatMap { ProjectIconImageCache.image(for: $0, in: images) },
-            working: working, background: background, finished: finished, side: side ?? ProjectIcon.size
+            working: working, background: background, finished: finished, side: side ?? ProjectIcon.size, solid: solid
         )
     }
 

@@ -226,7 +226,7 @@ struct ProjectsTabView: View {
         }
         return SettingsTabRow(
             title: row.name, detail: failed ? "" : row.line(), first: divider == false, problem: failed ? row.line() : nil, wrapsDetail: failed,
-            leading: AnyView(ProjectIcon(tile: row.tile)), titleAccessory: chip
+            leading: AnyView(ProjectIcon(tile: row.tile, solid: true)), titleAccessory: chip
         ) {
             if failed {
                 Button(Copy.projectsDismiss()) { Task { await model(of: section)?.dismissClone(clone.repo) } }
@@ -254,7 +254,7 @@ struct ProjectsTabView: View {
             if row.hidden { Badge(Copy.projectsHidden(), tone: .neutral) }
         }
         return NavigationRow(
-            title: row.name, detail: row.meta(now: now, knowsActivity: section.knowsActivity), leading: ProjectIcon(tile: row.tile, images: host?.iconImages),
+            title: row.name, detail: row.meta(now: now, knowsActivity: section.knowsActivity), leading: ProjectIcon(tile: row.tile, images: host?.iconImages, solid: true),
             first: divider == false, note: place, titleAccessory: AnyView(chips), action: { open(row, in: section) }
         ) {
             if row.pinned { Glyph(.pinFilled, size: 11, label: Copy.projectsPinned()).foregroundStyle(.secondary) }

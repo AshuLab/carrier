@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import type { CSSProperties, ReactNode } from 'react';
-import type { Preferences } from '../../core/preferences/preferences.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 
 type Style = Preferences['dictation.widget.style'];
 type Theme = Preferences['dictation.widget.theme'];

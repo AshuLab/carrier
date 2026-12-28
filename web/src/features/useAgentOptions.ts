@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { ChatOption } from '../connection/protocol.ts';
-import type { HostConnection } from '../core/host/host.ts';
+import type { ChatOption } from '../../../src/client/connection/protocol.ts';
+import type { HostConnection } from '../../../src/client/host/host.ts';
 
 export type AgentModel = Pick<ChatOption['values'][number], 'id' | 'label' | 'efforts'>;
 /** What it has before the agent says, which is not an agent that offers nothing. */

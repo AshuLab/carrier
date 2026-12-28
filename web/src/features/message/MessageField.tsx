@@ -1,10 +1,10 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { InputGroupTextarea } from '@/components/ui/input-group';
 import { returnSends } from '../../core/chat/look.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { putPaste } from '../../core/message/pasted.ts';
 import type { Recall } from '../../core/message/recall.ts';
-import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.generated.ts';
 import { HistoryRail, placeWords } from './HistoryRail.tsx';
 
 type Props = {

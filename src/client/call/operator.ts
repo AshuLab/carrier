@@ -1,5 +1,5 @@
-import type { Reference, TranscriptEvent } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
+import type { Reference, TranscriptEvent } from '../connection/protocol.ts';
+import { Refused } from '../connection/service.ts';
 import { conversationStore, type ConversationStore } from '../chat/conversation.ts';
 import * as copy from '../copy/copy.generated.ts';
 import type { Catalog } from '../host/catalog.ts';

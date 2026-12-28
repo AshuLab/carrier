@@ -1,4 +1,4 @@
-import type { SessionsReplies } from '../../connection/protocol.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
 
 // What was used, in numbers. A figure is undefined when there is nothing to work it out from; how each is written is the page's.
 

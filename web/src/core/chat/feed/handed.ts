@@ -1,5 +1,5 @@
-import type { TranscriptEvent } from '../../../connection/protocol.ts';
-import type { ListedSession } from '../../sessions/sessions.ts';
+import type { TranscriptEvent } from '../../../../../src/client/connection/protocol.ts';
+import type { ListedSession } from '../../../../../src/client/sessions/sessions.ts';
 import type { HandedOver, Of, Reading } from './rows.ts';
 
 // What a session hands to others (sessions it creates, runs it starts) and what comes back.

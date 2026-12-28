@@ -1,4 +1,4 @@
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { isListed, keyOf, needsPerson, type SessionRow } from '../sessions/rows.ts';
 import type { TrayActions, TrayFacts } from './facts.ts';
 import type { TrayIcon, TrayItem, TrayLine } from './item.ts';

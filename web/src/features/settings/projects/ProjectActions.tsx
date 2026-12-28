@@ -3,11 +3,11 @@ import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import type { ListedProject } from '../../../connection/protocol.ts';
+import type { ListedProject } from '../../../../../src/client/connection/protocol.ts';
 import { PlusIcon } from '@/components/icons';
 import { useScreenTitle } from '../screen-title.ts';
 import { projectName } from './project-words.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { Projects } from '../../../core/projects/projects.ts';
 
 const locale = navigator.language;

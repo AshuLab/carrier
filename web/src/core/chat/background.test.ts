@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import type { TranscriptEvent } from '../../connection/protocol.ts';
-import type { ListedSession } from '../sessions/sessions.ts';
+import type { TranscriptEvent } from '../../../../src/client/connection/protocol.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 import { backgroundWork } from './background.ts';
 import { answerMessage, readingsOf } from './feed/handed.ts';
 import { subagentWork } from './feed/launched.ts';

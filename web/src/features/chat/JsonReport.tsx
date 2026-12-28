@@ -1,7 +1,7 @@
 import { CheckIcon, GitBranchIcon, GitPullRequestIcon, XIcon } from '@/components/icons';
 import { WebLink } from '@/components/WebLink';
 import { Badge } from '@/components/ui/badge';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { Check, FieldValue, JsonMessage, SliceReport } from '../../core/chat/json-message.ts';
 import { Markdown } from './Markdown.tsx';
 

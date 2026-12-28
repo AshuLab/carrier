@@ -1,8 +1,8 @@
 import type { EpicActions } from '../fleet/epics/actions.ts';
 import type { Fleet } from '../fleet/fleet.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import type { FixedCommand, ShortcutCommand } from '../preferences/shortcuts.ts';
-import { lastAnswer } from '../chat/conversation.ts';
+import { lastAnswer } from '../../../../src/client/chat/conversation.ts';
 import type { AllSessions } from './all-sessions.ts';
 import type { Hosts } from './hosts.ts';
 import type { Navigation } from './navigation.ts';

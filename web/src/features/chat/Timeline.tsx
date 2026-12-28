@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useMessageScroller, useMessageScrollerVisibility } from '@/components/ui/message-scroller';
 import type { TurnMarker } from '../../core/chat/turn-markers.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const PITCH = 11;
 const ENDS = 22;

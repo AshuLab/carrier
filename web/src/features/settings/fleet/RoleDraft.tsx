@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { Identity } from '../../../core/settings/identities.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { IdentityRow, ModelRow } from './role-rows.tsx';

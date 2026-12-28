@@ -7,7 +7,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { ToolRow } from '../../core/machine/checks.ts';
 import { toolDetail, toolState } from './words.ts';
 

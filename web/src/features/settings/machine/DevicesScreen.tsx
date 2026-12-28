@@ -4,8 +4,8 @@ import { MonitorIcon, OctagonPauseIcon, SmartphoneIcon, SquareTerminalIcon } fro
 import { Problem } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import type { Sharing } from '../../../connection/protocol.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import type { Sharing } from '../../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { isTunnel } from '../../../core/machine/network-map.ts';
 import type { SharingStore } from '../../../core/machine/sharing.ts';
 import { timeAgoWords } from '../../../core/preferences/time.ts';

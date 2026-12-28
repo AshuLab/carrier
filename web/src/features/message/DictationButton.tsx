@@ -1,7 +1,7 @@
 import { MicIcon } from '@/components/icons';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { BoxDictation } from './useBoxDictation.ts';

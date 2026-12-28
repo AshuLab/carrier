@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { CheckIcon, PauseIcon, XIcon } from '@/components/icons';
 import type { ReactNode } from 'react';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { TimelineStep } from './timeline.ts';
 
 const locale = navigator.language;

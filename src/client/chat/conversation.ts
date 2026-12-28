@@ -1,5 +1,5 @@
-import type { EventsReply, Reference, TranscriptEvent } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
+import type { EventsReply, Reference, TranscriptEvent } from '../connection/protocol.ts';
+import { Refused } from '../connection/service.ts';
 import type { HostConnection } from '../host/host.ts';
 import type { HostCopies } from '../base/copies.ts';
 import { oneAtATime, store } from '../base/store.ts';

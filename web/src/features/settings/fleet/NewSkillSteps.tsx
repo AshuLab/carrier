@@ -9,7 +9,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { skillFile, skillHints, SKILL_LIMITS } from '../../../core/settings/new-skill.ts';
 import { skillInvocation, skillNameProblem, type SkillStage } from '../../../core/settings/role-skills.ts';
 import type { SkillText } from '../../../core/settings/skill-templates.ts';

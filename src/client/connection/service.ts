@@ -1,5 +1,5 @@
 import { protocolVersion, type AudioNotice, type AudioReplies, type AudioRequest, type ChangeNotice, type EngineHello, type EngineReplies, type EngineRequest, type Hello, type Reply, type SessionsReplies, type SessionsRequest, type TextParams } from './protocol.ts';
-import { codedWords } from '../core/copy/coded.ts';
+import { codedWords } from '../copy/coded.ts';
 import type { Ended, OpenTransport } from './transport.ts';
 
 /** The service said no: `code` and `params` say why, and the message says it in the language of the person, or in the service's English when it has no words for the code. */

@@ -1,8 +1,8 @@
 import { RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
-import { callVoiceModel } from '../../core/audio/models.ts';
-import { callLanguages } from '../../core/call/language.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import { callVoiceModel } from '../../../../src/client/audio/models.ts';
+import { callLanguages } from '../../../../src/client/call/language.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { useResource } from '../useResource.ts';
 import { CallNeedsNotice } from './CallNeedsNotice.tsx';
 import { CallVoices } from './CallVoices.tsx';

@@ -2,8 +2,8 @@ import { cn } from 'cn';
 import { EyeOffIcon } from '@/components/icons';
 import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
-import type { Calls } from '../../core/call/call.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import type { Calls } from '../../../../src/client/call/call.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { CallFace } from '../call/CallFace.tsx';
 import { CallRequest } from '../call/CallRequest.tsx';
 

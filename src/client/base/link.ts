@@ -1,6 +1,6 @@
-import type { ChangeNotice } from '../../connection/protocol.ts';
-import { connectService, Disconnected, type AskOf, type Service, type ServiceName } from '../../connection/service.ts';
-import type { Ended, OpenTransport } from '../../connection/transport.ts';
+import type { ChangeNotice } from '../connection/protocol.ts';
+import { connectService, Disconnected, type AskOf, type Service, type ServiceName } from '../connection/service.ts';
+import type { Ended, OpenTransport } from '../connection/transport.ts';
 import { store } from './store.ts';
 
 export type HostStatus = 'connecting' | 'connected' | Ended | 'otherVersion';

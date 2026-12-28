@@ -1,4 +1,4 @@
-import { cutQuote, tokenFor } from '../message/composing.ts';
+import { cutQuote, tokenFor } from '../../../../src/client/message/composing.ts';
 import type { SessionRow } from '../sessions/rows.ts';
 import type { Hosts } from './hosts.ts';
 import type { Navigation } from './navigation.ts';

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { AskMachine } from '../../connection/machine.ts';
-import { fakeDevices } from '../audio/fake.ts';
-import { encodeSound } from '../audio/pcm.ts';
-import { settled } from '../base/fake.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { fakeDevices } from '../../../../src/client/audio/fake.ts';
+import { encodeSound } from '../../../../src/client/audio/pcm.ts';
+import { settled } from '../../../../src/client/base/fake.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { ANYWHERE, dictation } from './dictation.ts';
 import { recordingPlayer, sendRecording } from './recording.ts';
 import type { Listen } from './session.ts';

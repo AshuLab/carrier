@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { dictation } from '../src/core/dictation/dictation.ts';
-import { preferencesStore } from '../src/core/preferences/preferences.ts';
+import { preferencesStore } from '../../src/client/preferences/preferences.ts';
 import { carrier, eventually } from './carrier.fixture.ts';
 
 test('a dictation in the page is cleaned and kept by carrier web, and deleted with its counters left', async () => {

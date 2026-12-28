@@ -7,7 +7,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
 import { NumberField } from '@/components/NumberField';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { busiest, changeFrom, figures, hoursOfDay, records, timeSaved, type Bar, type Best, type StatisticsRange } from '../../core/dictation/statistics.ts';
 import { usePreferences } from '../settings/preference-rows.tsx';
 import type { SettingsProps } from '../settings/settings-props.ts';

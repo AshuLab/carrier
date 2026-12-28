@@ -1,7 +1,7 @@
 import { AccountMark } from '@/components/AccountMark';
 import { ArrowRightIcon } from '@/components/icons';
 import type { Row } from '../../core/chat/feed/rows.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { AgentAccount } from '../../core/host/accounts.ts';
 import { modelWords } from '../fleet/epic/timeline-agents.ts';
 import { CutLine } from './Cut.tsx';

@@ -1,4 +1,4 @@
-import type { ChatOption } from '../../connection/protocol.ts';
+import type { ChatOption } from '../connection/protocol.ts';
 
 // What an agent lists before a session exists (its model, its reasoning, its access) with what the person chose over it.
 

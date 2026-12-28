@@ -1,9 +1,9 @@
-import type { Reference, SessionsReplies } from '../../connection/protocol.ts';
+import type { Reference, SessionsReplies } from '../../../../src/client/connection/protocol.ts';
 import type { Memory } from '../base/memory.ts';
-import type { HostConnection } from '../host/host.ts';
-import type { Chosen } from '../message/agent-options.ts';
-import type { AttachedFile } from '../message/attachments.ts';
-import type { ConversationStore } from './conversation.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import type { Chosen } from '../../../../src/client/message/agent-options.ts';
+import type { AttachedFile } from '../../../../src/client/message/attachments.ts';
+import type { ConversationStore } from '../../../../src/client/chat/conversation.ts';
 
 export type MessageBoxState = {
   text: string;

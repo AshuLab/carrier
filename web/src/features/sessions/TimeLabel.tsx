@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.generated.ts';
 import { timeWords } from '../../core/preferences/time.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { Timer } from '../chat/Timer.tsx';

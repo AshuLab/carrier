@@ -1,5 +1,5 @@
-import type { SessionsReplies } from '../../../connection/protocol.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import type { SessionsReplies } from '../../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 export type Account = SessionsReplies['providers']['accounts'][number];

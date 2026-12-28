@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import type { Socket } from 'node:net';
 import { createScopedLogger, LogLevel } from '@ashulab/universal-logger';
-import { Refused } from '../../web/src/connection/service.ts';
+import { Refused } from '../client/connection/service.ts';
 import { callPlacesOf } from '../config/places.ts';
 import { openLocalListener } from '../connection/local/listener.ts';
 import { installFileLogging } from '../logging/logger.ts';

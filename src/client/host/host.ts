@@ -1,5 +1,5 @@
-import type { ChangeNotice, SessionsRequest } from '../../connection/protocol.ts';
-import type { OpenTransport } from '../../connection/transport.ts';
+import type { ChangeNotice, SessionsRequest } from '../connection/protocol.ts';
+import type { OpenTransport } from '../connection/transport.ts';
 import { serviceLink } from '../base/link.ts';
 
 export type { HostStatus } from '../base/link.ts';

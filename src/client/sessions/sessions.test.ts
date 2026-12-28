@@ -4,7 +4,7 @@ import { fakeService } from '../base/fake.ts';
 import { hostConnection } from '../host/host.ts';
 import { sessionsStore } from './sessions.ts';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../apple/Tests/Fixtures/chat-list.json', import.meta.url), 'utf8')) as { sessions: { id: string }[] };
+const fixture = JSON.parse(readFileSync(new URL('../../../apple/Tests/Fixtures/chat-list.json', import.meta.url), 'utf8')) as { sessions: { id: string }[] };
 
 test('reads the list the Swift clients read; changes while it reads are one more read, and a refusal keeps what it has', async () => {
   const { open, opened } = fakeService();

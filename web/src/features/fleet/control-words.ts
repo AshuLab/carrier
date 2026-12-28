@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { Snapshot } from '../../core/fleet/epics/rows.ts';
 import type { Shown } from '../../core/fleet/kept.ts';
 import type { FleetWork } from '../../core/fleet/standing.ts';

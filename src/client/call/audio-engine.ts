@@ -1,5 +1,5 @@
-import type { Heard as CoreHeard, ModelStatus } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
+import type { Heard as CoreHeard, ModelStatus } from '../connection/protocol.ts';
+import { Refused } from '../connection/service.ts';
 import { SILENCE } from '../audio/bands.ts';
 import type { AudioClient } from '../audio/client.ts';
 import type { Microphone, Speaker } from '../audio/devices.ts';

@@ -1,13 +1,13 @@
-import { Refused } from '../../connection/service.ts';
-import { audioChoice } from '../audio/choices.ts';
-import type { AudioClient } from '../audio/client.ts';
-import { HEARD_RATE, type Microphone } from '../audio/devices.ts';
-import { lease } from '../audio/lease.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
+import { audioChoice } from '../../../../src/client/audio/choices.ts';
+import type { AudioClient } from '../../../../src/client/audio/client.ts';
+import { HEARD_RATE, type Microphone } from '../../../../src/client/audio/devices.ts';
+import { lease } from '../../../../src/client/audio/lease.ts';
 import { levelMeter } from '../audio/levels.ts';
-import { dictationModel, type HearingModel } from '../audio/models.ts';
-import { encodeSound } from '../audio/pcm.ts';
-import * as copy from '../copy/copy.generated.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import { dictationModel, type HearingModel } from '../../../../src/client/audio/models.ts';
+import { encodeSound } from '../../../../src/client/audio/pcm.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import type { Recognizer } from './dictation.ts';
 import type { Listen } from './session.ts';
 

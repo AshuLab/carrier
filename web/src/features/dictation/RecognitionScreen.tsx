@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { LOCAL } from '../../core/app/hosts.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { ModelLanguages, ModelList } from '../settings/ModelList.tsx';
 import { languageName, megabytes } from '../settings/model-words.ts';
 import { SelectRow, SwitchRow, usePreferences } from '../settings/preference-rows.tsx';

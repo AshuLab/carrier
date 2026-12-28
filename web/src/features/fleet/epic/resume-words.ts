@@ -1,5 +1,5 @@
-import { Refused } from '../../../connection/service.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import { Refused } from '../../../../../src/client/connection/service.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { attentionOf, type ActiveEpic } from '../../../core/fleet/epics/rows.ts';
 import { errorWords, raised, reasonWords, stopWords } from '../epic-words.ts';
 

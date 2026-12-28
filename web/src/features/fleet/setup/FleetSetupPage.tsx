@@ -7,7 +7,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { StepPage } from '@/components/StepPage';
 import { Button } from '@/components/ui/button';
 import type { Host } from '../../../core/app/hosts.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { SetupDraft } from '../../../core/fleet/setup/draft.ts';
 import type { SetupFacts } from '../../../core/fleet/setup/facts.ts';
 import { fleetSetup, stepsOf, type FleetSetupStore, type SetupStep } from '../../../core/fleet/setup/setup.ts';

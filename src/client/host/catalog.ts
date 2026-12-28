@@ -1,5 +1,5 @@
-import type { ListedProject, SessionsReplies } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
+import type { ListedProject, SessionsReplies } from '../connection/protocol.ts';
+import { Refused } from '../connection/service.ts';
 import type { HostConnection } from './host.ts';
 import { oneAtATime, store } from '../base/store.ts';
 

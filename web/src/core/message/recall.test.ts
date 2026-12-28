@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { AttachedFile } from './attachments.ts';
+import type { AttachedFile } from '../../../../src/client/message/attachments.ts';
 import { asideMessages, FilesGone, FilesNotKept, WrittenMeanwhile } from './aside.ts';
 import { LONG_PASTE, messageParts, putPaste, withoutPastes } from './pasted.ts';
 import { recall } from './recall.ts';

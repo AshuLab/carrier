@@ -7,9 +7,9 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/co
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
-import type { SpeakingModel } from '../../core/audio/models.ts';
-import type { CallLanguage } from '../../core/call/language.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import type { SpeakingModel } from '../../../../src/client/audio/models.ts';
+import type { CallLanguage } from '../../../../src/client/call/language.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { usePreferences } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';
 

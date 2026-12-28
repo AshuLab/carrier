@@ -1,14 +1,14 @@
 import { createScopedLogger } from '@ashulab/universal-logger';
 import type { Socket } from 'node:net';
-import type { OpenTransport } from '../../web/src/connection/transport.ts';
-import { audioClient } from '../../web/src/core/audio/client.ts';
-import { speechEngine } from '../../web/src/core/call/audio-engine.ts';
-import { callStore, phaseWords } from '../../web/src/core/call/call.ts';
-import type { CallHost } from '../../web/src/core/call/operator.ts';
-import { catalogStore } from '../../web/src/core/host/catalog.ts';
-import { hostConnection } from '../../web/src/core/host/host.ts';
-import { preferencesStore, type Memory } from '../../web/src/core/preferences/preferences.ts';
-import { sessionsStore } from '../../web/src/core/sessions/sessions.ts';
+import type { OpenTransport } from '../client/connection/transport.ts';
+import { audioClient } from '../client/audio/client.ts';
+import { speechEngine } from '../client/call/audio-engine.ts';
+import { callStore, phaseWords } from '../client/call/call.ts';
+import type { CallHost } from '../client/call/operator.ts';
+import { catalogStore } from '../client/host/catalog.ts';
+import { hostConnection } from '../client/host/host.ts';
+import { preferencesStore, type Memory } from '../client/preferences/preferences.ts';
+import { sessionsStore } from '../client/sessions/sessions.ts';
 import { ChatRefused } from '../sessions/runner.ts';
 import { phoneAudio } from './phone.ts';
 import type { CallNotice, CallRequest } from './requests.ts';
@@ -56,7 +56,7 @@ export const localTransport = (reach: (service: 'sessions' | 'audio') => Promise
 
 const LISTS_MS = 15_000;
 
-/** Holds the calls of phones, one at a time: the call is the one of the web page (`web/src/core/call`), with a phone in place of its microphone and speaker. `memory` keeps what is chosen for them. */
+/** Holds the calls of phones, one at a time: the call is the one of the web page (`src/client/call`), with a phone in place of its microphone and speaker. `memory` keeps what is chosen for them. */
 export function callService(open: OpenTransport, memory: Memory) {
   const connection = hostConnection(open);
   const host: CallHost = { connection, sessions: sessionsStore(connection), catalog: catalogStore(connection) };

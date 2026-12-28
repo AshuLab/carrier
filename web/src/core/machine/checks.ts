@@ -1,7 +1,7 @@
 import type { AskMachine } from '../../connection/machine.ts';
-import type { MachineReplies, SessionsReplies } from '../../connection/protocol.ts';
-import { oneAtATime, store } from '../base/store.ts';
-import type { HostConnection } from '../host/host.ts';
+import type { MachineReplies, SessionsReplies } from '../../../../src/client/connection/protocol.ts';
+import { oneAtATime, store } from '../../../../src/client/base/store.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 
 // What this machine needs for a session to start: the agents, `git` and, for the pull requests, `gh`. The same as the first run of the Mac app (docs/macos/onboarding.md).
 

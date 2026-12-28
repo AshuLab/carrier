@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { ToolRow } from '../../core/machine/checks.ts';
 import type { PermissionName } from '../../core/onboarding/onboarding.ts';
 

@@ -1,6 +1,6 @@
-import { Refused } from '../../../connection/service.ts';
-import { store } from '../../base/store.ts';
-import type { Catalog } from '../../host/catalog.ts';
+import { Refused } from '../../../../../src/client/connection/service.ts';
+import { store } from '../../../../../src/client/base/store.ts';
+import type { Catalog } from '../../../../../src/client/host/catalog.ts';
 import type { Settings } from '../../settings/settings.ts';
 import { creationOf, firstDraft, identitiesFor, reconciled, type Mode, type SetupDraft } from './draft.ts';
 import { setupFacts, type SetupFacts } from './facts.ts';

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ArrowLeftRightIcon, ArrowRightIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { FleetConfig, RoleRow } from '../../../core/settings/roles.ts';
 import { roleName } from './role-words.ts';
 

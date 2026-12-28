@@ -1,6 +1,6 @@
 import { toolKind } from '../../../core/chat/feed/calls.ts';
 import type { ToolKind } from '../../../core/chat/feed/rows.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { attendedOf, changesOf, grouped, isReview, reviewOf, standing, type Group, type Run } from '../../../core/fleet/epics/history.ts';
 import { identityOf } from '../../../core/fleet/epics/identity.ts';
 import { activeOf, isResting, type Snapshot } from '../../../core/fleet/epics/rows.ts';

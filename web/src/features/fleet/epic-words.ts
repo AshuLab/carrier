@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import * as words from '../../core/fleet/epics/words.ts';
 import type { ActiveEpic, EpicKey, EpicRow } from '../../core/fleet/epics/rows.ts';
 import type { FleetWork } from '../../core/fleet/standing.ts';

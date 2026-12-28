@@ -1,7 +1,7 @@
-import type { EngineRequest } from '../../../connection/protocol.ts';
-import { Refused } from '../../../connection/service.ts';
-import { saver } from '../../base/saver.ts';
-import { store } from '../../base/store.ts';
+import type { EngineRequest } from '../../../../../src/client/connection/protocol.ts';
+import { Refused } from '../../../../../src/client/connection/service.ts';
+import { saver } from '../../../../../src/client/base/saver.ts';
+import { store } from '../../../../../src/client/base/store.ts';
 import type { Fleet } from '../fleet.ts';
 import type { QuotaMove } from './quota.ts';
 import type { EpicKey, Snapshot } from './rows.ts';

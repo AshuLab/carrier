@@ -1,5 +1,5 @@
 import { Row, RowGroup } from '@/components/Rows';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { AccentChoice } from '../../look/LookChoices.tsx';
 import { schemeNames } from '../../look/look-words.ts';
 import { ThemeGallery } from '../../look/ThemeGallery.tsx';

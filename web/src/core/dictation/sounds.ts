@@ -1,7 +1,7 @@
-import { audioChoice } from '../audio/choices.ts';
-import type { Speaker } from '../audio/devices.ts';
+import { audioChoice } from '../../../../src/client/audio/choices.ts';
+import type { Speaker } from '../../../../src/client/audio/devices.ts';
 import { playTone, type ToneName } from '../audio/tones.ts';
-import type { Preferences, PreferencesStore } from '../preferences/preferences.ts';
+import type { Preferences, PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import type { DictationSession, DictationState } from './session.ts';
 
 /** What sounds when a dictation goes from one status to another: one when it begins to listen and one when it stops to go on. A cancelled one goes nowhere. */

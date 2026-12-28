@@ -1,5 +1,5 @@
-import * as copy from '../copy/copy.generated.ts';
-import type { Preferences } from './preferences.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 
 type Chosen = Pick<Preferences, 'display.timeStyle' | 'display.clock'>;
 const MINUTE = 60_000;

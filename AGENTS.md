@@ -39,6 +39,8 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `config`: the engine's `engine.json`, the accounts' `providers.json`, the projects' `projects.json` and every path of the Carrier folder (`places.ts`) ([detail](src/config/AGENTS.md), with the checklist for a new field).
 - `protocol`: what a service says to a front-end, whatever carries it ([detail](src/protocol/AGENTS.md)).
 - `connection`: how a front-end reaches a server, on the server's side: the Unix listener and the WebSockets of `carrier server` and `carrier web` ([detail](src/connection/AGENTS.md)).
+- `client`: what the web page and the calls of phones share as clients of the services, with no browser API ([detail](src/client/AGENTS.md)).
+- `call`: the calls of phones (`carrier call-host`), its own process: the call runs here and the phone is its microphone and speaker.
 - `machine`: what a front-end asks of the machine it runs on and no service answers: start Fleet, share it, its programs, the other hosts ([detail](src/machine/AGENTS.md)).
 - `sessions`: the sessions service, its own process with its own socket and database ([detail](src/sessions/AGENTS.md)).
 - `audio`: the audio core, its own process: the speech models of this machine, to hear and to speak ([detail](src/audio/AGENTS.md)).

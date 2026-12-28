@@ -1,8 +1,8 @@
 import { useState, useSyncExternalStore } from 'react';
 import { Row } from '@/components/Rows';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { comboWords, globalComboOf, globalPress } from '../../core/preferences/global-keys.ts';
-import type { Preferences } from '../../core/preferences/preferences.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 import type { GlobalKey } from '../../platform/desktop-bridge.ts';
 import { KeyRecorder } from './KeyRecorder.tsx';
 import { usePreferences } from './preference-rows.tsx';

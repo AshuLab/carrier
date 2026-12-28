@@ -1,4 +1,4 @@
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import { sessionRows, type SessionRow } from '../sessions/rows.ts';
 import type { ListHost } from '../sessions/lists.ts';
 import { shownHosts, type Hosts } from './hosts.ts';

@@ -5,7 +5,7 @@ import { Notice } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { permissionsInTheWay } from '../../core/onboarding/onboarding.ts';
 import { comboWords, globalComboOf } from '../../core/preferences/global-keys.ts';
 import { GlobalKeyRow } from '../settings/GlobalKeyRow.tsx';

@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { GitHubIcon } from '@/components/icons';
 import { Spinner } from '@/components/ui/spinner';
 import { WebLink } from '@/components/WebLink';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { EpicDetail } from '../../../core/fleet/epics/history.ts';
 import type { EpicRow } from '../../../core/fleet/epics/rows.ts';
 import { epicTitle, issueUrl, statusOf } from '../epic-words.ts';

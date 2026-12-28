@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import type { SessionsReplies } from '../../connection/protocol.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
 import { heaviestPlaces, tokenMix, totalTokens, usageFigures, usageRecords } from './figures.ts';
 import { epicLimitWatch, limitWatch } from './limits.ts';
 import { checkPrice } from './price.ts';

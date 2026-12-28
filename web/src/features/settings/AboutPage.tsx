@@ -4,7 +4,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { timeAgoWords } from '../../core/preferences/time.ts';
 import { REPOSITORY } from '../../core/app/repository.ts';
 import { updateDelays, updateWords, type Updates, type UpdatesState } from '../../core/updates/updates.ts';

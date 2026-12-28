@@ -3,7 +3,7 @@ import { Bars } from '@/components/Bars';
 import { EmptyState } from '@/components/EmptyState';
 import { RowGroup, SectionLabel } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { valueOf, type Metric } from '../../core/usage/figures.ts';
 import type { UsageState } from '../../core/usage/usage.ts';
 import { tokenWords } from '../chat/figures.ts';

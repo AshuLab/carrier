@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { preferencesStore } from '../../web/src/core/preferences/preferences.ts';
+import { preferencesStore } from '../client/preferences/preferences.ts';
 import { callSettings, settingsFile } from './settings.ts';
 
 let folder: string;

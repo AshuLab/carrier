@@ -1,4 +1,4 @@
-import type { OpenTransport } from '../../connection/transport.ts';
+import type { OpenTransport } from '../connection/transport.ts';
 
 type Request = { id: number; cmd: string; [field: string]: unknown };
 

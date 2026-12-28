@@ -5,7 +5,7 @@ import { AccountMark } from '@/components/AccountMark';
 import { Slots } from '@/components/Slots';
 import { SidebarMenuButton } from '@/components/ui/sidebar';
 import type { Host } from '../../core/app/hosts.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { EpicRow, Snapshot } from '../../core/fleet/epics/rows.ts';
 import { ProjectIcon } from '../projects/ProjectIcon.tsx';
 import { EpicPeek } from './EpicPeek.tsx';

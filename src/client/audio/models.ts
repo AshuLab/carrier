@@ -1,5 +1,5 @@
-import type { ModelStatus } from '../../connection/protocol.ts';
-import { Refused } from '../../connection/service.ts';
+import type { ModelStatus } from '../connection/protocol.ts';
+import { Refused } from '../connection/service.ts';
 import { saver } from '../base/saver.ts';
 import * as copy from '../copy/copy.generated.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';

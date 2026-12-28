@@ -1,4 +1,4 @@
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { epicRows, isResting, type ActiveEpic, type EpicRow, type Snapshot } from '../fleet/epics/rows.ts';
 import { errorWords, goesOnWords, reasonWords, runningWords, type Times } from '../fleet/epics/words.ts';
 import { canStartFleet, type Standing } from '../fleet/standing.ts';

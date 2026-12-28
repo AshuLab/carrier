@@ -1,7 +1,7 @@
 import type { AskMachine } from './machine.ts';
-import { closeCodes, type MachineReply } from './protocol.ts';
-import { Disconnected, Refused, type ServiceName } from './service.ts';
-import type { Ended, OpenTransport } from './transport.ts';
+import { closeCodes, type MachineReply } from '../../../src/client/connection/protocol.ts';
+import { Disconnected, Refused, type ServiceName } from '../../../src/client/connection/service.ts';
+import type { Ended, OpenTransport } from '../../../src/client/connection/transport.ts';
 
 // How a page reaches `carrier web`: the one place that knows of codes, the token and WebSockets.
 

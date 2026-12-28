@@ -1,6 +1,6 @@
 import { OTHER, type Ask } from '@/components/Ask';
 import type { StopAnswer, StopQuestion } from '../../core/app/commands.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 

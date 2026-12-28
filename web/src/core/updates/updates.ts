@@ -1,7 +1,7 @@
 import type { DesktopBridge, DesktopUpdate } from '../../platform/desktop-bridge.ts';
-import { store } from '../base/store.ts';
-import * as copy from '../copy/copy.generated.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;

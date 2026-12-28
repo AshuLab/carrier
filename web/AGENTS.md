@@ -25,6 +25,8 @@ A dependency only points down.
 - `src/platform/`: what the browser gives and Electron gives another way (notifications, files and copies of the chats that outlive the page, what is dropped and pasted), and the microphone and the speaker. `main.tsx` puts it together with `core`, and `desktop.ts` does it for what only the desktop app has.
   `desktop-bridge.ts` has the types of what the page can ask of [the desktop app](../desktop/AGENTS.md), and `desktop.ts` asks it.
 - `src/core/`: state and rules, with no React and no browser API, so its tests need neither. They use the fixtures the Swift tests use (`apple/Tests/Fixtures`).
+- [`../src/client/`](../src/client/AGENTS.md): the part of `core` and of `connection` that a service of Carrier uses too, so a file named below can be there.
+  A folder of the same name in both is one part of the app.
 - `src/connection/`: `transport.ts` is what carries messages, `browser.ts` the one for a page (the code, the token, the WebSocket), `service.ts` the hello, the requests and the replies over any of them. Another way in, Electron say, is another transport.
   The audio core is a service too, at `/audio` of this machine.
   `ask` takes any request of a service, with the fields and the reply Carrier gives it; `machine.ts` is the same for what is asked of the machine and not of a service.

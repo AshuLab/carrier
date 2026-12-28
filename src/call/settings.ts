@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { Refused } from '../../web/src/connection/service.ts';
-import type { AudioClient } from '../../web/src/core/audio/client.ts';
-import { callEar, callVoiceModel } from '../../web/src/core/audio/models.ts';
-import { callLanguage, callLanguages, callPhrases } from '../../web/src/core/call/language.ts';
-import { callAgents, type CallHost } from '../../web/src/core/call/operator.ts';
-import type { Memory, PreferencesStore } from '../../web/src/core/preferences/preferences.ts';
+import { Refused } from '../client/connection/service.ts';
+import type { AudioClient } from '../client/audio/client.ts';
+import { callEar, callVoiceModel } from '../client/audio/models.ts';
+import { callLanguage, callLanguages, callPhrases } from '../client/call/language.ts';
+import { callAgents, type CallHost } from '../client/call/operator.ts';
+import type { Memory, PreferencesStore } from '../client/preferences/preferences.ts';
 import { writePrivate } from '../config/private-file.ts';
 import type { CallRequest, CallSample, CallSettings } from './requests.ts';
 

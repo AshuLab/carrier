@@ -1,4 +1,4 @@
-import type { TextParams } from '../../connection/protocol.ts';
+import type { TextParams } from '../connection/protocol.ts';
 import { languageOf } from './copy.generated.ts';
 import { texts } from './texts.generated.ts';
 

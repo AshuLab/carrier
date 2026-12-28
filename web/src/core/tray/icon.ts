@@ -1,4 +1,4 @@
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { holds } from '../keep-awake/rules.ts';
 import type { TrayFacts } from './facts.ts';
 import { waiting } from './sessions.ts';

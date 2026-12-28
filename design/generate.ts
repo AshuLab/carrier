@@ -38,9 +38,9 @@ export function copyOutputs(paths: { swift: string; catalog: string; typescript:
 export const outputs: Output[] = [
   { path: 'apple/Sources/CarrierCore/Theme/Tokens.generated.swift', render: (sources) => emitTokensSwift(sources.tokens) },
   { path: 'apple/Sources/CarrierCore/Settings/Preferences.generated.swift', render: (sources) => emitPreferencesSwift(sources.preferences) },
-  { path: 'web/src/core/preferences/preferences.generated.ts', render: (sources) => emitPreferencesTypeScript(sources.preferences) },
-  { path: 'web/src/core/copy/copy.generated.ts', render: (sources) => emitTypeScript(sources.copy) },
-  { path: 'web/src/core/copy/texts.generated.ts', render: (sources) => emitTextsTypeScript(sources.copy) },
+  { path: 'src/client/preferences/preferences.generated.ts', render: (sources) => emitPreferencesTypeScript(sources.preferences) },
+  { path: 'src/client/copy/copy.generated.ts', render: (sources) => emitTypeScript(sources.copy) },
+  { path: 'src/client/copy/texts.generated.ts', render: (sources) => emitTextsTypeScript(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Copy/Copy.generated.swift', render: (sources) => emitSwift(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Copy/TextShapes.generated.swift', render: (sources) => emitTextShapes(sources.copy) },
   { path: 'apple/Sources/CarrierCore/Resources/Localizable.xcstrings', render: (sources) => emitCatalog(sources.copy) },

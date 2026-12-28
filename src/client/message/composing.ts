@@ -1,4 +1,4 @@
-import type { ChatCommand, Reference, SessionSummary } from '../../connection/protocol.ts';
+import type { ChatCommand, Reference, SessionSummary } from '../connection/protocol.ts';
 import { messageWith, splitMessage } from './attachments.ts';
 
 // The rules of the words in a message box: `/` names a command, `@` names a session or an agent, and lines that begin with `>` quote.

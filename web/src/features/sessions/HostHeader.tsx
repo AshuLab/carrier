@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { chosenHosts, setHostChoice, setHostColor } from '../../core/app/host-choices.ts';
 import { LOCAL } from '../../core/app/hosts.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { HostSection } from '../../core/sessions/lists.ts';
 import { hostIcons } from '../settings/machine/host-icons.ts';
 import type { App } from './useSessionDeeds.ts';

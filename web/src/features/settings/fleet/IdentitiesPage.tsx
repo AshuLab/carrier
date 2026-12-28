@@ -6,7 +6,7 @@ import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { identityKey, signersOf, type Signer, type Identity } from '../../../core/settings/identities.ts';
 import type { FleetConfig } from '../../../core/settings/roles.ts';
 import { useResource } from '../../useResource.ts';

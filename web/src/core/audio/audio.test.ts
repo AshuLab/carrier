@@ -1,10 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { settled } from '../base/fake.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
-import { fakeAudio, model } from './fake.ts';
-import { lease } from './lease.ts';
-import { audioModels, callEar, callNeeds, callVoiceModel, dictationModel, downloaded } from './models.ts';
-import { decodeSound, encodeSound } from './pcm.ts';
+import { settled } from '../../../../src/client/base/fake.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
+import { fakeAudio, model } from '../../../../src/client/audio/fake.ts';
+import { lease } from '../../../../src/client/audio/lease.ts';
+import { audioModels, callEar, callNeeds, callVoiceModel, dictationModel, downloaded } from '../../../../src/client/audio/models.ts';
+import { decodeSound, encodeSound } from '../../../../src/client/audio/pcm.ts';
 import { resampler } from './resample.ts';
 
 afterEach(() => void vi.useRealTimers());

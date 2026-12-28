@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { ArrowRightIcon } from '@/components/icons';
 import { Row, RowGroup } from '@/components/Rows';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 const Box = ({ title, detail, isOptional }: { title: string; detail: string; isOptional?: boolean }) => (

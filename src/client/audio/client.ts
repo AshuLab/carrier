@@ -1,6 +1,6 @@
-import type { AudioNotice, Heard, ModelStatus } from '../../connection/protocol.ts';
-import { connectService, Disconnected, type AskOf, type Service } from '../../connection/service.ts';
-import type { OpenTransport } from '../../connection/transport.ts';
+import type { AudioNotice, Heard, ModelStatus } from '../connection/protocol.ts';
+import { connectService, Disconnected, type AskOf, type Service } from '../connection/service.ts';
+import type { OpenTransport } from '../connection/transport.ts';
 import { store } from '../base/store.ts';
 
 type Stream = { heard(heard: Heard): void; lost(cause: Error): void };

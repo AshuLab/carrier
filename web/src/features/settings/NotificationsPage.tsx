@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Notice } from '@/components/Notice';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { clockWords } from '../../core/preferences/time.ts';
 import { SelectRow, SwitchRow, usePreferences } from './preference-rows.tsx';
 import type { SettingsProps } from './settings-props.ts';

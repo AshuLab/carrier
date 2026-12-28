@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { OTHER, useAsk } from '@/components/Ask';
-import type { ListedProject } from '../../../connection/protocol.ts';
+import type { ListedProject } from '../../../../../src/client/connection/protocol.ts';
 import type { Host } from '../../../core/app/hosts.ts';
-import type { PreferencesStore } from '../../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../../src/client/preferences/preferences.ts';
 import { timeAgoWords } from '../../../core/preferences/time.ts';
 import type { ProjectRef, projectRefsStore } from '../../../core/projects/project-refs.ts';
 import type { Projects } from '../../../core/projects/projects.ts';

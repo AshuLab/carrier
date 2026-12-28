@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 const [LEAST, MOST, PAGE, STEP] = [280, 800, 560, 16];
 export const sidebarWidth = (wanted: number) => Math.round(Math.max(LEAST, Math.min(wanted, MOST, innerWidth - PAGE)));

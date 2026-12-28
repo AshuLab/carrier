@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { ArrowLeftRightIcon, DownloadIcon, FolderIcon, GitBranchIcon, RefreshCwIcon, type Icon } from '@/components/icons';
 import { Row, RowGroup } from '@/components/Rows';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { SendStep } from '../../core/new-session/send-steps.ts';
 
 const locale = navigator.language;

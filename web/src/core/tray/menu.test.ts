@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import type { Snapshot } from '../fleet/epics/rows.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { sessionRows } from '../sessions/rows.ts';
-import type { ListedSession } from '../sessions/sessions.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 import type { TrayActions, TrayFacts } from './facts.ts';
 import { trayFace } from './icon.ts';
 import type { TrayItem, TrayLine } from './item.ts';

@@ -1,4 +1,4 @@
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { sharedAccount, type FleetConfig, type RoleName, type RoleProblem, type RoleRow } from '../../../core/settings/roles.ts';
 
 const locale = navigator.language;

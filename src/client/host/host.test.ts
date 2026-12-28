@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { Disconnected } from '../../connection/service.ts';
-import type { OpenTransport } from '../../connection/transport.ts';
+import { Disconnected } from '../connection/service.ts';
+import type { OpenTransport } from '../connection/transport.ts';
 import { fakeService, settled } from '../base/fake.ts';
 import { MOST_APART } from '../base/link.ts';
 import { hostConnection } from './host.ts';

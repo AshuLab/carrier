@@ -1,4 +1,4 @@
-import type { SessionsReplies } from '../../connection/protocol.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
 
 export type Quota = SessionsReplies['usage']['quotas'][number];
 export type QuotaWindow = Quota['windows'][number];

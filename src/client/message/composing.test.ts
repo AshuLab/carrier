@@ -1,6 +1,6 @@
 import { splitMessage } from './attachments.ts';
 import { expect, test } from 'vitest';
-import type { ChatCommand, Reference } from '../../connection/protocol.ts';
+import type { ChatCommand, Reference } from '../connection/protocol.ts';
 import { commandMatches, invokedCommand, joined, putWord, quoted, referencesIn, sendAction, splitQuote, tokenFor, wordAt } from './composing.ts';
 
 const command = (name: string, kind: 'skill' | 'command' = 'command', description = '') => ({ id: name, name, description, kind }) as ChatCommand;

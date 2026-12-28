@@ -1,4 +1,4 @@
-import type { Preferences } from './preferences.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.generated.ts';
 import { contrast, laid, surfacesOf, type Scheme } from './themes.ts';
 
 // The picture behind the window, the rules of the Mac app's: what the person chose, and the least blur and veil the text needs to be read over it.

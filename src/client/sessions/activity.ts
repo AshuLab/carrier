@@ -1,4 +1,4 @@
-import type { EventsReply } from '../../connection/protocol.ts';
+import type { EventsReply } from '../connection/protocol.ts';
 import type { ListedSession } from './sessions.ts';
 
 type Facts = NonNullable<EventsReply['session']>;

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { catalogStore } from '../host/catalog.ts';
+import { catalogStore } from '../../../../src/client/host/catalog.ts';
 import { askApart, beginFrom } from '../app/from-session.ts';
 import type { SessionRow } from '../sessions/rows.ts';
-import { fakeService, settled } from '../base/fake.ts';
-import { hostConnection } from '../host/host.ts';
+import { fakeService, settled } from '../../../../src/client/base/fake.ts';
+import { hostConnection } from '../../../../src/client/host/host.ts';
 import { newSessionStore } from './new-session.ts';
 import { canSend } from './state.ts';
 

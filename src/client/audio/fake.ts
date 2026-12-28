@@ -1,4 +1,4 @@
-import type { ModelStatus } from '../../connection/protocol.ts';
+import type { ModelStatus } from '../connection/protocol.ts';
 import { fakeService, settled } from '../base/fake.ts';
 import { audioClient } from './client.ts';
 import type { Microphone, Speaker } from './devices.ts';

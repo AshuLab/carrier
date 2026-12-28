@@ -1,4 +1,4 @@
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import type { Navigation, Place } from './navigation.ts';
 
 export type SidebarSectionName = 'sessions' | 'carrier' | 'archive' | 'snoozed';

@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { PieceLook } from '@/components/look';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 /** Gives every piece the icons and the shapes the person chose. */
 export function Look({ preferences, children }: { preferences: PreferencesStore; children: ReactNode }) {

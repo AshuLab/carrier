@@ -3,8 +3,8 @@ import { useAsk } from '@/components/Ask';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { pageDocument, pageHeight, pageHtml, pageLink } from '../../core/chat/pages.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { HostConnection } from '../../core/host/host.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 
 const locale = navigator.language;
 export type PageOf = { host: HostConnection; sessionId: string; page: string; title: string };

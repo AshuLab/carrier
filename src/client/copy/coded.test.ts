@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { codedWords } from './coded.ts';
 
-const golden = JSON.parse(readFileSync(new URL('../../../../apple/Tests/Fixtures/text-codes.json', import.meta.url), 'utf8')) as Record<string, { params: Record<string, string | number> }>;
+const golden = JSON.parse(readFileSync(new URL('../../../apple/Tests/Fixtures/text-codes.json', import.meta.url), 'utf8')) as Record<string, { params: Record<string, string | number> }>;
 
 test('every text code the services send has its words in both languages', () => {
   for (const [code, { params }] of Object.entries(golden)) {

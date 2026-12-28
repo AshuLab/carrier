@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { MessagesSquareIcon, SettingsIcon } from '@/components/icons';
 import { useAsk } from '@/components/Ask';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
-import type { Calls } from '../../core/call/call.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import type { Calls } from '../../../../src/client/call/call.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { CallFace } from './CallFace.tsx';
 import { CallRequest } from './CallRequest.tsx';
 

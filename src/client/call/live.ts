@@ -1,4 +1,4 @@
-import type { EventsReply } from '../../connection/protocol.ts';
+import type { EventsReply } from '../connection/protocol.ts';
 import type { ConversationStore } from '../chat/conversation.ts';
 import { activityOf } from '../sessions/activity.ts';
 import type { ListedSession } from '../sessions/sessions.ts';

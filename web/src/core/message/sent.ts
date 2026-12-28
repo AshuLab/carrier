@@ -1,5 +1,5 @@
-import type { HostConnection } from '../host/host.ts';
-import { withPaths } from './attachments.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { withPaths } from '../../../../src/client/message/attachments.ts';
 
 /** A file of a message that was sent. `kept` says where the host has it, which is under the session it was first sent in: a fork names the files of the other. */
 export type SentFile = { path: string; name: string; folder: boolean; kept?: { sessionId: string; attachment: string } };

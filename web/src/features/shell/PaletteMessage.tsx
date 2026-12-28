@@ -1,6 +1,6 @@
 import { Problem } from '@/components/Notice';
-import type { CatalogState } from '../../core/host/catalog.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import type { CatalogState } from '../../../../src/client/host/catalog.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { PaletteProject } from '../../core/palette/entries.ts';
 import { projectName } from './palette-looks.tsx';
 

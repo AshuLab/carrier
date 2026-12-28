@@ -1,4 +1,4 @@
-import type { Microphone, Speaker } from '../../web/src/core/audio/devices.ts';
+import type { Microphone, Speaker } from '../client/audio/devices.ts';
 import { decodeSound, encodeSound } from '../audio/pcm.ts';
 import type { CallNotice } from './requests.ts';
 

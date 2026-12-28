@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { canPick, canRemove, type CheckedRef, type ProjectRef } from '../../../core/projects/project-refs.ts';
 import { refTitle } from '../../../core/projects/ref-questions.ts';
 import { sizeWords, verdictWords } from './project-words.ts';

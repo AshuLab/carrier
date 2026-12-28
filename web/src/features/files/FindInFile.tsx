@@ -1,7 +1,7 @@
 import { ChevronDownIcon, ChevronUpIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { MOST_MATCHES } from '../../core/files/lines.ts';
 
 const locale = navigator.language;

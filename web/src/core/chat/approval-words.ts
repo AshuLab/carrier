@@ -1,4 +1,4 @@
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 /** What an agent asks for, in a sentence: its question, its plan or the tool it wants to use. */
 export function approvalTitle({ questions, tool }: { questions?: { question: string }[]; tool?: string }, locale: string): string {

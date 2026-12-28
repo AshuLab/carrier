@@ -1,4 +1,4 @@
-import type { Preferences } from '../preferences/preferences.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.ts';
 
 // When the machine is held awake, the rules of the Mac app's (docs/macos/keep-awake.md). A time is in milliseconds.
 

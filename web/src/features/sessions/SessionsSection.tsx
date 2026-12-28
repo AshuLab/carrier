@@ -9,7 +9,7 @@ import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { hostColors } from '../../core/app/host-choices.ts';
 import { LOCAL } from '../../core/app/hosts.ts';
 import { chosenSort, personSidebar } from '../../core/app/person-sidebar.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { isFiltering, noFilter, withHostsOf, withPlaceOf } from '../../core/sessions/filter.ts';
 import { counts, type HostSection } from '../../core/sessions/lists.ts';
 import { DraftsList } from './DraftsList.tsx';

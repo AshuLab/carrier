@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest';
 import { fleetAnswer, saver } from '../base/saver.ts';
-import { repoExtras, roleRows, sharedIdentity, type FleetConfig } from './roles.ts';
+import { repoExtras, roleRows, sharedAccount, type FleetConfig } from './roles.ts';
 
 const config = {
-  profiles: { bot: {}, me: {} },
+  profiles: { bot: { kind: 'forge', agent: 'bot' }, twin: { kind: 'forge', agent: 'bot' }, me: { kind: 'gh' } },
   agents: {
     author: { profile: 'bot', provider: 'work', model: 'opus', effort: 'high' },
     reviewer: { profile: 'me', provider: 'work', model: 'opus' },
@@ -12,6 +12,7 @@ const config = {
   repos: [
     { name: 'a/plain' },
     { name: 'a/own', agents: { reviewer: { profile: 'bot' }, extraReviewers: {} } },
+    { name: 'a/twin', agents: { reviewer: { profile: 'twin' } } },
     { name: 'a/extra', agents: { extraReviewers: { speed: {} } } },
   ],
 } as unknown as FleetConfig;
@@ -24,7 +25,7 @@ test('a repository has the roles of everywhere with what it changes, and its own
   expect(rows('a/own')[1]).toMatchObject({ value: { profile: 'bot', provider: 'work', model: 'opus' }, own: { profile: 'bot' } });
   expect(rows('a/extra').at(-1)).toMatchObject({ key: 'speed', extra: true, problems: ['noIdentity', 'noAccount', 'noModel'] });
   expect(['a/plain', 'a/own', 'a/extra'].map((repo) => repoExtras(config, repo))).toEqual(['everywhere', 'none', 'own']);
-  expect([sharedIdentity(rows()), sharedIdentity(rows('a/own'))]).toEqual([undefined, 'bot']);
+  expect(['a/plain', 'a/own', 'a/twin'].map((repo) => sharedAccount(config, rows(repo)))).toEqual([undefined, { author: 'bot', reviewer: 'bot' }, { author: 'bot', reviewer: 'twin' }]);
 });
 
 test('what Fleet did with a change is one shape, whichever the host said it in', () => {

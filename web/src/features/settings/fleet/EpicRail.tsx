@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
-import { ArrowRightIcon } from '@/components/icons';
+import { ArrowLeftRightIcon, ArrowRightIcon } from '@/components/icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import * as copy from '../../../core/copy/copy.generated.ts';
@@ -38,15 +38,18 @@ export function EpicRail({ config, rows, row, offLead }: Props) {
 /** Where a role is among the ones of an epic, and the way to the others. */
 export function RoleStrip({ config, rows, current, open }: { config: FleetConfig; rows: RoleRow[]; current: string; open(key: string): void }) {
   const inOrder = [...rows.filter(({ key }) => key === 'author'), ...rows.filter(({ key, extra }) => key === 'reviewer' || extra), ...rows.filter(({ key, extra }) => key === 'leadReviewer' && !extra)];
+  const isLeadOff = rows.every(({ key, extra }) => extra || key !== 'leadReviewer');
   return (
     <nav aria-label={copy.rolesInAnEpic(locale)} className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
       <span>{copy.rolesInAnEpic(locale)}</span>
       {inOrder.map((role) => (
         <span key={role.key} className="flex items-center gap-1.5">
-          {(role.key === 'reviewer' || role.key === 'leadReviewer') && !role.extra && <ArrowRightIcon aria-hidden className="size-3" />}
-          <Button size="xs" variant="secondary" className={cn('rounded-full', role.key === current && 'bg-primary/20 ring-[1.5px] ring-primary')} aria-current={role.key === current ? 'page' : undefined} onClick={() => open(role.key)}>{roleName(role, config)}</Button>
+          {role.key === 'reviewer' && !role.extra && <ArrowLeftRightIcon aria-hidden className="size-3" />}
+          {role.key === 'leadReviewer' && !role.extra && <ArrowRightIcon aria-hidden className="size-3" />}
+          <Button size="xs" variant="secondary" className={cn(role.key === current && 'bg-primary/20 ring-[1.5px] ring-primary')} aria-current={role.key === current ? 'page' : undefined} onClick={() => open(role.key)}>{roleName(role, config)}</Button>
         </span>
       ))}
+      {isLeadOff && <span className="flex items-center gap-1.5"><ArrowRightIcon aria-hidden className="size-3" /><Button size="xs" variant="secondary" onClick={() => open('leadReviewer')}>{copy.rolesRoleOff(locale, { role: copy.rolesRole(locale, { which: 'leadReviewer' }) })}</Button></span>}
     </nav>
   );
 }

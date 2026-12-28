@@ -13,9 +13,11 @@ import * as copy from '../../../core/copy/copy.generated.ts';
 import { repoExtras, type FleetConfig } from '../../../core/settings/roles.ts';
 import { ProjectIcon } from '../../projects/ProjectIcon.tsx';
 import { projectName } from '../projects/project-words.ts';
+import { HeaderActions } from '../header-actions.tsx';
 import type { SettingsProps } from '../settings-props.ts';
 import { FleetSettings, useProblem } from './FleetSettings.tsx';
 import { RepoRoleScreen } from './RepoRoleScreen.tsx';
+import { CheckNow } from './CheckNow.tsx';
 import { epicCounts, lastCheck } from './watching-words.ts';
 import { RepoScreen } from './RepoScreen.tsx';
 
@@ -50,10 +52,11 @@ function Repos(props: SettingsProps & { config: FleetConfig }) {
       />
     );
   };
-  const add = <Button size="sm" variant={watched.length === 0 ? 'default' : 'secondary'} className="rounded-full" onClick={() => setChoosing(true)}><PlusIcon />{copy.watchingWatchProject(locale)}</Button>;
+  const add = <Button size="sm" variant={watched.length === 0 ? 'default' : 'secondary'} onClick={() => setChoosing(true)}><PlusIcon />{copy.watchingWatchProject(locale)}</Button>;
   return (
     <>
-      <RowGroup title={watched.length > 0 && copy.watchingGroupRepositories(locale)} below={watched.length > 0 && add}>
+      {watched.length > 0 && <HeaderActions><CheckNow epics={props.epics} disabled={status !== 'connected' || snapshot === undefined} />{add}</HeaderActions>}
+      <RowGroup title={watched.length > 0 && copy.watchingGroupRepositories(locale)}>
         {watched.toSorted((a, b) => Number(isFailing(b)) - Number(isFailing(a)) || a.localeCompare(b)).map(row)}
         {watched.length === 0 && <EmptyState icon={<InboxIcon />} title={copy.watchingEmptyTitle(locale)} line={copy.watchingEmptyLine(locale)}>{add}</EmptyState>}
       </RowGroup>

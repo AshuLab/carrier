@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
+import { ExternalLinkIcon, PlusIcon } from '@/components/icons';
 import { CopyLine } from '@/components/CopyLine';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
@@ -9,6 +10,7 @@ import * as copy from '../../../core/copy/copy.generated.ts';
 import { identityKey, signersOf, type Signer, type Identity } from '../../../core/settings/identities.ts';
 import type { FleetConfig } from '../../../core/settings/roles.ts';
 import { useResource } from '../../useResource.ts';
+import { HeaderActions } from '../header-actions.tsx';
 import { useScreenTitle } from '../screen-title.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { FleetSettings, useProblem } from './FleetSettings.tsx';
@@ -39,10 +41,9 @@ function Identities({ settings, inside: [chosen], open, config }: SettingsProps 
     const signers = signersOf(config, chosen!);
     return (
       <>
+        {one.identity.kind === 'forge' && isLogin(one.identity.agent) && <HeaderActions><Button size="sm" variant="secondary" nativeButton={false} render={<a href={`https://github.com/apps/${one.identity.agent}`} target="_blank" rel="noreferrer noopener" />}><ExternalLinkIcon />{copy.identitiesOpenOnGitHub(locale)}</Button></HeaderActions>}
         <RowGroup>
-          <Row avatar={<SignerAvatar identity={one.identity} />} title={one.name} detail={<>{kindOf(one.identity)}{one.appId != null && <> · {copy.identitiesAppId(locale, { id: String(one.appId) })}</>}</>}>
-            {one.identity.kind === 'forge' && isLogin(one.identity.agent) && <Button size="sm" variant="secondary" nativeButton={false} render={<a href={`https://github.com/apps/${one.identity.agent}`} target="_blank" rel="noreferrer noopener" />}>{copy.identitiesOpenOnGitHub(locale)}</Button>}
-          </Row>
+          <Row avatar={<SignerAvatar identity={one.identity} />} title={one.name} detail={<>{kindOf(one.identity)}{one.appId != null && <> · {copy.identitiesAppId(locale, { id: String(one.appId) })}</>}</>} />
         </RowGroup>
         <RowGroup title={copy.identitiesGroupSignsAs(locale)}>
           {signers.map((signer) => <LinkRow key={signer.path + signerWords(signer)} title={signerWords(signer)} detail={signer.repo === undefined ? copy.identitiesGlobalSetting(locale) : copy.identitiesRepoSetting(locale)} open={() => open(signer.path)} />)}
@@ -54,7 +55,8 @@ function Identities({ settings, inside: [chosen], open, config }: SettingsProps 
   const profiles = Object.keys(config.profiles);
   return (
     <>
-      <RowGroup title={copy.identitiesGroupWho(locale)} note={copy.identitiesFooter(locale)} below={<Button size="sm" variant="secondary" className="rounded-full" aria-expanded={isAdding} onClick={() => setAdding(!isAdding)}>{copy.identitiesCreateBotTitle(locale)}</Button>}>
+      <HeaderActions><Button size="sm" variant="secondary" aria-expanded={isAdding} onClick={() => setAdding(!isAdding)}><PlusIcon />{copy.identitiesCreateBotTitle(locale)}</Button></HeaderActions>
+      <RowGroup title={copy.identitiesGroupWho(locale)} note={copy.identitiesFooter(locale)}>
         {isAdding && <Row title={copy.fleetSetupBotsCardTitle(locale)} detail={copy.fleetTipCreatebots(locale)} below={<CopyLine text="agent-forge add" />} />}
         {all.map(({ identity, name }) => {
           const signers = signersOf(config, identityKey(identity));

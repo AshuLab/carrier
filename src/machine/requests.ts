@@ -58,6 +58,8 @@ export const machineRequest = z.discriminatedUnion('cmd', [
   z.strictObject({ cmd: z.literal('renewSharingToken') }),
   z.strictObject({ cmd: z.literal('blockDevice'), device }),
   z.strictObject({ cmd: z.literal('allowDevice'), device }),
+  // the public picture of who a role signs as
+  z.strictObject({ cmd: z.literal('githubPicture'), of: z.union([z.strictObject({ appId: z.string().regex(/^\d{1,12}$/) }), z.strictObject({ login: z.string().regex(/^[a-z\d][a-z\d-]{0,38}$/i) })]) }),
   // the other machines this one uses
   z.strictObject({ cmd: z.literal('listHosts') }),
   z.strictObject({ cmd: z.literal('addHost'), address, name: name.optional(), token: token.optional(), icon: icon.optional() }),

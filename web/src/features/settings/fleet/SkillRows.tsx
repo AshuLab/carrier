@@ -1,4 +1,4 @@
-import { RefreshCwIcon } from '@/components/icons';
+import { InfoIcon, RefreshCwIcon } from '@/components/icons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Dot } from '@/components/Dot';
 import { Notice } from '@/components/Notice';
@@ -55,10 +55,10 @@ export function SkillRows({ settings, config, row, role }: SettingsProps & { con
         const answer = name === null || list === undefined ? undefined : skillAnswer(list, { name, origin });
         const which = words(stage);
         return (
-          <Row key={stage} title={copy.rolesStageTitle(locale, { which })} problem={problem(`skill ${stage}`)} detail={
+          <Row key={stage} title={<>{copy.rolesStageTitle(locale, { which })}{list && <Button size="icon-xs" variant="ghost" className="-my-1 text-muted-foreground" aria-label={copy.rolesGuideOpen(locale, { stage: copy.rolesStageTitle(locale, { which }) })} title={copy.rolesGuideOpen(locale, { stage: copy.rolesStageTitle(locale, { which }) })} onClick={() => setWriting({ stage, name: '' })}><InfoIcon /></Button>}</>} problem={problem(`skill ${stage}`)} detail={
             <>{copy.rolesStageDetail(locale, { which })}<br /><span className="font-mono text-[0.6875rem]">{name === null ? copy.rolesSkillNoPublish(locale) : copy.rolesRunsAs(locale, { invocation: skillInvocation(name, list?.harness) })}</span></>
           }>
-            {answer !== undefined && <span role="img" title={copy.rolesSkillDot(locale, { which: answer, harness: harnessNames[list!.harness] })} aria-label={copy.rolesSkillDot(locale, { which: answer, harness: harnessNames[list!.harness] })}><Dot tone={answer === 'found' ? 'good' : 'attention'} /></span>}
+            {answer !== undefined && <span role="img" title={copy.rolesSkillDot(locale, { which: answer, harness: harnessNames[list!.harness] })} aria-label={copy.rolesSkillDot(locale, { which: answer, harness: harnessNames[list!.harness] })}><Dot tone={({ found: 'good', missing: 'attention' } as const)[answer as 'found' | 'missing'] ?? 'quiet'} /></span>}
             <Badge variant={origin === 'solve' ? 'secondary' : 'info'}>{copy.rolesSkillOrigin(locale, { which: origin })}</Badge>
             <SkillPicker skill={skill} list={list} choose={(next) => void choose(stage, next)} create={(called) => setWriting({ stage, name: called })} />
           </Row>

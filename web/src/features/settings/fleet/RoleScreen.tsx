@@ -14,7 +14,7 @@ import { useScreenTitle } from '../screen-title.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { useProblem } from './FleetSettings.tsx';
 import { IdentityRow, ModelRow, PersonaRows, useOffers } from './role-rows.tsx';
-import { problemWords, roleHeadline, roleName } from './role-words.ts';
+import { problemWords, roleHeadline, roleName, sharedWords } from './role-words.ts';
 import { RoleHero } from './RoleHero.tsx';
 import { SkillRows } from './SkillRows.tsx';
 
@@ -57,9 +57,9 @@ export function RoleScreen(props: SettingsProps & { config: FleetConfig; row: Ro
   };
   return (
     <>
-      <RoleHero {...{ config, rows, row, account, login }} open={(other) => open(`roles/${encodeURIComponent(other)}`)} />
+      <RoleHero {...{ config, rows, row, account, login }} type={own?.type} open={(other) => open(`roles/${encodeURIComponent(other)}`)} />
       {row.problems.length > 0 && <Problem>{row.problems.map((what) => <p key={what}>{copy.rolesProblemLine(locale, { role: name, text: problemWords(what, row) })}</p>)}</Problem>}
-      <RowGroup title={copy.rolesGroupWho(locale)} note={isLead && sharing.some((one) => one.key === 'author') ? copy.rolesLeadSignsAsAuthor(locale) : undefined}>
+      <RowGroup title={copy.rolesGroupWho(locale)} note={isLead ? sharing.some((one) => one.key === 'author') && copy.rolesLeadSignsAsAuthor(locale) : !extra && sharedWords(config, rows)}>
         {own && <Row title={copy.rolesExtraNameTitle(locale)} detail={copy.rolesExtraNameDetail(locale)} problem={problem('name')}><SaveField label={copy.rolesExtraNameTitle(locale)} className="w-56" maxLength={40} value={own.name} save={(next) => edit('name', { name: next })} /></Row>}
         {own && <Row title={copy.rolesExtraTypeTitle(locale)} detail={copy.rolesExtraTypeDetail(locale)} problem={problem('type')}><SaveField label={copy.rolesExtraTypeTitle(locale)} className="w-56" maxLength={40} value={own.type} save={(next) => edit('type', { type: next })} /></Row>}
         <IdentityRow settings={settings} identity={identityOfProfile(config, value.profile)} problem={problem('identity')} choose={(identity) => edit('identity', { identity })} open={open} />

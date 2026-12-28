@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react';
-import { Notice } from '@/components/Notice';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
 import { Slots } from '@/components/Slots';
@@ -9,11 +8,11 @@ import { Button } from '@/components/ui/button';
 import { LOCAL } from '../../../core/app/hosts.ts';
 import * as copy from '../../../core/copy/copy.generated.ts';
 import { identityOfProfile } from '../../../core/settings/identities.ts';
-import { roleRows, sharedIdentity, type FleetConfig, type RoleRow } from '../../../core/settings/roles.ts';
+import { roleRows, type FleetConfig, type RoleRow } from '../../../core/settings/roles.ts';
 import type { SettingsProps } from '../settings-props.ts';
 import { EpicRail } from './EpicRail.tsx';
 import { FleetSettings, useProblem } from './FleetSettings.tsx';
-import { isRole, problemWords, roleName } from './role-words.ts';
+import { isRole, problemWords, roleName, sharedWords } from './role-words.ts';
 import { RoleDraft } from './RoleDraft.tsx';
 import { RoleScreen } from './RoleScreen.tsx';
 import { useAccounts } from './role-rows.tsx';
@@ -42,7 +41,9 @@ function Roles(props: SettingsProps & { config: FleetConfig }) {
     return <RoleDraft {...props} isNamed title={copy.rolesNewParallelReviewer(locale)} detail={copy.rolesPurposeExtra(locale)} problem={problem('draft')} close={() => open('roles')} save={async (draft) => (await settings.change('draft', 'addExtraReviewer', { draft })) !== undefined} />;
   }
   const wrong = rows.filter(({ problems }) => problems.length > 0);
-  const shared = sharedIdentity(rows);
+  const shared = sharedWords(config, rows);
+  const isLeadOff = rows.every(({ key, extra }) => extra || key !== 'leadReviewer');
+  const allSet = rows.length === 2 ? copy.rolesTwoSet(locale) : rows.length === 3 && !isLeadOff ? copy.rolesAllSet(locale) : copy.rolesCountSet(locale, { count: rows.length });
   const reviewers = 1 + rows.filter(({ extra }) => extra).length;
   const link = (one: RoleRow) => {
     const { profile, provider, model, effort } = one.value;
@@ -51,12 +52,12 @@ function Roles(props: SettingsProps & { config: FleetConfig }) {
   };
   return (
     <>
-      <StatusCard tone={wrong.length > 0 ? 'attention' : 'good'} title={wrong.length > 0 ? copy.rolesNeedAttention(locale, { count: wrong.length }) : copy.rolesCountSet(locale, { count: rows.length })}>
-        {wrong.length === 0 && copy.rolesEachHas(locale)}
+      <StatusCard tone={wrong.length > 0 ? 'attention' : 'good'} title={wrong.length > 0 ? copy.rolesNeedAttention(locale, { count: wrong.length }) : allSet}>
+        {wrong.length === 0 && <p>{isLeadOff ? copy.rolesLeadOff(locale) : copy.rolesEachHas(locale)}</p>}
         {wrong.flatMap((one) => one.problems.map((what) => <p key={one.key + what}>{copy.rolesProblemLine(locale, { role: roleName(one, config), text: problemWords(what, one) })}</p>))}
-        {wrong[0] && <Button size="sm" variant="secondary" className="mt-1 rounded-full" onClick={() => open(`roles/${encodeURIComponent(wrong[0]!.key)}`)}>{copy.rolesOpenRole(locale, { role: roleName(wrong[0], config) })}</Button>}
+        {shared && <p>{shared}</p>}
+        {wrong[0] && <Button size="sm" variant="secondary" className="mt-1" onClick={() => open(`roles/${encodeURIComponent(wrong[0]!.key)}`)}>{copy.rolesOpenRole(locale, { role: roleName(wrong[0], config) })}</Button>}
       </StatusCard>
-      {shared && <Notice>{copy.rolesSharedSame(locale, { profile: shared })}</Notice>}
       <RowGroup title={copy.rolesRailGroup(locale)}>
         <EpicRail config={config} rows={rows} row={link} offLead={<LinkRow isOff avatar={<SignerAvatar />} title={copy.rolesRole(locale, { which: 'leadReviewer' })} detail={copy.rolesPurpose(locale, { which: 'leadReviewer' })} value={<Badge variant="secondary">{copy.rolesOff(locale)}</Badge>} open={() => open('roles/leadReviewer')} />} />
       </RowGroup>

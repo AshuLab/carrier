@@ -8,6 +8,7 @@ import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
 import { machineAnswers } from '../../../machine/answer.ts';
 import { localCleanup } from '../../../machine/cleanup.ts';
 import { dictationsFile } from '../../../machine/dictations.ts';
+import { githubPictures } from '../../../machine/github-picture.ts';
 import { checkHost } from '../../../machine/host-check.ts';
 import { hostsFile } from '../../../machine/hosts.ts';
 import { lookAtPrograms, realProgramsHost } from '../../../machine/programs.ts';
@@ -71,6 +72,7 @@ export function webMachine(folder: string) {
       places: () => placesOf(folder),
       showFile: (path) => showFile(realProgramsHost, path),
       openFile: (path) => openFile(realProgramsHost, path),
+      githubPicture: githubPictures(),
       hosts,
       dictations: dictationsFile(webDictationPathsOf(folder)),
       cleanup: localCleanup(),

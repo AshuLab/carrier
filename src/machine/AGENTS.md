@@ -11,6 +11,7 @@ The Mac app does the same by itself, in Swift.
 - `programs.ts`: `git` and `gh`, and the `carrier` that answers, with its PATH.
 - `show-file.ts`: shows a file in the file manager.
 - `open-file.ts`: opens one in its program, only when it is of a kind that cannot run; any other is shown, since what an agent names can be a program.
+- `github-picture.ts`: the public picture of a bot or a login, from `avatars.githubusercontent.com`, which the page itself cannot ask; nothing but the id or the login goes in the request.
 - `hosts.ts`: the other machines, in `web/hosts.json` (mode 0600). `host-address.ts` has the rules of an address and `host-check.ts` asks a server who it is.
 - `dictations.ts`: what was dictated in the page (`web/dictations.jsonl`) and its counters (`web/dictation-statistics.json`), apart from the Mac app's.
 - `dictation-audio.ts`: the recording of each one, a WAV in `web/dictation-audio`, only while the person keeps the audio. It comes and goes in pieces, so a long one fits in a request.

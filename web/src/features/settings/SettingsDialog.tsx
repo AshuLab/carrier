@@ -13,6 +13,7 @@ import { settingsAt } from '../../core/settings/place.ts';
 import { settingsStore } from '../../core/settings/settings.ts';
 import { keptPage, pageGroups, pageNames } from './page-names.ts';
 import { usePreferences } from './preference-rows.tsx';
+import { HeaderSlot } from './header-actions.tsx';
 import { ScreenTitles, type ScreenTitle } from './screen-title.ts';
 import { SettingsNav } from './SettingsNav.tsx';
 import { SettingsPageOf } from './SettingsPageOf.tsx';
@@ -49,6 +50,7 @@ function SettingsPages(props: SettingsParts) {
   const [wanted, setWanted] = useState<string>();
   const { title, detail } = pageNames[page];
   const [screen, setScreen] = useState<ScreenTitle>();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const shown = inside.length > 0 && screen ? screen : { title, detail };
   const kept = keptPage(page);
   const { permissions } = useSyncExternalStore(props.firstRun.subscribe, props.firstRun.state);
@@ -79,6 +81,7 @@ function SettingsPages(props: SettingsParts) {
             <DialogTitle className="truncate text-sm">{shown.title}</DialogTitle>
             <DialogDescription className="truncate text-xs">{shown.detail}</DialogDescription>
           </div>
+          <div ref={setSlot} className="flex shrink-0 items-center gap-1.5 not-empty:mr-1" />
           {kept && (
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={copy.settingsPageActions(locale)} />}><MoreHorizontalIcon /></DropdownMenuTrigger>
@@ -90,7 +93,7 @@ function SettingsPages(props: SettingsParts) {
         <div ref={content} className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-[47.5rem] flex-col gap-6 p-4 @3xl:p-6">
             <div className="@3xl:hidden"><ChoiceSelect label={copy.sidebarSettings(locale)} className="w-full" value={page} choices={pageGroups.flatMap((group) => group.pages).filter((one) => pages.includes(one)).map((one) => ({ value: one, words: pageNames[one].title }))} choose={(next) => open(next)} /></div>
-            <ScreenTitles value={setScreen}><SettingsPageOf key={page} page={page} {...props} inside={inside} open={open} settings={settings} /></ScreenTitles>
+            <HeaderSlot value={slot}><ScreenTitles value={setScreen}><SettingsPageOf key={page} page={page} {...props} inside={inside} open={open} settings={settings} /></ScreenTitles></HeaderSlot>
           </div>
         </div>
       </div>

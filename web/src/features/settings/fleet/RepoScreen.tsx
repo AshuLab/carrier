@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import { ExternalLinkIcon } from '@/components/icons';
 import { useAsk } from '@/components/Ask';
 import { LinkRow } from '@/components/LinkRow';
 import { Row, RowGroup } from '@/components/Rows';
@@ -14,6 +15,8 @@ import { projectName } from '../projects/project-words.ts';
 import { useScreenTitle } from '../screen-title.ts';
 import { usePreferences } from '../preference-rows.tsx';
 import type { SettingsProps } from '../settings-props.ts';
+import { HeaderActions } from '../header-actions.tsx';
+import { CheckNow } from './CheckNow.tsx';
 import { EpicRail } from './EpicRail.tsx';
 import { useProblem } from './FleetSettings.tsx';
 import { OwnReviewers } from './OwnReviewers.tsx';
@@ -31,7 +34,6 @@ export function RepoScreen(props: SettingsProps & { config: FleetConfig; repo: s
   const { value: snapshot } = useSyncExternalStore(fleet.snapshot.subscribe, fleet.snapshot.state);
   const { status } = useSyncExternalStore(fleet.subscribe, fleet.state);
   const chosen = usePreferences(preferences);
-  const [isLooking, setLooking] = useState(false);
   const ask = useAsk();
   const problem = useProblem(settings);
   const offers = useOffers(props);
@@ -55,15 +57,13 @@ export function RepoScreen(props: SettingsProps & { config: FleetConfig; repo: s
     const said = await ask({ title: copy.watchingStopAlert(locale, { repo }), detail, action: copy.watchingStopTitle(locale), destructive: true });
     if (said !== undefined && (await settings.change('stop', 'unwatchProject', { repo })) !== undefined) open('watching');
   };
-  const check = () => {
-    setLooking(true);
-    void epics.checkNow().finally(() => setLooking(false));
-  };
+  const onGitHub = <Button size="sm" variant="secondary" nativeButton={false} render={<a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer noopener" />}><ExternalLinkIcon />{copy.watchingOpenOnGitHub(locale)}</Button>;
   return (
     <>
+      <HeaderActions>{onGitHub}</HeaderActions>
       <RowGroup title={copy.watchingGroupStatus(locale)}>
         <Row title={copy.watchingEpics(locale)} detail={counts || copy.watchingNone(locale)} />
-        <Row title={copy.watchingLastCheck(locale)} detail={checked} problem={now?.error ?? undefined}>{isRunning && <Button size="sm" variant="secondary" disabled={isLooking} title={copy.watchingCheckNowHelp(locale)} onClick={check}>{copy.watchingCheckNow(locale)}</Button>}</Row>
+        <Row title={copy.watchingLastCheck(locale)} detail={checked} problem={now?.error ?? undefined}>{isRunning && <CheckNow epics={epics} />}</Row>
       </RowGroup>
       <RowGroup title={copy.watchingGroupWho(locale)} note={copy.watchingWhoFooter(locale)}>
         <EpicRail config={config} rows={rows} row={row} offLead={<Row isOff avatar={<SignerAvatar />} title={copy.rolesRole(locale, { which: 'leadReviewer' })} detail={copy.rolesPurpose(locale, { which: 'leadReviewer' })}><Badge variant="secondary">{copy.rolesOff(locale)}</Badge></Row>} />
@@ -72,7 +72,7 @@ export function RepoScreen(props: SettingsProps & { config: FleetConfig; repo: s
       <RowGroup title={copy.watchingGroupRepository(locale)}>
         {project ? <LinkRow title={copy.watchingProject(locale)} detail={projectName(project)} value={copy.watchingOpenProject(locale)} open={() => open(`projects/${encodeURIComponent(project.path)}`)} /> : <Row title={copy.watchingProject(locale)} detail={copy.watchingNotAProject(locale)} />}
         {project && <Row title={copy.watchingClone(locale)} note={project.path}>{project.status === 'ok' && <Button size="sm" variant="secondary" onClick={() => void props.ask('showFile', { path: expand(project.path, info?.home ?? '') }).catch(() => {})}>{copy.watchingReveal(locale)}</Button>}</Row>}
-        <Row title={copy.watchingOnGitHub(locale)} note={`github.com/${repo}`}><Button size="sm" variant="secondary" nativeButton={false} render={<a href={`https://github.com/${repo}`} target="_blank" rel="noreferrer noopener" />}>{copy.watchingOpenOnGitHub(locale)}</Button></Row>
+        <Row title={copy.watchingOnGitHub(locale)} note={`github.com/${repo}`}>{onGitHub}</Row>
       </RowGroup>
       <RowGroup>
         <Row title={copy.watchingStopTitle(locale)} detail={copy.watchingStopDetail(locale)} problem={problem('stop')}><Button size="sm" variant="destructive" onClick={() => void stop()}>{copy.watchingStopButton(locale)}</Button></Row>

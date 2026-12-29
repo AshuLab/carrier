@@ -16,7 +16,7 @@ To take that back, add the removed host again once the other one answers, and re
 
 ## Hand it over
 
-Ask for it in your message: "have `@Astra` build it on `@Mac mini`".
+Ask for it in your message: "run the tests on `@linux-box` while you keep going here, and fix what only fails there".
 
 ## What the agent checks first
 

@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Settings › Providers shows how to install an agent you do not have: its maker's command to copy and its page.
   Carrier installs nothing.
 - Free, an access step for every agent: it does the work without asking, and still brings you its questions and its plans.
-- Name another of your hosts with `@` in a message ("have `@Astra` review it and `@Neon` build it on `@Mac mini`") on the Mac, iPhone and iPad, and the agent starts the session there.
+- Name another of your hosts with `@` in a message ("run the tests on `@linux-box` while you keep going here, and fix what only fails there") on the Mac, iPhone and iPad, and the agent starts the session there.
   Carrier asks once before the agents of one host may use another; you see who may, and remove it, in Settings › Remote Hosts.
   The agent sees which accounts, models and projects each host has, so it says what cannot be done and what could be done instead.
   The session works in its own worktree, with the access set on that host, and its answer comes back by itself, after a lost connection or a restart too.

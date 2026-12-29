@@ -94,12 +94,12 @@ export function createOtherHosts({
     return new ChatRefused('host.tokenRenewed', `"${host}" refused its token; ask the person to name it with @ again, which sends the new one`, { host });
   };
 
-  /** Connects to an allowed host, checks it is that server, lets `work` ask it and closes the connection when the answer is in. */
-  const ask = async <T>(host: AllowedHost, work: (ask: AskHost) => Promise<T>, ms = hostBoundMs): Promise<T> => {
+  /** Connects to an allowed host and checks it is that server; a connection that comes after `ms` is closed. */
+  const open = async (host: AllowedHost, ms: number, notice?: Parameters<ConnectHost>[1], greet: (opened: HostConnection) => Promise<unknown> = async () => {}): Promise<HostConnection> => {
     let connection: HostConnection | undefined;
     let over = false;
     const run = async () => {
-      const opened = await connect({ address: host.address, token: host.token });
+      const opened = await connect({ address: host.address, token: host.token }, notice);
       connection = opened;
       // too late: nobody waits for it, so nothing more is asked
       if (over) {
@@ -107,21 +107,46 @@ export function createOtherHosts({
         throw new HostUnreachable('unreachable');
       }
       if (opened.serverId !== host.serverId) throw otherServer();
-      return work(async (cmd, shape, fields) => {
-        const data = shape.safeParse(await opened.request(cmd, fields));
-        if (data.success === false) throw new ChatRefused('host.badReply', `"${host.name}" answered with something this server does not understand`, { host: host.name });
-        return data.data;
-      });
+      await greet(opened);
+      return opened;
+    };
+    try {
+      return await within(ms, run());
+    } catch (error) {
+      over = true;
+      connection?.close();
+      throw refusalOf(host.name, error);
+    }
+  };
+
+  const asker = (host: AllowedHost, connection: HostConnection): AskHost => async (cmd, shape, fields) => {
+    const data = shape.safeParse(await connection.request(cmd, fields));
+    if (data.success === false) throw new ChatRefused('host.badReply', `"${host.name}" answered with something this server does not understand`, { host: host.name });
+    return data.data;
+  };
+
+  /** A connection that stays open until `close`: `changed` runs at each change of the sessions of that host. */
+  const watch = async (host: AllowedHost, changed: () => void) => {
+    const connection = await open(host, hostBoundMs, (notice) => void (notice.topic === 'sessions' && changed()), (opened) => opened.request('subscribe', { sessions: true }));
+    const bounded = asker(host, { ...connection, request: (cmd, fields) => within(hostBoundMs, connection.request(cmd, fields)) });
+    return { ask: bounded, closed: connection.closed, close: connection.close };
+  };
+
+  /** Connects to an allowed host, checks it is that server, lets `work` ask it and closes the connection when the answer is in. */
+  const ask = async <T>(host: AllowedHost, work: (ask: AskHost) => Promise<T>, ms = hostBoundMs): Promise<T> => {
+    let connection: HostConnection | undefined;
+    const run = async () => {
+      connection = await open(host, ms);
+      return work(asker(host, connection));
     };
     try {
       return await within(ms, run());
     } catch (error) {
       throw refusalOf(host.name, error);
     } finally {
-      over = true;
       connection?.close();
     }
   };
 
-  return { name, allowed: list, isOwn, find, ask };
+  return { name, allowed: list, isOwn, find, ask, watch };
 }

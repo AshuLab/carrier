@@ -158,7 +158,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     expect(desktop.isRunning(carrier)).toBe(false);
     app = await desktop.open();
     await app.page.until(connected);
-    expect(await app.page.evaluate(`localStorage.getItem('kept')`)).toBe('yes');
+    await app.page.until(`localStorage.getItem('kept') === 'yes'`);
     await app.page.until(`document.body.innerText.includes('written just before leaving')`);
   });
 

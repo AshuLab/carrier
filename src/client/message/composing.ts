@@ -48,9 +48,12 @@ export function sessionMatches<Session extends SessionSummary>(sessions: Session
     .sort((a, b) => here(b) - here(a) || b.lastActiveAt - a.lastActiveAt);
 }
 
-/** The agents to offer for what is typed after `@`. Antigravity takes no work from another agent. */
+/** Whether an agent can give work to another and take it: the host refuses the ones with no permission levels (`isScaleHarness` in `src/sessions/levels.ts`). */
+export const sharesWork = ({ harness, found }: { harness: string; found: boolean }) => found && ['claude', 'codex'].includes(harness);
+
+/** The agents to offer for what is typed after `@`. */
 export const agentMatches = <Agent extends { name: string; harness: string; found: boolean }>(agents: Agent[], query: string): Agent[] =>
-  agents.filter(({ name, harness, found }) => found && harness !== 'agy' && name.toLowerCase().includes(query.toLowerCase()));
+  agents.filter((agent) => sharesWork(agent) && agent.name.toLowerCase().includes(query.toLowerCase()));
 
 const targetOf = (reference: Reference) => (reference.kind === 'session' ? reference.sessionId : reference.agent);
 

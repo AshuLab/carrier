@@ -3,8 +3,8 @@ import Foundation
 
 /// The session of a call: opened, or found again, and told who it can reach.
 extension CallController {
-    /// Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions.
-    static var agents: [ChatAgent] { ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents.filter { $0.found && $0.harness != "agy" } }
+    /// Who can take a call: it drives other sessions.
+    static var agents: [ChatAgent] { agentChoices(ReferenceCatalog.of(HostConnections.shared.thisMac.id).agents, query: "") }
 
     /// What a call is held in: what Settings said when it started, which may change meanwhile.
     struct Setup {

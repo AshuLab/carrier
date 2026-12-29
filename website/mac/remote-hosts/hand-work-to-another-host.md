@@ -3,6 +3,19 @@
 An agent can start a session on another of your hosts: to free this Mac, to use an account only that machine has, or to go on with the laptop closed.
 It can use only a host you allowed. You allow one by naming it with `@` in your message.
 
+## See and remove who may use a host
+
+Open **Settings › Remote Hosts** and click the host.
+**Hosts whose agents may use it** lists each one you allowed, This Mac included.
+Press **Remove** beside one, and its agents can no longer use the host.
+A host that does not answer is named under the list, because Carrier could not ask it.
+
+Removing a remote host also takes the permission to use it from your other hosts.
+It is removed at once; any host that did not answer is named, and keeps what you allowed it.
+To take that back, add the removed host again once the other one answers, and remove the permission.
+
+## Hand it over
+
 Ask for it in your message: "have `@Astra` build it on `@Mac mini`".
 
 ## What the agent checks first

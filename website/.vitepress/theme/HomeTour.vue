@@ -3,7 +3,7 @@ import { withBase } from 'vitepress'
 import { ref } from 'vue'
 
 const views = [
-  { id: 'epic', width: 1360, height: 820, title: 'Fleet', text: 'One agent writes the change, another reviews it, and you see every round.', link: '/fleet/start/what-is-fleet' },
+  { id: 'epic', width: 1360, height: 780, title: 'Fleet', text: 'One agent writes the change, another reviews it, and you follow every step.', link: '/fleet/start/what-is-fleet' },
   { id: 'session', width: 1240, height: 800, title: 'Sessions', text: 'Talk to any agent, with the ones that need you first in the sidebar.', link: '/mac/sessions/' },
   { id: 'terminal', width: 1100, height: 640, title: 'Terminal', text: 'Each command is a block, with the server running in the split beside it.', link: '/mac/terminal/' },
   { id: 'usage', width: 1480, height: 880, title: 'Usage', text: 'What is left on each account, and where the tokens went.', link: '/mac/usage/' },

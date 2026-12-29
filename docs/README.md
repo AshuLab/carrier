@@ -21,7 +21,7 @@ Specs and research are history (each says whether it was built); the area docs s
 ## The macOS app, by area
 
 - [app-shell](macos/app-shell.md): the app shell: Dock, menu bar item, window, sidebar and file icons, and Updates: the update pill (the About page is in settings).
-- [onboarding](macos/onboarding.md): Onboarding: the first-run flow that asks for the agent, its access and the look, when it shows and how to reopen it.
+- [onboarding](macos/onboarding.md): Onboarding: the first-run flow that asks for the agent, its access, the look and the permissions, when it shows and how to reopen it.
 - [lifecycle](macos/lifecycle.md): Lifecycle: how the app starts and replaces the engine and the sessions service.
 - [sessions](macos/sessions.md): Sessions: the home, the archive and how the app reads the sessions service.
 - [new-session](macos/new-session.md): Sessions: a new session as a plan, its workspace, worktree and preparation.

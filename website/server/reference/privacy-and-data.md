@@ -6,4 +6,4 @@
 >
 > Draft. To add (unreleased): In a call from the iPhone or the iPad the sound goes from the phone to your host and nowhere else; only text goes to the provider. Neither side records it.
 >
-> Draft. To add (unreleased): Carrier asks Claude itself for its limits and no longer reads Claude's login. In a chat on a local model, what the model reads goes to LM Studio or Ollama on your machine, not to a cloud.
+> Draft. To add (unreleased): Carrier asks Claude itself for its limits and no longer reads Claude's login. In a chat on a local model, what the model reads goes to LM Studio or Ollama on your machine. Changing its agent, or having it hand over a task, can send part of the conversation to a cloud.

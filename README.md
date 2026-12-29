@@ -74,7 +74,7 @@ brew install --cask ashulab/tap/carrier   # the Mac app (optional, macOS 26+, Ap
 
 **A headless server** (a Mac or a Linux box that you reach from the app): download `carrier-server-X.Y.Z-<platform>-<arch>.tar.gz` from the same release (`darwin` or `linux`, `arm64` or `x64`), extract it and run `bin/carrier server`. It is one executable and needs no Node.js ([the server](docs/server.md)).
 
-You also need at least one agent CLI (`claude`, `codex` or `agy`), installed and logged in.
+You also need at least one agent CLI, installed and logged in; Fleet needs `claude`, `codex` or `agy`.
 
 More options (upgrade, uninstall): [install](docs/install.md).
 

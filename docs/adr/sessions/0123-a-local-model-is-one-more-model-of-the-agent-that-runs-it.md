@@ -36,6 +36,6 @@ Fleet needs it, because a role names an account; in a chat it is a form to fill 
 The agent still has to be signed in, even for a model that does not need it.
 
 A turn on a local model says no price, and the context the server loaded the model with: Claude prices a model it does not know as one of the cloud, and both it and Codex guess its window.
-It spends none of its account's limits, so the session shows none, and Usage counts it under Local servers.
+It spends none of its account's limits, so the session shows none, and Usage counts it under Local servers, except OpenCode's, which Usage does not count at all.
 
 Carrier does not check that a model can use tools or that its context is large enough, and a small one fails at long work.

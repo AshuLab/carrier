@@ -49,17 +49,7 @@ public struct SuggestionMark: View {
                 Glyph(.message, size: 12)
             }
         case .host(let choice):
-            Avatar(size: .sm, fill: .tone(.accent)) { _ in
-                if let app = choice.icon.appIcon {
-                    Glyph(app, size: 12)
-                } else {
-                    #if os(macOS)
-                    Image(nsImage: BrandLogo.markImage(side: 12)).renderingMode(.template)
-                    #else
-                    BrandMark().frame(width: 12, height: 12)
-                    #endif
-                }
-            }
+            Avatar(size: .sm, fill: .tone(.accent)) { _ in HostGlyph(icon: choice.icon, size: 12) }
         }
     }
 }

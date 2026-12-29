@@ -46,6 +46,24 @@ struct FeedRowView: View, Equatable {
             && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work && a.forkAt == b.forkAt && a.mention == b.mention
     }
 
+    /// Who sent the message: a link to that session, or words alone when this device does not link its host.
+    @ViewBuilder private func sender(_ from: ChatEvent.SentFrom) -> some View {
+        let place = ReferenceCatalog.of(host).place(serverId: from.serverId, name: nil)
+        let title = ReferenceCatalog.of(place?.id ?? host).title(of: from.sessionId)
+        let label = Label {
+            Text(HostPlace.sentFrom(place, title: title, fallback: from.title))
+        } icon: {
+            if let place, place.id != nil { HostGlyph(icon: place.icon, size: 12) } else { Glyph(.message, size: 12) }
+        }
+        .labelStyle(.titleAndIcon).scaledFont(12).lineLimit(1)
+        if HostPlace.opens(place) {
+            Button { actions.open(from.sessionId, on: place?.id) } label: { label }
+                .buttonStyle(.plain).foregroundStyle(.secondary).help(Copy.chatReferenceOpen())
+        } else {
+            label.foregroundStyle(.secondary)
+        }
+    }
+
     /// Every row is one view, whatever it is: the kind is picked inside it, so the stack counts one view for each row of the feed.
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) { content }
@@ -66,12 +84,7 @@ struct FeedRowView: View, Equatable {
                     Quote(sent: quote, jump: { actions.jump(to: quote, from: row.id) }).padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8).frame(maxWidth: 440, alignment: .leading)
                         .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }
-                if let from = mention?.from {
-                    Button { actions.open(from.sessionId) } label: {
-                        Label(Copy.chatReferenceSentFrom(title: ReferenceCatalog.of(host).title(of: from.sessionId) ?? from.title), icon: .message).labelStyle(.titleAndIcon).scaledFont(12).lineLimit(1)
-                    }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).help(Copy.chatReferenceOpen())
-                }
+                if let from = mention?.from { sender(from) }
                 if attached.paths.isEmpty == false { SentAttachments(paths: attached.paths, host: host).padding(.bottom, Tokens.Space.s3) }
                 // what was typed and the texts pasted into it, in the order they were written
                 ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
@@ -118,13 +131,14 @@ struct FeedRowView: View, Equatable {
             HStack(spacing: Tokens.Space.s8) {
                 Text(text).scaledFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
                 if let session = mention?.session {
-                    Button(Copy.chatReferenceOpen()) { actions.open(session) }.buttonStyle(.carrier(.link))
+                    let place = ReferenceCatalog.of(host).place(serverId: mention?.serverId, name: mention?.host)
+                    if HostPlace.opens(place) { Button(Copy.chatReferenceOpen()) { actions.open(session, on: place?.id) }.buttonStyle(.carrier(.link)) }
                 }
             }
         case .handedOver(_, let reach):
             DelegationCard(reach: reach, host: host, rowId: row.id)
         case .handedBack(_, let back):
-            HandBackRow(back: back, rowId: row.id, arrives: arrives) { AnyView(MarkdownView(text: $0, ended: true)) }
+            HandBackRow(back: back, host: host, rowId: row.id, arrives: arrives) { AnyView(MarkdownView(text: $0, ended: true)) }
         case .page(_, let page):
             PageCard(page: page, rowId: row.id)
         case .forked(_, let from, let turn, let filesRewound):

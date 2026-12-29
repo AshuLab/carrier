@@ -8,7 +8,7 @@ import type { SessionsDb } from './db.ts';
 import { offersShape } from './mcp/host.ts';
 import type { AskHost, OtherHosts } from './other-hosts.ts';
 import { RequestRefused } from './remote-host.ts';
-import { ChatRefused } from './runner.ts';
+import { ChatRefused, type OnHost } from './runner.ts';
 import { createdElsewhere, type OwedWake } from './schema.ts';
 import { titleOf } from './transcript.ts';
 import { watchHosts } from './watch-elsewhere.ts';
@@ -36,12 +36,17 @@ const firstTasks = z.object({
 /** The reply of `firstTasks`: of each session asked for that is there, whether it works, how its first task ended once it did and what it waits for the person to approve. */
 export type FirstTasks = z.infer<typeof firstTasks>;
 
+/** A session created on another host that works there; `awaited` while its answer is watched for, so it is sure to stop being listed. */
+export type CreatedElsewhere = { serverId: string; host: string; sessionId: string; title: string; awaited: boolean };
+
 export type CreateElsewhere = { task: string; account: string; model?: string; effort?: string; project?: string; repository?: string; requestId?: string; wake?: boolean };
 
 type Row = typeof createdElsewhere.$inferSelect;
+/** What `session_create` answers for another host: the app opens the session there by the id of the server. */
+export type Created = { sessionId: string; host: string; serverId: string };
 
 /** The sessions this server's sessions created on other hosts: the creation, the row kept for each, their share of the creator's limit, and the watch for how each first task ends (ADR 0120). */
-export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, clock, ended, needsYou, changed }: {
+export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, clock, ended, needsYou, changed, rowsChanged }: {
   db: SessionsDb;
   hosts: OtherHosts;
   /** This server's id, made when it has none yet: the other host names the origin by it. */
@@ -53,15 +58,17 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
   guard: (creatorId: string) => void;
   clock: Clock;
   /** Tells the creator how a first task ended; `mark` runs in the transaction that stores what it is owed. */
-  ended: (creatorId: string, end: { sessionId: string; title: string; run: false; finished: boolean; answer: string; on?: string }, mark: (wake: OwedWake | null) => void) => void;
-  needsYou: (creatorId: string, asked: { sessionId: string; title: string; run: false; asks: string }) => void;
+  ended: (creatorId: string, end: { sessionId: string; title: string; run: false; finished: boolean; answer: string; on: OnHost }, mark: (wake: OwedWake | null) => void) => void;
+  needsYou: (creatorId: string, asked: { sessionId: string; title: string; run: false; asks: string; on: OnHost }) => void;
   /** How many answers are still to come changed. */
   changed: () => void;
+  /** The rows of that creator changed, which its summary shows. */
+  rowsChanged: (creatorId: string) => void;
 }) {
   /** The creations waiting for their reply, by creator: each holds a place. */
   const inFlight = new Map<string, number>();
   /** Those same creations by creator, host and `requestId`: a call repeated while one runs gets its answer and takes no second place. */
-  const creating = new Map<string, Promise<{ sessionId: string; host: string }>>();
+  const creating = new Map<string, Promise<Created>>();
   /** The creations that got no reply, by the same key: the retry that was advised is not refused at the limit, since its session may exist. */
   // shortcut: kept in memory, so after a restart such a retry needs a free place; store it if that is ever hit
   const unconfirmed = new Set<string>();
@@ -72,8 +79,19 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
   /** The rows whose creator is still to be told. */
   const untold = () => db.select().from(createdElsewhere).where(eq(createdElsewhere.creatorTold, false)).all();
 
-  const end = (found: Row, how: { finished: boolean; answer: string; title?: string; on?: string }) =>
-    ended(found.creatorSessionId, { ...how, sessionId: found.sessionId, title: titleOf(how.title || found.title), run: false }, (wake) => db.update(createdElsewhere).set({ creatorTold: true, working: false, creatorWake: wake }).where(rowIs(found)).run());
+  /** The name this server has for a host; none when the person removed it or the list cannot be read. */
+  const nameOf = (serverId: string) => {
+    try {
+      return hosts.allowed().find((other) => other.serverId === serverId)?.name;
+    } catch (error) {
+      if (error instanceof ChatRefused === false) throw error;
+    }
+  };
+
+  const end = (found: Row, how: { finished: boolean; answer: string; title?: string }, host?: string) => {
+    ended(found.creatorSessionId, { ...how, sessionId: found.sessionId, title: titleOf(how.title || found.title), run: false, on: { serverId: found.serverId, ...(host !== undefined && { host }) } }, (wake) => db.update(createdElsewhere).set({ creatorTold: true, working: false, creatorWake: wake }).where(rowIs(found)).run());
+    rowsChanged(found.creatorSessionId);
+  };
 
   /** Asks a host how those sessions stand, and tells their creators what is new: an end, a wait for the person, or that it has the session no more. */
   const read = async (host: AllowedHost, ask: AskHost, asked: Row[]) => {
@@ -86,14 +104,17 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
       const now = db.select().from(createdElsewhere).where(rowIs(found)).get();
       if (now === undefined) continue;
       const there = sessions.find((other) => other.sessionId === now.sessionId);
-      if (there?.working !== true) db.update(createdElsewhere).set({ working: false }).where(rowIs(now)).run();
+      if (now.working && there?.working !== true) {
+        db.update(createdElsewhere).set({ working: false }).where(rowIs(now)).run();
+        rowsChanged(now.creatorSessionId);
+      }
       if (now.creatorTold) continue;
-      if (there === undefined) end(now, { finished: false, answer: `No answer will come: the session was deleted on the host "${host.name}"`, on: host.name });
-      else if (there.ended !== undefined) end(now, { finished: there.ended.outcome === 'ok', answer: there.ended.answer, title: there.title, on: host.name });
+      if (there === undefined) end(now, { finished: false, answer: `No answer will come: the session was deleted on the host "${host.name}"` }, host.name);
+      else if (there.ended !== undefined) end(now, { finished: there.ended.outcome === 'ok', answer: there.ended.answer, title: there.title }, host.name);
       else if (there.asks !== undefined && there.asks.id !== now.asked) {
         db.transaction(() => {
           db.update(createdElsewhere).set({ asked: there.asks!.id }).where(rowIs(now)).run();
-          needsYou(now.creatorSessionId, { sessionId: now.sessionId, title: titleOf(there.title || now.title), run: false, asks: there.asks!.text });
+          needsYou(now.creatorSessionId, { sessionId: now.sessionId, title: titleOf(there.title || now.title), run: false, asks: there.asks!.text, on: { serverId: now.serverId, host: host.name } });
         });
       }
     }
@@ -134,7 +155,10 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
     await Promise.all(
       [...new Set(open.map((found) => found.serverId))].map(async (serverId) => {
         const host = allowed.find((other) => other.serverId === serverId);
-        if (host === undefined) return void db.update(createdElsewhere).set({ working: false }).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.serverId, serverId))).run();
+        if (host === undefined) {
+          db.update(createdElsewhere).set({ working: false }).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.serverId, serverId))).run();
+          return rowsChanged(creatorId);
+        }
         try {
           await hosts.ask(host, (ask) => read(host, ask, open.filter((found) => found.serverId === serverId)));
         } catch (error) {
@@ -159,13 +183,17 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
     refuse(creatorId: string, sessionId: string) {
       const found = db.select({ serverId: createdElsewhere.serverId }).from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.sessionId, sessionId))).get();
       if (found === undefined) return;
-      let host = 'another host';
-      try {
-        host = hosts.allowed().find((other) => other.serverId === found.serverId)?.name ?? host;
-      } catch (error) {
-        if (error instanceof ChatRefused === false) throw error;
-      }
+      const host = nameOf(found.serverId) ?? 'another host';
       throw new ChatRefused('session.elsewhere', `That session is on another host, "${host}": it cannot be read, written to, waited for or stopped from here; the person opens it in the app`, { host });
+    },
+
+    /** What a session's summary says of the sessions it has working elsewhere; nothing when it has none. */
+    summaryOf(creatorId: string): { createdElsewhere?: CreatedElsewhere[] } {
+      const listed = openRows(creatorId).flatMap(({ serverId, sessionId, title, creatorTold }) => {
+        const host = nameOf(serverId);
+        return host === undefined ? [] : [{ serverId, host, sessionId, title: titleOf(title), awaited: creatorTold === false }];
+      });
+      return listed.length === 0 ? {} : { createdElsewhere: listed };
     },
 
     /** The rows of a creator that is deleted, which ends its waits. */
@@ -190,7 +218,7 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
       db.update(createdElsewhere).set({ creatorWake: null }).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.sessionId, sessionId))).run();
     },
 
-    create(creatorId: string, host: AllowedHost, { requestId = randomUUID(), ...args }: CreateElsewhere): Promise<{ sessionId: string; host: string }> {
+    create(creatorId: string, host: AllowedHost, { requestId = randomUUID(), ...args }: CreateElsewhere): Promise<Created> {
       const key = JSON.stringify([creatorId, host.serverId, requestId]);
       let running = creating.get(key);
       if (running === undefined) {
@@ -200,9 +228,9 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
       return running;
     },
 
-    async createOnce(creatorId: string, host: AllowedHost, { requestId, wake, task, account, model, effort, project, repository }: CreateElsewhere & { requestId: string }): Promise<{ sessionId: string; host: string }> {
+    async createOnce(creatorId: string, host: AllowedHost, { requestId, wake, task, account, model, effort, project, repository }: CreateElsewhere & { requestId: string }): Promise<Created> {
       const seen = db.select({ sessionId: createdElsewhere.sessionId }).from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.serverId, host.serverId), eq(createdElsewhere.requestId, requestId))).get();
-      if (seen !== undefined) return { sessionId: seen.sessionId, host: host.name };
+      if (seen !== undefined) return { sessionId: seen.sessionId, host: host.name, serverId: host.serverId };
       guard(creatorId);
       const key = JSON.stringify([creatorId, host.serverId, requestId]);
       if (unconfirmed.has(key) === false) {
@@ -253,7 +281,8 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
         unconfirmed.delete(key);
         db.insert(createdElsewhere).values({ creatorSessionId: creatorId, serverId: host.serverId, requestId, sessionId: reply.sessionId, title: reply.title, creatorTold: wake === false }).onConflictDoNothing().run();
         update(host.serverId);
-        return { sessionId: reply.sessionId, host: host.name };
+        rowsChanged(creatorId);
+        return { sessionId: reply.sessionId, host: host.name, serverId: host.serverId };
       } finally {
         inFlight.set(creatorId, inFlight.get(creatorId)! - 1);
       }

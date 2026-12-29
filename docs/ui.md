@@ -252,6 +252,12 @@ Takes: `icon` (an image, a host's icon at 10 pt), `name`, `answering` (false wea
 States: normal; warning (the host does not answer); long (the name ends in an ellipsis past 96 pt).
 Use for: the host a session lives on, in a small grey capsule after the place on a row's second line, in any order that mixes hosts; This Mac's rows have none. Not for: a section that already says the host (the By host order) nor for a state in words (that is `Badge`).
 
+### HostTag
+Kind: Chips · File: `apple/Sources/CarrierUI/Feed/HostTag.swift`
+Takes: `place` (a `HostPlace`: the other host's name and `HostIcon`). `HostGlyph(icon, size:)` is the host's mark alone, the one the `@` list draws.
+States: one; long (the name is cut at the end).
+Use for: the other host a session a card or a row names lives on. Not for: a sidebar row's host (`HostPill`).
+
 ### PullRequestChip
 Kind: Chips · File: `apple/Sources/CarrierUI/Chips/PullRequestChip.swift` · Web: `<PullRequestChip>`
 Takes: `number`, `dot` (the state's colour), `link`.
@@ -1024,6 +1030,8 @@ A feed that is a column of the window (the timeline of an epic) is not made of b
   VoiceOver reads the button as "Read it in this chat, <title>"; the line is read as its words, and the folded line says them after "Folded".
   The line goes under "Open session" when the two do not fit side by side.
   A row for each end and for each time an approval starts waiting, so a session that asks twice has two; the host's wake (the turn it opens in the creator) and its notices of the end draw no line of their own, since the row is what says it.
+- **A session on another host is named by `HostTag`** (`CarrierUI/Feed/HostTag.swift`) on `DelegationCard`, `HandBackRow` and the Sessions list's row, before the agent's badge; `HandedOverMark` is that row's mark, the host's glyph while the account is not known.
+  Where the device does not link that host there is no link glyph, button or chevron, and the row is not clickable; a session of the chat's own host shows none of this.
 - **The preparation of a new session is `PreparationGroupView`** (`CarrierUI/Feed/PreparationGroupView.swift`), a group of the log and not a card of its own: one `FoldCard` (not foldable while it goes) with its 30 pt line ("Preparing the session…", the running ring as the lead, Cancel as the `foldAction` at the right) and a `FoldCardRow` for each step that has started, never one ahead of it (the node of a call: a ring while it runs and the step's icon when it ended, no tick; the words in `primary`, the time of the running step in the result column at the right once it has run 5 seconds, and the chevron, shown only on a row that opens).
 - **The way back to the end of a feed is `FeedEndButton`** (`Features/Chat/Feed/FeedList.swift`): a 30 pt glass capsule with an arrow, centred over the message box, only while the person reads further up, and with the count of new answers beside the arrow when there are any.
   Its fill and its `.bare` button are the Reply pill's, so what floats over the feed looks like one thing.

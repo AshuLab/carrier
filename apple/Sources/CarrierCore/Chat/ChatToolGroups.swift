@@ -71,7 +71,7 @@ public struct ToolGroup: Equatable {
         if erred { return Copy.chatFailed(bundle: bundle, locale: locale) }
         if calls.isEmpty { return subagents.isEmpty ? Copy.chatGroupThought(bundle: bundle, locale: locale) : Copy.chatGroupWorked(bundle: bundle, locale: locale) }
         if calls.contains(where: { $0.kind == .edit }) { return Copy.chatGroupChanged(bundle: bundle, locale: locale) }
-        return calls.allSatisfy({ $0.kind == .read || $0.kind == .search || $0.stepKind == .sessionRead || $0.stepKind == .sessionList }) ? Copy.chatGroupExplored(bundle: bundle, locale: locale) : Copy.chatGroupWorked(bundle: bundle, locale: locale)
+        return calls.allSatisfy({ $0.kind == .read || $0.kind == .search || $0.stepKind == .sessionRead || $0.stepKind == .sessionList || $0.stepKind == .hostList }) ? Copy.chatGroupExplored(bundle: bundle, locale: locale) : Copy.chatGroupWorked(bundle: bundle, locale: locale)
     }
 
     /// The non-zero counts of the run, in this order; files changed counts distinct paths.
@@ -111,7 +111,9 @@ public struct ToolGroup: Equatable {
         case .search: return .search
         case .edit: return .edit
         case .shell: return .shell
-        case .mcp(let server, _): return call.session == nil ? .mcp(server: server) : .session
+        case .mcp(let server, _):
+            guard let session = call.session else { return .mcp(server: server) }
+            return [.hosts, .accounts, .projects].contains(session.action) ? nil : .session
         case .other: return nil
         }
     }
@@ -156,7 +158,7 @@ public struct ToolGroup: Equatable {
 
 /// What a run counts apart, in the order its summary says it.
 public enum StepKind: Hashable, CaseIterable {
-    case thought, read, search, edit, shell, sessionRead, sessionSend, sessionStop, sessionList, mcp, subagent, skill, web, image, other
+    case thought, read, search, edit, shell, sessionRead, sessionSend, sessionStop, sessionList, hostList, mcp, subagent, skill, web, image, other
 
     public var icon: AppIcon {
         switch self {
@@ -169,6 +171,7 @@ public enum StepKind: Hashable, CaseIterable {
         case .sessionSend: .send
         case .sessionStop: .stopCircle
         case .sessionList: .list
+        case .hostList: .server
         case .mcp: .plug
         case .subagent: .robot
         case .skill: .book
@@ -189,6 +192,7 @@ public enum StepKind: Hashable, CaseIterable {
         case .sessionSend: Copy.chatSummarySessionsSent(count: count, bundle: bundle, locale: locale)
         case .sessionStop: Copy.chatSummarySessionsStopped(count: count, bundle: bundle, locale: locale)
         case .sessionList: Copy.chatSummarySessionLists(count: count, bundle: bundle, locale: locale)
+        case .hostList: Copy.chatSummaryHostLists(count: count, bundle: bundle, locale: locale)
         case .mcp: Copy.chatSummaryMcpCalls(count: count, bundle: bundle, locale: locale)
         case .subagent: Copy.chatSummarySubagents(count: count, bundle: bundle, locale: locale)
         case .skill: Copy.chatSummarySkills(count: count, bundle: bundle, locale: locale)
@@ -219,6 +223,7 @@ extension ToolCall {
             case .send: return .sessionSend
             case .stop: return .sessionStop
             case .list: return .sessionList
+            case .hosts, .accounts, .projects: return .hostList
             case nil: return .mcp
             }
         case .other:

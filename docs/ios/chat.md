@@ -61,6 +61,13 @@ Only `ChatComposer` reads the draft (the `AgentChip` is its own view), so typing
 The box is [`PhoneMessageBox`](../components/phone-message-box.md), on [`composerSurface`](../components/composer-surface.md) with a [`ComposerChip`](../components/composer-chip.md) as its agent button: one row while the text fits a line (`+`, field, agent button, send), two once it wraps or holds a newline (the field on top at full width; under it the `+` at the left, the agent as a capsule with the model and reasoning in full, and send).
 `messageBoxExpanded` (`CarrierCore`) is the rule: it stays on two rows until the text is empty, so the narrow and the wide field do not flip-flop, and at the accessibility text sizes it is always two rows.
 Typing `/` or `@` opens [`SuggestionList`](../components/suggestion-list.md) over the box, in a session and in a new one.
+The `@` list has the linked hosts as the Mac's does ([what is offered](../macos/chat.md), `hostChoices`): every host of a phone is a remote one, so only the session's own is left out.
+A host the message names is a tag, its icon and name: over the field, which cannot draw one among its words and so keeps the `@` name as text, and in place of the name in the sent message (`HostTags.swift`); VoiceOver says it as a remote host.
+A session's or an agent's mention has no tag on the iPhone.
+Send asks as the Mac does before a message names a host the session's server may not use, with the same words and three outcomes (`HostPermissions` and `hostPermissionAlerts`, one for each chat screen).
+The permission goes from the phone to the server of the session, with the address and token the phone keeps for the other host.
+While the host is tried Send is a spinner, which VoiceOver says as "Checking access to the host…".
+A message waits only in the box it was sent from: a change of the box or of its session or host, leaving the screen, the server going away or the app going to the background keeps it there unsent and settles the question as Cancel.
 The field is one view in both layouts (a custom `Layout`), so the keyboard stays up when the box changes.
 The agent button shows only the provider's mark in a round button, and opens `AgentSheet` with `ConversationModel.agentTabs` and `agentChip` (`NewSessionChips.swift`); the choice applies to the next message.
 With no models to list the sheet draws a `medium` `EmptyStateView`: loading, session asleep, the host's refusal with Try again (a picked agent, or the one of a new session), or an agent that listed none.

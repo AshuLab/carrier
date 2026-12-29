@@ -2,8 +2,8 @@ import CarrierCore
 import SwiftUI
 
 extension View {
-    /// The question a message that names a host raises, and why that host could not be had (`HostPermissions`). On the root of each window with a message box, with that window's own: the notice outlives the box that asked.
-    @MainActor func hostPermissionAlerts(_ permissions: HostPermissions) -> some View {
+    /// The question a message that names a host raises, and why that host could not be had (`HostPermissions`). Around each box, with the permissions of its window: the Mac's window root, the iPhone's chat screen. The notice outlives the box that asked.
+    @MainActor public func hostPermissionAlerts(_ permissions: HostPermissions) -> some View {
         modifier(HostPermissionAlerts(permissions: permissions)).environment(permissions)
     }
 }

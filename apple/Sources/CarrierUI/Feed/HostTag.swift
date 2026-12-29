@@ -1,12 +1,12 @@
 import CarrierCore
 import SwiftUI
 
-/// A host's own mark, bare.
+/// A host's icon as the person gave it, or Carrier's mark for the default one.
 public struct HostGlyph: View {
     private let icon: HostIcon
     private let size: CGFloat
 
-    public init(_ icon: HostIcon, size: CGFloat) {
+    public init(icon: HostIcon, size: CGFloat = 16) {
         (self.icon, self.size) = (icon, size)
     }
 
@@ -17,7 +17,7 @@ public struct HostGlyph: View {
             #if os(macOS)
             Image(nsImage: BrandLogo.markImage(side: size)).renderingMode(.template)
             #else
-            Glyph(.server, size: size)
+            BrandMark().frame(width: size, height: size)
             #endif
         }
     }
@@ -32,7 +32,7 @@ public struct HostTag: View {
     public var body: some View {
         Badge {
             HStack(spacing: Tokens.Space.s4) {
-                HostGlyph(place.icon, size: 11)
+                HostGlyph(icon: place.icon, size: 11)
                 Text(place.name).lineLimit(1)
             }
         }
@@ -53,7 +53,7 @@ public struct HandedOverMark: View {
 
     public var body: some View {
         if let place = item.place, item.agent.isEmpty {
-            HostGlyph(place.icon, size: size)
+            HostGlyph(icon: place.icon, size: size)
         } else {
             AccountMark(account: item.agent, host: item.place?.id ?? host, size: size)
         }

@@ -69,7 +69,7 @@ final class FixtureChats: @unchecked Sendable {
             chat.events.append(Self.event(chat.events, ["kind": "step", "step": "worktree", "status": "running"]))
             chat.progress = "Receiving objects:  63% (1234/1960)"
         default:
-            chat.events = [Self.event([], ["kind": "user", "text": title])]
+            chat.events = [Self.event([], Self.said(title, listed["fixtureReferences"]))]
             let long = (listed["fixtureLong"] as? NSNumber)?.intValue
             if let long {
                 // a long conversation, whose last turn is the session's title
@@ -311,6 +311,11 @@ final class FixtureChats: @unchecked Sendable {
         return FixtureNewSession.line(requested, [String: Any]())
     }
 
+    /// The person's message as the host stores it, with the tags it carried.
+    private static func said(_ text: String, _ references: Any?) -> [String: Any] {
+        ["kind": "user", "text": text].merging(references.map { ["references": $0] } ?? [:]) { $1 }
+    }
+
     private func send(_ requested: Int, _ id: String, _ listed: [String: Any], _ request: [String: Any]) -> String {
         let text = request["text"] as? String ?? ""
         if let raw = request["steer"], !(raw is Bool) { return FixtureNewSession.refused(requested, "request.invalid", "invalid request") }
@@ -321,7 +326,7 @@ final class FixtureChats: @unchecked Sendable {
             let outcome: SteerOutcome = lock.withLock {
                 var held = chats[id] ?? chat(of: id, listed)
                 guard held.preparation == nil, held.pending == nil, listed["fixtureNotSteerable"] as? Bool != true else { return .notSteerable }
-                held.events.append(Self.event(held.events, ["kind": "user", "text": text].merging(held.turn ? ["steered": true] : [:]) { $1 }))
+                held.events.append(Self.event(held.events, Self.said(text, request["references"]).merging(held.turn ? ["steered": true] : [:]) { $1 }))
                 if held.turn {
                     chats[id] = held
                     return .steered
@@ -347,7 +352,7 @@ final class FixtureChats: @unchecked Sendable {
         let named = (request["references"] as? [[String: Any]] ?? []).compactMap { $0["token"] as? String }
         let sent = lock.withLock { () -> Bool in
             guard var held = chats[id], held.turn == false, held.preparation == nil else { return false }
-            held.events.append(Self.event(held.events, ["kind": "user", "text": text]))
+            held.events.append(Self.event(held.events, Self.said(text, request["references"])))
             held.turn = true
             chats[id] = held
             return true

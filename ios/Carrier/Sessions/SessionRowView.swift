@@ -168,13 +168,3 @@ struct SessionPillView: View {
         }
     }
 }
-
-/// A server's icon as the glyph the person gave it, or Carrier's mark for the default one.
-struct HostGlyph: View {
-    let icon: HostIcon
-    var size: CGFloat = 16
-
-    var body: some View {
-        if let app = icon.appIcon { Glyph(app, size: size) } else { BrandMark().frame(width: size, height: size) }
-    }
-}

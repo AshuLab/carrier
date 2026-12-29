@@ -49,7 +49,7 @@ public struct SuggestionMark: View {
                 Glyph(.message, size: 12)
             }
         case .host(let choice):
-            Avatar(size: .sm, fill: .tone(.accent)) { _ in HostGlyph(choice.icon, size: 12) }
+            Avatar(size: .sm, fill: .tone(.accent)) { _ in HostGlyph(icon: choice.icon, size: 12) }
         }
     }
 }

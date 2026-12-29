@@ -53,7 +53,7 @@ struct FeedRowView: View, Equatable {
         let label = Label {
             Text(HostPlace.sentFrom(place, title: title, fallback: from.title))
         } icon: {
-            if let place, place.id != nil { HostGlyph(place.icon, size: 12) } else { Glyph(.message, size: 12) }
+            if let place, place.id != nil { HostGlyph(icon: place.icon, size: 12) } else { Glyph(.message, size: 12) }
         }
         .labelStyle(.titleAndIcon).scaledFont(12).lineLimit(1)
         if HostPlace.opens(place) {

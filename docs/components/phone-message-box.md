@@ -8,8 +8,9 @@ The iPhone's one message box, of New session and of the chat: where a message is
 
 - A field that grows with what is written, up to eight lines, then it scrolls.
 - [`SendButton`](send-button.md) at the right.
-- `plus:` (the attach button), `agent:` (the agent button, told whether the box is on two rows) and `tray:` (the files attached, above the field).
+- `plus:` (the attach button), `agent:` (the agent button, told whether the box is on two rows) and `tray:` (what goes above the field: the tags of the hosts the message names and the files attached).
 - A new session's chat passes `tall:` (two rows from the start, except in landscape) and, while its first message makes the session, `sending:` (the send button is a spinner).
+  The same spinner holds the box while a host the message names is tried, and `sendHelp:` is what VoiceOver says for it then.
 - What it says and what its buttons open are the caller's: the box owns the field and the send button.
 
 `apple/Sources/CarrierUI/Composer/PhoneMessageBox.swift` draws it, on [`composerSurface`](composer-surface.md), so it is glass.
@@ -24,7 +25,7 @@ The iPhone's one message box, of New session and of the chat: where a message is
 
 ## Behaviour
 
-- One row while the text fits a line (`+`, field, agent button, send), and two once it wraps or holds a newline, with files attached, at the accessibility text sizes, or with `tall`: the field on top at full width; under it the `+` at the left, and the agent button and send at the right.
+- One row while the text fits a line (`+`, field, agent button, send), and two once it wraps or holds a newline, with a tray, at the accessibility text sizes, or with `tall`: the field on top at full width; under it the `+` at the left, and the agent button and send at the right.
   The rule is `messageBoxExpanded` in `CarrierCore`.
 - It goes to two rows when the words stop fitting on one line, before the narrow field would show them on two.
 - The field is one view in both shapes, so the keyboard stays up when the box changes.

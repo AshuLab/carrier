@@ -7,6 +7,7 @@
       "access": "open",
       "serverId": "5e1f0000-0000-4000-8000-0000000000a1",
       "offers": {
+        "allowedHosts": true,
         "scratch": true,
         "agents": [
           {
@@ -1198,7 +1199,9 @@
       "color": "teal",
       "access": "open",
       "serverId": "5e1f0000-0000-4000-8000-0000000000a2",
+      "cannotReach": ["Mac Studio"],
       "offers": {
+        "allowedHosts": true,
         "agents": [
           {
             "name": "claude",
@@ -1637,6 +1640,7 @@
       "access": "token",
       "serverId": "5e1f0000-0000-4000-8000-0000000000a4",
       "offers": {
+        "allowedHosts": true,
         "agents": [
           {
             "name": "claude",

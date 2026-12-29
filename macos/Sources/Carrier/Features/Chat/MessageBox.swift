@@ -320,7 +320,7 @@ struct MessageBox<Selects: View>: View {
     }
 
     private var boxMessage: BoxMessage {
-        BoxMessage(text: text, references: sentReferences(in: text, picked: picked?.wrappedValue ?? []), files: attachments.map(\.id), ready: ready && (sendAllowed || turn.running))
+        BoxMessage(text: text, references: sentReferences(in: text, picked: picked?.wrappedValue ?? []), files: attachments.map(\.id), ready: ready && (sendAllowed || turn.running), quote: quote?.wrappedValue)
     }
 
     private func letGo() {

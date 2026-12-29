@@ -124,9 +124,8 @@ struct ReferencePill: Equatable {
 @MainActor func referencePills(_ references: [MessageReference], catalog: ReferenceCatalog, host: String) -> [ReferencePill] {
     references.map { reference in
         if reference.kind == .host {
-            // as the app has the host now; one this Mac does not link keeps the name it was sent with
-            let linked = reference.serverId.flatMap { catalog.linkedHost($0) }
-            return ReferencePill(reference: reference, label: linked?.name ?? reference.name ?? String(reference.token.dropFirst()), host: host, hostIcon: linked?.icon ?? .server)
+            let tag = catalog.hostTag(reference)
+            return ReferencePill(reference: reference, label: tag.name, host: host, hostIcon: tag.icon)
         }
         if let agent = reference.agent {
             let summary = catalog.offers[agent].map { AgentTuning(offer: $0, reference: reference).summary } ?? ""

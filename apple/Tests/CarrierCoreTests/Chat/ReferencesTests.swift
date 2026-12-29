@@ -275,3 +275,21 @@ private func ended(_ id: Int, _ call: String, _ output: [String], status: String
     #expect(read.references.map(\.messageReference) == [host])
     #expect(sentReferences(in: read.text, picked: read.references.map(\.messageReference)) == [host])
 }
+
+@MainActor @Test func aHostsTagNamesItAsTheDeviceHasItNowAndAsItWasSentWhereItDoesNot() throws {
+    let registry = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), thisMac: false)
+    let studio = try registry.add(name: "Studio", address: "ws://127.0.0.1:1", token: "", icon: .desktop, serverId: "studio-id").id.uuidString
+    let catalog = ReferenceCatalog(host: studio, connections: HostConnections(registry: registry))
+    let linked = catalog.hostTag(.host("studio-id", name: "Old name", token: "@Old name"))
+    #expect(linked.name == "Studio" && linked.icon == .desktop)
+    let unlinked = catalog.hostTag(.host("elsewhere", name: "Mac mini", token: "@Mac mini"))
+    #expect(unlinked.name == "Mac mini" && unlinked.icon == .server)
+}
+
+@MainActor @Test func aMessageOnItsWayNamesWhatWasSentWithIt() {
+    let chat = ConversationModel(hosts: { _ in nil }, key: SessionKey(host: "studio", id: "s"))
+    let tags = [MessageReference.host("elsewhere", name: "Mac mini", token: "@Mac mini")]
+    chat.sentTags = tags
+    #expect(chat.mention(of: "outgoing")?.references == tags && chat.mention(of: "first-message")?.references == tags)
+    #expect(chat.mention(of: "e4") == nil)
+}

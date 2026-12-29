@@ -30,12 +30,22 @@
 > Agents run as their regular CLIs (`claude`, `codex`, `agy` and the others) with **your permissions** and no isolation, and a new session does not ask before it acts.
 > Read [Security](#security) before pointing it at anything you care about.
 
+## New in 0.46
+
+- **More places to run it.** `carrier web` opens Carrier in the browser of a Mac or a Linux box, and the [desktop app](#install) runs on Macs from macOS 13.
+- **More agents.** OpenCode, GitHub Copilot, Kilo Code, Goose, Qwen Code and any other that speaks ACP can chat, and so can the models of LM Studio and Ollama.
+- **Work on another host.** Name one of your machines with `@` and the agent starts the session there, and its answer comes back.
+- **Calls and sharing from the iPhone and iPad.** Call Carrier from a host's page, and send a screenshot to a session from the share sheet.
+- **Free by default.** A new session acts without asking; pick another access in the message box or in Settings › Sessions.
+
+Everything that changed: [changelog](CHANGELOG.md).
+
 ## What it does
 
 - **Sessions.** Chat with Claude Code, Codex, Antigravity, OpenCode, GitHub Copilot, Kilo Code, Goose, Qwen Code or another agent that speaks ACP (Cursor, Grok, Gemini and more), with several accounts and local models (LM Studio, Ollama).
   Each session works in your folder or in a worktree of its own, and starts in Free: it acts without asking, until you pick a more careful access.
   Steer it while it works, fork it, switch it to another agent or hand a task to one ([chat](docs/macos/chat.md), [new session](docs/macos/new-session.md)).
-- **Agents that work together.** Ask an agent to start other sessions, write to the ones you name with `@`, or give a task to another account or model, and their answers come back to it.
+- **Agents that work together.** Ask an agent to start other sessions, write to the ones you name with `@`, work on another of your hosts, or give a task to another account or model, and their answers come back to it.
   It never has more permission than the session that asks.
   Claude and Codex can do this; the other agents only chat.
 - **Fleet.** Label an epic on GitHub and one agent builds it while others review it, with nobody watching ([below](#fleet-from-a-ready-epic-to-a-tested-one)).
@@ -75,7 +85,7 @@ It is signed with a Developer ID and notarized, so it opens with no warning.
 Only a build from before notarization, or one you built yourself, may be stopped the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app`.
 
 **The desktop app:** download its `.dmg` and drag Carrier Desktop to the Applications folder.
-It comes with the releases after 0.45.0, as `carrier web` does, and carries its own engine too.
+It comes with every release since 0.46.0, as `carrier web` does, and carries its own engine too.
 
 **With Homebrew**, the command and the app (the cask installs the native one):
 

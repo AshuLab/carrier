@@ -19,6 +19,7 @@ export default defineConfig({
     nav: [
       { text: 'Mac', link: '/mac/get-started/install', activeMatch: '^/mac/' },
       { text: 'iPhone & iPad', link: '/iphone/', activeMatch: '^/iphone/' },
+      { text: 'Web & desktop', link: '/web/', activeMatch: '^/web/' },
       { text: 'Server', link: '/server/', activeMatch: '^/server/' },
       { text: 'Fleet', link: '/fleet/start/what-is-fleet', activeMatch: '^/fleet/' },
       { text: 'Changelog', link: 'https://github.com/AshuLab/carrier/blob/main/CHANGELOG.md' },
@@ -33,6 +34,7 @@ export default defineConfig({
             { text: 'What is Carrier', link: '/what-is-carrier' },
             { text: 'Carrier for Mac', link: '/mac/get-started/install' },
             { text: 'Carrier for iPhone and iPad', link: '/iphone/' },
+            { text: 'Carrier in the browser and on the desktop', link: '/web/' },
             { text: 'Carrier server', link: '/server/' },
             { text: 'Fleet', link: '/fleet/start/what-is-fleet' },
           ],
@@ -102,6 +104,7 @@ export default defineConfig({
                 { text: 'Read an answer', link: '/mac/conversation/read/read-an-answer' },
                 { text: 'The line under a message', link: '/mac/conversation/read/under-a-message' },
                 { text: 'Tool calls and work', link: '/mac/conversation/read/tool-calls' },
+                { text: 'Pages an agent shows', link: '/mac/conversation/read/html-pages' },
                 { text: 'Approvals and questions', link: '/mac/conversation/read/approvals-and-questions' },
                 { text: 'Subagents, processes and other sessions', link: '/mac/conversation/read/subagents-and-background' },
               ],
@@ -303,10 +306,20 @@ export default defineConfig({
             { text: 'Read and write in a chat', link: '/iphone/chat/the-chat' },
             { text: 'Commands and mentions', link: '/iphone/chat/commands-and-mentions' },
             { text: 'Attach photos and files', link: '/iphone/chat/attachments' },
+            { text: 'Send something from another app', link: '/iphone/chat/share-from-another-app' },
             { text: 'The session menu and card', link: '/iphone/chat/session-actions' },
             { text: 'Work in the background', link: '/iphone/chat/background-work' },
             { text: 'A step\'s whole output or diff', link: '/iphone/chat/step-detail' },
             { text: 'Answer what a session waits for', link: '/iphone/chat/approvals' },
+          ],
+        },
+        {
+          text: 'Calls',
+          collapsed: false,
+          items: [
+            { text: 'Call Carrier from the phone', link: '/iphone/calls/make-a-call' },
+            { text: 'Follow a call', link: '/iphone/calls/during-a-call' },
+            { text: 'Who answers and how it sounds', link: '/iphone/calls/choose-the-voice' },
           ],
         },
         {
@@ -316,6 +329,35 @@ export default defineConfig({
             { text: 'Appearance, chat and the list', link: '/iphone/settings/look-and-behavior' },
             { text: 'Lock with Face ID', link: '/iphone/settings/face-id' },
             { text: 'Accessibility', link: '/iphone/settings/accessibility' },
+          ],
+        },
+      ],
+      '/web/': [
+        {
+          text: 'In the browser and on the desktop',
+          items: [
+            { text: 'Overview', link: '/web/' },
+            { text: 'What it does not do', link: '/web/limits' },
+          ],
+        },
+        {
+          text: 'Get started',
+          collapsed: false,
+          items: [
+            { text: 'Open Carrier in the browser', link: '/web/start/open-in-the-browser' },
+            { text: 'Install Carrier Desktop', link: '/web/start/install-the-desktop-app' },
+            { text: 'Update it', link: '/web/start/updates' },
+          ],
+        },
+        {
+          text: 'Use it',
+          collapsed: false,
+          items: [
+            { text: 'Dictate and call', link: '/web/use/dictation-and-calls' },
+            { text: 'Use other hosts', link: '/web/use/other-hosts' },
+            { text: 'Notifications', link: '/web/use/notifications' },
+            { text: 'What the browser keeps', link: '/web/use/storage-and-offline' },
+            { text: 'Who can open it', link: '/web/use/privacy' },
           ],
         },
       ],

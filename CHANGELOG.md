@@ -8,6 +8,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Chat with OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code, with the CLI and login you already have.
+  Settings › Providers offers to add them when it finds them.
+  Fleet still runs on Claude, Codex and Antigravity only, and calls and the work given with `@` go to Claude and Codex only.
+- Chat with Cursor, Grok, Muse Code, Gemini, Kimi, Droid, Kiro, Cline and 21 more agents that speak ACP, when you have them installed.
+  Any other one is an account with its command in `providers.json`.
+- Settings › Providers shows how to install an agent you do not have: its maker's command to copy and its page.
+  Carrier installs nothing.
+- Free, an access step for every agent: it does the work without asking, and still brings you its questions and its plans.
+- Name another of your hosts with `@` in a message ("have `@Astra` review it and `@Neon` build it on `@Mac mini`") on the Mac, iPhone and iPad, and the agent starts the session there.
+  Carrier asks once before the agents of one host may use another; you see who may, and remove it, in Settings › Remote Hosts.
+  The agent sees which accounts, models and projects each host has, so it says what cannot be done and what could be done instead.
+  The session works in its own worktree, with the access set on that host, and its answer comes back by itself, after a lost connection or a restart too.
+  Its card names the host and opens the session there. Both hosts need this version of Carrier.
+- Chat on a model of LM Studio or Ollama with Claude, Codex or OpenCode: choose it in the message box, under On this machine, when the session starts.
+- The first run asks two things: the agent to start with, of all the ones on your machine, and how much it can do, with Free recommended.
+  It adds the agents it finds, shows how to sign in or install the others, and ends on a new session.
+- Call Carrier from the iPhone and iPad, with the phone button on a host's page: you talk and hear on the phone, and the host does the rest.
+  An eclipse shows how the call goes; tap it to read what Carrier says, and write instead of talking when you prefer.
+  The host needs this version of Carrier too.
+- Choose what the calls from a phone are like (provider, model, language, voice and message box) in each host's Edit host › Calls; that host keeps it for every device.
+- On the iPhone and iPad, Carrier is in the share sheet: send a screenshot, a video or a file to a session, with a message if you want, without opening Carrier.
+- On the iPhone and iPad, paste a picture, a video, a PDF or a zip in the message box, or drag it there from another app, to attach it.
+- The Supertonic 3 voices have names and say what each is like.
+- On the iPhone and iPad, a host with no projects says how to add one.
+- The desktop app can be downloaded for a Mac: `Carrier-Desktop-X.Y.Z.dmg`, for Apple Silicon and for Intel, signed and notarized, from macOS 13.
+  It goes beside the Mac app as Carrier Desktop, and tells you when there is a new version to download.
 - `carrier web` opens Carrier in the browser of this machine: sessions, their chat and files, usage, Fleet, sharing and the other hosts, with notifications while the tab is open.
   Its screens have the parts of the Mac app's, in the same places: the first run, the sidebar, the chat with its files, Settings, Usage, Fleet with its setup and each epic, the command palette and the quick open.
   Settings opens over what you look at, and closes with Esc.
@@ -52,6 +78,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A new session starts in Free.
+  Pick another access in the message box, or your default in Settings › Sessions; the sessions you already have keep theirs.
+- Codex has the same access steps as the other agents, in place of its approvals and its sandbox.
+- The Usage page asks Claude itself for its limits, and Carrier no longer reads Claude's login: macOS does not ask for the Keychain any more.
+- Claude Code is called Claude in the app and the command line.
 - A project of another host can be changed from the Mac app, as from the web page: its name, icon, tags, what its sessions start with, its actions, its worktrees and whether Fleet watches it, with a notice that says whose it is.
   Its folder can be located again among the folders of that host, or deleted from its disk after a question that names the host, and a project can be added there.
 - What a conversation notes in one line, such as a question that no longer waits, is in the text font and no longer in the code one.

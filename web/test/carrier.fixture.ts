@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { conversations } from '../src/core/chat/conversations.ts';
-import { catalogStore } from '../src/core/host/catalog.ts';
+import { catalogStore } from '../../src/client/host/catalog.ts';
 import { newSessionStore } from '../src/core/new-session/new-session.ts';
 import { canSend } from '../src/core/new-session/state.ts';
-import { hostConnection } from '../src/core/host/host.ts';
-import type { OpenTransport } from '../src/connection/transport.ts';
+import { hostConnection } from '../../src/client/host/host.ts';
+import type { OpenTransport } from '../../src/client/connection/transport.ts';
 import { sessionsPlacesOf, sessionsSocketIn } from '../../src/config/places.ts';
 import type { Machine } from '../../src/doctor/detect.ts';
 import { realClock } from '../../src/orchestration/clock.ts';
@@ -18,7 +18,7 @@ import type { UsageDeps } from '../../src/usage/service.ts';
 import { webAccess } from '../../src/connection/web/access.ts';
 import { startWebServer } from '../../src/connection/web/server.ts';
 import type { AskMachine } from '../src/connection/machine.ts';
-import { Refused } from '../src/connection/service.ts';
+import { Refused } from '../../src/client/connection/service.ts';
 import { webDictationPathsOf, webHostsPathOf } from '../../src/config/places.ts';
 import { machineAnswers, type MachinePorts, type MachineReply } from '../../src/machine/answer.ts';
 import { dictationsFile } from '../../src/machine/dictations.ts';
@@ -56,7 +56,7 @@ function fakeSharing(): MachinePorts['sharing'] {
 /** What the service reads from this machine: a Claude that is signed in, and nothing else. */
 const machine: Machine = { resolveBinary: (name) => `/opt/bin/${name}`, version: async () => '1.0', login: async () => 'in', localModels: down };
 const usage: Pick<UsageDeps, 'ports' | 'history'> = {
-  ports: { clock: realClock, http: down, run: down, spawnRpc: () => { throw new Error('no child in this test'); }, files: { read: down }, keychain: async () => undefined, localModels: down },
+  ports: { clock: realClock, claudeUsage: down, run: down, spawnRpc: () => { throw new Error('no child in this test'); }, localModels: down },
   history: { files: { list: async () => [], stat: down, read: down }, openReadonly: () => undefined },
 };
 
@@ -112,6 +112,8 @@ export async function conversation() {
   const all = await carrier();
   all.claude.setup = (agent) => void (agent.reply = (text) => void (text === 'begin' && agent.emit({ kind: 'turn_end', outcome: 'ok' })));
   await all.draft.chooseFolder(all.work);
+  await eventually(() => expect(all.draft.options().map(({ id }) => id)).toContain('permissionMode'));
+  all.draft.chooseOption('permissionMode', 'default'); // a new one is free, and answers its own approvals
   all.draft.setText('begin');
   const { sessionId } = (await all.draft.send())!;
   await eventually(() => expect(all.agent().sent).toEqual(['begin']));

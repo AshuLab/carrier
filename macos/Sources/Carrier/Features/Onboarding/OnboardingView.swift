@@ -2,17 +2,13 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The first-run flow, which takes the whole window while it is on: five steps (welcome, look, agents and programs, permissions, all set) one at a time, in a column of fixed width in
+/// The first-run flow, which takes the whole window while it is on: five steps (welcome, agent, access, look, permissions) one at a time, in a column of fixed width in
 /// the middle, under the transparent title bar. `exit(.finished)` is Start using Carrier and `exit(.skipped)` is Skip for now; what ends it, and what comes after, is the caller's.
 /// A move slides the new step in from the side it came from while the old one fades out (`OnboardingStepMotion`); Reduce Motion crossfades them.
 struct OnboardingView: View {
     let tools: OnboardingTools
+    let choices: OnboardingChoices
     let exit: (OnboardingExit) -> Void
-
-    init(tools: OnboardingTools, exit: @escaping (OnboardingExit) -> Void) {
-        self.tools = tools
-        self.exit = exit
-    }
 
     /// The step that is going out while the next comes in.
     private struct Leaving: Equatable {
@@ -53,10 +49,10 @@ struct OnboardingView: View {
     @ViewBuilder private func page(_ step: OnboardingStep) -> some View {
         switch step {
         case .welcome: OnboardingWelcomeStep(next: advance) { exit(.skipped) }
+        case .agents: OnboardingAgentsStep(tools: tools, choices: choices, back: goBack, next: advance)
+        case .access: OnboardingAccessStep(choices: choices, back: goBack, next: advance)
         case .look: OnboardingLookStep(back: goBack, next: advance)
-        case .tools: OnboardingToolsStep(tools: tools, back: goBack, next: advance)
-        case .permissions: OnboardingPermissionsStep(back: goBack, next: advance)
-        case .done: OnboardingDoneStep(tools: tools) { exit(.finished) }
+        case .permissions: OnboardingPermissionsStep(back: goBack) { exit(.finished) }
         }
     }
 

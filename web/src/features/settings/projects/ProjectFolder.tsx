@@ -3,9 +3,9 @@ import { CopyIcon, ExternalLinkIcon, FolderIcon } from '@/components/icons';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { ListedProject } from '../../../connection/protocol.ts';
+import type { ListedProject } from '../../../../../src/client/connection/protocol.ts';
 import type { Host } from '../../../core/app/hosts.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { copyPath } from '../../files/copy-path.ts';
 import { FolderBrowser } from '../../new-session/FolderBrowser.tsx';
 

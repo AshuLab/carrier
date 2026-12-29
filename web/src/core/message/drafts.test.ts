@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { Reference } from '../../connection/protocol.ts';
+import type { Reference } from '../../../../src/client/connection/protocol.ts';
 import { draftReference, referenceOf } from './drafts.ts';
 
 test.each<Reference>([

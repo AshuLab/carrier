@@ -7,11 +7,11 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { SearchField } from '@/components/SearchField';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { Toggle } from '@/components/ui/toggle';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { explorerRows, shownPlace, type FileExplorer } from '../../core/files/explorer.ts';
 import { fileSearch } from '../../core/files/search.ts';
 import { flatRows, type TreeKey } from '../../core/files/tree.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { useResource } from '../useResource.ts';
 import type { FileWays } from './file-props.ts';
 import { ShownFile } from './ShownFile.tsx';

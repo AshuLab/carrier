@@ -2,7 +2,7 @@ import { AudioLinesIcon, BarChart3Icon, BellIcon, GlobeIcon, HistoryIcon, MicIco
 import type { ReactNode } from 'react';
 import { LinkRow } from '@/components/LinkRow';
 import { RowGroup } from '@/components/Rows';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { figures } from '../../core/dictation/statistics.ts';
 import { comboWords, globalComboOf } from '../../core/preferences/global-keys.ts';
 import { languageName } from '../settings/model-words.ts';

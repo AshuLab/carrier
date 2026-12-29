@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { PlanRequest } from '../../connection/protocol.ts';
+import type { PlanRequest } from '../../../../src/client/connection/protocol.ts';
 import type { OpenConversation } from '../../core/chat/conversations.ts';
 import type { Host, Hosts } from '../../core/app/hosts.ts';
 import type { Navigation, OpenSession } from '../../core/app/navigation.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { LinkAction } from '../../core/files/links.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { Conversation } from './Conversation.tsx';
 

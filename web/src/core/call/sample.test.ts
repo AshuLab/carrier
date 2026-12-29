@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { fakeAudio, fakeDevices } from '../audio/fake.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { fakeAudio, fakeDevices } from '../../../../src/client/audio/fake.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { voiceSample } from './sample.ts';
 
 beforeEach(() => void vi.useFakeTimers({ now: 0 }));

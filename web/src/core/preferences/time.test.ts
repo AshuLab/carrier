@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { preferencesStore } from './preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { timeAgoWords, timeWords } from './time.ts';
 
 const at = (month: number, day: number, hour: number, minute = 0) => new Date(2026, month, day, hour, minute).getTime();

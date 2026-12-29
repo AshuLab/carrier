@@ -9,6 +9,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [install](install.md): installing the command and the app, and upgrading or removing them.
 - [cli](cli.md): every command and what the engine does.
 - [server](server.md): the server of a Mac: how it runs, how another device connects (Tailscale, SSH, the token), leaving it up with nobody at the keyboard, and what to check when it does not answer.
+- [web](web.md): Carrier in the browser and the desktop app: opening them, who gets in, what they do not have and where they keep things.
 - [configuration](configuration.md): `engine.json`, `providers.json`, `projects.json`, `sessions.json`: who writes each file and every key.
 - [preparing-a-repo](preparing-a-repo.md): what a repository needs before Carrier works on it.
 - [components](components/suggestion-list.md): a page for each piece of the message box and around it: purpose, parts, measures, behaviour and keys.
@@ -45,6 +46,8 @@ The iPhone app, whose code map is `ios/AGENTS.md`:
 - [chat](ios/chat.md): the chat's screen, its footer, the approvals, the feed and a step's whole output.
 - [sessions](ios/sessions.md): the Sessions tab, its groups, rows, search, filter and menu, Snoozed and Archive.
 - [new-session](ios/new-session.md): the project picker's sheet, the empty chat it leaves the person on, its branch sheet, and the ways in.
+- [calls](ios/calls.md): a voice call from the phone, what is chosen for it on each host, and the service of the host that holds it.
+- [share](ios/share.md): the share sheet, which sends a picture, a video or a file to a session.
 - [servers](ios/servers.md): adding a host, the Remote Hosts tab and a host's pages, and the Face ID lock.
 - [fixture-mode](ios/fixture-mode.md): the launch arguments that open a screen or a state with no server.
 - [testflight](ios/testflight.md): what a TestFlight build declares and how it is made.
@@ -78,12 +81,16 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [labels-and-skills-the-person-names](specs/labels-and-skills-the-person-names.md): labels and skills the person names.
 - [review-to-trust-and-intake](specs/review-to-trust-and-intake.md): a review to trust, and an intake in order.
 - [orchestrator-profile-in-init](specs/orchestrator-profile-in-init.md): the orchestrator's profile in init and in the failure that needs it.
+- [unattended-triage](specs/unattended-triage.md): Fleet prepares an issue a person labelled for triage, with Solve's triage and preparation skills. Spec.
+- [config-without-the-engine](specs/config-without-the-engine.md): everything in Settings can be configured with the engine stopped. Spec.
+- [extra-reviewers-with-a-name-edited-through-the-engine](specs/extra-reviewers-with-a-name-edited-through-the-engine.md): an extra reviewer has a name, and the app adds and changes it through the engine. Spec.
 
 ### Command line, install and updates
 
 - [carrier-terminal-experience](specs/carrier-terminal-experience.md): the terminal panel and running in the background. Implemented (v0.1.0).
 - [carrier-installs-with-homebrew](specs/carrier-installs-with-homebrew.md): installing the command and the app with Homebrew. Implemented (v0.1.0).
 - [carrier-updates-itself](specs/carrier-updates-itself.md): the app updates itself and brings the engine up to date. Implemented (v0.2.0).
+- [init-one-block-per-role](specs/init-one-block-per-role.md): `carrier init` asks the accounts first, one closed block per role and the repos last, with a way back and a flag for every question. Spec.
 
 ### Sessions service
 
@@ -103,6 +110,15 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [sessions-that-open-fast](specs/sessions-that-open-fast.md): a session opens from what the app kept and the service answers any stretch of a transcript. Spec, epic #1902.
 - [subagents-in-the-chat](specs/subagents-in-the-chat.md): the chat shows what the agent waits on and what its subagents do.
 - [worktrees-start-from-remote](specs/worktrees-start-from-remote.md): a new worktree starts from the remote branch.
+- [agent-names-the-project-of-a-created-session](specs/agent-names-the-project-of-a-created-session.md): an agent asked to start a session in a project names it, from the registered ones. Spec, #2054.
+- [background-processes-apart-from-the-turn](specs/background-processes-apart-from-the-turn.md): what an agent leaves running is shown apart from its turn. Spec.
+- [scratch-sessions](specs/scratch-sessions.md): a disposable session that belongs to no project. Spec, #2055.
+- [session-drafts](specs/session-drafts.md): what is written and not sent is kept by the server and seen in the sidebar. Brief.
+- [session-fork](specs/session-fork.md): a session goes on from the end of an earlier turn as another one. Spec.
+- [sessions-across-hosts](specs/sessions-across-hosts.md): an agent lists the connected hosts and creates a session on one, the server owning the registry. Brief.
+- [sessions-an-agent-can-reach](specs/sessions-an-agent-can-reach.md): an agent reads, creates and drives other sessions, and delegates to an account, all named with one `@` list. Spec, epic #1864.
+- [sessions-between-sessions](specs/sessions-between-sessions.md): three kinds of work between sessions (subagent, provider run, created session) drawn as one family of cards, `session_wait`, and one wake-up of the creator when a created session's first task ends. Spec, epic #1982.
+- [steer-mid-turn](specs/steer-mid-turn.md): a message goes into a running turn without stopping it. Spec, #2172.
 
 ### Usage
 
@@ -116,6 +132,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [sidebar-rows-title-first](specs/sidebar-rows-title-first.md): a sidebar row names its epic by title. Implemented (v0.1.0).
 - [sidebar-home-sessions-carrier](specs/sidebar-home-sessions-carrier.md): the sidebar keeps Home, Sessions and Carrier apart. Implemented (v0.1.0), superseded in part by sidebar-flat-sections.
 - [sidebar-flat-sections](specs/sidebar-flat-sections.md): the sidebar's sections lose their cards and open flat. Implemented (v0.1.0).
+- [command-palette](specs/command-palette.md): a palette to move around the app and start things from the keyboard. Spec.
 
 ### macOS app: epics
 
@@ -133,6 +150,10 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 ### macOS app: sessions
 
 - [sessions-in-the-app](specs/sessions-in-the-app.md): holding a session with an agent from the app. Implemented (v0.1.0).
+- [chat-composer](specs/chat-composer.md): the message box and what surrounds it as pieces that leave the conversation still. Spec, epic #2129.
+- [file-explorer](specs/file-explorer.md): a read-only explorer beside the conversation, to read what the agent names and what it changed without Finder. Spec.
+- [session-preparation-in-the-log](specs/session-preparation-in-the-log.md): the steps that prepare a session are lines of its conversation and not a card. Spec, #1968.
+- [subagents-in-the-header](specs/subagents-in-the-header.md): subagents have a place of their own in the window header. Spec.
 
 ### macOS app: settings
 
@@ -148,12 +169,16 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [engine-in-settings](specs/engine-in-settings.md): the Engine page in the Carrier group. Implemented (unreleased).
 - [sessions-in-settings](specs/sessions-in-settings.md): the Sessions page in the Chat group. Implemented (unreleased).
 - [roles-and-identities-in-settings](specs/roles-and-identities-in-settings.md): Agents becomes Roles with every reviewer and the lead, and Identities a page of its own. Implemented (unreleased).
+- [more-themes-in-a-scrolling-gallery](specs/more-themes-in-a-scrolling-gallery.md): many more themes, in a gallery that scrolls sideways. Spec.
+- [skills-picked-from-what-the-harness-finds-and-created-in-the-app](specs/skills-picked-from-what-the-harness-finds-and-created-in-the-app.md): the skills of a role are picked from the ones its harness lists, and new ones are written in the app. Spec.
+- [skills-the-person-names-from-init-and-the-app](specs/skills-the-person-names-from-init-and-the-app.md): each stage can run a skill of the person's, named from `carrier init` and from Settings. Spec.
+- [worktree-state-in-projects](specs/worktree-state-in-projects.md): the state of each worktree of a project says where its work is. Spec.
 
 ### macOS app: dictation
 
 - [dictation-in-the-app](specs/dictation-in-the-app.md): dictating into the message box with local speech models. Implemented (v0.4.0).
 - [dictation-live-and-fast](specs/dictation-live-and-fast.md): the model ready before the press, firm and tentative text, Parakeet over whole sentences. Spec.
-- [global-dictation](specs/global-dictation.md): global dictation.
+- [global-dictation](specs/global-dictation.md): one shortcut dictates into the focused field of any app, as a toggle or while it is held.
 
 ### macOS app: keep awake
 
@@ -164,10 +189,17 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [embedded-terminal-core](specs/embedded-terminal-core.md): native `GhosttyKit` terminal core with tabs, split panes, persistence, settings, and process close guards. Implemented (core and app UI wired), superseded in part by [carrier-terminal-replaces-ghostty](specs/carrier-terminal-replaces-ghostty.md) and ADR 0064: the Ghostty surface is replaced by `CarrierTerminal`; the tabs, split tree and persistence stand.
 - [carrier-terminal-replaces-ghostty](specs/carrier-terminal-replaces-ghostty.md): Carrier's own terminal, `CarrierTerminal`, replaces the Ghostty surface in the app. Implemented (epic #1696, unreleased).
 - [terminal-settings-by-type](specs/terminal-settings-by-type.md): Settings › Terminal reorganised by type into nine screens with a pinned live preview, fine-tuning folds and restore icons, drawn by the terminal package. Implemented (epic #1696, unreleased).
+- [terminal-sidebar-groups-and-status](specs/terminal-sidebar-groups-and-status.md): the terminals of the sidebar in groups, with pins and icons. Spec, superseded in part.
 
 ### macOS app: structure
 
 - [macos-app-as-the-base-for-a-web-front-end](specs/macos-app-as-the-base-for-a-web-front-end.md): the macOS app is reorganized as the base a web front-end is built on.
+
+### iPhone and iPad
+
+- [apple-package](specs/apple-package.md): the core and the pieces of the Mac app in a package that the iPhone app shares. Spec, #2017.
+- [iphone-app](specs/iphone-app.md): the first iPhone app: the sessions of every host, their chat and their approvals. Spec, epic #2036.
+- [iphone-connection-notices](specs/iphone-connection-notices.md): one notice for each screen when a host does not answer, and what an empty screen says. Implemented.
 
 [specs/README.md](specs/README.md) says what each spec became.
 
@@ -232,6 +264,9 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 
 - [0025 Usage collection and serving run inside the chat host](adr/usage/0025-usage-runs-inside-the-chat-host.md)
 - [0026 Claude's usage reads the login from the macOS Keychain, and never refreshes it](adr/usage/0026-claude-usage-reads-the-login-from-the-keychain-and-never-refreshes-it.md)
+- [0124 Claude's usage is asked to Claude itself, and Carrier never reads its login](adr/usage/0124-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md)
+- [0122 Every chat has one access scale, and a new session starts free](adr/sessions/0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)
+- [0123 A local model is one more model of the agent that runs it](adr/sessions/0123-a-local-model-is-one-more-model-of-the-agent-that-runs-it.md)
 
 ### The macOS app, install and updates
 
@@ -274,6 +309,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [epic-worktree-from-the-projects-clone](research/epic-worktree-from-the-projects-clone.md): what `ship` does in an epic's worktree cut from the project's clone (2026-12-01).
 - [antigravity](research/antigravity.md): Antigravity (`agy`) as a third harness (2026-10-17).
 - [antigravity-stream](research/antigravity-stream.md): Antigravity's `stream-json` event shapes (2026-10-21).
+- [acp-agents](research/acp-agents.md): OpenCode, Copilot, Kilo, Goose and Qwen over the Agent Client Protocol, what differs between them, and the ones left out (2026-12-28).
 - [antigravity-chat](research/antigravity-chat.md): what `agy acp` answers for a chat, and how T3 Code uses it (2026-12-09).
 - [codex-exec-stream](research/codex-exec-stream.md): Codex's `exec --json` event shapes (2026-10-21).
 - [interactive-resume](research/interactive-resume.md): resuming interactively a session the engine started headless (2026-10-21).
@@ -281,6 +317,8 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [agent-usage-limit-signals](research/agent-usage-limit-signals.md): usage-limit signals of Codex and Antigravity, and an `agy` login check (2026-10-27).
 - [skill-discovery-per-harness](research/skill-discovery-per-harness.md): where each harness finds a skill, and what it does with a missing one.
 - [engine-review-2026-11](research/engine-review-2026-11.md): review of the engine's flow, November 2026.
+- [bun-aot](research/bun-aot.md): the engine compiled with Bun AOT against Node, measured on Carrier's own code (2026-12-18).
+- [skill-listing-hooks-and-antigravity](research/skill-listing-hooks-and-antigravity.md): whether listing skills runs Codex's hooks (it does not) and how Antigravity is asked for its skills (`agy -p "/skills"`) (2026-12-03).
 
 ### The macOS app
 
@@ -299,6 +337,11 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [textkit-2-one-message](research/textkit-2-one-message.md): one message drawn, selected and copied with TextKit 2 and layout fragments, and two ways of building it measured at 5,000 messages (2026-12-14).
 - [lazyvstack-or-nstableview](research/lazyvstack-or-nstableview.md): whether the conversation's list stays on `LazyVStack` or moves to an `NSTableView`, with a prototype and its figures (2026-12-15).
 - [sidebar-structure-spike](research/sidebar-structure-spike.md): whether the new sidebar fits the native `List(.sidebar)` (2026-10-27).
+- [room-at-the-end-of-the-conversation](research/room-at-the-end-of-the-conversation.md): how the conversation gets room under a floating dock without moving the messages in view, on the Mac and the iPhone (2026-12-22).
+- [theme-gallery-lazyhgrid](research/theme-gallery-lazyhgrid.md): whether SwiftUI's horizontal grid gives the theme gallery its three rows, the cut column, the arrows and the scroll to the chosen cell (2026-11-26).
+- [terminal-command-finished-and-agent-waiting](research/terminal-command-finished-and-agent-waiting.md): what the embedded Ghostty told the app of a command that finished and an agent that waits (2026-11-30).
+- [terminal-git-ports-and-remote-detection](research/terminal-git-ports-and-remote-detection.md): git, ports, remote host and process of a terminal: what to sample and what it costs (2026-11-30).
+- [terminal-sidebar-state-and-reuse-in-the-app](research/terminal-sidebar-state-and-reuse-in-the-app.md): what the app already held for the terminals of the sidebar, and what was new.
 
 ### Chat and sessions
 
@@ -309,6 +352,12 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [switch-and-delegate-spike](research/switch-and-delegate-spike.md): what the spike found about handoffs, one tool asking for approval, permission levels and usage limits (2026-11-16).
 - [t3-code-provider-switching](research/t3-code-provider-switching.md): how T3 Code switches provider in a thread and delegates to other agents (2026-11-16).
 - [session-titles-model-and-prompt](research/session-titles-model-and-prompt.md): which local model and system message write session titles, measured on LM Studio (2026-11-21).
+- [allowances-after-lowering-a-session](research/allowances-after-lowering-a-session.md): which allowances still run after the session's permission is lowered: Codex's until the conversation is reopened, Claude's "Always allow" even then (2026-12-11).
+- [chat-subagent-failed](research/chat-subagent-failed.md): a real failed chat subagent, what its `task_notification` carries and what its block should show (2026-11-26).
+- [interrupt-background-work](research/interrupt-background-work.md): what interrupting a turn leaves running in Claude Code, Codex and Antigravity (2026-12-22).
+- [steer-mid-turn](research/steer-mid-turn.md): steering an active turn in Claude Code, Codex and Antigravity, and the wire events each emits (2026-12-23).
+- [codex-subagents-and-terminals](research/codex-subagents-and-terminals.md): how `codex app-server` reports a subagent and a command that outlives its turn.
+- [session-fork-spike](research/session-fork-spike.md): what a fork needs from Claude, Codex and git (2026-12-08).
 
 ### Dictation
 
@@ -319,6 +368,11 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 
 - [codexbar-usage-fetching](research/codexbar-usage-fetching.md): how CodexBar, T3 Code and Paradev fetch usage and scan history (2026-11-12).
 - [sparkle-auto-update](research/sparkle-auto-update.md): Sparkle auto-update for an ad hoc signed, Homebrew-installed app (2026-11-11).
+
+### The web client and the desktop app
+
+- [desktop-app](research/desktop-app.md): what other Electron apps ran into, and what waits for later (2026-12-26).
+- [web-client-speech-engines](research/web-client-speech-engines.md): speech engines for dictation and calls outside the Mac app, measured on macOS and Linux (2026-12-26).
 
 ### Spikes and mockups
 

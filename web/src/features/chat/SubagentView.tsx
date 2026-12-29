@@ -9,7 +9,7 @@ import { useNow } from '@/hooks/use-now';
 import { useOverflow } from '@/hooks/use-overflow';
 import type { SubagentWork } from '../../core/chat/feed/launched.ts';
 import type { Subagent } from '../../core/chat/feed/rows.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { Feed, widthOf, type FeedProps } from './Feed.tsx';
 import { durationWords } from './figures.ts';
 import { Markdown } from './Markdown.tsx';

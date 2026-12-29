@@ -1,7 +1,7 @@
-import { store } from '../base/store.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
-import { audioChoice, choiceText, type AudioChoice } from './choices.ts';
-import type { AudioSide, AudioUse, DevicesNow, Hardware } from './devices.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
+import { audioChoice, choiceText, type AudioChoice } from '../../../../src/client/audio/choices.ts';
+import type { AudioSide, AudioUse, DevicesNow, Hardware } from '../../../../src/client/audio/devices.ts';
 
 /** What there is to choose from for a microphone or a speaker. */
 export type DeviceRow = {

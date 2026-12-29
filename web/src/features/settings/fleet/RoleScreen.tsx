@@ -5,7 +5,7 @@ import { SaveField } from '@/components/SaveField';
 import { Switch } from '@/components/ui/switch';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { identityOfProfile } from '../../../core/settings/identities.ts';
 import { rolesSharing, type FleetConfig, type RoleFields, type RoleName, type RoleRow } from '../../../core/settings/roles.ts';
 import { useResource } from '../../useResource.ts';

@@ -1,6 +1,6 @@
-import { codedWords } from '../../copy/coded.ts';
-import * as copy from '../../copy/copy.generated.ts';
-import type { Preferences } from '../../preferences/preferences.ts';
+import { codedWords } from '../../../../../src/client/copy/coded.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
+import type { Preferences } from '../../../../../src/client/preferences/preferences.ts';
 import { clockWords } from '../../preferences/time.ts';
 import { paramOf } from './quota.ts';
 import { isResting, type ActiveEpic } from './rows.ts';

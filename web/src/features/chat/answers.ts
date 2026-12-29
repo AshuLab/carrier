@@ -1,4 +1,4 @@
-import type { EventsReply } from '../../connection/protocol.ts';
+import type { EventsReply } from '../../../../src/client/connection/protocol.ts';
 
 type Questions = NonNullable<EventsReply['approvals'][number]['questions']>;
 

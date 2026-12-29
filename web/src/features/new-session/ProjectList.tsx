@@ -5,8 +5,8 @@ import { Problem } from '@/components/Notice';
 import { Badge } from '@/components/ui/badge';
 import { SearchField } from '@/components/SearchField';
 import type { Host } from '../../core/app/hosts.ts';
-import { fold } from '../../core/base/fold.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import { fold } from '../../../../src/client/base/fold.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { ProjectIcon } from '../projects/ProjectIcon.tsx';
 import { Pick, PickList } from './PickList.tsx';
 

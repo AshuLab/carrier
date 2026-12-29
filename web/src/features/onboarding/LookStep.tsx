@@ -1,6 +1,6 @@
 import { Row, RowGroup } from '@/components/Rows';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { AccentChoice, SchemeChoice } from '../look/LookChoices.tsx';
 import { ThemeGallery } from '../look/ThemeGallery.tsx';
 

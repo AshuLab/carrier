@@ -1,4 +1,4 @@
-import { splitMessage } from '../message/attachments.ts';
+import { splitMessage } from '../../../../src/client/message/attachments.ts';
 import { withoutPastes } from '../message/pasted.ts';
 
 const KEY = 'carrier.newSessionPrompts';

@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import { CircleAlertIcon, PauseIcon, PlayIcon, PowerIcon, RefreshCwIcon, SettingsIcon, SquareIcon, TriangleAlertIcon, ZapIcon, type Icon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { Control, FleetButton } from './control-words.ts';
 import type { FleetControls } from './useFleetControl.ts';
 

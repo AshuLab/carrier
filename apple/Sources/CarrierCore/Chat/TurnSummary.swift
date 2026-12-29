@@ -140,6 +140,7 @@ public struct TurnSummary: Hashable {
     /// that is not Claude's, or not in that shape, stays as it came.
     public var shortModel: String? {
         guard let model else { return nil }
+        if let local = unlistedLocalModel(model) { return local.label }
         guard model.hasPrefix("claude-") else { return model }
         var parts = model.dropFirst("claude-".count).split(separator: "-").map(String.init)
         if let last = parts.last, last.count == 8, last.allSatisfy(\.isNumber) { parts.removeLast() }

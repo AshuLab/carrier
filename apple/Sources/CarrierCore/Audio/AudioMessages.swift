@@ -54,6 +54,7 @@ public struct AudioModelStatus: Decodable, Equatable, Sendable {
         public let id: String
         public let name: String
         public let female: Bool
+        public let trait: String
     }
 
     public enum State: Decodable, Equatable, Sendable {

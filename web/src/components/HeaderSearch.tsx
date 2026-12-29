@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SearchIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import * as copy from '../core/copy/copy.generated.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 import { SearchField } from './SearchField.tsx';
 
 type Props = { label: string; closeLabel: string; query: string; setQuery(query: string): void };

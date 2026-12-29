@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { resolveBinary } from '../harnesses/common.ts';
 import { listLocalModels, localKinds, type LocalProvider } from '../harnesses/local.ts';
-import { harnessNames, type HarnessName } from '../harnesses/names.ts';
+import { accountHarnessNames, isChatHarness, type AccountHarness } from '../harnesses/names.ts';
 import type { Account } from '../config/providers.ts';
 import { agyLogin, cliLoggedIn, startAgy } from './doctor.ts';
 
@@ -14,7 +14,7 @@ export interface Machine {
   /** The first line of `--version`; undefined when it cannot be read. */
   version: (command: string) => Promise<string | undefined>;
   /** The doctor's login check, with the account's config folder in the environment. 'unknown' when it cannot tell. */
-  login: (harness: HarnessName, configDir: string | undefined, command: string) => Promise<Login>;
+  login: (harness: AccountHarness, configDir: string | undefined, command: string) => Promise<Login>;
   /** The models a local server has; throws when it does not answer. */
   localModels: (local: LocalProvider) => Promise<string[]>;
 }
@@ -22,7 +22,7 @@ export interface Machine {
 export type Found = { found: false } | { found: true; path: string; version?: string };
 export type Server = { running: false } | { running: true; models: string[] };
 export type Detected = {
-  harnesses: Record<HarnessName, Found>;
+  harnesses: Record<AccountHarness, Found>;
   /** The login of each account asked about; 'unknown' when its CLI was not found or could not tell. */
   accounts: Record<string, Login>;
   servers: Record<LocalProvider, Server>;
@@ -32,7 +32,8 @@ export type Detected = {
 export async function detect(machine: Machine, accounts: Record<string, Pick<Account, 'harness' | 'configDir' | 'command'>>): Promise<Detected> {
   const harnesses = Object.fromEntries(
     await Promise.all(
-      harnessNames.map(async (harness): Promise<[HarnessName, Found]> => {
+      accountHarnessNames.map(async (harness): Promise<[AccountHarness, Found]> => {
+        if (harness === 'acp') return [harness, { found: false }]; // it has no binary of its own: the account says which
         try {
           const path = machine.resolveBinary(harness);
           const version = await machine.version(path);
@@ -42,7 +43,7 @@ export async function detect(machine: Machine, accounts: Record<string, Pick<Acc
         }
       }),
     ),
-  ) as Record<HarnessName, Found>;
+  ) as Record<AccountHarness, Found>;
 
   const login = async ({ harness, configDir, command }: Pick<Account, 'harness' | 'configDir' | 'command'>): Promise<Login> => {
     const found = harnesses[harness];
@@ -64,6 +65,8 @@ export const realMachine: Machine = {
     ),
   login: async (harness, configDir, command) => {
     if (harness === 'agy') return agyLogin({ startAgy }, { command });
+    // OpenCode answers with no login (its free models, a local server); the others have no command that says it, and a session says it when it opens
+    if (isChatHarness(harness)) return harness === 'opencode' ? 'in' : 'unknown';
     return (await cliLoggedIn(harness, configDir, undefined, command)) ? 'in' : 'out';
   },
   localModels: (local) => listLocalModels(local),

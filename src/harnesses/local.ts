@@ -23,6 +23,14 @@ export async function listLocalModels(local: LocalProvider, fetchJson: (url: str
   return (body.data ?? []).flatMap((m) => (m.id && !/embed/i.test(m.id) ? [m.id] : [])); // LM Studio lists embedding models too
 }
 
+/** The context a loaded model has, in tokens; undefined while it is not loaded or when the server does not say. */
+export async function localContext(local: LocalProvider, model: string, fetchJson: (url: string) => Promise<unknown> = defaultFetch): Promise<number | undefined> {
+  const found = local === 'ollama'
+    ? ((await fetchJson(`${localUrl.ollama}/api/ps`)) as { models?: { name?: string; context_length?: unknown }[] }).models?.find((m) => m.name === model)?.context_length
+    : ((await fetchJson(`${localUrl.lmstudio}/api/v0/models`)) as { data?: { id?: string; loaded_context_length?: unknown }[] }).data?.find((m) => m.id === model)?.loaded_context_length;
+  return typeof found === 'number' && found > 0 ? found : undefined;
+}
+
 async function defaultFetch(url: string) {
   const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
   if (!response.ok) throw new Error(`${url} answered HTTP ${response.status}`);

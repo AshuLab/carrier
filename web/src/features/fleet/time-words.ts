@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { ActiveEpic } from '../../core/fleet/epics/rows.ts';
 import { dayOf, goesOnWords as goesOn, type Times } from '../../core/fleet/epics/words.ts';
 import { clockWords, timeAgoWords } from '../../core/preferences/time.ts';

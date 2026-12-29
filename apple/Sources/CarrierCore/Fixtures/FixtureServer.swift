@@ -89,8 +89,8 @@ public final class FixtureServer {
     var removedRefs: Set<String> = []
     /// What `allowHost` kept, as `allowedHosts` lists it: no token.
     var allowedHosts: [[String: Any]] = []
-    /// The files being uploaded to the fixture home's pending folder (`FixtureServer+Attachments.swift`), by id: the name, the size it said and the bytes written so far.
-    var attachmentUploads: [String: (name: String, size: Int64, written: Int64)] = [:]
+    /// The files being uploaded to the fixture home's pending folder (`FixtureServer+Attachments.swift`).
+    let uploads = FixtureUploads()
     /// The clones from Settings the host runs or has failed: `chat-project-clones.json` at the start, then what `cloneProject` and `dismissClone` change (read with `lock`).
     var chatClones: [[String: Any]]
     let chatProviders: [String: Any]

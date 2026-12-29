@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import type { CatalogState } from '../host/catalog.ts';
+import type { CatalogState } from '../../../../src/client/host/catalog.ts';
 import { branchRows } from '../projects/branches.ts';
-import { fakeService, settled } from '../base/fake.ts';
-import { hostConnection } from '../host/host.ts';
+import { fakeService, settled } from '../../../../src/client/base/fake.ts';
+import { hostConnection } from '../../../../src/client/host/host.ts';
 import { foldersStore, repositoryIn } from './place-options.ts';
 import { sendSteps } from './send-steps.ts';
 import type { NewSessionState } from './state.ts';

@@ -1,6 +1,7 @@
 import CarrierCore
 import CarrierUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What stands under the conversation: the runs that wait for the person, the notice of an archived session or of a provider run, and the message box with the agent chip. What floats over the end of the feed is `ChatDock`'s. Nothing here reads what is
 /// typed but the box. A new session's screen has it before there is a session (`model` nil): the same box writes the draft, so sending leaves the box where it is.
@@ -84,6 +85,8 @@ private struct ChatComposer: View {
     @State private var selection: TextSelection?
     @State private var tab = 0
     @State private var focused = false
+    /// A file is over the box.
+    @State private var dropping = false
     @State private var closedWord: SuggestionWord?
     /// The send that waits while a host the message names is tried: the box is held meanwhile.
     @State private var clearing: Task<Void, Never>?
@@ -189,7 +192,7 @@ private struct ChatComposer: View {
 
     private var box: some View {
         PhoneMessageBox(
-            text: text, selection: $selection, placeholder: Copy.phoneMessagePlaceholder(), canSend: canSend && offline == false, turn: model?.sendTurn(whileWorking: whileWorking) ?? SendTurn(),
+            text: text, selection: $selection, placeholder: dropping ? Copy.chatDropToAttach() : Copy.phoneMessagePlaceholder(), canSend: canSend && offline == false, turn: model?.sendTurn(whileWorking: whileWorking) ?? SendTurn(),
             sending: draft?.sending == true || clearing != nil, sendHelp: clearing == nil ? "" : Copy.chatHostTrying(), offline: offline, autofocus: autofocus, tall: tall,
             tray: tray,
             onFocus: { focused = $0 },
@@ -203,7 +206,21 @@ private struct ChatComposer: View {
             agent: { twoRows in AgentChip(model: model, draft: draft, offers: offers, twoRows: twoRows) { choosingAgent = true }.disabled(offline || clearing != nil) } // a sheet would cover the question
         )
         .smoothly(value: files.map(\.id))
+        .pasteDestination(for: BroughtFile.self) { take($0) }
+        .dropDestination(for: BroughtFile.self) { files, _ in take(files) } isTargeted: { dropping = $0 }
         .onKeyPress(.upArrow) { model?.takeBackQueued() == true ? .handled : .ignored }
+    }
+
+    /// Attaches what was pasted in the box or dropped on it, as the `+` does.
+    @discardableResult private func take(_ brought: [BroughtFile]) -> Bool {
+        guard let uploads, offline == false, draft?.sending != true, brought.isEmpty == false else { return false }
+        for one in brought {
+            switch one {
+            case .picture(let data): Task { await uploads.attachPhoto(data) }
+            case .file(let copy): uploads.attach([copy])
+            }
+        }
+        return true
     }
 
     /// Takes the picture out of the box, and its file (made for it in a folder of its own) with it.
@@ -227,6 +244,18 @@ private struct ComposerTray: View {
             }
             files
         }
+    }
+}
+
+/// A file pasted or dropped: a picture, which is scaled, or a video, a PDF or a zip, copied as it is. Words are none of these, so they go to the field.
+private enum BroughtFile: Transferable {
+    case picture(Data), file(URL)
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(importedContentType: .image) { .picture($0) }
+        FileRepresentation(importedContentType: .movie) { .file(try copyToTemporaryFolder($0.file)) }
+        FileRepresentation(importedContentType: .pdf) { .file(try copyToTemporaryFolder($0.file)) }
+        FileRepresentation(importedContentType: .archive) { .file(try copyToTemporaryFolder($0.file)) }
     }
 }
 

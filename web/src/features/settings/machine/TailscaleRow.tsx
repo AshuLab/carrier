@@ -2,8 +2,8 @@ import { CopyLine } from '@/components/CopyLine';
 import { Row } from '@/components/Rows';
 import { TailscaleMark } from '@/components/TailscaleMark';
 import { Button } from '@/components/ui/button';
-import type { Sharing } from '../../../connection/protocol.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import type { Sharing } from '../../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { sharedAddress, tailscaleState } from '../../../core/machine/sharing.ts';
 
 const locale = navigator.language;

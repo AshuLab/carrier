@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { OpenTransport } from '../../connection/transport.ts';
-import { fakeMemory, fakeService, settled } from '../base/fake.ts';
+import type { OpenTransport } from '../../../../src/client/connection/transport.ts';
+import { fakeMemory, fakeService, settled } from '../../../../src/client/base/fake.ts';
 import { executionOutput } from './epics/readings.ts';
 import { AWAY_MS, fleetConnection, LOOKING_MS } from './fleet.ts';
 

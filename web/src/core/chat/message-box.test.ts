@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { conversations } from './conversations.ts';
-import { fakeService, settled } from '../base/fake.ts';
-import { hostConnection } from '../host/host.ts';
+import { fakeService, settled } from '../../../../src/client/base/fake.ts';
+import { hostConnection } from '../../../../src/client/host/host.ts';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());

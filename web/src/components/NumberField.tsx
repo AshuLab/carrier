@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MinusIcon, PlusIcon } from '@/components/icons';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
-import * as copy from '../core/copy/copy.generated.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 type Props = { label: string; value: number; /** Takes what is typed as it is, that may be no number: who saves it says why not. */ save(typed: string): void; least?: number; most?: number; /** What a click adds or takes. */ by?: number; isDecimal?: boolean; disabled?: boolean; /** After it. */ unit?: string };

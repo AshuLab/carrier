@@ -24,23 +24,29 @@ private func isAbsolutePath(_ path: String) -> Bool {
 }
 
 /// The line the script runs. Sign in: `CLAUDE_CONFIG_DIR='<folder>' 'claude' '/login'`, `CODEX_HOME='<folder>' 'codex' 'login'` or `'agy'` (the variable
-/// only when the account has a folder; Antigravity has none). Update: `'claude' 'update'`, `'codex' 'update'` or `'agy' 'update'`. `command`, when the
+/// only when the account has a folder; Antigravity has none). Update: `'claude' 'update'`, `'codex' 'update'` or `'agy' 'update'`; OpenCode's and Kilo's is `upgrade`. `command`, when the
 /// account sets one, is the binary that runs in place of the harness's name.
 public func providerCommand(_ action: ProviderAction, harness: String, command: String? = nil, configDir: String? = nil) throws -> String {
-    guard ["claude", "codex", "agy"].contains(harness) else { throw ProviderCommandError.unknownHarness }
+    guard harnesses.contains(where: { $0.id == harness }) else { throw ProviderCommandError.unknownHarness }
     if let command, isAbsolutePath(command) == false { throw ProviderCommandError.badCommand }
     if let configDir, isAbsolutePath(configDir) == false { throw ProviderCommandError.badFolder }
     let binary = shellQuote(command ?? harness)
     switch action {
     case .update:
-        return "\(binary) 'update'"
+        return "\(binary) '\(["opencode", "kilo"].contains(harness) ? "upgrade" : "update")'"
     case .signIn:
         let variable = ["claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME"][harness]
         let environment = variable.flatMap { name in configDir.map { "\(name)=\(shellQuote($0)) " } } ?? ""
         switch harness {
         case "claude": return "\(environment)\(binary) '/login'"
-        case "codex": return "\(environment)\(binary) 'login'"
-        default: return binary
+        case "codex", "copilot": return "\(environment)\(binary) 'login'"
+        case "opencode", "kilo": return "\(binary) 'auth' 'login'"
+        case "goose": return "\(binary) 'configure'"
+        case "agy", "qwen": return binary
+        default:
+            let line = plainHarnesses.first { $0.id == harness }?.signIn ?? []
+            // an adapter (`pi-acp`) signs in through the program it runs, so the account's own `command` is not that one
+            return ([line.first == harness || line.isEmpty ? binary : shellQuote(line[0])] + line.dropFirst().map(shellQuote)).joined(separator: " ")
         }
     }
 }

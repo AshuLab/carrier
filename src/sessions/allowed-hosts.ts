@@ -10,7 +10,7 @@ import { ChatRefused } from './runner.ts';
 const host = z.strictObject({ serverId: z.guid(), name: z.string(), address: z.string(), token: z.string().optional() });
 const file = z.strictObject({ hosts: z.array(host) });
 
-/** A host this server may use (ADR 0120). Its token never leaves the sessions service. */
+/** A host this server may use (ADR 0125). Its token never leaves the sessions service. */
 export type AllowedHost = z.infer<typeof host>;
 
 export const unreachableRefusals: Record<UnreachableReason, () => ChatRefused> = {

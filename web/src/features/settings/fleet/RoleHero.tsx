@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { FleetConfig, RoleRow } from '../../../core/settings/roles.ts';
 import { identityKey, identityOfProfile } from '../../../core/settings/identities.ts';
 import { RoleStrip } from './EpicRail.tsx';

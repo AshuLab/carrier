@@ -1,4 +1,5 @@
 import { type AnySQLiteColumn, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { accountHarnessNames } from '../harnesses/names.ts';
 import type { ForkPlan, Plan } from './plan.ts';
 import type { ChatEvent } from './runner.ts';
 import type { StartState } from './snapshot.ts';
@@ -55,7 +56,7 @@ export const sessions = sqliteTable(
   {
     id: text().primaryKey(),
     agent: text().notNull(), // the configured agent's name
-    harness: text({ enum: ['claude', 'codex', 'agy'] }).notNull(),
+    harness: text({ enum: accountHarnessNames }).notNull(),
     folder: text().notNull(), // where the agent runs: the base folder, or the worktree when there is one
     workspaceKind: text({ enum: ['folder', 'worktree'] }).notNull().default('folder'),
     scratch: integer({ mode: 'boolean' }).notNull().default(false), // a scratch session (ADR 0105): its folder is its own, made at the first message, and never a project; its workspace is still a plain folder
@@ -101,7 +102,7 @@ export const sessions = sqliteTable(
     creatorWake: text({ mode: 'json' }).$type<OwedWake>(), // the wake this session's end owes its creator or parent, until a turn of theirs took it or a wait answered it (ADR 0099, 0101)
     ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
     startState: text({ mode: 'json' }).$type<StartState>(), // what the folder held before the first message (ADR 0092); null with no git, or when it could not be taken
-    originServerId: text(), // the three below are set for a session a session of another host created (ADR 0120): where it came from, and the `requestId` a retry repeats
+    originServerId: text(), // the three below are set for a session a session of another host created (ADR 0125): where it came from, and the `requestId` a retry repeats
     originSessionId: text(),
     originRequestId: text(),
     originEnd: text({ mode: 'json' }).$type<{ outcome: 'ok' | 'failed'; answer: string }>(), // how its first task ended, which the creator's host reads (`firstTasks`)
@@ -109,7 +110,7 @@ export const sessions = sqliteTable(
   (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId), uniqueIndex('sessions_origin_request').on(table.originServerId, table.originSessionId, table.originRequestId)],
 );
 
-/** The sessions this server's sessions created on other hosts (ADR 0120). */
+/** The sessions this server's sessions created on other hosts (ADR 0125). */
 export const createdElsewhere = sqliteTable(
   'created_elsewhere',
   {
@@ -154,7 +155,7 @@ export const chatTurns = sqliteTable(
     id: integer().primaryKey({ autoIncrement: true }),
     sessionId: text().notNull().references(() => sessions.id),
     startedAt: integer().notNull(),
-    harness: text({ enum: ['claude', 'codex', 'agy'] }), // who ran it, as the session had them when it ended, so a later switch of agent leaves them
+    harness: text({ enum: accountHarnessNames }), // who ran it, as the session had them when it ended, so a later switch of agent leaves them
     agent: text(),
     nativeId: text(), // the provider's conversation that ran it
     model: text(),

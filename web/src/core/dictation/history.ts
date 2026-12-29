@@ -1,4 +1,4 @@
-import type { MachineReplies } from '../../connection/protocol.ts';
+import type { MachineReplies } from '../../../../src/client/connection/protocol.ts';
 import { dayKey } from './statistics.ts';
 
 export type DictationEntry = MachineReplies['dictations']['entries'][number];

@@ -73,6 +73,9 @@ test('without --list or --stop it says how to use it', async () => {
   await expect(chatCommand({})).rejects.toMatchObject({ code: 2 });
 });
 
+/** An agent whose sessions ask: a new one is free. */
+const asked = () => writeFileSync(join(root, 'sessions.json'), JSON.stringify({ agents: { claude: { account: 'claude', options: { permissionMode: 'default' } } } }));
+
 // The person's lines, one per read; the pace of the answer is the fake agent's.
 const typed = (...lines: string[]) => Readable.from(lines.map((line) => `${line}\n`));
 
@@ -319,7 +322,7 @@ test('/options prints each option with its current value and what it offers, /op
   };
   expect(await chatCommand({ workspace: root }, { input: typed('/options', '/option mode plan', '/option mode yolo', '/option nope x', '/option mode', '/options', '/quit'), pollMs: 5 })).toBe(0);
   const out = written.join('');
-  expect(out).toContain('> Permission mode (mode): default\n    offers: default, plan\nModel (model): haiku\n    offers: haiku\n> ');
+  expect(out).toContain('> Permission mode (permissionMode): free\n    offers: default, free\nPermission mode (mode): default\n    offers: default, plan\nModel (model): haiku\n    offers: haiku\n> ');
   expect(out).toContain('> Permission mode (mode): plan\n    offers: default, plan\n> ');
   expect(out).toContain('"yolo" is not a value of the option "mode"; it offers: default, plan\n');
   expect(out).toContain('no option "nope"');
@@ -363,6 +366,7 @@ const asking = (conversation: FakeConversation) => {
 };
 
 test('an approval is shown with the tool, its argument and the choices; the number typed is sent and a decline does not run the tool', async () => {
+  asked();
   await host();
   claude.conversations.length = 0;
   claude.setup = asking;
@@ -376,6 +380,7 @@ test('an approval is shown with the tool, its argument and the choices; the numb
 });
 
 test('a choice that is not listed is asked again', async () => {
+  asked();
   await host();
   claude.conversations.length = 0;
   claude.setup = asking;
@@ -385,6 +390,7 @@ test('a choice that is not listed is asked again', async () => {
 });
 
 test('leaving while an approval waits keeps it pending, and --resume asks it again and honours the answer', async () => {
+  asked();
   await host();
   claude.conversations.length = 0;
   claude.setup = asking;
@@ -402,6 +408,7 @@ test('leaving while an approval waits keeps it pending, and --resume asks it aga
 });
 
 test('an interrupt while an approval waits drops the question and returns to the prompt', async () => {
+  asked();
   await host();
   claude.conversations.length = 0;
   claude.setup = (conversation) => {

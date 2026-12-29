@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { settled } from '../base/fake.ts';
+import { settled } from '../../../../src/client/base/fake.ts';
 import { keepExplorer, keptExplorer } from './kept.ts';
 import { clicked, fitted, lineReference, linesText, matchesIn, moved } from './lines.ts';
 import { fileLinks, linkAction, type FileLink } from './links.ts';

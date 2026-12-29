@@ -4,9 +4,9 @@ import { expect, test } from 'vitest';
 import { conversations } from '../src/core/chat/conversations.ts';
 import { readSent, sentMessage } from '../src/core/message/sent.ts';
 import { explorerRows, fileExplorer } from '../src/core/files/explorer.ts';
-import { conversationStore } from '../src/core/chat/conversation.ts';
-import { activityOf } from '../src/core/sessions/activity.ts';
-import { sessionsStore } from '../src/core/sessions/sessions.ts';
+import { conversationStore } from '../../src/client/chat/conversation.ts';
+import { activityOf } from '../../src/client/sessions/activity.ts';
+import { sessionsStore } from '../../src/client/sessions/sessions.ts';
 import { conversation, eventually } from './carrier.fixture.ts';
 
 test('a message, its answer as it is written, an approval, a stop and a cut connection, as the person sees them', async () => {

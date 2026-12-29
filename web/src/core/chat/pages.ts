@@ -1,4 +1,4 @@
-import type { HostConnection } from '../host/host.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 
 const MOST = 32 * 1024 * 1024;
 /** The pages read last, the oldest first, so that one that is seen again or opens large is not asked for again. */

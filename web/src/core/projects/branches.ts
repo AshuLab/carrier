@@ -1,5 +1,5 @@
-import type { WorkspaceInfo } from '../../connection/protocol.ts';
-import { fold } from '../base/fold.ts';
+import type { WorkspaceInfo } from '../../../../src/client/connection/protocol.ts';
+import { fold } from '../../../../src/client/base/fold.ts';
 import type { Side, StartPoint } from './workspace.ts';
 
 export type BranchRow = {

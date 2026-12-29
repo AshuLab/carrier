@@ -4,12 +4,13 @@ The public site of Carrier, made with [VitePress](https://vitepress.dev). It is 
 It is separate from `docs/`: that folder is how we develop (ADRs, specs, research, the solve flow) and is never published here.
 
 - One page is one `.md` file. A new page also goes in the `sidebar` of `.vitepress/config.mts`.
-- The site has four sections, each a folder with a tab in the top bar and a sidebar of its own. A page goes where the thing runs or where the person does it:
+- The site has five sections, each a folder with a tab in the top bar and a sidebar of its own. A page goes where the thing runs or where the person does it:
   - `mac/`: the macOS app, one group per area of its window.
   - `iphone/`: Carrier for iPhone and iPad, the app in `ios/`. Its subfolders follow the app's tabs, and its pages use the app's words: "Remote Hosts" and "host", not "server".
+  - `web/`: Carrier in the browser (`carrier web`) and the desktop app, which are one page. It says only what is different from the Mac app, and links to `mac/` for the rest.
   - `server/`: what runs on the machine that has the agents, whichever app looks at it: running and opening it, devices, agents and accounts, the terminal commands and `reference/`.
   - `fleet/`: the loop that ships epics on a server.
-  `what-is-carrier.md` sits above the four.
+  `what-is-carrier.md` sits above the five.
 - A group is a folder with a short kebab-case name, and a subgroup is a subfolder named like it (`mac/sessions/organize/`, `fleet/roles/`). A group's `Overview` (`index.md`) stays at the top of its folder. The sidebar and the folders must match, so a page's URL tells where it lives. Groups with few pages stay flat; split one when it passes about eight pages that fall into clear steps.
 - A page answers one question and its title is the action ("Fork a session"). A group with a concept has an `index.md` Overview that explains it and links to the actions.
 - A page marked `> Draft. To add (0.37.0): ...` already exists and needs that fact written in; the marker names the release that brought it, or `unreleased` while it is only on `main`. Remove the line when it is written.

@@ -583,9 +583,9 @@ describe('the tokens', () => {
     expect(outputs.map((output) => output.path)).toEqual([
       'apple/Sources/CarrierCore/Theme/Tokens.generated.swift',
       'apple/Sources/CarrierCore/Settings/Preferences.generated.swift',
-      'web/src/core/preferences/preferences.generated.ts',
-      'web/src/core/copy/copy.generated.ts',
-      'web/src/core/copy/texts.generated.ts',
+      'src/client/preferences/preferences.generated.ts',
+      'src/client/copy/copy.generated.ts',
+      'src/client/copy/texts.generated.ts',
       'apple/Sources/CarrierCore/Copy/Copy.generated.swift',
       'apple/Sources/CarrierCore/Copy/TextShapes.generated.swift',
       'apple/Sources/CarrierCore/Resources/Localizable.xcstrings',
@@ -741,7 +741,7 @@ describe('the preferences', () => {
   }
 
   it('are in the output table with the Swift and the TypeScript written', () => {
-    expect(outputs.map((output) => output.path)).toEqual(expect.arrayContaining(['apple/Sources/CarrierCore/Settings/Preferences.generated.swift', 'web/src/core/preferences/preferences.generated.ts']));
+    expect(outputs.map((output) => output.path)).toEqual(expect.arrayContaining(['apple/Sources/CarrierCore/Settings/Preferences.generated.swift', 'src/client/preferences/preferences.generated.ts']));
   });
 });
 

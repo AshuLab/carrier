@@ -12,7 +12,7 @@ const options = z.object({ options: z.array(z.object({ id: z.string().max(100), 
 export const accountList = defineTool({
   name: 'account_list',
   description:
-    'Lists the accounts work can go to: each one\'s name, harness, whether it is found, and runLevel, the permission level (0 reads only, 1 changes and asks before each change, 2 edits without asking, 3 acts with no check, the auto mode of Claude only) it would run at as a provider run of this session. ' +
+    'Lists the accounts work can go to: each one\'s name, harness, whether it is found, and runLevel, the permission level (0 reads only, 1 changes and asks before each change, 2 edits without asking, 3 decides by itself what to ask, 4 acts without asking) it would run at as a provider run of this session. ' +
     'When this session may not start provider runs (its options are off the permission scale, or its harness is too old), or an account runs on a harness with no permission levels (Antigravity), notOffered says why and there is no runLevel. ' +
     'Pass models: true to also get each account\'s models and reasoning efforts; it starts each one briefly, so it is slower. host is optional: an allowed host of host_list (its name, or its id when two share it) lists that host\'s accounts, with no runLevel, as a provider run never crosses hosts.',
   access: 'readsAsSession',

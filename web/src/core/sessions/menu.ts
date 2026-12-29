@@ -1,6 +1,6 @@
-import type { ListedProject } from '../../connection/protocol.ts';
+import type { ListedProject } from '../../../../src/client/connection/protocol.ts';
 import { projectAt } from '../projects/workspace.ts';
-import { pendingWork } from './activity.ts';
+import { pendingWork } from '../../../../src/client/sessions/activity.ts';
 import type { SessionRow } from './rows.ts';
 import { snoozeOffers, type SnoozeOption } from './snooze.ts';
 

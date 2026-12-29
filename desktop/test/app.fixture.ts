@@ -9,7 +9,12 @@ const packed = process.env.CARRIER_IT_DESKTOP_APP;
 /** The app of this clone, or the packed one the variable names. */
 const [program, args] = packed === undefined ? [createRequire(import.meta.url)('electron') as unknown as string, [folder]] : [packed, []];
 
-const until = async <Value>(look: () => Value | undefined | Promise<Value | undefined>, what: string, most = 20_000): Promise<Value> => {
+const MOST_MS = packed === undefined ? 20_000 : 90_000;
+/** A packed app is opened for the first time: macOS checks it, and Rosetta translates all of the Intel one before it says a word. */
+const FIRST_MS = packed === undefined ? MOST_MS : 300_000;
+export const testMs = FIRST_MS + 2 * MOST_MS;
+
+const until = async <Value>(look: () => Value | undefined | Promise<Value | undefined>, what: string, most = MOST_MS): Promise<Value> => {
   for (const end = Date.now() + most; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, 100))) {
     const seen = await Promise.resolve().then(look).catch(() => undefined);
     if (seen) return seen;
@@ -35,7 +40,7 @@ async function openPage(debugPort: number) {
   };
   const send = (method: string, params: object = {}) =>
     new Promise<Evaluated>((resolve) => {
-      setTimeout(resolve, 2000, {}); // a page that is dying never answers
+      setTimeout(resolve, MOST_MS / 10, {}); // a page that is dying never answers
       waiting.set((last += 1), resolve);
       socket.send(JSON.stringify({ id: last, method, params }));
     });
@@ -52,7 +57,7 @@ export function desktopApp(home: string) {
   const launch = () => {
     const child = spawn(program, [...args, '--remote-debugging-port=0', '--mute-audio', '--use-fake-device-for-media-stream', '--use-mock-keychain'], { env: { ...process.env, CARRIER_HOME: home, CARRIER_DESKTOP_HIDDEN: '1' }, stdio: ['ignore', 'ignore', 'inherit'] });
     running.add(child);
-    const ended = once(child, 'exit').then(() => void running.delete(child));
+    const ended = once(child, 'exit').then(([code, signal]) => (running.delete(child), String(code ?? signal)));
     return { pid: child.pid!, ended, kill: (signal: NodeJS.Signals) => void child.kill(signal) };
   };
   return {
@@ -62,7 +67,8 @@ export function desktopApp(home: string) {
       const portFile = join(home, 'desktop', 'browser', 'DevToolsActivePort');
       rmSync(portFile, { force: true });
       const app = launch();
-      const debugPort = await until(() => Number(readFileSync(portFile, 'utf8').split('\n')[0]), 'the debugging port');
+      const gone = app.ended.then((how) => Promise.reject(new Error(`the app ended before it opened (${how})`)));
+      const debugPort = await Promise.race([until(() => Number(readFileSync(portFile, 'utf8').split('\n')[0]), 'the debugging port', FIRST_MS), gone]);
       return { ...app, page: await openPage(debugPort) };
     },
     /** The `carrier web` an app started, by its parent. */

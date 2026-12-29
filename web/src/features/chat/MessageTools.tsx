@@ -3,8 +3,8 @@ import { CheckIcon, CopyIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useNow } from '@/hooks/use-now';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.generated.ts';
 import { timeAgoWords } from '../../core/preferences/time.ts';
 
 const locale = navigator.language;

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import type { Answer } from '../../../core/fleet/epics/answers.ts';
 import type { EpicDetail, Run } from '../../../core/fleet/epics/history.ts';
 import { epicRows, type ActiveEpic, type EpicRow, type Snapshot } from '../../../core/fleet/epics/rows.ts';
-import { preferenceDefaults as defaults } from '../../../core/preferences/preferences.generated.ts';
+import { preferenceDefaults as defaults } from '../../../../../src/client/preferences/preferences.generated.ts';
 import type { FleetConfig } from '../../../core/settings/roles.ts';
 import { rowsOf, timeline, type TimelineInput, type TimelineStep } from './timeline.ts';
 

@@ -4,8 +4,8 @@ import { PlusIcon } from '@/components/icons';
 import { Segmented } from '@/components/Segmented';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import * as copy from '../../core/copy/copy.generated.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { accentOf, accents, ownAccent, type Scheme } from '../../core/preferences/themes.ts';
 import { accentNames, schemeNames, themeNames } from './look-words.ts';
 

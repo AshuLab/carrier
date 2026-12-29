@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import type { Host } from '../../core/app/hosts.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { projectNameProblem } from '../../core/new-session/place-options.ts';
 import { FolderBrowser } from './FolderBrowser.tsx';
 import { Destination } from './PickList.tsx';

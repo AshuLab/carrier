@@ -3,6 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// Edit host: a form kept until Save (`RemoteHostDraft`, written as the Mac's sheet does), with Cancel asking before it drops a change. A saved token is never shown: an empty field keeps it.
+/// Calls is a page of its own, which the host keeps as each thing is chosen: Save and Cancel are not about it.
 struct EditHostSheet: View {
     let record: ServerRecord
     /// The host answers 401: the token field says so.
@@ -14,16 +15,18 @@ struct EditHostSheet: View {
     @State private var discarding = false
     @State private var removing: ServerRecord?
     @State private var choosingIcon: Bool
+    @State private var choosingCalls: Bool
     @FocusState private var field: Field?
     /// The labels' column, which grows with the text size.
     @ScaledMetric private var labelWidth: CGFloat = 76
 
     private enum Field { case name, address, token }
 
-    init(record: ServerRecord, needsToken: Bool, openIcon: Bool = false, removed: @escaping () -> Void) {
+    init(record: ServerRecord, needsToken: Bool, openIcon: Bool = false, openCalls: Bool = false, removed: @escaping () -> Void) {
         (self.record, self.needsToken, self.removed) = (record, needsToken, removed)
         _draft = State(initialValue: RemoteHostDraft(record))
         _choosingIcon = State(initialValue: openIcon)
+        _choosingCalls = State(initialValue: openCalls)
     }
 
     private var changed: Bool { draft != RemoteHostDraft(record) }
@@ -33,6 +36,7 @@ struct EditHostSheet: View {
             Form {
                 Group {
                     host
+                    Section { NavigationLink(Copy.settingsPageCalls()) { HostCallsPage(record) } }
                     Section {
                         Toggle(isOn: $draft.shown) {
                             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
@@ -54,6 +58,7 @@ struct EditHostSheet: View {
             .navigationTitle(Copy.phoneEditHost())
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $choosingIcon) { ServerIconColorPicker(icon: $draft.icon, color: $draft.color) }
+            .navigationDestination(isPresented: $choosingCalls) { HostCallsPage(record) }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(Copy.alertCancel()) { if changed { discarding = true } else { dismiss() } }

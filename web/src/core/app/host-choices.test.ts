@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { hostColors, setHostColor } from './host-choices.ts';
 
 test('the color of a host is kept as the other apps keep it, and leaves with its host', () => {

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { AskMachine } from '../../connection/machine.ts';
-import { settled } from '../base/fake.ts';
-import { store } from '../base/store.ts';
-import type { Calls, CallState } from '../call/call.ts';
+import { settled } from '../../../../src/client/base/fake.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import type { Calls, CallState } from '../../../../src/client/call/call.ts';
 import { type Delivered, dictation } from '../dictation/dictation.ts';
 import type { Listen } from '../dictation/session.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { floating } from './floating.ts';
 
 beforeEach(() => void vi.useFakeTimers());

@@ -7,8 +7,9 @@ import Observation
 /// Finishing or skipping it marks it as seen; on the first launch it also lands the window on New session, and on a reopening it leaves the selection where it was.
 @MainActor @Observable final class OnboardingPresenter {
     private(set) var isShowing: Bool
-    /// What step 3 reads; the presenter owns it so the flow's probes live as long as the flow is on screen.
+    /// What the agents step reads; the presenter owns it so the flow's probes live as long as the flow is on screen.
     let tools: OnboardingTools
+    let choices: OnboardingChoices
 
     @ObservationIgnored private let shell: WindowShell
     @ObservationIgnored private let preferences: AppPreferences
@@ -21,13 +22,14 @@ import Observation
     @ObservationIgnored private var firstRun: Bool
 
     init(
-        shell: WindowShell, launch: OnboardingLaunch, preferences: AppPreferences = AppPreferences(), persists: Bool = true, tools: OnboardingTools? = nil,
+        shell: WindowShell, launch: OnboardingLaunch, preferences: AppPreferences = AppPreferences(), persists: Bool = true, tools: OnboardingTools? = nil, choices: OnboardingChoices? = nil,
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }
     ) {
         self.shell = shell
         self.preferences = preferences
         self.persists = persists
         self.tools = tools ?? OnboardingTools()
+        self.choices = choices ?? OnboardingChoices(host: HostConnections.shared.thisMac.client.launching(config: .app))
         self.log = log
         isShowing = launch == .show
         firstRun = launch == .show

@@ -1,9 +1,9 @@
-import { saver } from '../base/saver.ts';
-import type { HostConnection } from '../host/host.ts';
+import { saver } from '../../../../src/client/base/saver.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 import { processesStopped } from './archive.ts';
 import type { OwedMarks } from './owed.ts';
-import type { ListedSession, SessionsStore } from './sessions.ts';
-import { pendingWork } from './activity.ts';
+import type { ListedSession, SessionsStore } from '../../../../src/client/sessions/sessions.ts';
+import { pendingWork } from '../../../../src/client/sessions/activity.ts';
 
 /** What deleting sessions loses: the worktrees that go, and in them the files with changes and the commits that are nowhere else. `processes` end with it. */
 export type Losses = { sessions: number; worktrees: number; losing: number; files: number; commits: number; processes: ListedSession['background'] };

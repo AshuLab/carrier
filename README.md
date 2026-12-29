@@ -31,7 +31,7 @@
 
 ## What it does
 
-- **Sessions.** Chat with Claude Code, Codex or Antigravity, with several accounts and local models (LM Studio, Ollama).
+- **Sessions.** Chat with Claude Code, Codex, Antigravity, OpenCode, GitHub Copilot, Kilo Code, Goose, Qwen Code or another agent that speaks ACP (Cursor, Grok, Gemini and more), with several accounts and local models (LM Studio, Ollama).
   Each session works in your folder or in a worktree of its own, and asks before it acts according to its permissions.
   Steer it while it works, fork it, switch it to another agent or hand a task to one ([chat](docs/macos/chat.md), [new session](docs/macos/new-session.md)).
 - **Agents that work together.** Ask an agent to start other sessions, write to the ones you name with `@`, or give a task to another account or model, and their answers come back to it.
@@ -41,7 +41,9 @@
 - **Terminal and files.** Carrier's own [terminal](docs/macos/terminal.md), where each command is a block, with tabs and splits, and a read-only [file explorer](docs/macos/files.md) with each session's changes.
 - **Calls.** Press Call and talk to an operator that looks after your sessions, in English, Spanish or French, and with one of its two voices also in German, Italian, Portuguese or Russian.
   Ask how they are going, have it start one or pass your answer to another, and hear when one ends, fails or needs you ([calls](docs/macos/calls.md)).
-  Your voice stays on your Mac: only the text goes to the Claude or Codex account that answers.
+  Your voice stays on your machines: only the text goes to the Claude or Codex account that answers.
+  From the iPhone and iPad you talk on the phone and the host does the rest ([calls from the iPhone](docs/ios/calls.md)).
+- **In the browser.** `carrier web` opens Carrier in the browser of its machine, a Mac or Linux, and the desktop app is the same page in a window of its own ([web](docs/web.md)).
 - **Dictation.** Speak instead of typing, in Carrier or in any app with a shortcut.
   It runs on your Mac with Apple's recognizer, Whisper or Parakeet, can clean up the text with a local model, and keeps a history and statistics ([dictation](docs/macos/dictation.md)).
 - **Every machine in one list.** Add another Mac or a Linux box, over Tailscale or with a token, and see all their sessions together ([the server](docs/server.md)).
@@ -58,6 +60,10 @@ There is no Carrier account and no server of ours in between: repos, sessions an
 The app carries its own engine, one executable, so it needs neither Homebrew nor Node.js.
 It is signed with a Developer ID and notarized, so it opens with no warning.
 Only a build from before notarization, or one you built yourself, may be stopped the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app`.
+
+**The desktop app (a Mac on macOS 13 or later):** the same Carrier in an Electron window, without the terminals.
+Download `Carrier-Desktop-X.Y.Z.dmg` (Apple Silicon) or `Carrier-Desktop-X.Y.Z-intel.dmg` (Intel) from the same release and drag Carrier Desktop to the Applications folder; it can live beside the app above.
+It tells you when there is a new version, and you download it.
 
 **With Homebrew**, the command and the app (the cask installs the `.dmg`'s app):
 

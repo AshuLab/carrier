@@ -52,7 +52,7 @@ struct AccountRow: View {
             }
             // one line, with the whole of it as a tooltip: who uses the account is on its own screen too
             Text(account.usedBy()).scaledFont(11).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail).help(account.usedBy())
-            if tool.id != "agy" {
+            if takesConfigFolder(tool.id) {
                 let folder = account.configDir ?? Copy.providersThisMacsLogin()
                 Text(folder).scaledFont(10.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     .help(folder).textSelection(.enabled)

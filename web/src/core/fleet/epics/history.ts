@@ -1,4 +1,4 @@
-import type { EngineReplies } from '../../../connection/protocol.ts';
+import type { EngineReplies } from '../../../../../src/client/connection/protocol.ts';
 import type { ActiveEpic } from './rows.ts';
 
 // What the agents' sessions say of an epic: the step each belongs to, whose verdicts stand and which runs are one conversation. The same as `apple/Sources/CarrierCore/Epics/EpicTimeline*.swift` and `AgentSession.swift`.

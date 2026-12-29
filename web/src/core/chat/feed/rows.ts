@@ -1,4 +1,4 @@
-import type { TranscriptEvent } from '../../../connection/protocol.ts';
+import type { TranscriptEvent } from '../../../../../src/client/connection/protocol.ts';
 
 // A transcript as the rows a chat shows, the same as the apps' (`apple/Sources/CarrierCore/Chat/ChatFeed.swift`). Rows say what happened, never words: those are the page's.
 

@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { BoxIcon, HardDriveIcon, MonitorIcon, ServerIcon } from '@/components/icons';
 import { EmptyState } from '@/components/EmptyState';
 import { Row, RowGroup } from '@/components/Rows';
-import type { SessionsReplies } from '../../../connection/protocol.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import type { SessionsReplies } from '../../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { useScreenTitle } from '../screen-title.ts';
 
 const locale = navigator.language;

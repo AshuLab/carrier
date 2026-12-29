@@ -4,7 +4,7 @@ import { FolderIcon } from '@/components/icons';
 import { PickLine } from '@/components/PickLine';
 import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { ExplorerState, FileExplorer } from '../../core/files/explorer.ts';
 import { sizeWords } from './sizes.ts';
 import { joined, nameOf, opens } from '../../core/files/tree.ts';

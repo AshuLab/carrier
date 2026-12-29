@@ -6,7 +6,7 @@ import { StatusCard } from '@/components/StatusCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LOCAL } from '../../../core/app/hosts.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { identityOfProfile } from '../../../core/settings/identities.ts';
 import { roleRows, type FleetConfig, type RoleRow } from '../../../core/settings/roles.ts';
 import type { SettingsProps } from '../settings-props.ts';

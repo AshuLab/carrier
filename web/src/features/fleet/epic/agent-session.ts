@@ -1,6 +1,6 @@
 import type { ActiveEpic } from '../../../core/fleet/epics/rows.ts';
 import { activeOf } from '../../../core/fleet/epics/rows.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { agentRuns, attendedOf, changesOf, grouped, isAuthor, isReview, type Group, type Run } from '../../../core/fleet/epics/history.ts';
 import { agentOf, failureOf, type TimelineAgent } from './timeline-agents.ts';
 import { changesWords, nounOf, type TimelineInput, type TimelineStep } from './timeline.ts';

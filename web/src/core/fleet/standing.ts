@@ -1,5 +1,5 @@
-import type { SessionsReplies } from '../../connection/protocol.ts';
-import type { LinkState } from '../base/link.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
+import type { LinkState } from '../../../../src/client/base/link.ts';
 import type { ResourceState } from '../base/resource.ts';
 import type { FleetConfig } from '../settings/roles.ts';
 import type { Snapshot } from './epics/rows.ts';

@@ -166,7 +166,7 @@ test('init --yes puts no JSON log line on the screen: the checks log to the Carr
   const lines = `${result.stdout}\n${result.stderr}`.split('\n');
   expect(lines.filter((line) => line.trimStart().startsWith('{'))).toEqual([]);
   expect(result.stdout).toContain('This is what will be saved'); // it did run the checks, and printed what it chose before
-  expect(readFileSync(join(folder, 'engine', 'logs', 'orchestrator.log'), 'utf8')).toContain('Claude Code did not list its skills');
+  expect(readFileSync(join(folder, 'engine', 'logs', 'orchestrator.log'), 'utf8')).toContain('Claude did not list its skills');
 }, 30_000);
 
 test('reload against a carrier that does not list it says it is too old, and exits 1', async () => {

@@ -1,6 +1,6 @@
 import { XIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { isFiltering, noFilter, type SessionFilter } from '../../core/sessions/filter.ts';
 import type { ListHost } from '../../core/sessions/lists.ts';
 import { statusWords } from './session-words.ts';

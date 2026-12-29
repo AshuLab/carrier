@@ -1,7 +1,6 @@
-import { createHash } from 'node:crypto';
-import { homedir } from 'node:os';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { QUOTA_KEPT_MS, createQuotas } from './quotas.ts';
+import { claudeUsageOver } from './real.ts';
 import type { RpcChild, UsagePorts } from './types.ts';
 
 const logged: unknown[] = [];
@@ -12,7 +11,6 @@ vi.mock('@ashulab/universal-logger', () => {
 beforeEach(() => void (logged.length = 0));
 
 const SECRET = 'sk-ant-SECRET-token';
-const REFRESH = 'sk-ant-REFRESH-token';
 
 const NOW = 1_800_000_000_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -55,18 +53,15 @@ function ports(overrides: Partial<UsagePorts> = {}) {
   const clock = fakeClock();
   const fake: UsagePorts = {
     clock,
-    http: async () => ({ status: 200, json: {} }),
+    claudeUsage: async () => claudeSays(claudeUsage),
     run: async () => ({ code: 0, stdout: '{}' }),
     spawnRpc: fakeRpc().spawnRpc,
-    files: { read: async () => { throw errorWith('ENOENT'); } },
-    keychain: async () => undefined,
     localModels: async () => { throw new Error('down'); },
     ...overrides,
   };
   return { fake, clock, quotas: createQuotas(fake) };
 }
 
-const credentials = (expiresAt?: number) => JSON.stringify({ other: 'kept', claudeAiOauth: { accessToken: SECRET, refreshToken: REFRESH, subscriptionType: 'max', ...(expiresAt !== undefined && { expiresAt }) } });
 const claudeUsage = {
   five_hour: { utilization: 42.5, resets_at: iso(NOW + 3_600_000) },
   seven_day: { utilization: 130, resets_at: iso(NOW + 86_400_000) },
@@ -74,114 +69,83 @@ const claudeUsage = {
   extra_usage: { is_enabled: true, monthly_limit: 8000, used_credits: 1250, utilization: 15.6, currency: 'USD' },
 };
 const claude = { provider: 'claude', configDir: '/cfg' } as const;
-const readsCredentials = (text = credentials(NOW + 3_600_000)) => ({ read: async () => text });
+/** What the SDK answers for an account on a plan. */
+const claudeSays = (rate_limits: unknown, account: object = { email: SECRET, apiProvider: 'firstParty' }) => ({ account, usage: { rate_limits_available: true, subscription_type: 'max', rate_limits } });
+const claudeWithout = (account: object) => ({ account, usage: { rate_limits_available: false, subscription_type: null, rate_limits: null } });
 
 // ---- Claude
 
-test('claude asks the usage endpoint with the bearer token and the OAuth beta header', async () => {
-  const asked: Parameters<UsagePorts['http']>[0][] = [];
-  const { quotas } = ports({ files: readsCredentials(), http: async (r) => (asked.push(r), { status: 200, json: claudeUsage }) });
-  await quotas(claude);
-  expect(asked[0]).toMatchObject({ url: 'https://api.anthropic.com/api/oauth/usage', headers: { authorization: `Bearer ${SECRET}`, 'anthropic-beta': 'oauth-2025-04-20' } });
+test('claude is asked through the account\'s own binary and config folder, and its windows, plan and spend are read', async () => {
+  const asked: Parameters<UsagePorts['claudeUsage']>[0][] = [];
+  const { quotas } = ports({ claudeUsage: async (account) => (asked.push(account), claudeSays({ ...claudeUsage, model_scoped: [{ display_name: 'Fable', utilization: 9, resets_at: null }], seven_day_breakdown: { rows: [] } })) });
+  const snapshot = await quotas({ ...claude, command: '/opt/claude' });
+  expect(asked).toEqual([{ configDir: '/cfg', command: '/opt/claude', timeoutMs: 15_000 }]);
+  expect(snapshot).toMatchObject({ status: 'ok', planType: 'max', extraUsage: { isEnabled: true, monthlyLimitUsd: 80, usedCreditsUsd: 12.5, currency: 'USD' } });
+  expect(snapshot.windows.map((w) => [w.id, w.usedPercent])).toEqual([['5h', 42.5], ['7d', 100], ['7d:opus', 7], ['7d:Fable', 9]]);
+  expect(JSON.stringify([snapshot, logged])).not.toContain(SECRET);
 });
 
 test('claude decimal places other than two scale the spend', async () => {
   const body = { five_hour: claudeUsage.five_hour, extra_usage: { is_enabled: true, monthly_limit: 80_000, used_credits: 500, decimal_places: 3 } };
-  const { quotas } = ports({ files: readsCredentials(), http: async () => ({ status: 200, json: body }) });
-  expect((await quotas(claude)).extraUsage).toEqual({ isEnabled: true, monthlyLimitUsd: 80, usedCreditsUsd: 0.5 });
+  expect((await ports({ claudeUsage: async () => claudeSays(body) }).quotas(claude)).extraUsage).toEqual({ isEnabled: true, monthlyLimitUsd: 80, usedCreditsUsd: 0.5 });
 });
 
-test('claude without a credentials file is missing; a file with no login, or a refused token, is signed out', async () => {
-  expect(await ports().quotas(claude)).toMatchObject({ status: 'missing', message: expect.stringContaining('no Claude login found') });
-  expect((await ports({ files: readsCredentials('{}') }).quotas(claude)).status).toBe('signed_out');
-  expect((await ports({ files: readsCredentials('not json') }).quotas(claude)).status).toBe('signed_out');
-  expect((await ports({ files: readsCredentials(), http: async () => ({ status: 401, json: {} }) }).quotas(claude)).status).toBe('signed_out');
-});
-
-const hashed = (dir: string) => `Claude Code-credentials-${createHash('sha256').update(dir).digest('hex').slice(0, 8)}`;
-
-test('claude with no file reads the login from the Keychain item named after its config folder, and never leaks the token', async () => {
-  const asked: string[] = [];
-  const { quotas } = ports({ keychain: async (service) => (asked.push(service), service === hashed('/cfg') ? credentials(NOW + 3_600_000) : undefined), http: async () => ({ status: 200, json: claudeUsage }) });
-  const snapshot = await quotas(claude);
-  expect(snapshot.status).toBe('ok');
-  expect(snapshot.planType).toBe('max');
-  expect(asked).toContain(hashed('/cfg'));
-  expect(asked).not.toContain('Claude Code-credentials');
+test.each([
+  ['nobody is signed in', async () => claudeWithout({ apiProvider: 'firstParty' }), 'signed_out', 'claudeSignedOut'],
+  ['the account is an API key', async () => claudeWithout({ apiKeySource: 'ANTHROPIC_API_KEY', apiProvider: 'firstParty' }), 'unavailable', 'claudeNoPlan'],
+  ['the account is a cloud provider\'s', async () => claudeWithout({ apiProvider: 'bedrock' }), 'unavailable', 'claudeNoPlan'],
+  ['the login has no plan limits', async () => claudeWithout({ email: SECRET }), 'unavailable', 'claudeNoPlan'],
+  ['Claude could not get them', async () => claudeSays(null), 'unavailable', 'claudeNoLimits'],
+  ['the answer has another shape', async () => ({ account: {}, usage: SECRET }), 'error', 'claudeAnswerNotUnderstood'],
+  ['there is no binary', async () => { throw errorWith('ENOENT'); }, 'missing', 'claudeNotFound'],
+  ['it takes too long', async () => { throw errorWith('ETIMEDOUT'); }, 'error', 'timedOut'],
+  ['it fails', async () => { throw errorWith('EPIPE'); }, 'error', 'claudeNotRun'],
+])('claude when %s', async (_, claudeUsage, status, code) => {
+  const snapshot = await ports({ claudeUsage }).quotas(claude);
+  expect(snapshot).toMatchObject({ status, windows: [], messageCode: `usage.probe.${code}`, messageParams: {} });
   expect(JSON.stringify([snapshot, logged])).not.toContain(SECRET);
 });
 
-test('claude default login is the bare Keychain item; another folder never falls back to it', async () => {
-  const bare = ports({ keychain: async (service) => (service === 'Claude Code-credentials' ? credentials(NOW + 3_600_000) : undefined), http: async () => ({ status: 200, json: claudeUsage }) });
-  expect((await bare.quotas({ provider: 'claude', configDir: `${homedir()}/.claude` })).status).toBe('ok');
-  const other = ports({ keychain: async (service) => (service === 'Claude Code-credentials' ? credentials(NOW + 3_600_000) : undefined), http: async () => ({ status: 200, json: claudeUsage }) });
-  expect((await other.quotas(claude)).status).toBe('missing');
-});
-
-test('claude Keychain that does not answer is unavailable, and an expired login says Claude Code renews it', async () => {
-  const denied = await ports({ keychain: async () => { throw errorWith('EACCES'); } }).quotas(claude);
-  expect(denied).toMatchObject({ status: 'unavailable', message: expect.stringContaining('Keychain') });
-  expect(JSON.stringify(denied)).not.toContain(SECRET);
-  const expired = await ports({ keychain: async () => credentials(NOW - 1) }).quotas(claude);
-  expect(expired).toMatchObject({ status: 'signed_out', message: expect.stringContaining('renews it') });
-});
-
-test('claude unavailable when the server errors or cannot be reached; timeout and other failures are errors', async () => {
-  const files = readsCredentials();
-  expect((await ports({ files, http: async () => ({ status: 503, json: {} }) }).quotas(claude)).status).toBe('unavailable');
-  expect((await ports({ files, http: async () => { throw errorWith('ECONNREFUSED'); } }).quotas(claude)).status).toBe('unavailable');
-  expect((await ports({ files, http: async () => { throw errorWith('ETIMEDOUT'); } }).quotas(claude)).status).toBe('error');
-  expect((await ports({ files, http: async () => ({ status: 418, json: {} }) }).quotas(claude)).status).toBe('error');
-  expect((await ports({ files, http: async () => ({ status: 200, json: 'nope' }) }).quotas(claude)).status).toBe('error');
-});
-
 test('claude rate limited keeps the last known windows, marked stale, with the time of that data', async () => {
-  let status = 200;
-  const { quotas, clock } = ports({ files: readsCredentials(), http: async () => ({ status, json: claudeUsage }) });
+  let limitedNow = false;
+  const { quotas, clock } = ports({ claudeUsage: async () => { if (limitedNow) throw new Error('HTTP 429'); return claudeSays(claudeUsage); } });
   const good = await quotas(claude);
-  status = 429;
+  limitedNow = true;
   clock.advance(QUOTA_KEPT_MS);
-  const limited = await quotas(claude);
-  expect(limited).toMatchObject({ status: 'rate_limited', stale: true, checkedAt: good.checkedAt, windows: good.windows, extraUsage: good.extraUsage });
+  expect(await quotas(claude)).toMatchObject({ status: 'rate_limited', stale: true, checkedAt: good.checkedAt, windows: good.windows, extraUsage: good.extraUsage, messageCode: 'usage.probe.claudeRateLimited' });
 });
 
-test('a message carries its code and parameters beside its words, also on the stale snapshot a rate limit leaves', async () => {
-  const files = readsCredentials();
-  expect(await ports().quotas(claude)).toMatchObject({ message: expect.stringContaining('no Claude login found'), messageCode: 'usage.probe.claudeLoginMissing', messageParams: {} });
-  expect(await ports({ files, http: async () => ({ status: 503, json: {} }) }).quotas(claude)).toMatchObject({ message: 'the provider answered HTTP 503', messageCode: 'usage.probe.providerUnavailable', messageParams: { status: 503 } });
-  expect(await ports({ files, http: async () => ({ status: 418, json: {} }) }).quotas(claude)).toMatchObject({ messageCode: 'usage.probe.providerError', messageParams: { status: 418 } });
-  expect(await ports({ files, http: async () => { throw errorWith('ETIMEDOUT'); } }).quotas(claude)).toMatchObject({ messageCode: 'usage.probe.timedOut', messageParams: {} });
-  expect(await ports({ files, http: async () => { throw new Error(`boom ${SECRET}`); } }).quotas(claude)).toMatchObject({ status: 'unavailable', messageCode: 'usage.probe.unreachable' });
-  let status = 200;
-  const { quotas, clock } = ports({ files, http: async () => ({ status, json: claudeUsage }) });
-  await quotas(claude);
-  status = 429;
-  clock.advance(QUOTA_KEPT_MS);
-  expect(await quotas(claude)).toMatchObject({ status: 'rate_limited', stale: true, message: 'the provider is rate limiting this check', messageCode: 'usage.probe.providerRateLimited', messageParams: {} });
-  // an error that is not a probe's says nothing of itself, and has a code of its own
-  const unknown = await ports({ files, http: async () => ({ status: 200, get json(): unknown { throw new TypeError(`broken ${SECRET}`); } }) }).quotas(claude);
+test('an error that is not a probe\'s says nothing of itself, and has a code of its own', async () => {
+  const unknown = await ports({ claudeUsage: async () => ({ account: {}, get usage(): unknown { throw new TypeError(`broken ${SECRET}`); } }) }).quotas(claude);
   expect(unknown).toMatchObject({ status: 'error', message: 'the check failed', messageCode: 'usage.probe.failed', messageParams: {} });
-  expect(JSON.stringify(unknown)).not.toContain(SECRET);
+  expect(JSON.stringify([unknown, logged])).not.toContain(SECRET);
 });
 
-test('claude with an expired token is signed out; it is never refreshed here and queries nothing', async () => {
-  const asked: string[] = [];
-  const { quotas } = ports({ files: readsCredentials(credentials(NOW - 1)), http: async (r) => (asked.push(r.url), { status: 200, json: claudeUsage }) });
-  expect((await quotas(claude)).status).toBe('signed_out');
-  expect(asked).toHaveLength(0);
-});
-
-test('no token, credential, or provider text reaches a snapshot or the log', async () => {
+test('nothing a CLI says reaches a snapshot or the log', async () => {
   const outcomes = [
-    await ports({ files: readsCredentials(), http: async () => { throw errorWith('ECONNREFUSED'); } }).quotas(claude),
-    await ports({ files: readsCredentials(), http: async () => ({ status: 500, json: { error: SECRET } }) }).quotas(claude),
-    await ports({ files: readsCredentials(), http: async () => undefined as never }).quotas(claude), // an unexpected failure
     await ports({ run: async () => { throw errorWith('EACCES'); } }).quotas({ provider: 'agy' }),
     await ports({ spawnRpc: fakeRpc({ limits: { error: { message: `rate limits unreadable ${SECRET}` } } }).spawnRpc }).quotas({ provider: 'codex' }),
   ];
-  expect(outcomes.map((o) => o.status)).toEqual(['unavailable', 'unavailable', 'error', 'error', 'error']);
-  for (const text of [JSON.stringify(outcomes), JSON.stringify(logged)]) for (const secret of [SECRET, REFRESH]) expect(text).not.toContain(secret);
+  expect(outcomes.map((o) => o.status)).toEqual(['error', 'error']);
+  expect(JSON.stringify([outcomes, logged])).not.toContain(SECRET);
   expect(logged.length).toBeGreaterThan(0);
+});
+
+test('the real port starts claude with no turn, no hooks and no MCP servers, as the account, and always closes it', async () => {
+  const started: { prompt: unknown; options: Record<string, unknown> }[] = [];
+  let closed = 0;
+  let answers: () => Promise<unknown> = async () => claudeUsage;
+  const query = ((given: (typeof started)[number]) => {
+    started.push(given);
+    return { initializationResult: async () => ({ account: { email: 'a' } }), usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: () => answers(), close: () => void closed++ };
+  }) as unknown as Parameters<typeof claudeUsageOver>[0];
+  const ask = claudeUsageOver(query, (command) => command ?? '/bin/claude');
+  expect(await ask({ configDir: '/cfg', timeoutMs: 1000 })).toEqual({ account: { email: 'a' }, usage: claudeUsage });
+  expect(started[0]!.options).toMatchObject({ pathToClaudeCodeExecutable: '/bin/claude', persistSession: false, settings: { disableAllHooks: true }, strictMcpConfig: true, env: { CLAUDE_CONFIG_DIR: '/cfg' } });
+  answers = () => new Promise(() => {});
+  await expect(ask({ timeoutMs: 5 })).rejects.toMatchObject({ code: 'ETIMEDOUT' });
+  expect(closed).toBe(2);
+  await expect(claudeUsageOver(query, () => { throw new Error('none'); })({ timeoutMs: 5 })).rejects.toMatchObject({ code: 'ENOENT' });
 });
 
 // ---- Codex
@@ -315,8 +279,7 @@ function counted() {
   let calls = 0;
   const release: (() => void)[] = [];
   const t = ports({
-    files: readsCredentials(),
-    http: () => (calls++, new Promise((resolve) => release.push(() => resolve({ status: 200, json: claudeUsage })))),
+    claudeUsage: () => (calls++, new Promise((resolve) => release.push(() => resolve(claudeSays(claudeUsage))))),
   });
   return { ...t, calls: () => calls, release: () => release.splice(0).forEach((r) => r()) };
 }
@@ -333,7 +296,7 @@ test('calls that arrive while a probe runs share it', async () => {
 });
 
 test('providers and accounts are cached apart, and one failing does not touch the others', async () => {
-  const { quotas } = ports({ files: readsCredentials(), http: async () => ({ status: 200, json: claudeUsage }) });
+  const { quotas } = ports({ claudeUsage: async () => claudeSays(claudeUsage) });
   const [a, b] = await Promise.all([quotas(claude), quotas({ provider: 'claude', configDir: '/other' }), quotas(local)]);
   expect(a.status).toBe('ok');
   expect(b.status).toBe('ok');

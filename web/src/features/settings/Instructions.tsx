@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Row } from '@/components/Rows';
 import { Textarea } from '@/components/ui/textarea';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 const LONGEST = 2000;

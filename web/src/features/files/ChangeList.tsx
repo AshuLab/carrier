@@ -5,7 +5,7 @@ import { FileMark } from '@/components/FileMark';
 import { CodeReading } from '@/components/CodeText';
 import { PieceLook } from '@/components/look';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { diffPairs, type DiffLine } from '../../core/files/diff-pairs.ts';
 import type { ExplorerState } from '../../core/files/explorer.ts';
 import { nameOf } from '../../core/files/tree.ts';

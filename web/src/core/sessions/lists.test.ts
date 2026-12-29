@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest';
-import { pendingWork } from './activity.ts';
+import { pendingWork } from '../../../../src/client/sessions/activity.ts';
 import { archiveNote, processesStopped } from './archive.ts';
 import { filterChoices, filtered, noFilter, withHostsOf, withPlaceOf } from './filter.ts';
 import { sortInUse, type SessionGroup } from './groups.ts';
 import { archiveList, archivePage, counts, sessionsPage, sidebar, snoozedPage } from './lists.ts';
 import { seenToSend } from './owed.ts';
 import { sessionRows, type RowsHost } from './rows.ts';
-import type { ListedSession } from './sessions.ts';
+import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 import { momentText, snoozeOffers } from './snooze.ts';
 
 const at = (day: number, hour = 12) => new Date(2026, 11, day, hour).getTime();

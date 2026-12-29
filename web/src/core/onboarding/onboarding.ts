@@ -1,10 +1,10 @@
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import type { Checks } from '../machine/checks.ts';
-import type { Preferences, PreferencesStore } from '../preferences/preferences.ts';
+import type { Preferences, PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 // The first run, the rules of the Mac app's (docs/macos/onboarding.md): five steps that take the whole window, until the person ends or skips them.
 
-export const onboardingSteps = ['welcome', 'look', 'tools', 'permissions', 'done'] as const;
+export const onboardingSteps = ['welcome', 'agents', 'access', 'look', 'permissions'] as const;
 export type OnboardingStep = (typeof onboardingSteps)[number];
 
 /** The last two are for what an agent does, which Carrier does without. */
@@ -33,8 +33,9 @@ export function permissionsInTheWay(rows: PermissionRow[] = [], { 'dictation.ena
 
 export type OnboardingState = { showing: boolean; step: OnboardingStep; permissions?: PermissionRow[] };
 
-export function onboarding({ preferences, checks, permissions }: { preferences: PreferencesStore; checks: Pick<Checks, 'start' | 'stop' | 'look'>; permissions: Permissions }) {
+export function onboarding({ preferences, checks, permissions, land }: { preferences: PreferencesStore; checks: Pick<Checks, 'start' | 'stop' | 'look'>; permissions: Permissions; /** Where the person starts working, after the one that opened by itself. */ land(): void }) {
   const { state, set, subscribe } = store<OnboardingState>({ showing: preferences.state()['onboarding.completed'] === false, step: 'welcome' });
+  let isFirst = state().showing;
   const offerOf = (is: PermissionState): PermissionOffer => (is === 'allowed' ? 'allowed' : is === 'notAsked' ? 'ask' : permissions.openSettings ? 'openSettings' : 'nothing');
   const lookAtPermissions = async () => {
     const found = await permissions.look();
@@ -62,6 +63,8 @@ export function onboarding({ preferences, checks, permissions }: { preferences: 
     finish: () => {
       preferences.set('onboarding.completed', true);
       checks.stop();
+      if (isFirst) land();
+      isFirst = false;
       set({ showing: false, step: 'welcome' });
     },
     /** Again, because the person asks. */

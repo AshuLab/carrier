@@ -61,6 +61,18 @@
       "entry": "example"
     }
   },
+  "agent.localModelGone": {
+    "params": {
+      "model": "example",
+      "server": "example"
+    }
+  },
+  "agent.localServerDown": {
+    "params": {
+      "server": "example",
+      "url": "example"
+    }
+  },
   "agent.modelUnknown": {
     "params": {
       "agent": "example",
@@ -73,6 +85,9 @@
       "agent": "example",
       "model": "example"
     }
+  },
+  "agent.noLocalModels": {
+    "params": {}
   },
   "agent.noRunner": {
     "params": {
@@ -157,6 +172,12 @@
     "params": {}
   },
   "attachment.writeFailed": {
+    "params": {}
+  },
+  "call.noSessions": {
+    "params": {}
+  },
+  "call.taken": {
     "params": {}
   },
   "config.invalid": {
@@ -1331,22 +1352,22 @@
   "usage.probe.claudeAnswerNotUnderstood": {
     "params": {}
   },
-  "usage.probe.claudeCredentialsEmpty": {
+  "usage.probe.claudeNoLimits": {
     "params": {}
   },
-  "usage.probe.claudeCredentialsUnreadable": {
+  "usage.probe.claudeNoPlan": {
     "params": {}
   },
-  "usage.probe.claudeKeychainDenied": {
+  "usage.probe.claudeNotFound": {
     "params": {}
   },
-  "usage.probe.claudeLoginExpired": {
+  "usage.probe.claudeNotRun": {
     "params": {}
   },
-  "usage.probe.claudeLoginExpiredRenews": {
+  "usage.probe.claudeRateLimited": {
     "params": {}
   },
-  "usage.probe.claudeLoginMissing": {
+  "usage.probe.claudeSignedOut": {
     "params": {}
   },
   "usage.probe.codexEnded": {
@@ -1370,29 +1391,10 @@
   "usage.probe.failed": {
     "params": {}
   },
-  "usage.probe.loginRefused": {
-    "params": {}
-  },
   "usage.probe.noLocalServer": {
     "params": {}
   },
-  "usage.probe.providerError": {
-    "params": {
-      "status": "example"
-    }
-  },
-  "usage.probe.providerRateLimited": {
-    "params": {}
-  },
-  "usage.probe.providerUnavailable": {
-    "params": {
-      "status": "example"
-    }
-  },
   "usage.probe.timedOut": {
-    "params": {}
-  },
-  "usage.probe.unreachable": {
     "params": {}
   },
   "workspace.branchNotListed": {

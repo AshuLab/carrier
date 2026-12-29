@@ -1,6 +1,8 @@
+import { isChatHarness } from '../harnesses/names.ts';
 import { basename, sep } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { eq, gte, inArray, isNotNull } from 'drizzle-orm';
+import { localModel } from '../sessions/local-models.ts';
 import type { SessionsDb } from '../sessions/db.ts';
 import { chatTurns, sessions, usageScanFiles, type usageScanKinds } from '../sessions/schema.ts';
 import type { ChatAgent } from '../sessions/config.ts';
@@ -443,10 +445,12 @@ export function createHistory(ports: HistoryPorts, deps: { db: SessionsDb; engin
       .all();
     // ponytail: a Claude result's total_cost_usd may run across the whole session, so a chat turn is priced from the table and not from it.
     // A session stores its agent's name; the agent names its account, and the account says whether it runs on a local server.
-    const turns = rows.map((r): Turn => {
+    const turns = rows.flatMap((r): Turn[] => {
       const account = r.agent === null ? undefined : accountOf.get(r.agent);
       const harness = r.harness!; // the migration fills it for the turns that predate it
-      return { key: r.nativeId === null ? undefined : `${harness}:${r.nativeId}`, at: r.at, source: 'chat', harness, model: r.model ?? 'unknown', workspace: r.folder, ...(account !== undefined && { account }), isLocal: account !== undefined && accounts[account]?.provider !== undefined, tokens: chatTokens(harness, r.usage ?? {}), reportedCostUsd: null };
+      if (isChatHarness(harness)) return []; // Copilot says no count of a turn, and neither has a table of prices here
+      const local = localModel(r.model ?? undefined); // chosen in the session (ADR 0123), so the account it ran under spent nothing
+      return [{ key: r.nativeId === null ? undefined : `${harness}:${r.nativeId}`, at: r.at, source: 'chat', harness, model: local?.model ?? r.model ?? 'unknown', workspace: r.folder, ...(account !== undefined && local === undefined && { account }), isLocal: local !== undefined || account !== undefined && accounts[account]?.provider !== undefined, tokens: chatTokens(harness, r.usage ?? {}), reportedCostUsd: null }];
     });
     return { turns: turns.filter((t) => spent(t.tokens) > 0), keys };
   }

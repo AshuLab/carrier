@@ -1,7 +1,7 @@
-import type { ListedProject, SessionsReplies } from '../../../connection/protocol.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import type { ListedProject, SessionsReplies } from '../../../../../src/client/connection/protocol.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { NotAProject } from '../../../core/projects/projects.ts';
-import type { Preferences } from '../../../core/preferences/preferences.ts';
+import type { Preferences } from '../../../../../src/client/preferences/preferences.ts';
 import { timeWords } from '../../../core/preferences/time.ts';
 import type { CheckedRef } from '../../../core/projects/project-refs.ts';
 

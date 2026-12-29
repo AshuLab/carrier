@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 

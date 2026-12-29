@@ -22,7 +22,7 @@ struct CallsTabView: View {
     @AppStorage(Preference.callListeningModel) private var listeningModel
 
     private var agent: String { CallController.agents.first { $0.name == provider }?.name ?? CallController.agents.first?.name ?? "" }
-    private var families: [[ModelOption]] { modelFamilies(modelOptions(catalog.offers[agent])) }
+    private var families: [[ModelOption]] { modelFamilies(modelOptions(catalog.offers[agent]).filter { $0.local != true }) }
 
     private var speaks: CallVoiceModel { CallVoiceModel(rawValue: voiceModel) ?? .kokoro }
     /// The language of the next call: one under way keeps its own.

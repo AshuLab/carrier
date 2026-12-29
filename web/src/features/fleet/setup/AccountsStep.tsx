@@ -2,7 +2,7 @@ import { BotIcon, TriangleAlertIcon } from '@/components/icons';
 import { ChoiceSelect } from '@/components/ChoiceSelect';
 import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { StepProps } from './FleetSetupPage.tsx';
 import { LeadRow } from './LeadRow.tsx';
 import { rolesOf, roleWords, signerName } from './setup-words.ts';

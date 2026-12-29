@@ -4,7 +4,7 @@ import { useAsk } from '@/components/Ask';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { HtmlPage, type PageOf } from './HtmlPage.tsx';
 
 const locale = navigator.language;

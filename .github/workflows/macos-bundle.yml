@@ -13,6 +13,10 @@ on:
       - 'macos/make-dmg.sh'
       - 'macos/sign-app.sh'
       - 'macos/Carrier.entitlements'
+      - 'scripts/build-desktop-mac.sh'
+      - 'scripts/check-desktop-mac.sh'
+      - 'desktop/**'
+      - '!desktop/**/*.md'
       - 'scripts/build-engine-aot.sh'
       - '.bun-version'
       - 'macos/update-key.pub'
@@ -66,6 +70,11 @@ jobs:
       # The disk image of a release, from the dev bundle the check leaves in macos/Carrier.app: Finder is scripted on a runner here, so a layout that breaks shows before a release does.
       - name: Disk image
         run: ./macos/make-dmg.sh macos/Carrier.app "$RUNNER_TEMP/Carrier.dmg"
+      # The desktop app of a release, with the engine of the bundle above: its disk image, and the packed app hidden over a throwaway Carrier folder.
+      - name: Desktop app
+        run: |
+          scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch arm64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
+          scripts/check-desktop-mac.sh
 
   x86_64:
     name: Bundle (x86_64)
@@ -102,3 +111,8 @@ jobs:
       - name: Bundle
         working-directory: macos
         run: scripts/check-app.sh
+      # The desktop app of a release, with the engine of the bundle above: its disk image, and the packed app hidden over a throwaway Carrier folder. It runs under Rosetta.
+      - name: Desktop app
+        run: |
+          scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch x86_64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
+          scripts/check-desktop-mac.sh

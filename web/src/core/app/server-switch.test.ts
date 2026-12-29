@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
-import { Disconnected, Refused } from '../../connection/service.ts';
-import type { HostConnection } from '../host/host.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { Disconnected, Refused } from '../../../../src/client/connection/service.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { serverSwitch } from './server-switch.ts';
 
 test('a server the person stopped is not started by the next connection, until they start it', async () => {

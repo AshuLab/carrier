@@ -1,11 +1,11 @@
 import { expect, test, vi } from 'vitest';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { fleetSource } from './fleet-source.ts';
 import { isQuiet, noticeHub } from './hub.ts';
 import type { Notice } from './notices.ts';
 import { setHostChoice, chosenHosts } from '../app/host-choices.ts';
 import { notifications } from './notifications.ts';
-import { fakeMemory, fakeService } from '../base/fake.ts';
+import { fakeMemory, fakeService } from '../../../../src/client/base/fake.ts';
 import { fleetConnection, LOOKING_MS } from '../fleet/fleet.ts';
 import type { Hosts } from '../app/hosts.ts';
 import { grouped, sessionsSource, type HostSessions } from './sessions-source.ts';

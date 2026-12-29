@@ -1,4 +1,4 @@
-import type { SessionsRequest } from '../../connection/protocol.ts';
+import type { SessionsRequest } from '../../../../src/client/connection/protocol.ts';
 import type { FleetConfig, RoleName } from './roles.ts';
 
 // The GitHub accounts a role can sign as. A profile of the settings names one; several can name the same.

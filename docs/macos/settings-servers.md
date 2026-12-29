@@ -45,7 +45,7 @@ The registry is `ServerRegistry.shared`, which the app points at `servers.json` 
 
 ## Who may use a host
 
-A server may use another host only after the person allows it, by naming the host with `@` ([ADR 0120](../adr/server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+A server may use another host only after the person allows it, by naming the host with `@` ([ADR 0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 The host's sheet lists them in a last group, **Hosts whose agents may use it**, This Mac included, each with Remove, which needs no Save: that server's agents are refused the host from their next call.
 The group asks every other server each time it shows:
 

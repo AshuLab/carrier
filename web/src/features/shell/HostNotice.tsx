@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
 import { LOCAL, type Host } from '../../core/app/hosts.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 

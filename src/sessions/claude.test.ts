@@ -294,6 +294,15 @@ test('a line it does not know is ignored and never throws', async () => {
   expect(await turn(conversation, events, 'hi')).toEqual([{ kind: 'turn_end', outcome: 'ok', model: undefined, usage: {} }]);
 });
 
+test('what LM Studio read from its cache is counted once: its input already holds it', async () => {
+  const usage = { input_tokens: 3_024, cache_read_input_tokens: 3_000, output_tokens: 3 };
+  const replayed = replay([{ text: 'hi', lines: [{ type: 'assistant', message: { model: 'qwen', content: [{ type: 'text', text: 'ok' }], usage } }, { type: 'result', subtype: 'success', is_error: false, usage }] }]);
+  const conversation = await claudeChatRunner(deps(replayed.query)).open({ folder: '/work', env: { ANTHROPIC_BASE_URL: 'http://localhost:1234' } });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => void events.push(event));
+  expect((await turn(conversation, events, 'hi')).find((e) => e.kind === 'turn_end')).toMatchObject({ usage: { context_tokens: 3_024, input_tokens: 24, cache_read_input_tokens: 3_000 } });
+});
+
 test('a turn ends with the context of its last model call, not the sum of the calls its result adds up', async () => {
   const call = (usage: Line, parent?: string): Line => ({ type: 'assistant', ...(parent && { parent_tool_use_id: parent }), message: { model: 'claude-sonnet-5-5', content: [{ type: 'text', text: 'ok' }], usage } });
   const lines: Line[] = [

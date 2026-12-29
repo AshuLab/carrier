@@ -1,4 +1,4 @@
-import type { LocalFile } from '../core/message/attachments.ts';
+import type { LocalFile } from '../../../src/client/message/attachments.ts';
 
 /** A file of the browser as the core reads it. */
 export const localFile = (file: File, name = file.name): LocalFile => ({ name, size: file.size, read: async (from, to) => new Uint8Array(await file.slice(from, to).arrayBuffer()) });

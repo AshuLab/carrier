@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createScopedLogger, LogLevel } from '@ashulab/universal-logger';
-import { sessionsPlacesOf, sessionsSocketIn, controlSocketIn, enginePlacesOf, serverBlockedPathOf, serverDevicesPathOf, serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
+import { callPlacesOf, sessionsPlacesOf, sessionsSocketIn, controlSocketIn, enginePlacesOf, serverBlockedPathOf, serverDevicesPathOf, serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { version } from '../../../protocol/version.ts';
 import { defaultListen, type ListenAddress } from '../../../connection/access/address.ts';
 import { resolveListen } from '../../../connection/access/listen.ts';
@@ -47,13 +47,16 @@ export async function serverCommand(folder: string, flags: Flags) {
     throw new CliError(1, error instanceof Error ? error.message : String(error));
   }
   installFileLogging(serverLogPathOf(folder), LogLevel.INFO);
-  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: sessionsSocketIn(sessionsPlacesOf(folder).state) };
+  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: sessionsSocketIn(sessionsPlacesOf(folder).state), call: callPlacesOf(folder).socket };
   const devices = deviceLog(serverDevicesPathOf(folder), { failed: (error) => log.warn('the list of devices could not be written', error) });
   let gateway: Awaited<ReturnType<typeof startGateway>>;
   try {
     gateway = await startGateway({
       address, token: access.token, serverId: id, version, sockets, device: deviceLookup(), blocked: (device) => isBlockedDevice(access.blocked(), device), connected: devices.connected,
-      start: { sessions: async () => void (await startDetached({ label: 'The sessions service', args: ['sessions-host'], socketPath: sockets.sessions, logPath: join(sessionsPlacesOf(folder).logs, 'start.log') })) },
+      start: {
+        sessions: async () => void (await startDetached({ label: 'The sessions service', args: ['sessions-host'], socketPath: sockets.sessions, logPath: join(sessionsPlacesOf(folder).logs, 'start.log') })),
+        call: async () => void (await startDetached({ label: 'The call service', args: ['call-host'], socketPath: sockets.call, logPath: join(callPlacesOf(folder).logs, 'start.log') })),
+      },
     });
   } catch (error) {
     log.error('the front door could not open', error);

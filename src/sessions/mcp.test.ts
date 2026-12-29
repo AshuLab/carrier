@@ -214,7 +214,8 @@ test('initialize, server/discover, ping and unknown methods', async () => {
   const init = await rpc(token, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'x', version: '1' } });
   expect(init.result).toMatchObject({ protocolVersion: '2025-03-26', capabilities: { tools: {} }, serverInfo: { name: 'carrier-sessions' } });
   expect((await rpc(token, 'initialize', { protocolVersion: '1999-01-01' })).result.protocolVersion).toBe('2025-06-18');
-  expect((await rpc(token, 'server/discover')).result).toMatchObject({ supportedVersions: expect.arrayContaining(['2025-06-18']), serverInfo: { name: 'carrier-sessions' } });
+  // of a version this server does not speak: a client that hears it is unknown goes on with `initialize`
+  expect((await rpc(token, 'server/discover')).error?.code).toBe(-32601);
   expect((await rpc(token, 'ping')).result).toEqual({});
   expect((await rpc(token, 'resources/list')).error?.code).toBe(-32601);
 });
@@ -556,23 +557,24 @@ test('account_list says an Antigravity account cannot be handed a run, and gives
   ]);
 });
 
-test('account_list shows a run level in every mode of the caller, up to 3 for Claude auto, and 2 for Codex under it', async () => {
+test('account_list shows a run level in every mode of the caller, up to 4 for a free one', async () => {
   const levels = async (caller: { harness: string; options: Record<string, string> }) => {
     const { accounts: listed } = JSON.parse((await askAgents(caller)).text);
     for (const account of listed) expect(account).not.toHaveProperty('notOffered');
     return listed.map((account: any) => account.runLevel);
   };
-  // claude-edit is configured at 2, claude-read at 0, claude-auto at 3; codex and gone set no permission and take the caller's level (Codex has nothing above 2)
-  expect(await levels({ harness: 'claude', options: { permissionMode: 'auto' } })).toEqual([2, 0, 2, 3, 3]); // a Claude child of an auto parent that sets no permission opens in auto
+  // claude-edit is configured at 2, claude-read at 0, claude-auto at 3; codex and gone set no permission and take the caller's level 
+  expect(await levels({ harness: 'claude', options: { permissionMode: 'auto' } })).toEqual([2, 0, 3, 3, 3]);
+  expect(await levels({ harness: 'claude', options: { permissionMode: 'free' } })).toEqual([2, 0, 4, 4, 3]); // an agent that sets no permission takes the caller's
   expect(await levels({ harness: 'claude', options: { permissionMode: 'plan' } })).toEqual([0, 0, 0, 0, 0]);
   expect(await levels({ harness: 'claude', options: { permissionMode: 'dontAsk' } })).toEqual([0, 0, 0, 0, 0]);
-  expect(await levels({ harness: 'codex', options: { sandbox: 'workspace-write', approvalPolicy: 'never' } })).toEqual([2, 0, 2, 2, 2]); // Codex has nothing at 3
+  expect(await levels({ harness: 'codex', options: { permissionMode: 'acceptEdits' } })).toEqual([2, 0, 2, 2, 2]);
 });
 
 test('account_list answers notOffered with the words of the refusal and no runLevel when the caller may not delegate', async () => {
   const off: { harness: string; options: Record<string, string> }[] = [
     { harness: 'claude', options: { permissionMode: 'bypassPermissions' } },
-    { harness: 'codex', options: { sandbox: 'danger-full-access', approvalPolicy: 'on-request' } },
+    { harness: 'codex', options: { permissionMode: 'other' } },
   ];
   for (const caller of off) {
     const { accounts: listed } = JSON.parse((await askAgents(caller)).text);
@@ -844,7 +846,7 @@ async function withHosts(fakes: Record<string, FakeRemoteHost>, options: { allow
 }
 
 test('host_list answers this host and the allowed ones at once, a down, slow or older one said as such and holding up nothing', async () => {
-  const mini = remoteHost(miniId, offering({ name: 'codex', harness: 'codex', found: false }));
+  const mini = remoteHost(miniId, offering({ name: 'codex', harness: 'codex', found: false }, { name: 'goose', harness: 'goose', found: true }));
   const down = Object.assign(remoteHost('d0000000-0000-4000-8000-000000000000'), { unreachable: 'unreachable' as const });
   const older = Object.assign(remoteHost('d0000000-0000-4000-8000-000000000001'), { unreachable: 'incompatible' as const });
   const renewed = Object.assign(remoteHost('d0000000-0000-4000-8000-000000000002'), { unreachable: 'token' as const });
@@ -860,7 +862,7 @@ test('host_list answers this host and the allowed ones at once, a down, slow or 
     expect((await listing).hosts).toEqual([
       { name: 'box', thisHost: true, answers: true, versionFits: true, accounts: [{ name: 'claude', harness: 'claude', found: true }] },
       { name: 'Slow', id: slow.serverId, answers: false, problem: 'That host does not answer at this address' },
-      { name: 'Mini', id: miniId, answers: true, versionFits: true, accounts: [{ name: 'codex', harness: 'codex', found: false }] },
+      { name: 'Mini', id: miniId, answers: true, versionFits: true, accounts: [{ name: 'codex', harness: 'codex', found: false }, { name: 'goose', harness: 'goose', found: true, notOffered: 'Sessions on Goose take no work from another session' }] },
       { name: 'Down', id: down.serverId, answers: false, problem: 'That host does not answer at this address' },
       { name: 'Older', id: older.serverId, answers: true, versionFits: false, problem: 'That host runs a version of Carrier that does not fit this one; update both' },
       { name: 'Renewed', id: renewed.serverId, answers: true, problem: '"Renewed" refused its token; ask the person to name it with @ again, which sends the new one' },

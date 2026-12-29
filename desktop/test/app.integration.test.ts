@@ -5,13 +5,13 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { desktopApp } from './app.fixture.ts';
+import { desktopApp, testMs } from './app.fixture.ts';
 
-/** The page at the new session, with its Carrier answering. */
-const connected = `document.querySelector('textarea') !== null && document.querySelector('[data-slot=alert], #connecting') === null`;
+/** The page at the new session, with its Carrier answering. Only the notice over the page is about that: the new session has its own, as on a machine with no agents. */
+const connected = `document.querySelector('textarea') !== null && document.querySelector('[data-slot=sidebar-inset] > [data-slot=alert], #connecting') === null`;
 const press = (words: string) => `[...document.querySelectorAll('button')].find(({ innerText }) => innerText.trim().startsWith('${words}')).click()`;
 
-describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { timeout: 60_000 }, () => {
+describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { timeout: testMs }, () => {
   let desktop: ReturnType<typeof desktopApp>;
   let app: Awaited<ReturnType<typeof desktop.open>>;
   beforeAll(async () => {
@@ -21,7 +21,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     expect(await app.page.evaluate(connected)).toBe(false);
     await app.page.evaluate(`document.querySelector('main form button[type=button]').click()`);
     await app.page.until(connected);
-  }, 60_000);
+  }, testMs);
   afterAll(() => desktop.close(), 30_000);
 
   test('the page has nothing of Node and goes nowhere else', async () => {
@@ -158,7 +158,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
     app = await desktop.open();
     await app.page.until(connected);
     expect(await app.page.evaluate(`localStorage.getItem('kept')`)).toBe('yes');
-    await app.page.until(`document.body.innerText.includes('written just before leaving')`, 5000);
+    await app.page.until(`document.body.innerText.includes('written just before leaving')`);
   });
 
   test('one that is killed leaves no Carrier behind', async () => {

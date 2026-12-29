@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// What a message that names a host asks before it goes (docs/adr/server/0120), against a host on loopback that stands for the session's server.
+// What a message that names a host asks before it goes (docs/adr/server/0125), against a host on loopback that stands for the session's server.
 
 private let miniId = "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d"
 private let linuxId = "9a1d2c3b-4e5f-4061-8728-394a5b6c7d8e"

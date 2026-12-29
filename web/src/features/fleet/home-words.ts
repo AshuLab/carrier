@@ -1,4 +1,4 @@
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { EpicActions } from '../../core/fleet/epics/actions.ts';
 import { quotaStop } from '../../core/fleet/epics/quota.ts';
 import { attentionOf, type ActiveEpic, type Snapshot } from '../../core/fleet/epics/rows.ts';

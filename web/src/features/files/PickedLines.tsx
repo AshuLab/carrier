@@ -1,7 +1,7 @@
 import { CopyIcon, MessageSquarePlusIcon, XIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { lineReference, linesText, type Lines } from '../../core/files/lines.ts';
 
 const locale = navigator.language;

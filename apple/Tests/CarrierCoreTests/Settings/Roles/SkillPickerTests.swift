@@ -178,7 +178,7 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
 
 @Test func theMenuOfAnApproximateListSaysSoAndOnlyThatOne() {
     let folders = menu(list([skill("team-lint")], approximate: true))
-    #expect(folders.approximate == "Claude Code did not answer, so this list was read from folders and may not have every skill. Nothing on it says a skill is missing.")
+    #expect(folders.approximate == "Claude did not answer, so this list was read from folders and may not have every skill. Nothing on it says a skill is missing.")
     #expect(menu(account).approximate == nil)
     for state in [SkillListState.reading, .failed] { #expect(menu(state).approximate == nil) }
 }

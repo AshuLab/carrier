@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { backgroundLook } from '../../core/preferences/background.ts';
 import type { Background } from '../../core/preferences/background-store.ts';
-import type { PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { useScheme } from './LookChoices.tsx';
 
 const LESS = '(prefers-reduced-transparency: reduce)';

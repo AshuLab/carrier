@@ -148,7 +148,7 @@ describe.skipIf(!enabled)('the Codex chat adapter against the real Codex', () =>
       sessions: { host: 'it', hosts: createOtherHosts({ clock: realClock }), exists: () => true, showPage: async () => {}, live: () => true, snapshot: (id) => ({ id, agent: 'it', harness: 'codex', folder, model: null, options: {} }), agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, createSessionOn: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
     });
     const token = registry.issue({ sessionId: 's1', invocationId: 'i1' });
-    const conversation = await codexChatRunner().open({ folder, command: process.env.CARRIER_IT_CODEX_COMMAND, options: { effort: 'low', approvalPolicy: 'never' }, env: process.env, mcp: { serverName: 'carrier-sessions', url: server.url, token } });
+    const conversation = await codexChatRunner().open({ folder, command: process.env.CARRIER_IT_CODEX_COMMAND, options: { effort: 'low', permissionMode: 'auto' }, env: process.env, mcp: { serverName: 'carrier-sessions', url: server.url, token } });
     try {
       const { events, turn } = watch(conversation);
       expect(conversation.mcpProblem).toBeUndefined();
@@ -161,7 +161,7 @@ describe.skipIf(!enabled)('the Codex chat adapter against the real Codex', () =>
   });
 
   // Every tool of the sessions MCP is approved by name (ADR 0036): under each policy the model's call to `provider_run_start` starts the child and no approval is asked.
-  describe.each(['untrusted', 'on-request', 'never'])('provider_run_start under %s', (approvalPolicy) => {
+  describe.each(['default', 'auto', 'free'])('provider_run_start under %s', (permissionMode) => {
     test('is called by the model and starts a child with no approval', { timeout: 240_000 }, async () => {
       const registry = new McpSessionRegistry(realClock);
       const view = { id: 's1', agent: 'a', harness: 'codex', folder, model: null, options: {} };
@@ -172,7 +172,7 @@ describe.skipIf(!enabled)('the Codex chat adapter against the real Codex', () =>
         sessions: { host: 'it', hosts: createOtherHosts({ clock: realClock }), exists: () => true, showPage: async () => {}, live: () => true, snapshot: () => view, agents: () => [], agentOptions: () => ({}), offer: async () => [], storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async (_id: string, args: unknown) => (started.push(args), { childId: `child-${started.length}` }), related: () => false, waitChildren: async () => [], listChildren: () => [], cancelChild: async () => { throw new Error('not used'); }, listSessions: () => [], createSession: async () => { throw new Error('not used'); }, createSessionOn: async () => { throw new Error('not used'); }, sendToSession: async () => { throw new Error('not used'); }, stopSession: async () => { throw new Error('not used'); }, waitSessions: async () => [] },
       });
       const token = registry.issue({ sessionId: 's1', invocationId: 'i1', capabilities: ['read', 'act'] });
-      const conversation = await codexChatRunner().open({ folder, command: process.env.CARRIER_IT_CODEX_COMMAND, options: { effort: 'low', approvalPolicy }, env: process.env, mcp: { serverName: 'carrier-sessions', url: server.url, token, tools: ['capabilities', 'provider_run_start'] } });
+      const conversation = await codexChatRunner().open({ folder, command: process.env.CARRIER_IT_CODEX_COMMAND, options: { effort: 'low', permissionMode }, env: process.env, mcp: { serverName: 'carrier-sessions', url: server.url, token, tools: ['capabilities', 'provider_run_start'] } });
       try {
         const { events, turn } = watch(conversation);
         expect(conversation.mcpProblem).toBeUndefined();
@@ -227,7 +227,7 @@ setTimeout(() => {
     const conversation = await codexChatRunner().open({
       folder: dir,
       command: process.env.CARRIER_IT_CODEX_COMMAND,
-      options: { effort: 'low', approvalPolicy: 'never', sandbox: 'workspace-write' },
+      options: { effort: 'low', permissionMode: 'auto' },
       env: process.env,
     });
     try {

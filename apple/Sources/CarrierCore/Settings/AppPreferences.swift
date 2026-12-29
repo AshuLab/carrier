@@ -37,7 +37,7 @@ public struct AppPreferences {
 }
 
 /// The provider (a chat agent's name), model and reasoning a new session opens with, and what it may do (the options about access, by the
-/// provider's own option id: Claude's permission mode, Codex's approvals and sandbox); an empty one is the provider's own.
+/// option's id, `permissionMode`); an empty one is the provider's own.
 public struct NewSessionStart: Equatable, Sendable {
     public var agent: String
     public var model: String

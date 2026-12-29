@@ -7,6 +7,8 @@ struct ShellActions {
     var openServers: (String?) -> Void = { _ in }
     /// Opens the sheet that picks where a new session runs, with one server's projects alone when its id is given.
     var newSession: (String?) -> Void = { _ in }
+    /// Opens that sheet on a server's folders or on its new project, for a server with no projects yet.
+    var addProject: (PickerRoute.Start) -> Void = { _ in }
     /// Pushes a new session's chat on this tab's stack, for a way in that names where already.
     var startSession: (NewChatStart) -> Void = { _ in }
     /// A new session of its own, for a chat that becomes one in place (a cancelled preparation).
@@ -15,6 +17,8 @@ struct ShellActions {
     var forgetDraft: (NewSessionDraftRow) -> Void = { _ in }
     /// The same for what was written in a session.
     var forgetSessionDraft: (SessionKey) -> Void = { _ in }
+    /// Opens a call with that server over everything, or fixture mode's with none.
+    var call: (ServerRecord?) -> Void = { _ in }
 }
 
 extension EnvironmentValues {

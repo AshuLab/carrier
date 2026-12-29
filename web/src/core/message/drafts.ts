@@ -1,4 +1,4 @@
-import type { DraftReference, NewSessionDraftPlan, PlanRequest, Reference } from '../../connection/protocol.ts';
+import type { DraftReference, NewSessionDraftPlan, PlanRequest, Reference } from '../../../../src/client/connection/protocol.ts';
 
 // A plan (what is sent to open a session) and a draft (what is kept while it is not sent) say the same in two shapes.
 

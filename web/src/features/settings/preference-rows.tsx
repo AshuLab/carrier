@@ -4,7 +4,7 @@ import { Row } from '@/components/Rows';
 import { Segmented } from '@/components/Segmented';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import type { Preferences, PreferencesStore } from '../../core/preferences/preferences.ts';
+import type { Preferences, PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 // Rows whose control is one preference: what is chosen is kept as it is chosen.
 

@@ -1,7 +1,7 @@
 import type { DesktopBridge, DesktopUpdate } from '../../platform/desktop-bridge.ts';
-import { store } from '../base/store.ts';
-import * as copy from '../copy/copy.generated.ts';
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -21,6 +21,10 @@ export type UpdatesState = {
   checkedAt?: number;
   /** The last look could not be made. */
   isUnchecked: boolean;
+  /** The look the person asked for is being made. */
+  isChecking?: boolean;
+  /** A version that is out and waits for the delay. */
+  held?: string;
 };
 
 type Parts = { bridge: Pick<DesktopBridge, 'ask' | 'send' | 'onPick'>; preferences: Pick<PreferencesStore, 'state' | 'subscribe'> };
@@ -35,8 +39,8 @@ export async function updatesStore({ bridge, preferences }: Parts) {
   const take = (now: DesktopUpdate) => {
     const chosen = preferences.state();
     const isHeld = now.is === 'available' && isAsked === false && isOldEnough(now.date, chosen['updates.delayDays'], Date.now()) === false;
-    set({ phase: isHeld ? { is: 'none' } : now, ...('checkedAt' in now && { checkedAt: now.checkedAt, isUnchecked: 'isUnchecked' in now && now.isUnchecked === true }) });
-    if (state().phase.is === 'available' && chosen['updates.install']) bridge.send({ do: 'update', step: 'download' });
+    set({ isChecking: false, held: isHeld ? now.version : undefined, phase: isHeld ? { is: 'none', isByHand: now.isByHand } : now, ...('checkedAt' in now && { checkedAt: now.checkedAt, isUnchecked: 'isUnchecked' in now && now.isUnchecked === true }) });
+    if (state().phase.is === 'available' && chosen['updates.install'] && now.isByHand !== true) bridge.send({ do: 'update', step: 'download' });
   };
   const look = () => {
     if (preferences.state()['updates.check'] === false || ['none', 'available'].includes(state().phase.is) === false) return;
@@ -53,6 +57,7 @@ export async function updatesStore({ bridge, preferences }: Parts) {
     subscribe,
     checkNow: () => {
       isAsked = true;
+      set({ isChecking: true });
       bridge.send({ do: 'update', step: 'check' });
     },
     /** The one button of an update: gets it, restarts into it or tries again. */
@@ -77,7 +82,9 @@ export function updateHelp(phase: Exclude<DesktopUpdate, { is: 'none' }>, locale
 export function updateWords(phase: DesktopUpdate, locale: string): { says: string; button: string; isWorking: boolean } | undefined {
   switch (phase.is) {
     case 'none': return undefined;
-    case 'available': return { says: copy.updatesAvailable(locale, phase), button: copy.updatesActionUpdate(locale), isWorking: false };
+    case 'available': return phase.isByHand
+      ? { says: copy.updatesAvailableByHand(locale, phase), button: copy.updatesActionDownload(locale), isWorking: false }
+      : { says: copy.updatesAvailable(locale, phase), button: copy.updatesActionUpdate(locale), isWorking: false };
     case 'downloading': return { says: copy.updatesDownloading(locale, phase), button: copy.updatesActionUpdate(locale), isWorking: true };
     case 'ready': return { says: copy.updatesDownloaded(locale, phase), button: copy.updatesActionRestart(locale), isWorking: false };
     case 'installing': return { says: copy.updatesRestarting(locale), button: copy.updatesActionRestart(locale), isWorking: true };

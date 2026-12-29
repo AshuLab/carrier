@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { BackgroundWork } from '../../core/chat/background.ts';
 import type { HandedOut } from '../../core/chat/feed/handed.ts';
 import type { Subagent } from '../../core/chat/feed/rows.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { spokenAge } from '../../core/preferences/time.ts';
 import { BackgroundPart, type BackgroundLine } from './BackgroundList.tsx';
 import { durationWords } from './figures.ts';

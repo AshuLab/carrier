@@ -150,7 +150,7 @@ The only route is indirect: the main agent's `SendMessage` tool reaches a subage
 That is a second version, as a message box in the subagent's view that sends to the main agent with the context, labelled as such.
 
 The right panel, tabs, subagents in the sidebar and the hover peek.
-Shell and Monitor tasks, which also arrive as `task_*` events and are not subagents (the host stores one `process` event when each ends, [chat host](chat-host.md)).
+Shell and Monitor tasks, which also arrive as `task_*` events and are not subagents (the host stores one `process` event when each ends, [chat host](sessions-service.md)).
 Cost or token screens beyond what the row and the view's header show.
 A web UI.
 A backfill of sessions stored before this change.

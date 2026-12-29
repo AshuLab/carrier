@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 @testable import CarrierCore
 
-// The allowed hosts of a server (docs/adr/server/0120): the requests and replies of the golden file src/sessions/server.test.ts writes, and the fixture host that answers them.
+// The allowed hosts of a server (docs/adr/server/0125): the requests and replies of the golden file src/sessions/server.test.ts writes, and the fixture host that answers them.
 
 private func golden() throws -> [String: [String: Any]] {
     let url = testPaths().fixtures.appendingPathComponent("chat-allowed-hosts.json")

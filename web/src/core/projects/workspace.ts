@@ -1,4 +1,4 @@
-import type { ListedProject, WorkspaceInfo } from '../../connection/protocol.ts';
+import type { ListedProject, WorkspaceInfo } from '../../../../src/client/connection/protocol.ts';
 
 // The rules of where a session works: what a folder allows, the branch a worktree starts from and which project a folder is. The Swift apps have the same ones (`WorktreeChoice.swift`).
 

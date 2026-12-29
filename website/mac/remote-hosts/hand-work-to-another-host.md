@@ -35,6 +35,7 @@ In a git repository the session works in a new worktree cut from the default bra
 
 It starts with the permissions, model and reasoning that host has for new sessions of that account, as if you had started it there.
 The permissions of the session that asked do not travel with it, so check what each host is set to.
+A host where you set nothing starts it with Free: the agent works there without asking.
 
 ## What is not pushed
 

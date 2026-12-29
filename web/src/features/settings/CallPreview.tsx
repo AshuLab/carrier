@@ -1,8 +1,8 @@
 import { cn } from 'cn';
 import { useMemo } from 'react';
-import { SILENCE } from '../../core/audio/bands.ts';
-import type { Calls } from '../../core/call/call.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import { SILENCE } from '../../../../src/client/audio/bands.ts';
+import type { Calls } from '../../../../src/client/call/call.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { CallControl } from '../floating/CallControl.tsx';
 import { Preview } from './Preview.tsx';
 

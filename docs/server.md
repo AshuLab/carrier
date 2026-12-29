@@ -6,8 +6,8 @@ The words are in [the glossary](glossary/server.md), the decisions in [0068](adr
 
 ## What runs
 
-- **The services**: the sessions service (the chat sessions, projects and folders) and the engine. Each is its own process with a Unix socket in the Carrier folder; the app and the command line on the same Mac use those sockets, with no token.
-- **`carrier server`**: the door for another machine. One WebSocket port that joins a client to a service's socket. It starts the sessions service when a client asks and it is not running (the service leaves a minute after its last client); it never starts the engine, which needs a config.
+- **The services**: the sessions service (the chat sessions, projects and folders), the engine and, while a phone calls, the call service ([calls from the iPhone](ios/calls.md)). Each is its own process with a Unix socket in the Carrier folder; the app and the command line on the same Mac use those sockets, with no token.
+- **`carrier server`**: the door for another machine. One WebSocket port that joins a client to a service's socket. It starts the sessions service and the call service when a client asks and they are not running (each leaves a minute after its last client); it never starts the engine, which needs a config.
 - **Where things are**, in the Carrier folder (`~/.carrier`, or `CARRIER_HOME`): `server.token` (the token, made on first use, user-only), `server.id` (the server's id, the same across restarts), `server/server.json` (that it runs: pid, address, start time; removed when it stops) and `server/logs/` (`server.log`, `start.log` with what `start` printed and `agent.log` with the login job's output).
 
 ## Three ways to run it
@@ -71,7 +71,7 @@ If you lost a device, remove it from Tailscale too: whoever was connected had fu
 
 ## Other hosts a server may use
 
-A server can keep the address, id and token of another host, so that its agents can use it ([ADR 0120](adr/server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+A server can keep the address, id and token of another host, so that its agents can use it ([ADR 0125](adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 It keeps a host only after it reached it, and lists it without the token ([the requests](specs/sessions-service.md#allowed-hosts)).
 The file is `sessions/state/allowed-hosts.json` of the Carrier folder, readable by your user only.
 Whoever controls this server also reaches the hosts in it, and an agent with a shell can read it, as it can read `server.token`.

@@ -1,9 +1,9 @@
 import { useMemo, type ReactNode } from 'react';
 import { MessageScroller, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from '@/components/ui/message-scroller';
-import type { TranscriptEvent } from '../../connection/protocol.ts';
+import type { TranscriptEvent } from '../../../../src/client/connection/protocol.ts';
 import type { FeedRow } from '../../core/chat/feed/rows.ts';
 import { shownRows } from '../../core/chat/look.ts';
-import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.generated.ts';
 import { Timeline } from './Timeline.tsx';
 import { LEAST_TURNS, turnMarkers } from '../../core/chat/turn-markers.ts';
 import { Older, ToEnd } from './feed-ends.tsx';

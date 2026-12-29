@@ -1,4 +1,4 @@
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { awakeLengths, holds } from '../keep-awake/rules.ts';
 import { lengthWords, statusWords, toggleWords } from '../keep-awake/words.ts';
 import { callItems } from './calls.ts';

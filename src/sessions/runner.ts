@@ -9,8 +9,9 @@ import type { TextParams } from '../orchestration/text-params.ts';
 /**
  * A value of an option: `detail` says what it is in a line, `version` which exact thing it stands for (a model's alias is not its number).
  * A model also says its reasoning levels (`efforts`, and `defaultEffort` when the provider names one), so a client that has not opened the session can draw them.
+ * `local`: a model of a server on this machine (LM Studio, Ollama), which `detail` names.
  */
-export type ChatOptionValue = { id: string; label: string; detail?: string; version?: string; efforts?: string[]; defaultEffort?: string };
+export type ChatOptionValue = { id: string; label: string; detail?: string; version?: string; efforts?: string[]; defaultEffort?: string; local?: true };
 export type ChatOption = { id: string; label: string; values: ChatOptionValue[]; current: string };
 /**
  * Something the person can invoke from the message box, whatever the provider calls it (Claude's slash commands and skills, Codex's
@@ -28,7 +29,8 @@ export type ChatCommand = {
   /** A skill is the person's or a plugin's; a command is the provider's own (`/compact`). */
   kind: 'skill' | 'command';
 };
-export type ChatChoice = { id: string; label: string; allow: boolean };
+/** `lasts`: it allows more than the call it answers. */
+export type ChatChoice = { id: string; label: string; allow: boolean; lasts?: true };
 /** A question the agent asks the person with options to pick from; the person may also write an answer of their own. */
 export type ChatQuestion = { question: string; header: string; options: { label: string; description: string; preview?: string }[]; multiSelect: boolean };
 /** As the provider reports it. */

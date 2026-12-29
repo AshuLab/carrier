@@ -69,7 +69,7 @@ The app keeps one connection open for what it reads again and again (`list`, `ev
 { cmd: 'endedWork'; sessionId: string }   // `{ events, cleared }`: the `process` events and the `task` events but `progress` of the whole session, oldest first and shaped as in `events`, so a client that holds only the end of a transcript counts what ended before it; `cleared` is what `clearWork` hid. The `session` of `events` carries `clearedWork`, how many ids that is: a client reads this again when it changes
 { cmd: 'clearWork'; sessionId: string; ids: string[] }   // hides finished subagents (their `callId`) and ended processes (their `taskId`) from the lists of every client; 1 to 2000 ids of up to 200 characters, and the last 2000 are kept; answers `{}`
 { cmd: 'setOption'; sessionId: string; option: string; value: string }
-{ cmd: 'agentOptions'; agent: string }   // what an agent offers before a session exists: it is started in a folder of nobody's, read and ended; kept ten minutes
+{ cmd: 'agentOptions'; agent: string }   // what an agent offers before a session exists: it is started in a folder of nobody's, read and ended; kept ten minutes, except the local models (`local` on a value of `model`, ADR 0123), asked each time
 { cmd: 'close'; sessionId: string }
 { cmd: 'archive'; sessionId: string; archived: boolean }
 { cmd: 'pin'; sessionId: string; pinned: boolean }              // the person's marks on a session, one set per server, never per device ([0103](../adr/sessions/0103-pins-snoozes-and-what-was-seen-are-kept-by-the-server.md)): `list` and the `session` of `events` carry `pinned` (false when unset), `snoozedUntil` and `seenAt` (ms since the epoch; null when unset); each request answers `{}`, is a `sessions` notice like archive and is refused with `session.unknown` for a session that is not there. They work on a child too, which no list shows
@@ -197,7 +197,7 @@ The golden is `apple/Tests/Fixtures/chat-offers.json`.
 
 ### Allowed hosts
 
-The other hosts this server may use for its agents, each because the person allowed it ([ADR 0120](../adr/server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+The other hosts this server may use for its agents, each because the person allowed it ([ADR 0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 A client asks them only of a host whose `offers` say `allowedHosts`.
 
 ```ts
@@ -226,10 +226,11 @@ While the list cannot be read, this host still answers, `host_list` says so in `
 Every reply is checked against the shape the tool reads, and no answer holds an address or a token.
 `host` is a name or a server id: this host's own answers as when it is left out, a name two hosts share is refused with their ids (`host.ambiguous`, `host.ambiguousWithOwn`), and one that is not allowed with `host.notAllowed`.
 `session_list` takes this host only; `session_create` takes an allowed one.
+`host_list` says `notOffered` on an account whose harness has no permission levels, which takes no work from another session.
 
 #### A session created from another host
 
-A host takes this request when its `offers` say `createSession` ([ADR 0120](../adr/server/0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+A host takes this request when its `offers` say `createSession` ([ADR 0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 
 ```ts
 { cmd: 'createSession'; task: string; account: string; model?: string; effort?: string; project?: string /* a name or a folder of `listProjects` */; repository?: string /* `owner/name` */; origin: { serverId: string; sessionId: string }; requestId: string }
@@ -243,6 +244,7 @@ With no `project`, it is the registered one whose `origin` is `repository`, when
 The creator's server sends `repository` only with no `project`: the GitHub `owner/name` of the session's `origin` (of its base folder for a worktree), and nothing for a scratch session or any other address.
 In a git repository the session works in a new worktree cut from the default branch.
 It starts with what the person set there, as a new session of the app does: a project whose defaults name an agent gives its access to any account, over the one of `newSession` of `sessions.json`, and its model and effort only to that agent; without them `newSession` does the same.
+With no access set in either it starts free, as every new session does ([ADR 0122](../adr/sessions/0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)); an access that account does not list becomes `default`, which asks, and never free.
 The same `origin` and `requestId` answer the same session.
 A refusal creates nothing and says what the host has instead (`session.fromHost.*`, `agent.*`, `project.*`).
 The session keeps where it came from, `list` says it as `origin`, and its first turn is not the person's, so its agent creates and drives nothing from it.

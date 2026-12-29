@@ -89,14 +89,14 @@ private final class Readers: @unchecked Sendable {
     #expect(draft.hostId == carrier.host && draft.folder == "/Users/dev/carrier" && draft.agent == "claude")
     // the folder is a repository on main with uncommitted files: the base folder, the card says its branch, and the agent chip its model and reasoning
     #expect(draft.worktree == false && draft.workplace == Workplace(worktree: false, newBranch: nil, from: "main") && draft.warning != nil && draft.leftBehindNote == nil)
-    #expect(draft.agentChip == ["Opus 5.5", "High"])
+    #expect(draft.agentChip == ["Opus 5.5", "High", "Free"])
     // a worktree from the branch asked for, and a model with its own reasoning levels
     await draft.useWorktree(true)
     #expect(draft.workplace == Workplace(worktree: true, newBranch: "carrier/" + draft.worktreeName, from: "origin/main") && draft.worktreeName.isEmpty == false)
     // the folder's uncommitted files are not in a new worktree, which the card's warnings say
     #expect(draft.warning == nil && draft.leftBehindNote == "3 uncommitted files stay in your folder, not in the worktree.")
     draft.choose(option: "model", value: "haiku")
-    #expect(draft.agentChip == ["Haiku 5.5"])
+    #expect(draft.agentChip == ["Haiku 5.5", "Free"])
     // nothing exists on the server until the message is sent
     let connection = try #require(rig.hosts.connection(for: carrier.host))
     let before = connection.sessions?.active.count ?? 0

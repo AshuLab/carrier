@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { PickLine } from '@/components/PickLine';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 

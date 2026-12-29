@@ -2,7 +2,13 @@ import type { TextParams } from '../../orchestration/text-params.ts';
 
 /** A file of a model: where it comes from, and what it must be. */
 export type ModelFile = { path: string; url: string; bytes: number; sha256: string };
-export type Voice = { id: string; name: string; female: boolean };
+export type Voice = {
+  id: string;
+  name: string;
+  female: boolean;
+  /** What it is like, one of `callsVoiceTrait` in the copy. */
+  trait: 'mellow' | 'playful' | 'announcer' | 'confident' | 'gentle' | 'dynamic' | 'deep' | 'polished' | 'youthful';
+};
 
 type Common = {
   id: string;

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { DesktopUpdate } from '../../platform/desktop-bridge.ts';
-import { store } from '../base/store.ts';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { isOldEnough, updatesStore, updateWords } from './updates.ts';
 
 beforeEach(() => void vi.useFakeTimers({ now: Date.parse('2026-12-20T00:00:00Z') }));
@@ -50,20 +50,31 @@ test('with the looks turned off only the person looks, and a look that fails is 
   updates.checkNow();
   await says({ is: 'none', checkedAt: 9, isUnchecked: true });
   expect(steps).toEqual(['check']);
-  expect(updates.state()).toEqual({ phase: { is: 'none', checkedAt: 9, isUnchecked: true }, checkedAt: 9, isUnchecked: true });
+  expect(updates.state()).toEqual({ phase: { is: 'none', checkedAt: 9, isUnchecked: true }, checkedAt: 9, isUnchecked: true, isChecking: false });
   updates.stop();
 });
 
 test('a release younger than the delay is held back, and is not downloaded, unless the person looked', async () => {
   const { updates, steps, says } = await open({ 'updates.delayDays': 3, 'updates.install': true });
   await says(found);
-  expect(updates.state().phase).toEqual({ is: 'none' });
+  expect(updates.state()).toMatchObject({ phase: { is: 'none' }, held: '1.2.3' });
   updates.checkNow();
+  expect(updates.state().isChecking).toBe(true);
   await says(found);
-  expect(updates.state().phase).toEqual(found);
+  expect(updates.state()).toEqual({ phase: found, checkedAt: 5, isUnchecked: false, isChecking: false, held: undefined });
   expect(steps).toEqual(['check', 'check', 'download']);
   updates.stop();
   expect([isOldEnough('2026-12-17T00:00:00Z', 3, Date.now()), isOldEnough(undefined, 3, Date.now()), isOldEnough('2026-12-19T00:00:00Z', 5, Date.now())]).toEqual([true, true, true]);
+});
+
+test('one the person puts in place is never downloaded by itself', async () => {
+  const { updates, steps, says } = await open({ 'updates.install': true });
+  await says({ ...found, isByHand: true });
+  expect(steps).toEqual(['check']);
+  updates.press();
+  expect(steps).toEqual(['check', 'download']);
+  expect(updateWords(updates.state().phase, 'en')?.button).toBe('Download');
+  updates.stop();
 });
 
 test('each step has its words, and nothing new has none', () => {

@@ -1,6 +1,6 @@
 import Foundation
 
-// The mark of the provider behind an agent (Claude, Codex, Antigravity): LobeHub Icons (MIT) bundled as SVGs in
+// The mark of the provider behind an agent (Claude, Codex, Antigravity and the rest): LobeHub Icons (MIT) bundled as SVGs in
 // `Resources/ProviderIcons`. A provider without one keeps its letter.
 
 /// The bundled SVG for an agent's display name (`agentName`) or for a harness (`agy` is Antigravity's), or nil when there is none.

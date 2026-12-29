@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { browserPlatform, settingsPages } from './capabilities.ts';
-import { PREFERENCES_KEY, preferencesStore } from './preferences.ts';
+import { PREFERENCES_KEY, preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { comboOf, shortcutTable, type KeyPress } from './shortcuts.ts';
 
 const memory = (kept?: string) => {

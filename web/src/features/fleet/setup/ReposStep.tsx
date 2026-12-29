@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { SearchField } from '@/components/SearchField';
 import { Item } from '@/components/ui/item';
-import { fold } from '../../../core/base/fold.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import { fold } from '../../../../../src/client/base/fold.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { StepProps } from './FleetSetupPage.tsx';
 
 const locale = navigator.language;

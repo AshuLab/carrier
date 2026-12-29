@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// Another host in a message (docs/adr/server/0120): who the `@` list offers, and what naming one asks of the person before the message goes.
+// Another host in a message (docs/adr/server/0125): who the `@` list offers, and what naming one asks of the person before the message goes.
 
 /// A linked host as the `@` list sees it.
 public struct HostChoice: Equatable, Identifiable, Sendable {

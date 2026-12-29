@@ -11,7 +11,7 @@ struct WindowRootView: View {
     var body: some View {
         ZStack {
             if presenter.isShowing {
-                OnboardingView(tools: presenter.tools) { presenter.finish($0) }
+                OnboardingView(tools: presenter.tools, choices: presenter.choices) { presenter.finish($0) }
                     .transition(.opacity)
             } else {
                 PanelView(model: model)

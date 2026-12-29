@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { Refused } from '../../../connection/service.ts';
-import { preferenceDefaults as chosen } from '../../preferences/preferences.generated.ts';
+import { Refused } from '../../../../../src/client/connection/service.ts';
+import { preferenceDefaults as chosen } from '../../../../../src/client/preferences/preferences.generated.ts';
 import type { Fleet } from '../fleet.ts';
 import { epicActions } from './actions.ts';
 import { yourTurn } from './groups.ts';

@@ -21,7 +21,7 @@ const load = (written: Record<string, string>, out: string, folder?: string) => 
 
 test('a typed path is validated, and a login that cannot be checked is said so', async () => {
   const { deps, written } = fakeDeps({ loggedIn: async () => Promise.reject(new Error('no cli')) });
-  const { ui } = quietUi({ 'Add another account?': [true, false], 'Config folder of this Claude Code account': '\0path' });
+  const { ui } = quietUi({ 'Add another account?': [true, false], 'Config folder of this Claude account': '\0path' });
   let hint: string | undefined;
   const refused: Array<string | undefined> = [];
   const spy: Ui = {
@@ -39,7 +39,7 @@ test('a typed path is validated, and a login that cannot be checked is said so',
 
 test('the name is suggested from harness and folder, is normalized to a lowercase slug, and must be unique', async () => {
   const { deps, written } = fakeDeps(folders);
-  const { ui, asked } = quietUi({ 'Add another account?': [true, true, true, false], 'Which agent CLI runs this account?': ['claude', 'codex', 'codex'], 'Config folder of this Claude Code account': '/h/.claude', 'Config folder of this Codex account': '/h/.codex', 'Name of this account': [undefined as never, undefined as never, '  Teams 2  '] });
+  const { ui, asked } = quietUi({ 'Add another account?': [true, true, true, false], 'Which agent CLI runs this account?': ['claude', 'codex', 'codex'], 'Config folder of this Claude account': '/h/.claude', 'Config folder of this Codex account': '/h/.codex', 'Name of this account': [undefined as never, undefined as never, '  Teams 2  '] });
   const names: Array<(string | undefined)[]> = [];
   const spy: Ui = { ...ui, text: async (o) => (o.message === 'Name of this account' ? (names.push([o.defaultValue, o.validate?.('Codex'), o.validate?.('1a'), o.validate?.('claude'), o.validate?.('Claude'), o.validate?.('ok-1')]), ui.text(o)) : ui.text(o)) };
   const out = join(dir, 'n1.json');
@@ -72,7 +72,7 @@ test('with one option the roles are not asked, and neither is failover', async (
 });
 
 test('with two or more options failover is asked for each role: up to two steps, each a provider and a model, and a repeat is refused', async () => {
-  const three = { 'Add another account?': [true, false], 'Which agent CLI runs this account?': 'claude', 'Config folder of this Claude Code account': '/h/.claude-ashu-lab' }; // the found claude and codex, and the extra
+  const three = { 'Add another account?': [true, false], 'Which agent CLI runs this account?': 'claude', 'Config folder of this Claude account': '/h/.claude-ashu-lab' }; // the found claude and codex, and the extra
   const { deps, written } = fakeDeps(folders);
   const { ui, asked } = quietUi({
     ...three,

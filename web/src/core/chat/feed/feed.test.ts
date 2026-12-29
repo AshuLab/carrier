@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import type { TranscriptEvent } from '../../../connection/protocol.ts';
+import type { TranscriptEvent } from '../../../../../src/client/connection/protocol.ts';
 import { contextUse, endedProcesses, sentBefore } from './around.ts';
 import { toolKind } from './calls.ts';
 import { feedRows } from './feed.ts';

@@ -37,6 +37,7 @@ enum FixtureNewSession {
         func switches(_ pairs: [(String, String)]) -> [[String: Any]] {
             pairs.map { ["id": $0.0, "label": $0.1, "values": values([("off", "Off"), ("on", "On")]), "current": "off"] }
         }
+        let access = values([("plan", "Plan"), ("default", "Ask"), ("acceptEdits", "Accept edits"), ("auto", "Auto"), ("free", "Free")])
         if agent.hasPrefix("antigravity") {
             let models: [[String: Any]] = [
                 ["id": "gemini-pro", "label": "Gemini 3 Pro", "detail": "Most capable", "efforts": [String]()],
@@ -44,7 +45,7 @@ enum FixtureNewSession {
             ]
             return ["options": [
                 ["id": "model", "label": "Model", "values": models, "current": model ?? "gemini-pro"],
-                ["id": "permissionMode", "label": "Permissions", "values": values([("default", "Ask"), ("acceptEdits", "Accept edits"), ("dontAsk", "Don't ask")]), "current": "default"],
+                ["id": "permissionMode", "label": "Permissions", "values": access, "current": "free"],
             ] as [[String: Any]], "commands": FixtureNewSession.commands]
         }
         guard agent.hasPrefix("codex") else {
@@ -53,11 +54,11 @@ enum FixtureNewSession {
                 ["id": "sonnet", "label": "Sonnet 5.5", "detail": "Fast", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
                 ["id": "haiku", "label": "Haiku 5.5", "detail": "Cheap", "efforts": [String]()],
                 ["id": "opus-4.1", "label": "Opus 4.1", "detail": "Previous", "efforts": ["low", "medium", "high"], "defaultEffort": "medium"],
+                ["id": "lmstudio:qwen/qwen3-4b-2507", "label": "qwen3-4b-2507", "detail": "LM Studio", "efforts": [String](), "local": true],
             ]
-            let access = values([("default", "Ask"), ("acceptEdits", "Accept edits"), ("plan", "Plan"), ("dontAsk", "Don't ask")])
             return ["options": [["id": "model", "label": "Model", "values": models, "current": model ?? "opus"]]
                 + reasoning(models, all: ["low", "medium", "high", "max"], current: "high")
-                + [["id": "permissionMode", "label": "Permissions", "values": access, "current": "default"]]
+                + [["id": "permissionMode", "label": "Permissions", "values": access, "current": "free"]]
                 + (model == nil || model == "opus" ? switches([("ultracode", "Ultracode"), ("fastMode", "Fast Mode")]) : []) as [[String: Any]], "commands": FixtureNewSession.commands]
         }
         let models: [[String: Any]] = [
@@ -68,8 +69,7 @@ enum FixtureNewSession {
         return ["options": [["id": "model", "label": "Model", "values": models, "current": model ?? "gpt-5.5-codex"]]
             + reasoning(models, all: ["low", "medium", "high"], current: "medium")
             + [
-                ["id": "approvalPolicy", "label": "Approvals", "values": values([("untrusted", "Untrusted"), ("on-request", "On request"), ("never", "Never")]), "current": "untrusted"],
-                ["id": "sandbox", "label": "Sandbox", "values": values([("read-only", "Read only"), ("workspace-write", "Workspace write"), ("danger-full-access", "Full access")]), "current": "workspace-write"],
+                ["id": "permissionMode", "label": "Permissions", "values": access, "current": "free"],
             ] as [[String: Any]], "commands": FixtureNewSession.commands]
     }
 

@@ -1,4 +1,4 @@
-import { store } from '../base/store.ts';
+import { store } from '../../../../src/client/base/store.ts';
 import type { FileReadings } from './readings.ts';
 
 const WAIT_MS = 150;

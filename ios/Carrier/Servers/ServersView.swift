@@ -11,13 +11,14 @@ struct ServersView: View {
     let picker: NewSessionPicker
     @Binding var path: NavigationPath
     @Binding var adding: Bool
+    @Environment(\.shell) private var shell
     @State private var checks = ServerChecks()
     @State private var removing: ServerRecord?
     /// While the hosts are looked at again, what needed attention before: a row does not jump to the other group just because it is being asked.
     @State private var held: Set<String>?
 
     /// The screens fixture mode opens on at launch (`--fixture-open`), for a screenshot.
-    enum Screen: String { case servers, server, usage, network, edit, icon, add, remove, code, feed }
+    enum Screen: String { case servers, server, usage, network, edit, icon, add, remove, code, feed, call, calls, projects }
 
     /// What a host's page pushes, by the host's id.
     enum Route: Hashable { case sessions(String), projects(String), usage(String), network(String) }
@@ -50,6 +51,7 @@ struct ServersView: View {
                     NavigationLink("Showcase (fixture mode)") { Showcase().toolbarVisibility(.hidden, for: .tabBar) }
                     NavigationLink("Code and diffs (fixture mode)", value: CodeShowcase.Route())
                     NavigationLink("The feed's work (fixture mode)", value: FeedShowcase.Route())
+                    Button("A call (fixture mode)") { shell.call(nil) }
                 }
             }
             Section {} footer: {
@@ -132,9 +134,11 @@ struct ServersView: View {
         case .servers: break
         case .code: path.append(CodeShowcase.Route())
         case .feed: path.append(FeedShowcase.Route())
+        case .call: shell.call(nil)
         // the page opens its Edit sheet itself
-        case .server, .edit, .icon: path.append(connection.id)
+        case .server, .edit, .icon, .calls: path.append(connection.id)
         case .usage: path.append(connection.id); path.append(Route.usage(connection.id))
+        case .projects: path.append(connection.id); path.append(Route.projects(connection.id))
         case .network: path.append(connection.id); path.append(Route.network(connection.id))
         case .add: adding = true
         case .remove: removing = record

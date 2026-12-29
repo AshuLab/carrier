@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { MessageScrollerButton, useMessageScrollerScrollable } from '@/components/ui/message-scroller';
 import { Spinner } from '@/components/ui/spinner';
 import type { FeedRow } from '../../core/chat/feed/rows.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 
 const locale = navigator.language;
 

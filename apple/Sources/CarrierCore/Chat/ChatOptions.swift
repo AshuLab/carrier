@@ -15,14 +15,17 @@ public struct ChatOption: Codable, Equatable {
         /// The reasoning levels a model takes, and the one it starts on when the provider names it; nil on a value that is not a model or from a host that does not say.
         public let efforts: [String]?
         public let defaultEffort: String?
+        /// A model of a server on the host's machine (LM Studio, Ollama), which `detail` names.
+        public let local: Bool?
 
-        public init(id: String, label: String, detail: String? = nil, version: String? = nil, efforts: [String]? = nil, defaultEffort: String? = nil) {
+        public init(id: String, label: String, detail: String? = nil, version: String? = nil, efforts: [String]? = nil, defaultEffort: String? = nil, local: Bool? = nil) {
             self.id = id
             self.label = label
             self.detail = detail
             self.version = version
             self.efforts = efforts
             self.defaultEffort = defaultEffort
+            self.local = local
         }
     }
 
@@ -57,14 +60,17 @@ public struct OptionRow: Equatable, Identifiable {
         public let detail: String?
         public let version: String?
         public let icon: String?
+        /// A model of a server on the host's machine.
+        public let local: Bool
 
-        public init(id: String, label: String, ticked: Bool = false, detail: String? = nil, version: String? = nil, icon: String? = nil) {
+        public init(id: String, label: String, ticked: Bool = false, detail: String? = nil, version: String? = nil, icon: String? = nil, local: Bool = false) {
             self.id = id
             self.label = label
             self.ticked = ticked
             self.detail = detail
             self.version = version
             self.icon = icon
+            self.local = local
         }
     }
 
@@ -80,7 +86,7 @@ public func optionRows(_ options: [ChatOption], bundle: Bundle? = nil, locale: L
             .init(
                 id: value.id, label: choiceLabel(option: option.id, value: value.id, label: value.label, bundle: bundle, locale: locale), ticked: value.id == option.current,
                 detail: value.detail ?? choiceDetail(option: option.id, value: value.id, bundle: bundle, locale: locale), version: value.version,
-                icon: choiceIcon(option: option.id, value: value.id)
+                icon: choiceIcon(option: option.id, value: value.id), local: value.local == true
             )
         })
     }
@@ -93,7 +99,7 @@ public func choiceLabel(option: String, value: String, label: String, bundle: Bu
     return first.uppercased() + label.dropFirst()
 }
 
-/// A line on a value every provider of that option shares (Claude's permission modes, the reasoning efforts); nil for the rest.
+/// A line on a value every provider of that option shares (the access, the reasoning efforts); nil for the rest.
 public func choiceDetail(option: String, value: String, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     switch (option, value) {
     case ("permissionMode", "default"): Copy.chatPermissionDefault(bundle: bundle, locale: locale)
@@ -101,8 +107,7 @@ public func choiceDetail(option: String, value: String, bundle: Bundle? = nil, l
     case ("permissionMode", "plan"): Copy.chatPermissionPlan(bundle: bundle, locale: locale)
     case ("permissionMode", "auto"): Copy.chatPermissionAuto(bundle: bundle, locale: locale)
     case ("permissionMode", "dontAsk"): Copy.chatPermissionDontAsk(bundle: bundle, locale: locale)
-    case ("sandbox", "read-only"): Copy.chatSandboxReadOnly(bundle: bundle, locale: locale)
-    case ("sandbox", "workspace-write"): Copy.chatSandboxWorkspaceWrite(bundle: bundle, locale: locale)
+    case ("permissionMode", "free"): Copy.chatPermissionFree(bundle: bundle, locale: locale)
     case ("effort", "low"): Copy.chatEffortDetailLow(bundle: bundle, locale: locale)
     case ("effort", "medium"): Copy.chatEffortDetailMedium(bundle: bundle, locale: locale)
     case ("effort", "high"): Copy.chatEffortDetailHigh(bundle: bundle, locale: locale)
@@ -119,6 +124,7 @@ public func choiceIcon(option: String, value: String) -> String? {
     case ("permissionMode", "acceptEdits"): "pencil.line"
     case ("permissionMode", "plan"): "list.clipboard"
     case ("permissionMode", "auto"): "bolt.fill"
+    case ("permissionMode", "free"): "lock.open"
     case ("permissionMode", "dontAsk"): "exclamationmark.shield"
     case ("effort", "low"): "gauge.with.dots.needle.0percent"
     case ("effort", "medium"): "gauge.with.dots.needle.33percent"

@@ -128,7 +128,11 @@ public final class ServerRegistry: Sendable {
         switch choice {
         case .thisMac:
             let places = places()
-            return .unix(path: service == .engine ? places.controlSocket : places.sessionsSocket)
+            return switch service {
+            case .engine: .unix(path: places.controlSocket)
+            case .sessions: .unix(path: places.sessionsSocket)
+            case .call: .unix(path: places.callSocket)
+            }
         case .remote(let record): return address(of: record, for: service)
         }
     }
@@ -155,6 +159,13 @@ public final class ServerRegistry: Sendable {
         }
         changed()
         return record
+    }
+
+    /// What the share sheet of the iPhone may reach: the servers shown in Sessions.
+    public func shareAccess(asksPerson: Bool) -> ShareAccess {
+        backing.withLock { backing in
+            ShareAccess(hosts: backing.state.servers.filter { $0.hidden == false }.map { ShareAccess.Host(id: $0.id, name: $0.name, url: $0.url, token: backing.tokens.token(for: $0.id) ?? "") }, asksPerson: asksPerson)
+        }
     }
 
     /// Whether the Keychain has a token for `record`.

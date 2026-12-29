@@ -1,6 +1,6 @@
 # 0069 - The app reaches a server through an async transport and a connection that does not know which one
 
-- Status: accepted; amended in part by [0120](0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md): a server the person allows keeps the token of another
+- Status: accepted; amended in part by [0125](0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md): a server the person allows keeps the token of another
 - Date: 2026-12-04
 
 ## Context

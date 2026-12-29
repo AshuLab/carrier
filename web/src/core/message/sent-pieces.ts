@@ -1,4 +1,4 @@
-import type { ChatCommand, Reference } from '../../connection/protocol.ts';
+import type { ChatCommand, Reference } from '../../../../src/client/connection/protocol.ts';
 import { codeSpans } from './code-spans.ts';
 
 export type SentPiece = { text: string } | { code: string } | { command: ChatCommand } | { reference: Reference };

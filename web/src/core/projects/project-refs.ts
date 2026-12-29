@@ -1,7 +1,7 @@
-import type { SessionsReplies, SessionsRequest } from '../../connection/protocol.ts';
-import type { HostConnection } from '../host/host.ts';
-import { store } from '../base/store.ts';
-import { Refused } from '../../connection/service.ts';
+import type { SessionsReplies, SessionsRequest } from '../../../../src/client/connection/protocol.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { store } from '../../../../src/client/base/store.ts';
+import { Refused } from '../../../../src/client/connection/service.ts';
 
 // The branches and worktrees of a project, and removing them. The rule of it all: a removal says what the person saw, and the host refuses one that holds more than that now.
 

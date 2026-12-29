@@ -1,7 +1,7 @@
 import { RowButton } from '@/components/RowButton';
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import type { Host } from '../../core/app/hosts.ts';
-import type { Preferences } from '../../core/preferences/preferences.generated.ts';
+import type { Preferences } from '../../../../src/client/preferences/preferences.generated.ts';
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { RowActions } from './RowActions.tsx';
 import { RowFace } from './RowFace.tsx';

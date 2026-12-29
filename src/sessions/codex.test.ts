@@ -208,26 +208,23 @@ test('options are listed, change from the next turn, an interrupt ends the turn 
     await turn(conversation, events, text);
   }
   const byId = (id: string) => conversation.options.find((o) => o.id === id)!;
-  expect(byId('approvalPolicy')).toMatchObject({ current: 'untrusted', values: [{ id: 'untrusted' }, { id: 'on-request' }, { id: 'never' }] });
-  expect(byId('sandbox')).toMatchObject({ current: 'workspace-write', values: [{ id: 'read-only' }, { id: 'workspace-write' }] });
+  expect(byId('permissionMode')).toMatchObject({ current: 'default', values: [{ id: 'plan' }, { id: 'default' }, { id: 'acceptEdits' }, { id: 'auto' }, { id: 'free' }] });
   expect(byId('model').values.map((v) => v.id)).toEqual(['gpt-5.6-terra', 'gpt-5.6-luna']);
   expect(byId('model').current).toBe('gpt-5.6-luna');
   expect(byId('effort').values.map((v) => v.id)).toEqual(['low', 'medium', 'high', 'xhigh', 'max']);
 
   await conversation.setOption('model', 'gpt-5.6-terra');
-  await conversation.setOption('approvalPolicy', 'on-request');
-  await conversation.setOption('sandbox', 'read-only');
+  await conversation.setOption('permissionMode', 'plan');
   await expect(conversation.setOption('model', 'gpt-5')).rejects.toThrow(ChatRefused);
   await expect(conversation.setOption('speed', 'fast')).rejects.toThrow(ChatRefused);
   expect(seen.written.filter((m) => m.method === 'turn/start')).toHaveLength(4); // nothing was sent yet
   expect(events.filter((e) => e.kind === 'option')).toEqual([
     { kind: 'option', id: 'model', value: 'gpt-5.6-terra' },
-    { kind: 'option', id: 'approvalPolicy', value: 'on-request' },
-    { kind: 'option', id: 'sandbox', value: 'read-only' },
+    { kind: 'option', id: 'permissionMode', value: 'plan' },
   ]);
 
   await turn(conversation, events, mainTexts[4]!);
-  expect(seen.written.filter((m) => m.method === 'turn/start').at(-1)!.params).toMatchObject({ model: 'gpt-5.6-terra', approvalPolicy: 'on-request', sandboxPolicy: { type: 'readOnly' } });
+  expect(seen.written.filter((m) => m.method === 'turn/start').at(-1)!.params).toMatchObject({ model: 'gpt-5.6-terra', approvalPolicy: 'untrusted', sandboxPolicy: { type: 'readOnly' } });
   await conversation.setOption('model', 'gpt-5.6-luna');
   const from = events.length;
   conversation.send(mainTexts[5]!);

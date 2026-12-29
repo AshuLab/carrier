@@ -2,19 +2,20 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { Providers } from './components/Providers.tsx';
 import { askMachine, openHost, openLocal, takeAccess } from './connection/browser.ts';
-import { audioClient } from './core/audio/client.ts';
+import { audioClient } from '../../src/client/audio/client.ts';
 import { deviceList } from './core/audio/device-list.ts';
-import { audioModels } from './core/audio/models.ts';
+import { audioModels } from '../../src/client/audio/models.ts';
 import { deviceTest } from './core/audio/device-test.ts';
 import { ANYWHERE, dictation } from './core/dictation/dictation.ts';
 import { speechRecognizer } from './core/dictation/listen.ts';
 import { recordingPlayer } from './core/dictation/recording.ts';
 import { dictationSounds } from './core/dictation/sounds.ts';
-import { speechEngine } from './core/call/audio-engine.ts';
-import { callStore } from './core/call/call.ts';
+import { speechEngine } from '../../src/client/call/audio-engine.ts';
+import { callStore } from '../../src/client/call/call.ts';
 import { voiceSample } from './core/call/sample.ts';
 import { checksStore } from './core/machine/checks.ts';
 import { onboarding } from './core/onboarding/onboarding.ts';
+import { choicesStore } from './core/onboarding/choices.ts';
 import { epicAnswers } from './core/fleet/epics/answers.ts';
 import { epicActions } from './core/fleet/epics/actions.ts';
 import { fleetConnection } from './core/fleet/fleet.ts';
@@ -28,16 +29,16 @@ import type { Notice } from './core/notifications/notices.ts';
 import { notifications } from './core/notifications/notifications.ts';
 import { browserPlatform, desktopPlatform } from './core/preferences/capabilities.ts';
 import { backgroundStore } from './core/preferences/background-store.ts';
-import { PREFERENCES_KEY, preferencesStore } from './core/preferences/preferences.ts';
+import { PREFERENCES_KEY, preferencesStore } from '../../src/client/preferences/preferences.ts';
 import { epicLimitWatch } from './core/usage/limits.ts';
 import { startDesktop } from './desktop.ts';
 import { Look } from './features/look/Look.tsx';
 import { App } from './features/shell/App.tsx';
-import * as copy from './core/copy/copy.generated.ts';
+import * as copy from '../../src/client/copy/copy.generated.ts';
 import { noticeWords } from './features/notice-words.ts';
 import { audioHardware } from './platform/audio-hardware.ts';
 import { followColorScheme } from './platform/color-scheme.ts';
-import { offlineCopies } from './core/base/copies.ts';
+import { offlineCopies } from '../../src/client/base/copies.ts';
 import { browserCopies } from './platform/kept-copies.ts';
 import { browserFiles } from './platform/kept-files.ts';
 import { browserPictures } from './platform/pictures.ts';
@@ -113,7 +114,8 @@ document.addEventListener('visibilitychange', () => {
   if (looking) void hosts.refresh();
 });
 const checks = checksStore(askMachine, hosts.find(LOCAL)!.connection);
-const firstRun = onboarding({ preferences, checks, permissions: bridge ? desktopPermissions(bridge) : browserPermissions });
+const choices = choicesStore({ ask: hosts.find(LOCAL)!.connection.ask, written: () => void hosts.find(LOCAL)!.catalog.refresh() });
+const firstRun = onboarding({ preferences, checks, land: where.write, permissions: bridge ? desktopPermissions(bridge) : browserPermissions });
 addEventListener('focus', firstRun.look);
 void hosts.start();
 const isShown = (sessionId: string) => where.state().hostId === LOCAL && where.state().session?.sessionId === sessionId;
@@ -163,6 +165,7 @@ createRoot(document.getElementById('root')!).render(
       voiceSample={voiceSample({ client: audio, speaker: openSpeaker, preferences })}
       where={where}
       firstRun={firstRun}
+      choices={choices}
       checks={checks}
       desktop={desktop}
       permission={{ mayNotify, askToNotify, test: () => showNotice(testNotice, { sound: preferences.state()['notify.sound'] }) }}

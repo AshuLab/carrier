@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Row, RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { PermissionName, PermissionRow, PermissionState } from '../../core/onboarding/onboarding.ts';
 import { permissionName } from '../onboarding/words.ts';
 import type { SettingsProps } from './settings-props.ts';

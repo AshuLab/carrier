@@ -1,4 +1,4 @@
-import type { PreferencesStore } from '../preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { noFilter } from '../sessions/filter.ts';
 import { sortInUse, type SessionSort } from '../sessions/groups.ts';
 import { sidebar } from '../sessions/lists.ts';

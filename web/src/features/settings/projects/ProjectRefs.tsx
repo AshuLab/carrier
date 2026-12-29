@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Row, RowGroup } from '@/components/Rows';
 import { SearchField } from '@/components/SearchField';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { refsQuestion } from '../../../core/projects/ref-questions.ts';
 import type { ProjectRef } from '../../../core/projects/project-refs.ts';
 import { useScreenTitle } from '../screen-title.ts';

@@ -4,10 +4,10 @@ import { XIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { presetsOf, ranges, type Preset } from '../../../core/preferences/background.ts';
 import type { Background, PictureRefused } from '../../../core/preferences/background-store.ts';
-import type { PreferencesStore } from '../../../core/preferences/preferences.ts';
+import type { PreferencesStore } from '../../../../../src/client/preferences/preferences.ts';
 import { useBackground } from '../../look/useBackground.ts';
 import { SliderRow } from '../preference-rows.tsx';
 

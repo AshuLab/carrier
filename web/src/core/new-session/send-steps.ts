@@ -1,4 +1,4 @@
-import type { CatalogState } from '../host/catalog.ts';
+import type { CatalogState } from '../../../../src/client/host/catalog.ts';
 import { refOf } from '../projects/branches.ts';
 import { branchChange } from '../projects/workspace.ts';
 import { startOf, toClone, type NewSessionState } from './state.ts';

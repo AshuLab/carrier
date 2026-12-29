@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { preferencesStore, type Preferences } from '../preferences/preferences.ts';
+import { preferencesStore, type Preferences } from '../../../../src/client/preferences/preferences.ts';
 import { keepAwake } from './keep-awake.ts';
 import { decideAwake, holds, type Power } from './rules.ts';
 import { lengthWords, remainingWords, statusWords, toggleWords } from './words.ts';

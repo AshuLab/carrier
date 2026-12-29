@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState, type FormEvent, type React
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import * as copy from '../core/copy/copy.generated.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 
 type Question = { title: string; detail?: string; /** What its main button says; with none there is only the way back. */ action?: string; /** Another way to do it, answered with `OTHER`. */ other?: string; destructive?: boolean; /** Asks for words too, starting with these. */ text?: string; /** Asks for a day and an hour instead, not before this one; the answer is written as the field does. */ from?: string };
 export const OTHER = 'other';

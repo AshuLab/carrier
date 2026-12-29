@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Facts } from '@/components/Facts';
 import { FoldCard } from '@/components/FoldCard';
 import type { Reading, Row } from '../../core/chat/feed/rows.ts';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { SAID } from './go-to-quote.ts';
 import { Markdown } from './Markdown.tsx';
 

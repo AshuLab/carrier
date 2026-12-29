@@ -1,4 +1,4 @@
-import type { rolesNewHint } from '../copy/copy.generated.ts';
+import type { rolesNewHint } from '../../../../src/client/copy/copy.generated.ts';
 import { skillNameProblem, type SkillStage } from './role-skills.ts';
 import type { SkillText } from './skill-templates.ts';
 

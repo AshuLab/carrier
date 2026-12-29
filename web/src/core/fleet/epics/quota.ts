@@ -1,4 +1,4 @@
-import type { EngineRequest } from '../../../connection/protocol.ts';
+import type { EngineRequest } from '../../../../../src/client/connection/protocol.ts';
 import { isResting, type ActiveEpic } from './rows.ts';
 
 type Resume = Extract<EngineRequest, { cmd: 'resumeEpic' }>;

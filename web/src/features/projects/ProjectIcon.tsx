@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore, type ComponentProps } from 'react';
 import { ProjectTile } from '@/components/ProjectTile';
-import type { ListedProject } from '../../connection/protocol.ts';
+import type { ListedProject } from '../../../../src/client/connection/protocol.ts';
 import type { Host } from '../../core/app/hosts.ts';
 
 type Props = Omit<ComponentProps<typeof ProjectTile>, 'icon' | 'image'> & { host: Host; /** Absent for a folder that is no project. */ project?: ListedProject };

@@ -1,4 +1,4 @@
-import type { SessionsReplies } from '../../connection/protocol.ts';
+import type { SessionsReplies } from '../../../../src/client/connection/protocol.ts';
 
 // The folder of a session as the rows a tree shows, and what a key does in it, the same as the Mac's (`apple/Sources/CarrierCore/Files/FileTree.swift`).
 

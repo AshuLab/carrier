@@ -1,4 +1,4 @@
-import * as copy from '../copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { timeAgoWords } from '../preferences/time.ts';
 import { keysBeside } from './calls.ts';
 import type { TrayActions, TrayFacts } from './facts.ts';

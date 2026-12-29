@@ -1,5 +1,5 @@
-import { codedWords } from '../core/copy/coded.ts';
-import * as copy from '../core/copy/copy.generated.ts';
+import { codedWords } from '../../../src/client/copy/coded.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 import type { Notice } from '../core/notifications/notices.ts';
 
 const locale = navigator.language;

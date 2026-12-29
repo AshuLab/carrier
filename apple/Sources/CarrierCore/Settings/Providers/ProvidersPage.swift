@@ -231,6 +231,8 @@ public struct ProviderServer: Equatable, Identifiable {
 
 public struct ProvidersPage: Equatable {
     public let tools: [ProviderTool]
+    /// The agents known by their command that are not on this Mac: behind one row, so the list keeps to what is here.
+    public let others: [ProviderTool]
     public let servers: [ProviderServer]
     public let textGenerator: HostProviders.TextGenerator?
 
@@ -242,12 +244,32 @@ public struct ProvidersPage: Equatable {
     }
 }
 
-let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude Code", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity")]
-private let localServers: [(id: String, title: String)] = [("lmstudio", "LM Studio"), ("ollama", "Ollama")]
+private let ownHarnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity"), ("opencode", "OpenCode", "opencode"), ("copilot", "GitHub Copilot", "copilot"), ("kilo", "Kilo Code", "kilo"), ("goose", "Goose", "goose"), ("qwen", "Qwen Code", "qwen")]
+/// The agents known only by the command that starts them (`plainAcpAgents` in `src/harnesses/names.ts`), with what signs in; one of them is shown when it is on the Mac.
+let plainHarnesses: [(id: String, title: String, signIn: [String])] = [
+    ("cursor-agent", "Cursor", ["cursor-agent", "login"]), ("grok", "Grok", ["grok", "login"]), ("muse", "Muse Code", ["muse", "login"]), ("gemini", "Gemini", ["gemini"]),
+    ("kimi", "Kimi", ["kimi", "login"]), ("droid", "Droid", ["droid"]), ("kiro-cli", "Kiro", ["kiro-cli", "login"]), ("cline", "Cline", ["cline", "auth"]),
+    ("auggie", "Auggie", ["auggie", "auth", "login"]), ("devin", "Devin", ["devin"]), ("junie", "Junie", ["junie"]), ("vibe-acp", "Mistral Vibe", ["vibe", "--setup"]),
+    ("amp-acp", "Amp", ["amp", "login"]), ("pi-acp", "Pi", ["pi"]), ("qodercli", "Qoder", ["qodercli"]), ("codebuddy", "CodeBuddy", ["codebuddy"]),
+    ("code-acp", "MiniMax Code", ["code-acp"]), ("deepagents-acp", "DeepAgents", ["deepagents-acp"]), ("glm-acp-agent", "GLM Agent", ["glm-acp-agent"]),
+    ("autohand", "Autohand Code", ["autohand"]), ("corust-agent-acp", "Corust Agent", ["corust-agent-acp"]), ("crow-cli", "Crow", ["crow-cli"]), ("dimcode", "DimCode", ["dimcode"]),
+    ("dirac", "Dirac", ["dirac"]), ("harn", "Harn", ["harn"]), ("kimchi", "Kimchi", ["kimchi"]), ("sigit", "siGit Code", ["sigit"]), ("stakpak", "Stakpak", ["stakpak"]),
+    ("vtcode", "VT Code", ["vtcode"]), ("acp", "ACP", []),
+]
+let harnesses = ownHarnesses + plainHarnesses.map { (id: $0.id, title: $0.title, icon: $0.id) }
+/// Whether Carrier knows the command that updates this harness.
+public func knowsUpdate(_ harness: String) -> Bool { ownHarnesses.contains { $0.id == harness } }
+/// Whether Fleet can give an account of this harness to a role; the others only chat (`chatHarnessNames` in `src/harnesses/names.ts`).
+func fleetRuns(_ harness: String) -> Bool { ["claude", "codex", "agy"].contains(harness) }
+/// Whether an account of this harness has a config folder, and so can be one of several logins.
+public func takesConfigFolder(_ harness: String) -> Bool { ["claude", "codex"].contains(harness) }
+/// The agents a chat can run on a local server's model (`src/sessions/local-models.ts`).
+public let localModelAgents = ["claude", "codex", "opencode"]
+let localServers: [(id: String, title: String)] = [("lmstudio", "LM Studio"), ("ollama", "Ollama")]
 
 /// The rows of the page: every tool with its state, version and path and its accounts with who uses them, and the local servers with their models.
 public func providersPage(_ reply: HostProviders) -> ProvidersPage {
-    let tools = harnesses.map { harness -> ProviderTool in
+    let all = harnesses.map { harness -> ProviderTool in
         let own = reply.accounts.filter { $0.harness == harness.id }
         let seen = own.first { $0.found }
         let unadded = reply.unadded.first { $0.harness == harness.id }
@@ -271,11 +293,12 @@ public func providersPage(_ reply: HostProviders) -> ProvidersPage {
             }
         )
     }
+    let shown = { (tool: ProviderTool) in tool.status != .missing || tool.accounts.isEmpty == false || knowsUpdate(tool.id) }
     let servers = localServers.map { local -> ProviderServer in
         let seen = reply.servers.first { $0.kind == local.id }
         return ProviderServer(id: local.id, title: local.title, running: seen?.running ?? false, models: seen?.models ?? [], generatorModel: reply.textGenerator.flatMap { $0.kind == local.id ? $0.model : nil })
     }
-    return ProvidersPage(tools: tools, servers: servers, textGenerator: reply.textGenerator)
+    return ProvidersPage(tools: all.filter(shown), others: all.filter { shown($0) == false && $0.id != "acp" }, servers: servers, textGenerator: reply.textGenerator)
 }
 
 /// What the app got when it asked the host: the reply, or why there is none.

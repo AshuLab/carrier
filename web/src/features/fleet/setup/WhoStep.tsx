@@ -1,7 +1,7 @@
 import { CopyLine } from '@/components/CopyLine';
 import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { Mode } from '../../../core/fleet/setup/draft.ts';
 import type { StepProps } from './FleetSetupPage.tsx';
 

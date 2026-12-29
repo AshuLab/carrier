@@ -1,4 +1,4 @@
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { Answer } from '../../../core/fleet/epics/answers.ts';
 import { attendedOf, changesOf, currentKind, grouped, isReview, outcomesOf, reviewOf, standing, worked, type EpicDetail, type Group, type Run, type StepKind } from '../../../core/fleet/epics/history.ts';
 import { activeOf, isResting, type Attention, type DoneEpic, type EpicRow, type FinishedEpic, type Snapshot } from '../../../core/fleet/epics/rows.ts';

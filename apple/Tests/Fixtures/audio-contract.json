@@ -185,53 +185,63 @@
         "voices": [
           {
             "id": "f1",
-            "name": "F1",
-            "female": true
+            "name": "Sarah",
+            "female": true,
+            "trait": "mellow"
           },
           {
             "id": "f2",
-            "name": "F2",
-            "female": true
+            "name": "Lily",
+            "female": true,
+            "trait": "playful"
           },
           {
             "id": "f3",
-            "name": "F3",
-            "female": true
+            "name": "Jessica",
+            "female": true,
+            "trait": "announcer"
           },
           {
             "id": "f4",
-            "name": "F4",
-            "female": true
+            "name": "Olivia",
+            "female": true,
+            "trait": "confident"
           },
           {
             "id": "f5",
-            "name": "F5",
-            "female": true
+            "name": "Emily",
+            "female": true,
+            "trait": "gentle"
           },
           {
             "id": "m1",
-            "name": "M1",
-            "female": false
+            "name": "Alex",
+            "female": false,
+            "trait": "dynamic"
           },
           {
             "id": "m2",
-            "name": "M2",
-            "female": false
+            "name": "James",
+            "female": false,
+            "trait": "deep"
           },
           {
             "id": "m3",
-            "name": "M3",
-            "female": false
+            "name": "Robert",
+            "female": false,
+            "trait": "polished"
           },
           {
             "id": "m4",
-            "name": "M4",
-            "female": false
+            "name": "Sam",
+            "female": false,
+            "trait": "youthful"
           },
           {
             "id": "m5",
-            "name": "M5",
-            "female": false
+            "name": "Daniel",
+            "female": false,
+            "trait": "gentle"
           }
         ],
         "bytes": 145295768,

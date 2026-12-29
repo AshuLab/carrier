@@ -5,7 +5,7 @@ import { Row, RowGroup } from '@/components/Rows';
 import { Button } from '@/components/ui/button';
 import { SaveField } from '@/components/SaveField';
 import { LOCAL } from '../../../core/app/hosts.ts';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { identityAt, identityKey, type Identity } from '../../../core/settings/identities.ts';
 import { roleEfforts } from '../../../core/settings/roles.ts';
 import { useResource } from '../../useResource.ts';

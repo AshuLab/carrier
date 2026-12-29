@@ -51,7 +51,7 @@ struct AgentSheet: View {
                     if menu.models.isEmpty {
                         empty
                     } else {
-                        models(menu.models)
+                        ForEach(modelGroups(menu.models, local: \.local), id: \.title) { models($0.models, title: $0.title) }
                         if lines.isEmpty == false { optionList(lines) }
                     }
                 }
@@ -108,9 +108,9 @@ struct AgentSheet: View {
 
     // MARK: models
 
-    private func models(_ models: [OptionRow.Choice]) -> some View {
+    private func models(_ models: [OptionRow.Choice], title: String?) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            header(Copy.phoneAgentModel())
+            header(title ?? Copy.phoneAgentModel())
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: Tokens.Space.s8) {

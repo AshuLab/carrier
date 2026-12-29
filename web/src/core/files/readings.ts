@@ -1,4 +1,4 @@
-import type { HostConnection } from '../host/host.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
 
 /** What a session's folder answers. `secret` asks for a file that looks like one, which the host does not give otherwise. */
 export function sessionFiles(host: HostConnection, sessionId: string) {

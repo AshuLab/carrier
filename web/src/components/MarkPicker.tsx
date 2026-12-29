@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import * as copy from '../core/copy/copy.generated.ts';
+import * as copy from '../../../src/client/copy/copy.generated.ts';
 
 type Mark<Value extends string> = { value: Value; words: string; mark: ReactNode };
 type GridProps<Value extends string> = { label: string; value: Value; choices: Mark<Value>[]; choose(value: Value): void };

@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import { Row } from '@/components/Rows';
 import { Switch } from '@/components/ui/switch';
-import * as copy from '../../../core/copy/copy.generated.ts';
-import type { PreferencesStore } from '../../../core/preferences/preferences.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
+import type { PreferencesStore } from '../../../../../src/client/preferences/preferences.ts';
 import { useReducedTransparency } from '../../look/useBackground.ts';
 import { usePreferences } from '../preference-rows.tsx';
 

@@ -2,7 +2,8 @@ import { statSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { hostForNewSession, hostsStore, LOCAL, shownHosts } from '../src/core/app/hosts.ts';
 import { moveNewSession } from '../src/core/new-session/move.ts';
-import { canStartSession, checksStore, toolRows } from '../src/core/machine/checks.ts';
+import { agentsOf } from '../src/core/onboarding/agents.ts';
+import { checksStore, toolRows } from '../src/core/machine/checks.ts';
 import { keptState, sharedAddress, sharingStore, tunnel } from '../src/core/machine/sharing.ts';
 import { serverIdPathOf, webHostsPathOf } from '../../src/config/places.ts';
 import { serverId } from '../../src/connection/access/identity.ts';
@@ -101,10 +102,10 @@ test('sharing and the checks, as the page asks for them', async () => {
   expect(sharing.token.state().shown).toBeUndefined();
 
   const checks = checksStore(ask, host);
-  expect(toolRows(checks.state()).map(({ state }) => state)).toEqual(Array(5).fill('checking'));
+  expect(toolRows(checks.state()).map(({ state }) => state)).toEqual(['checking', 'checking']);
   await checks.look();
   const rows = toolRows(checks.state());
-  expect(rows.map(({ tool, state }) => [tool, state])).toEqual([['claude', 'ready'], ['codex', 'ready'], ['agy', 'ready'], ['git', 'ready'], ['gh', 'missing']]);
+  expect(rows.map(({ tool, state }) => [tool, state])).toEqual([['git', 'ready'], ['gh', 'missing']]);
   expect(rows.at(-1)!.command).toBeUndefined(); // there is no one command for every Linux
-  expect(canStartSession(rows)).toBe(true);
+  expect(agentsOf(checks.state().providers).ready.slice(0, 3).map(({ harness }) => harness)).toEqual(['claude', 'codex', 'agy']);
 });

@@ -5,7 +5,7 @@
 
 ## Context
 
-A session's title is the first line of its first message ([`titleOf`](../../../src/chat/transcript.ts)).
+A session's title is the first line of its first message ([`titleOf`](../../../src/sessions/transcript.ts)).
 It often reads badly ("ok, mira esto:", a pasted block), and the title is how the person finds a session again, so sessions end up lost in the sidebar and the search.
 The app's session menu already has Regenerate title, which asks a host that lists `regenerateTitle`; no host does, so the app answers "the chat host does not support regenerateTitle".
 
@@ -28,7 +28,7 @@ The chat host gets a text-generator port, with a fake for its tests, and uses it
 After the first reply of a session ends, the host writes the session a title from the first message and that reply, in the background and without delaying anything.
 A `regenerateTitle` request writes it again on demand, and the host lists `regenerateTitle` in its hello so the app's existing menu item works; one action does it for every session whose title is still the first line.
 A title the person set with Rename is never replaced by an automatic one; the host records where a title came from to know it.
-Only the redacted and cut text of the session ([`transcript.ts`](../../../src/chat/transcript.ts)) goes to the model, and the reply is cleaned and capped like any title.
+Only the redacted and cut text of the session ([`transcript.ts`](../../../src/sessions/transcript.ts)) goes to the model, and the reply is cleaned and capped like any title.
 
 When the generator is not chosen, the server does not answer, the model is missing or the call times out, the title stays as it is, the cause goes to the host's log and the session is never blocked.
 The person's one answer that matters here is that the local server is normally running when they work, so the fallback is rare and quiet; the session tries again at the end of its next turn.

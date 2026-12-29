@@ -31,7 +31,8 @@ private func contract() throws -> (Contract, requests: [[String: Any]]) {
     let speaking = try #require(told.first { $0.does == "speaks" })
     #expect(speaking.id == AudioCatalog.speakingID && speaking.name == AudioCatalog.speakingName && speaking.bytes == AudioCatalog.speakingBytes)
     #expect(speaking.licence == AudioCatalog.speakingLicence && speaking.card == AudioCatalog.speakingCard)
-    #expect(speaking.voices?.map { AudioCatalog.Voice(id: $0.id, name: $0.name, female: $0.female) } == AudioCatalog.voices)
+    #expect(speaking.voices?.map { AudioCatalog.Voice(id: $0.id, name: $0.name, female: $0.female, trait: $0.trait) } == AudioCatalog.voices)
+    #expect(AudioCatalog.voices.allSatisfy { callVoiceTrait($0.trait) != .other })
     #expect(told.count == hearing.count + 1)
     #expect(SpeechModelCatalog.problems(in: AudioCatalog.hearing).isEmpty)
 }

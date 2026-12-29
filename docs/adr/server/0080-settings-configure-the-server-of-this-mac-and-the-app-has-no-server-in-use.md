@@ -1,6 +1,6 @@
 # 0080 - Settings configure the server of This Mac, and the app has no server in use
 
-- Status: accepted; the health a draft asked of its host is removed by [0085](../app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md); amended in part by [0120](0120-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md): a client gives any host the permission to use another
+- Status: accepted; the health a draft asked of its host is removed by [0085](../app/0085-carrier-no-longer-checks-the-health-of-the-machine-after-the-first-run.md); amended in part by [0125](0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md): a client gives any host the permission to use another
 - Date: 2026-12-08
 
 ## Context

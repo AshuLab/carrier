@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What the desktop app and its helpers ask of the hardened runtime, given by macos/sign-app.sh when a real identity signs them. The Carrier inside gets none. -->
+<plist version="1.0">
+<dict>
+  <!-- V8 compiles JavaScript while it runs -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <!-- dictation and calls -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+</dict>
+</plist>

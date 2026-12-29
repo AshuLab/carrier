@@ -57,7 +57,7 @@ public struct FleetFacts: Equatable, Sendable {
 
     /// The facts from the replies the app holds: a read that is missing (the host did not answer) leaves its fact empty, which the wizard says in words.
     public init(setup: EngineSetupRead?, providers: HostProviders?, projects: [ProjectRow], config: ServerRead<EngineConfigRead>) {
-        let ready = providers?.accounts.filter { $0.found && ($0.state == .ready || $0.state == .unknown) } ?? []
+        let ready = providers?.accounts.filter { $0.found && fleetRuns($0.harness) && ($0.state == .ready || $0.state == .unknown) } ?? []
         let repos = Set(projects.compactMap { $0.clone == nil ? $0.repo : nil })
         self.init(
             login: setup?.login, forge: setup?.forge ?? EngineSetupRead.Forge(installed: false, registry: .unreadable, agents: []),

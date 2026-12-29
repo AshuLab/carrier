@@ -5,7 +5,7 @@ import type { CommandBus } from '../../core/app/command-bus.ts';
 import { shortcutTable } from '../../core/preferences/shortcuts.ts';
 import { useAsk } from '@/components/Ask';
 import { useSidebar } from '@/components/ui/sidebar';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { askToStop } from '../fleet/stop-words.ts';
 import { titleOf } from '../sessions/session-words.ts';
 import { Palette, type PaletteProps } from './Palette.tsx';

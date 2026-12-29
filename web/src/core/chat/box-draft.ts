@@ -1,5 +1,5 @@
-import { attachedAt, messageWith, splitMessage } from '../message/attachments.ts';
-import { joined, quoted, unquoted } from '../message/composing.ts';
+import { attachedAt, messageWith, splitMessage } from '../../../../src/client/message/attachments.ts';
+import { joined, quoted, unquoted } from '../../../../src/client/message/composing.ts';
 import { draftReference, referenceOf } from '../message/drafts.ts';
 import type { Box } from './box-state.ts';
 

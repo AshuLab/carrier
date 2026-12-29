@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { accountColors, accountIcons, Providers } from '../config/providers.ts';
-import type { HarnessName } from '../harnesses/names.ts';
+import type { AccountHarness } from '../harnesses/names.ts';
 
 /**
  * What the host says it offers, which a client keeps for it ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)): the chat agents as `agents` answers them,
@@ -13,12 +13,12 @@ export type OffersReply = {
   keepBackground: true;
   /** This host's `send` accepts `steer: true` to steer an active turn; an older host leaves it out. */
   steer: true;
-  /** This host takes `allowedHosts`, `allowHost` and `removeAllowedHost` (ADR 0120); an older host leaves it out and is asked none of them. */
+  /** This host takes `allowedHosts`, `allowHost` and `removeAllowedHost` (ADR 0125); an older host leaves it out and is asked none of them. */
   allowedHosts: true;
-  /** This host takes `createSession`, a session a session of another host creates here (ADR 0120); an older host leaves it out and takes none. */
+  /** This host takes `createSession`, a session a session of another host creates here (ADR 0125); an older host leaves it out and takes none. */
   createSession: true;
   agents: { name: string; harness: string; account: string; model?: string; found: boolean }[];
-  accounts: { name: string; harness: HarnessName; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];
+  accounts: { name: string; harness: AccountHarness; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];
 };
 
 /**

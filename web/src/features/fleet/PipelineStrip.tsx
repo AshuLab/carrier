@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import { CheckIcon, XIcon } from '@/components/icons';
 import { Fragment } from 'react';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { pipeline, type StepState } from '../../core/fleet/epics/pipeline.ts';
 
 const locale = navigator.language;

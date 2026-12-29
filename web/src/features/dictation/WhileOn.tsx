@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { PowerIcon } from '@/components/icons';
 import { Notice } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { usePreferences } from '../settings/preference-rows.tsx';
 import type { SettingsProps } from '../settings/settings-props.ts';
 

@@ -1,4 +1,4 @@
-import type { ListedProject, SessionsReplies, SessionsRequest } from '../../../connection/protocol.ts';
+import type { ListedProject, SessionsReplies, SessionsRequest } from '../../../../../src/client/connection/protocol.ts';
 import type { FleetSetup } from '../standing.ts';
 import type { Identity } from '../../settings/identities.ts';
 

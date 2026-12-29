@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Marker } from '@/components/ui/marker';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { Code } from './Code.tsx';
 
 const locale = navigator.language;

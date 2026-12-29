@@ -1,26 +1,28 @@
 import { expect, test, vi } from 'vitest';
-import { preferencesStore } from '../preferences/preferences.ts';
+import { preferencesStore } from '../../../../src/client/preferences/preferences.ts';
 import { onboarding, onboardingSteps, permissionsInTheWay, type Permissions } from './onboarding.ts';
 
 function setUp({ memory = new Map<string, string>(), permissions = {} }: { memory?: Map<string, string>; permissions?: Partial<Permissions> } = {}) {
   const preferences = preferencesStore({ getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) });
   const checks = { start: vi.fn(), stop: vi.fn(), look: vi.fn(async () => {}) };
-  const flow = onboarding({ preferences, checks, permissions: { look: async () => ({ notifications: 'notAsked' }), ask: async () => {}, ...permissions } });
+  const land = vi.fn();
+  const flow = onboarding({ preferences, checks, land, permissions: { look: async () => ({ notifications: 'notAsked' }), ask: async () => {}, ...permissions } });
   flow.start();
-  return { memory, checks, flow };
+  return { memory, checks, flow, land };
 }
 
 test('it goes through its steps, ends once and comes back only when it is asked for', () => {
-  const { memory, flow, checks } = setUp();
+  const { memory, flow, checks, land } = setUp();
   expect(flow.state()).toMatchObject({ showing: true, step: 'welcome' });
   flow.back();
   const seen = onboardingSteps.map(() => [flow.state().step, flow.next()][0]);
   expect(seen).toEqual(onboardingSteps);
-  expect(flow.state().step).toBe('done');
-  flow.back();
   expect(flow.state().step).toBe('permissions');
+  flow.back();
+  expect(flow.state().step).toBe('look');
   flow.finish();
   expect(checks.stop).toHaveBeenCalledOnce();
+  expect(land).toHaveBeenCalledOnce();
 
   const again = setUp({ memory });
   expect(again.flow.state().showing).toBe(false);
@@ -30,6 +32,8 @@ test('it goes through its steps, ends once and comes back only when it is asked 
   again.flow.show();
   expect(again.flow.state()).toMatchObject({ showing: true, step: 'welcome' });
   expect(again.checks.start).toHaveBeenCalledOnce();
+  again.flow.finish();
+  expect(again.land).not.toHaveBeenCalled();
 });
 
 test('one left half way is shown again', () => {

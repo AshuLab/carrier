@@ -775,3 +775,8 @@ describe('a repo is watched only when it is a project (ADR 0062)', () => {
     expect(loadIn({ repos: [] }).ok).toBe(true);
   });
 });
+
+test('a role cannot name an account only a chat runs', () => {
+  const messages = errorsOf({ providers: { ...valid.providers, oc: { harness: 'opencode' } }, agents: { ...valid.agents, author: { ...valid.agents.author, provider: 'oc' } } }).map((e) => e.message);
+  expect(messages).toContainEqual(expect.stringContaining('"oc" is not declared'));
+});

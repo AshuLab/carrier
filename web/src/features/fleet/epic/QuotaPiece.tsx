@@ -2,7 +2,7 @@ import { CircleAlertIcon } from '@/components/icons';
 import { useState } from 'react';
 import { Problem } from '@/components/Notice';
 import { Button } from '@/components/ui/button';
-import * as copy from '../../../core/copy/copy.generated.ts';
+import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import type { QuotaStop } from '../../../core/fleet/epics/quota.ts';
 import { useAccounts } from '../accounts.ts';
 import type { Times } from '../time-words.ts';

@@ -1,8 +1,8 @@
-import type { ListedProject, SessionsReplies, SessionsRequest } from '../../connection/protocol.ts';
-import type { CatalogState } from '../host/catalog.ts';
-import type { HostConnection } from '../host/host.ts';
-import { saver } from '../base/saver.ts';
-import { oneAtATime, store } from '../base/store.ts';
+import type { ListedProject, SessionsReplies, SessionsRequest } from '../../../../src/client/connection/protocol.ts';
+import type { CatalogState } from '../../../../src/client/host/catalog.ts';
+import type { HostConnection } from '../../../../src/client/host/host.ts';
+import { saver } from '../../../../src/client/base/saver.ts';
+import { oneAtATime, store } from '../../../../src/client/base/store.ts';
 import { expand, projectAt, projectOfClone, worktreeClash } from './workspace.ts';
 
 /** How often a clone or a measure that runs is asked about: the host says nothing of its progress. */

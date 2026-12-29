@@ -1,6 +1,6 @@
 # First-run onboarding
 
-How the app shows a new person what Carrier needs: the agents, the programs and the permissions.
+How the app gets a new person to their first session: the agent, how much it can do, the look and the permissions.
 It is five steps that take the whole window, shown on a clean install and again whenever the person asks.
 How it is drawn is in [ui](../ui.md#the-first-run-flow); why it is a full-window flow that skipping marks as done is [0083](../adr/app/0083-the-first-run-is-a-full-window-onboarding-that-marks-itself-done-on-skip.md).
 
@@ -42,80 +42,90 @@ The panel's own view state (a scroll position, a search that was open) is rebuil
 One step is on screen at a time, in a column 600 points wide.
 Return presses the main button of the step that is on screen.
 VoiceOver is told "Step N of 5" at each move, and the step that is leaving is hidden from it.
-Back is on steps 2 to 4, Continue on 1 to 4 and Start using Carrier on the last; no step blocks the way forward.
+Back is on every step but the first, and Start using Carrier takes the place of Continue on the last.
+The access step waits for a choice; no other step blocks the way forward.
+The web page and the desktop app have the same steps (`web/src/core/onboarding/`), with Copy and no Open in Terminal.
 
 ### 1. Welcome
 
 The app's icon, a title and a line, Continue, and Skip for now, which is only here.
 
-### 2. Look
+### 2. Agent
 
-The color scheme (Auto, Light, Dark), the accent and the theme (a row of tiles that scrolls sideways), the same pieces as Settings › Appearance over the same preferences (`appearance.colorScheme`, `appearance.theme`, `appearance.accent`).
-Each choice is written as it is made, so the whole window restyles live and nothing waits for Continue.
-There is no separate "applied" state: what the person sees here is what Settings › Appearance shows afterwards.
+The agent new sessions start with.
+`OnboardingTools` (`Carrier/Features/Onboarding/`) asks This Mac's server for the same `providers` request as Settings › Providers, and `OnboardingAgents` reads the answer as that page does (`providersPage`).
+It asks when the flow is on screen in an open window, not when the person reaches this step, so the answer is usually there by then.
 
-### 3. Agents and programs
+The title says what there is to do (`OnboardingAgents.Situation`):
 
-Five rows, three agents and two programs (git and `gh`; `OnboardingToolRow`, `onboardingToolRows`), each with a state, a line of detail and, when something is missing, the command that fixes it.
-`OnboardingTools` (`Carrier/Features/Onboarding/`) answers each row as its probe comes back, so git can be ready while the agents are still being looked at.
-It starts when the flow is on screen in an open window, not when the person reaches this step, so the rows are usually answered by then.
+| Situation | When | The main button |
+| --- | --- | --- |
+| Looking | nothing was answered yet | Go on without an agent |
+| Choose | at least one agent is ready | Continue |
+| Sign in | there are agents and all of them are signed out | Go on without an agent |
+| Install | there is none | Go on without an agent |
+| No answer | the server could not be started or did not answer, or `providers.json` does not match its schema | Go on without an agent |
 
-**The agents** (Claude Code, Codex, Antigravity; one is enough) are This Mac's server's to say: the app asks it for the same `providers` request as Settings › Providers, and a row is read as that page reads it (`providersPage`).
+Each group shows only when it has something:
 
-| State | Means |
-| --- | --- |
-| Ready | one of its accounts is ready, or its CLI is there and nobody could read the login, or no account has it yet: it is not in the way of starting a session |
-| Not signed in | it is found and an account is signed out, with none ready |
-| Not installed | no account found its CLI |
-| Server not answering | the server could not be asked (`serverUnavailable`) |
+- **Ready**: the agents to choose one from.
+  An agent is ready when one of its accounts is, when nobody could read its login, or when its CLI is there and no account has it yet.
+  The one the host already has is marked, else the first; more than six scroll inside their card.
+- **Not signed in**: the line that signs each one in, with Copy and Open in Terminal (`providerInTerminal`, the one of Settings › Providers).
+- **Models on this machine**: LM Studio and Ollama, only while they run with a model, and the agents that take their models.
+- **git is missing**: only then, with its command to copy.
+- **More agents**: the ones that are not on this Mac, behind "See N more agents", with a search; with no agent at all the first five show at once.
+  "How to install it" shows its maker's line to copy and its page (`agentInstall`, from `Resources/agent-installs.json`, which the web page reads too).
 
-A program has the same words.
-There is no Node.js row: the engine the app runs is one executable with its own runtime, so Carrier needs no Node.js.
+Carrier installs nothing and signs nobody in: an install line can only be copied, and Open in Terminal is only for a sign-in.
 
-`serverUnavailable` is not "not installed": it says the answer is missing, not the tool.
-It is what a row says when the server could not be started or did not answer, when its answer was an error, and when `providers.json` does not match its schema (the reply has a problem and no accounts to read).
-A row in that state has no command.
+Continue does two things (`OnboardingChoices.saveAgent`):
+
+- it adds an account for each agent that was found and has none (`setAccounts`), so all of them can be picked in a session;
+- it writes the chosen one as the agent of new sessions (`newSession` of `sessions.json`, which Settings › Sessions edits).
+  When the agent changes, the model and the reasoning are cleared, since they were the other one's; the rest stays.
 
 The server is started in the background when it does not run, by the same check the app makes when it opens (`SessionsHostStarter.checkAtOpen`):
 - it starts only while "Start this Mac's server when the app opens" is on (`server.startOnOpen`, [Server page](settings-server.md)); with it off, a server that is not running reads as unavailable;
-- it is `checkWithoutAlerts`, the same start with no alert over the flow: a missing `carrier`, or a start that fails (a `carrier` that is there and broken), only makes the row say the server is not answering;
+- it is `checkWithoutAlerts`, the same start with no alert over the flow: a missing `carrier`, or a start that fails (a `carrier` that is there and broken), only makes the step say that the server does not answer;
 - a missing tool is said in Settings, and a failed start is in the log (`carrier: the sessions service did not start: …`).
 
-**The programs** are run here, off the main thread, with the `PATH` the engine and the sessions service use (`enginePath`), so they find what an agent would (`ProgramProbe`):
+**The programs** are run off the main thread with the `PATH` the engine and the sessions service use (`enginePath`), so they find what an agent would (`ProgramProbe`):
 - **git** (needed for worktrees): the first `git` on that `PATH`, then `git --version` (5 seconds), whose number is the detail.
   The `/usr/bin/git` of macOS is a shim that asks to install the developer tools when they are missing, so it is not run until `xcode-select -p` says they are there (the xcode-select guard); without them the row says Not installed.
-- **`gh`, the GitHub CLI** (optional, for pull requests): the first `gh` on the `PATH`, then `gh auth status` (10 seconds, prompts and the update notice off).
+- **`gh`, the GitHub CLI** (optional, for pull requests; only in Settings › Server): the first `gh` on the `PATH`, then `gh auth status` (10 seconds, prompts and the update notice off).
   Exit 0 is signed in and any other exit is Not signed in.
   When the command ran out of time or says it could not connect, nobody can tell: the row is Ready with no word about the sign-in.
   Only the exit code is read: nothing of the account (its name, host or token) is read or shown.
 
-The detail line is the version for an agent (its path, when it has no version), and the path and the version for a program (`/usr/bin/git · 2.50.1`), then "· signed in" when that is known.
-
-**The commands** are fixed lines (`onboardingToolCommand`), never a value a probe returned:
-
-| Tool | Not installed | Not signed in |
-| --- | --- | --- |
-| Claude Code | `curl -fsSL https://claude.ai/install.sh \| bash` | `claude auth login` |
-| Codex | `npm install -g @openai/codex` | `codex login` |
-| Antigravity | none | none |
-| git | `xcode-select --install` | |
-| `gh` | `brew install gh && gh auth login` | `gh auth login` |
-
-Each command is in a field with Copy (to the clipboard) and Open in Terminal.
-Carrier installs and signs in to nothing itself.
 Open in Terminal writes a one-use `.command` file in the temporary folder (mode 0700, an unpredictable name, created exclusively) and opens it with Terminal, so the person sees what it does and types a password there when it asks for one (`onboardingInTerminal`, `openScript` of Continue in Terminal).
 The script removes itself first, then runs the command in an interactive login shell, so it has the person's own `PATH`.
 There is no AppleScript, so no Automation permission is asked.
 When Terminal cannot be opened the row says so.
 
-The person installs and signs in somewhere else, so the step looks again in two ways:
-- **Check again**, under the programs, asks every probe.
-- Each time Carrier comes to the front (`NSApplication.didBecomeActiveNotification`) it does the same.
-
-A look in progress is replaced by a newer one, whose answers are the only ones kept, and the rows keep their last answer meanwhile, so nothing flickers when Carrier comes forward.
+The person installs and signs in somewhere else, so **Check again** asks again, and so does Carrier each time it comes to the front (`NSApplication.didBecomeActiveNotification`).
+A look in progress is replaced by a newer one, whose answers are the only ones kept, and the step keeps its last answer meanwhile, so nothing flickers when Carrier comes forward.
 The watch runs only while the flow is on screen in an open window (`OnboardingPresenter.windowDidOpen`, `windowDidClose`): finishing or skipping stops it, and so does closing the window; showing the flow again or opening the window on it starts it again, with one look and one watch.
 
-### 4. System permissions
+### 3. Access
+
+How much an agent can do in a new session: Free, Edits, Ask or Plan, the one scale of every agent ([0122](../adr/sessions/0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)).
+Free is recommended and nothing is marked: the person chooses, and Continue waits for it.
+What the host already has shows as chosen, and Auto is there only for a host that has it.
+Continue writes it over what the host has at that moment (`OnboardingChoices.saveAccess`).
+A line says that some agents also follow their own settings.
+A person who skips the flow has the default, which is Free.
+
+In both steps a save that fails is logged and said on the step.
+Pressing the button again tries once more and goes on whatever happens, since Settings › Sessions has the same choice.
+
+### 4. Look
+
+The color scheme (Auto, Light, Dark), the accent and the theme (a row of tiles that scrolls sideways), the same pieces as Settings › Appearance over the same preferences (`appearance.colorScheme`, `appearance.theme`, `appearance.accent`).
+Each choice is written as it is made, so the whole window restyles live and nothing waits for Continue.
+There is no separate "applied" state: what the person sees here is what Settings › Appearance shows afterwards.
+
+### 5. System permissions
 
 Five permissions in two groups, all optional: the step says they can be changed later in Settings.
 `PermissionsStatus` reads them when the step opens, after a button (at once and again after 1.5 seconds, since macOS takes a moment) and each time Carrier comes to the front.
@@ -145,16 +155,6 @@ An agent has them only when the app that is responsible for its process has them
 So a green chip here says what Carrier itself has and is the best this app can tell, not a promise about every agent.
 This has not been tried with a real build, so a person whose agent still cannot read a folder has to look at which app started it.
 
-### 5. All set
-
-The title and the line follow what steps 3 found (`onboardingMissing`): git and at least one agent ready is **You're all set**, with "Here is how it fits together."
-Otherwise it is **Almost there**, and the line names what to install ("Install git and an agent to start a session", the names joined by the language's own list, `onboardingDoneLead`) and says the guide can be reopened from the menu.
-Starting a session is what needs both; the `gh` row never counts.
-`gh` is optional and is never asked, and a server that did not answer counts as no agent ready.
-
-Both come with the same content: a diagram of the Carrier app, the server on this Mac, an optional server on another Mac and the agents on each, and two lines: sessions outlive the app (close it and the server keeps them going), and more servers can be added later in Settings › Remote Hosts.
-Start using Carrier is always enabled, so a person who is missing something goes on.
-
 ## Where it lands
 
 - **The first run** (the flow opened by itself, or by `--onboarding`): finishing selects New session, as ⌘N does, and before the panel is drawn again, so the draft takes its host from the place the window was at.
@@ -173,7 +173,7 @@ It is the same view, with the same preferences and probes; after the flow ended 
 ### Closing the window mid-flow
 
 The red button closes the window and nothing else: the flow is still the window's content, `onboarding.started` stays on, and nothing is marked completed or skipped.
-The window's view is kept for the life of the app, so opening the window again (the Dock, the menu bar, a notification) shows the flow at the step it was left on, with the choices made in Look kept.
+The window's view is kept for the life of the app, so opening the window again (the Dock, the menu bar, a notification) shows the flow at the step it was left on, with the choices made kept.
 That step is not rebuilt, and the probes stop at the close and start again at the opening.
 Quitting from there is the same as quitting mid-flow: the next launch shows it again from step 1.
 
@@ -197,13 +197,13 @@ In a scripted run nothing is written, including by finishing it; in a real run w
 
 ## Where it lives in the code
 
-The views are `Carrier/Features/Onboarding/` (one file per step, `OnboardingView` for the column and the moves, `OnboardingMotion`, and the three pieces only the flow draws: `OnboardingSchemeCards`, `OnboardingThemeStrip` and the diagram), `Carrier/App/OnboardingPresenter.swift` and `WindowRootView.swift`.
-What is decided is in `CarrierCore/Onboarding/` and takes no machine: the launch rule and the permission offers, the rows and their words (`OnboardingToolWords`, in both languages), the commands, the parsers of what git and `gh` print, the script of Open in Terminal.
+The views are `Carrier/Features/Onboarding/` (one file per step, `OnboardingView` for the column and the moves, `OnboardingMotion`, the rows of the agents and the two pieces only the flow draws: `OnboardingSchemeCards` and `OnboardingThemeStrip`), `Carrier/App/OnboardingPresenter.swift` and `WindowRootView.swift`.
+What is decided is in `CarrierCore/Onboarding/` and takes no machine: the launch rule and the permission offers, what the agents step shows (`OnboardingAgents`), the choices and how they are saved (`OnboardingChoices`), the programs' rows and their words (`OnboardingToolWords`, in both languages), the commands, the parsers of what git and `gh` print, the script of Open in Terminal.
 `Carrier/Platform/ProgramProbe.swift` and `AgentPermissionProbes.swift` are what touch the machine.
 
 The seams for tests:
 - `onboardingLaunch(completed:started:usedBefore:forced:scripted:)` is pure (reached through `OnboardingPresenterTests`), and `OnboardingPresenter` takes its preferences, `persists` and a log (`OnboardingPresenterTests`, on a throwaway defaults domain).
 - `OnboardingToolProbes` is what `OnboardingTools` asks of the machine (start the server, the providers, git, `gh`); `SystemOnboardingToolProbes` is the app's and tests give fakes (`CarrierTests/Features/Onboarding/OnboardingToolsTests`, which checks that the programs answer before the server, a newer look replacing an older one and the watch on Carrier coming forward).
-- `onboardingToolRows` takes facts and returns rows, so every state is tested without a process (`CarrierCoreTests/Onboarding`).
+- `OnboardingAgents` takes the server's answer, `onboardingToolRow` a probe's and `OnboardingChoices` a `SessionsHost`, so every state and every save is tested without a process (`CarrierCoreTests/Onboarding`).
 - `ProgramProbe` takes the environment, `AgentPermissionProbes` takes the preflight and the list of files, and `fullDiskAccess(openErrno:)` is pure (`AgentPermissionProbesTests`).
 - `onboardingInTerminal` takes the `TerminalOpener` and the folder (`OnboardingTerminalTests`).

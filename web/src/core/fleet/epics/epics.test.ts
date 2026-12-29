@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { ExecEvent } from '../../../connection/protocol.ts';
-import { fakeMemory, fakeService, settled } from '../../base/fake.ts';
+import type { ExecEvent } from '../../../../../src/client/connection/protocol.ts';
+import { fakeMemory, fakeService, settled } from '../../../../../src/client/base/fake.ts';
 import { fleetConnection, LOOKING_MS } from '../fleet.ts';
 import { epicActions } from './actions.ts';
 import { findingsOf } from './findings.ts';

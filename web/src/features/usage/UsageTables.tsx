@@ -3,7 +3,7 @@ import { MessagesSquareIcon, SendIcon, PencilIcon, SumIcon, TerminalIcon, Triang
 import { EmptyLine } from '@/components/EmptyState';
 import { RowGroup } from '@/components/Rows';
 import { Badge } from '@/components/ui/badge';
-import * as copy from '../../core/copy/copy.generated.ts';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { heaviestPlaces, totalTokens } from '../../core/usage/figures.ts';
 import type { UsageState, UsageStore } from '../../core/usage/usage.ts';
 import { tokenWords } from '../chat/figures.ts';

@@ -1,6 +1,6 @@
 import Foundation
 
-// What step 4 of the first-run flow puts at the right of a permission's row, from what macOS says of it: the green "Allowed", a button that asks macOS, a button that opens
+// What the permissions step of the first-run flow puts at the right of a permission's row, from what macOS says of it: the green "Allowed", a button that asks macOS, a button that opens
 // System Settings (where the person allows it), a spinner while macOS has not answered, or nothing. The Permissions page of Settings does the same three for Carrier's own.
 
 public enum OnboardingPermissionOffer: Equatable, Sendable {

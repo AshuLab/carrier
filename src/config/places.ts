@@ -81,7 +81,7 @@ export type SessionsPlaces = {
   dir: string;
   /** `sessions.db`, `sessions.sock` and the lock. */
   state: string;
-  /** `<state>/allowed-hosts.json`: the other hosts this server may use, their tokens included, readable by the user only (ADR 0120). */
+  /** `<state>/allowed-hosts.json`: the other hosts this server may use, their tokens included, readable by the user only (ADR 0125). */
   allowedHosts: string;
   /** `<state>/sessions.sock`. */
   socket: string;
@@ -117,6 +117,13 @@ export type AudioPlaces = {
   /** One folder a model: `<model>`, with `complete` in it once it is whole and checked. */
   models: string;
 };
+
+/** Where the call service, which holds the calls of phones, keeps its socket, its lock, its log and what was chosen for those calls. */
+export function callPlacesOf(folder = carrierHome()) {
+  const dir = join(folder, 'call');
+  const state = join(dir, 'state');
+  return { dir, state, socket: join(state, 'call.sock'), logs: join(dir, 'logs'), settings: join(dir, 'settings.json') };
+}
 
 export function audioPlacesOf(folder = carrierHome()): AudioPlaces {
   const dir = join(folder, 'audio');

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-29
+
+Carrier runs in the browser and as a desktop app, calls work from the iPhone, any agent that speaks ACP can chat, and `@` puts an agent to work on another of your hosts.
+
 ### Added
 
 - Chat with OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code, with the CLI and login you already have.

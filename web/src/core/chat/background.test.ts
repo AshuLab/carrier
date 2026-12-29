@@ -50,3 +50,13 @@ test('the runs and the sessions it started, as the host says they go, and an ans
   expect(readingsOf(told).get(1)).toBe('unread');
   expect(readingsOf([...told, event(3, 'user', { text: answerMessage('"Do" answered:', back as never) })]).get(1)).toBe('sent');
 });
+
+test('a session made on another host goes as that host says, and with no way to read it only while its answer is waited for', () => {
+  const { sessions } = JSON.parse(readFileSync(new URL('../../../../apple/Tests/Fixtures/chat-list.json', import.meta.url), 'utf8')) as { sessions: ListedSession[] };
+  const made = (sessionId: string, awaited: boolean) => ({ serverId: 'x', host: 'Studio', sessionId, title: sessionId, awaited });
+  const first = { ...sessions[0]!, createdElsewhere: [made('known', false), made('waited', true), made('lost', false)] };
+  const known = { ...sessions[1]!, id: 'known', state: 'idle', lastOutcome: 'error', preparation: null } as ListedSession;
+  const { created } = read({ sessionId: first.id, sessions: [first], there: (_: string, id: string) => (id === 'known' ? known : undefined) });
+  const on = { serverId: 'x', name: 'Studio' };
+  expect(created).toMatchObject([{ id: 'known', state: 'failed', on }, { id: 'waited', title: 'waited', state: 'working', on }]);
+});

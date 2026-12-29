@@ -39,8 +39,9 @@ test('a token stays with the address it was given for, and a file that cannot be
   const hosts = hostsFile(path, async () => ({ serverId: 'x', version: '1' }));
   const { id } = await hosts.add({ address: '100.64.0.1', token: ' secret ' });
   expect(hosts.edit({ hostId: id, name: 'Studio' })).toMatchObject({ name: 'Studio', hasToken: true });
-  expect(hosts.reach(id)).toEqual({ url: 'ws://100.64.0.1:47770', token: 'secret' });
-  expect(hosts.edit({ hostId: id, address: '100.64.0.2' }).hasToken).toBe(false);
+  expect(hosts.reach(id)).toEqual({ name: 'Studio', url: 'ws://100.64.0.1:47770', token: 'secret' });
+  expect(hosts.list()[0]).toMatchObject({ serverId: 'x' });
+  expect(hosts.edit({ hostId: id, address: '100.64.0.2' })).toMatchObject({ hasToken: false, serverId: undefined });
   expect(codeOf(() => hosts.remove({ hostId: '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d' }))).toBe('host.unknown');
   writeFileSync(path, '{"hosts": secret');
   await expect(hosts.add({ address: '100.64.0.3' })).rejects.toMatchObject({ code: 'host.fileInvalid' });

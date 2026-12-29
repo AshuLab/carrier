@@ -9,13 +9,17 @@ import { Row, RowGroup } from '@/components/Rows';
 import { SaveField } from '@/components/SaveField';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { toast } from '@/components/ui/toast';
 import { Switch } from '@/components/ui/switch';
+import { removeHost } from '../../../core/app/host-users.ts';
+import { serverIdOf } from '../../../core/app/named-hosts.ts';
 import { chosenHosts, setHostChoice, type HostChoice } from '../../../core/app/host-choices.ts';
 import type { Host } from '../../../core/app/hosts.ts';
 import * as copy from '../../../../../src/client/copy/copy.generated.ts';
 import { usePreferences } from '../preference-rows.tsx';
 import { useScreenTitle } from '../screen-title.ts';
 import type { SettingsProps } from '../settings-props.ts';
+import { HostUsers, namesOf } from './HostUsers.tsx';
 import { hostIcons } from './host-icons.ts';
 import { toneOf, useHostStatus } from './HostsPage.tsx';
 
@@ -29,12 +33,18 @@ export function HostScreen({ host, hosts, preferences, open }: SettingsProps & {
   const ask = useAsk();
   const { id, record } = host;
   useScreenTitle(record?.name, says);
+  useSyncExternalStore(host.catalog.subscribe, host.catalog.state); // where a host says its id
   if (record === undefined) return null;
+  const serverId = serverIdOf(host);
   const help = { unreachable: copy.serversHelpUnreachable(locale), needsToken: copy.serversHelpRefused(locale), denied: copy.serversHelpRefused(locale), blocked: copy.serversHelpBlocked(locale), otherVersion: copy.serversHelpOlder(locale), noService: copy.serversHelpSessionsDown(locale) }[status as string];
   const same = host.sameAs === undefined ? undefined : hosts.find(host.sameAs);
   const remove = async () => {
     const said = await ask({ title: copy.serversRemoveConfirm(locale, { server: record.name }), action: copy.serversRemove(locale), destructive: true });
-    if (said !== undefined && (await hosts.remove(id)) !== undefined) open('hosts');
+    const removed = said === undefined ? undefined : await removeHost(hosts, host);
+    if (removed === undefined) return;
+    open('hosts');
+    const { kept } = removed;
+    if (kept.length > 0) toast.add({ type: 'warning', timeout: 0, title: copy.hostUsersKeptTitle(locale, { host: record.name }), description: copy.hostUsersKept(locale, { count: kept.length, servers: namesOf(kept), host: record.name }) });
   };
   return (
     <>
@@ -49,6 +59,7 @@ export function HostScreen({ host, hosts, preferences, open }: SettingsProps & {
         <TokenRow key={String(record.hasToken)} hasToken={record.hasToken} isNeeded={status === 'needsToken'} isSaving={saving.includes(id)} save={(token) => hosts.edit(id, { token })} />
         <Row title={copy.serversIconTitle(locale)}><MarkPicker label={copy.serversIconTitle(locale)} shown={iconMark(record.icon ?? 'server')} value={(record.icon ?? 'server') as string} choices={hostIcons.map(([value, words]) => ({ value: value as string, words, mark: iconMark(value) }))} choose={(icon) => void hosts.edit(id, { icon: icon as typeof record.icon })} /></Row>
       </RowGroup>
+      {serverId !== undefined && <HostUsers key={serverId} {...{ hosts, serverId }} name={record.name} />}
       <RowGroup>
         <Choice {...{ hosts, preferences, id }} name="notify.mutedHosts" isOpposite title={copy.serversNotifyTitle(locale)} detail={copy.serversNotifyDetail(locale)} />
         <Choice {...{ hosts, preferences, id }} name="sidebar.hiddenHosts" title={copy.hostHide(locale)} />

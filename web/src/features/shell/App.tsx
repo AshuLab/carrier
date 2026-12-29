@@ -1,15 +1,18 @@
 import { cn } from 'cn';
 import { useCallback, useMemo, useSyncExternalStore, type CSSProperties } from 'react';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import type { SessionThere } from '../../core/chat/feed/handed.ts';
 import type { AllSessions } from '../../core/app/all-sessions.ts';
 import { LOCAL, type Host } from '../../core/app/hosts.ts';
+import { hostWith } from '../../core/app/named-hosts.ts';
 import { askApart } from '../../core/app/from-session.ts';
 import type { OpenSession } from '../../core/app/navigation.ts';
 import type { EpicAnswers } from '../../core/fleet/epics/answers.ts';
 import type { Choices } from '../../core/onboarding/choices.ts';
 import type { CommandBus } from '../../core/app/command-bus.ts';
 import type { AsideMessages } from '../../core/message/aside.ts';
-import { ConversationPage } from '../chat/ConversationPage.tsx';
+import { ConversationPage, type Elsewhere } from '../chat/ConversationPage.tsx';
 import { BackgroundPicture } from '../look/BackgroundPicture.tsx';
 import { useBackground } from '../look/useBackground.ts';
 import { windowLayout } from './window-layout.ts';
@@ -85,6 +88,14 @@ function Page({ host, ...props }: Props & { host: Host }) {
   if (view === 'usage') return <UsagePage usage={host.usage} where={where} />;
   const otherHost = host.id === LOCAL ? undefined : (host.record?.name ?? host.id);
   const row = rows.find((one) => one.hostId === host.id && one.session.id === session?.sessionId);
+  const elsewhere: Elsewhere = (serverId) => {
+    const other = hostWith(hosts.state().hosts, serverId);
+    return other && { name: other.record?.name ?? copy.serversThisMac(navigator.language), open: (sessionId) => where.open(other.id, { sessionId }) };
+  };
+  const there: SessionThere = (serverId, sessionId) => {
+    const other = hostWith(hosts.state().hosts, serverId);
+    return other && rows.find((one) => one.hostId === other.id && one.session.id === sessionId)?.session;
+  };
   const setOpen = (next: OpenSession) => where.open(host.id, next);
   if (session === undefined) return <NewSessionPage {...{ hosts, host, otherHost, where, preferences, aside, dictation }} sent={(made) => where.started(host.id, made)} />;
   return (
@@ -94,6 +105,7 @@ function Page({ host, ...props }: Props & { host: Host }) {
       openSession={session}
       row={row}
       open={(sessionId) => setOpen({ sessionId })}
+      {...{ elsewhere, there }}
       openHere={host.id === LOCAL ? ({ do: how, path }) => ask(how === 'open' ? 'openFile' : 'showFile', { path }) : undefined}
       askApart={row && ((words) => askApart({ hosts, where }, row, words))}
       cancelled={(plan) => {

@@ -65,17 +65,29 @@ export function readingsOf(events: TranscriptEvent[]): Map<number, Reading> {
 /** The message that gives the agent an answer it was never told: what it is, in the page's words, and the answer. It is known as sent by its end. */
 export const answerMessage = (words: string, { answer }: Pick<Of<'handback'>, 'answer'>) => `${words}\n\n${answer}`;
 
-export type HandedOut = { id: string; agent: string; title: string | null; state: 'needsYou' | 'working' | 'failed' | 'interrupted' | 'done' };
+export type HandedOut = { id: string; agent: string; title: string | null; /** The other host it is on. */ on?: { serverId: string; name: string }; state: 'needsYou' | 'working' | 'failed' | 'interrupted' | 'done' };
 function handed({ id, agent, title, state, lastOutcome, preparation = null }: Pick<ListedSession, 'id' | 'agent' | 'title' | 'state'> & { lastOutcome: string | null; preparation?: ListedSession['preparation'] }): HandedOut {
   const ended = lastOutcome === 'error' ? 'failed' : lastOutcome === 'interrupted' ? 'interrupted' : 'done';
   const now = state === 'waiting_approval' ? 'needsYou' : state === 'idle' ? ended : 'working';
   return { id, agent, title, state: preparation === 'failed' ? 'failed' : preparation === 'running' ? 'working' : now };
 }
 
-/** What a session handed to others and how each goes: the runs it started and the sessions it created, oldest first. */
-export function handedOut(sessionId: string, sessions: ListedSession[]) {
+/** A session of another host, as its own list says it; none when this client does not have it. */
+export type SessionThere = (serverId: string, sessionId: string) => ListedSession | undefined;
+/**
+ * What a session handed to others and how each goes: the runs it started and the sessions it created, oldest first, those on other hosts last.
+ * One of those that this client cannot read shows only while its answer is waited for, so it is sure to go.
+ */
+export function handedOut(sessionId: string, sessions: ListedSession[], there: SessionThere = () => undefined) {
+  const creator = sessions.find(({ id }) => id === sessionId);
+  const away = (creator?.createdElsewhere ?? []).flatMap(({ serverId, host: name, sessionId: id, title, awaited }): HandedOut[] => {
+    const found = there(serverId, id);
+    const on = { serverId, name };
+    if (found) return [{ ...handed(found), on }];
+    return awaited ? [{ id, agent: '', title, state: 'working', on }] : [];
+  });
   return {
-    runs: (sessions.find(({ id }) => id === sessionId)?.children ?? []).map(handed),
-    created: sessions.filter(({ createdBySessionId }) => createdBySessionId === sessionId).sort((a, b) => a.createdAt - b.createdAt).map(handed),
+    runs: (creator?.children ?? []).map(handed),
+    created: [...sessions.filter(({ createdBySessionId }) => createdBySessionId === sessionId).sort((a, b) => a.createdAt - b.createdAt).map(handed), ...away],
   };
 }

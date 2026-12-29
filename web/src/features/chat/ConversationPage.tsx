@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PlanRequest } from '../../../../src/client/connection/protocol.ts';
 import type { OpenConversation } from '../../core/chat/conversations.ts';
 import type { Host, Hosts } from '../../core/app/hosts.ts';
+import type { SessionThere } from '../../core/chat/feed/handed.ts';
 import type { Navigation, OpenSession } from '../../core/app/navigation.ts';
 import type { Dictation } from '../../core/dictation/dictation.ts';
 import type { LinkAction } from '../../core/files/links.ts';
@@ -10,6 +11,8 @@ import type { PreferencesStore } from '../../../../src/client/preferences/prefer
 import type { SessionRow } from '../../core/sessions/rows.ts';
 import { Conversation } from './Conversation.tsx';
 
+/** Another host of this client, by the id its server says: what it is called and what can be opened there. */
+export type Elsewhere = (serverId: string) => { name: string; open(sessionId: string): void } | undefined;
 export type ConversationProps = {
   host: Host;
   hosts: Hosts;
@@ -28,6 +31,8 @@ export type ConversationProps = {
   askApart?(words: string): void;
   cancelled(plan: PlanRequest): void;
   open(sessionId: string): void;
+  elsewhere: Elsewhere;
+  there: SessionThere;
 };
 
 /** A session: it is followed while it is on screen. */

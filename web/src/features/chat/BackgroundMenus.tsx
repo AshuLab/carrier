@@ -12,10 +12,11 @@ import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import { spokenAge } from '../../core/preferences/time.ts';
 import { BackgroundPart, type BackgroundLine } from './BackgroundList.tsx';
 import { durationWords } from './figures.ts';
+import type { Elsewhere } from './ConversationPage.tsx';
 import { StopSubagent, SubagentState } from './SubagentView.tsx';
 
 const locale = navigator.language;
-type Props = { work: BackgroundWork; clear(ids: string[]): void; stop(taskIds: string[]): void; openSubagent(callId: string): void; /** The one that is on screen, whose own work this is. */ looked?: Subagent; open(sessionId: string): void };
+type Props = { work: BackgroundWork; clear(ids: string[]): void; stop(taskIds: string[]): void; openSubagent(callId: string): void; /** The one that is on screen, whose own work this is. */ looked?: Subagent; open(sessionId: string): void; elsewhere: Elsewhere };
 
 const ended = { completed: copy.chatProcessCompleted(locale), failed: copy.chatFailed(locale), stopped: copy.chatSubagentStopped(locale) };
 const states: Record<HandedOut['state'], string> = { needsYou: copy.chatDelegationNeedsYou(locale), working: copy.chatReachWorking(locale), failed: copy.chatFailed(locale), interrupted: copy.chatDelegationInterrupted(locale), done: copy.chatDelegationDone(locale) };
@@ -23,11 +24,14 @@ const marks: Record<HandedOut['state'], BackgroundLine['state']> = { needsYou: '
 const isOver = ({ state }: HandedOut) => state !== 'working' && state !== 'needsYou';
 
 /** In the header, what a conversation left going beside its turn: its subagents, the runs and sessions it started and its processes. */
-export function BackgroundMenus({ work, clear, stop, openSubagent, looked, open }: Props) {
+export function BackgroundMenus({ work, clear, stop, openSubagent, looked, open, elsewhere }: Props) {
   const { subagents, processes, runs, created } = work;
   const ago = (at: number) => spokenAge(at, Date.now(), locale);
   const handed = (all: HandedOut[]) => {
-    const line = ({ id, title, agent, state }: HandedOut): BackgroundLine => ({ id, title: title ?? agent, state: marks[state], end: `${agent} · ${states[state]}`, open: () => open(id) });
+    const line = ({ id, title, agent, state, on }: HandedOut): BackgroundLine => {
+      const go = on ? elsewhere(on.serverId)?.open : open;
+      return { id, title: title || agent || copy.chatReferenceUntitled(locale), state: marks[state], end: [agent, on?.name, states[state]].filter(Boolean).join(' · '), ...(go && { open: () => go(id) }) };
+    };
     return { running: all.filter((one) => isOver(one) === false).map(line), finished: all.filter(isOver).map(line) };
   };
   const has = (...lists: unknown[][]) => lists.some(({ length }) => length > 0);

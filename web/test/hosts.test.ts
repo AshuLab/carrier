@@ -1,5 +1,6 @@
 import { statSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { disallow, usersOf } from '../src/core/app/host-users.ts';
 import { hostForNewSession, hostsStore, LOCAL, shownHosts } from '../src/core/app/hosts.ts';
 import { moveNewSession } from '../src/core/new-session/move.ts';
 import { agentsOf } from '../src/core/onboarding/agents.ts';
@@ -47,6 +48,36 @@ test('another machine: added once it answers with its token, connected like this
 
   await hosts.remove(added!.id);
   await eventually(() => expect(hosts.state().hosts.map((host) => host.id)).toEqual([LOCAL]));
+});
+
+test('a host is allowed with the token the page never has, on this machine and on another, and taken back when it is removed', async () => {
+  const { ask, openAt, sessionsSocket } = await carrier();
+  const token = 'a'.repeat(64);
+  const serverIds = ['0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d', '1c4d8b5f-6e70-4b2c-9dae-1f2a3b4c5d6e'];
+  const addresses = await Promise.all(serverIds.map(async (id) => {
+    const gateway = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token: () => token, serverId: id, version: '1', sockets: { engine: `${root}/none`, sessions: sessionsSocket } });
+    ends.push(gateway.close);
+    return `127.0.0.1:${gateway.port}`;
+  }));
+  const hosts = hostsStore({ ask, openLocal: openAt(''), openHost: (hostId) => openAt(`/hosts/${hostId}`), memory: { getItem: () => null, setItem: () => {}, removeItem: () => {} } });
+  await hosts.start();
+  ends.push(hosts.stop);
+  const [linux, studio] = [(await hosts.add({ address: addresses[0]!, name: 'Linux box', token }))!, (await hosts.add({ address: addresses[1]!, name: 'Studio', token }))!];
+  expect(linux.serverId).toBe(serverIds[0]);
+  const local = hosts.find(LOCAL)!;
+  await eventually(() => expect(local.connection.state().status).toBe('connected'));
+
+  await hosts.allow(LOCAL, linux.id, serverIds[0]!);
+  await hosts.allow(linux.id, studio.id, serverIds[1]!); // both are this same service, reached another way
+  const listed = await local.connection.ask('allowedHosts', {});
+  expect(listed.hosts).toEqual([{ serverId: serverIds[0], name: 'Linux box', address: linux.url, hasToken: true }, { serverId: serverIds[1], name: 'Studio', address: studio.url, hasToken: true }]);
+  await expect(hosts.allow(LOCAL, linux.id, serverIds[1]!)).rejects.toMatchObject({ code: 'host.otherServer' });
+  await expect(hosts.allow(LOCAL, serverIds[0]!, serverIds[0]!)).rejects.toMatchObject({ code: 'host.unknown' });
+
+  const users = await usersOf([local], serverIds[0]!);
+  expect(users).toEqual({ allowed: [local], unasked: [] });
+  await disallow(local, serverIds[0]!);
+  expect((await usersOf([local], serverIds[0]!)).allowed).toEqual([]);
 });
 
 test('a new session starts on the host that is wanted when it answers, and what is written goes with it to another', async () => {

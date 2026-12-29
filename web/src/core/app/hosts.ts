@@ -147,6 +147,8 @@ export function hostsStore({ ask, openLocal, openHost, memory, copies }: { ask: 
       return saved;
     },
     remove: (hostId: string) => changes.save(hostId, () => ask('removeHost', { hostId })),
+    /** Lets the agents of `on` use another host, which has to answer as `serverId`. Rejects with why not. */
+    allow: (on: string, hostId: string, serverId: string) => ask('allowHost', { on: on as typeof LOCAL, hostId, serverId }),
     saveDrafts: () => Promise.allSettled(state().hosts.map((host) => host.saveDrafts())),
   };
 }

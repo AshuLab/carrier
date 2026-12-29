@@ -42,6 +42,8 @@ Dictation and calls use the models of the [audio core](glossary/audio.md) of thi
 
 They are added in Settings › Remote Hosts, and the list is this client's own, apart from the Mac app's.
 The page asks for a host by its id, and `carrier web` opens the connection: the page never has the token of another host.
+A message can name one with `@`, as in the Mac app: the page asks the person, and `carrier web` gives the session's server the address and the token (`allowHost` of [`src/machine`](../src/machine/AGENTS.md)).
+The rules are in [the spec](specs/sessions-across-hosts.md).
 The speech models are always those of the machine of the page.
 
 ## Where it keeps things

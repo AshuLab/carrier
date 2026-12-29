@@ -7,7 +7,7 @@ import { writePrivate } from '../config/private-file.ts';
 import { MachineRefused } from './refused.ts';
 import { hostIcons, type MachineRequest } from './requests.ts';
 
-const kept = z.object({ hosts: z.array(z.object({ id: z.uuid(), name: z.string(), url: z.string(), icon: z.enum(hostIcons).optional(), token: z.string().optional() })) });
+const kept = z.object({ hosts: z.array(z.object({ id: z.uuid(), name: z.string(), url: z.string(), icon: z.enum(hostIcons).optional(), token: z.string().optional(), /** Who answered at this address last. */ serverId: z.string().optional() })) });
 type Kept = z.infer<typeof kept>['hosts'][number];
 /** A host as a front-end sees it: that it has a token, and never which. */
 export type HostRecord = Omit<Kept, 'token'> & { hasToken: boolean };
@@ -50,7 +50,7 @@ export function hostsFile(path: string, check: typeof checkHost) {
     add: async ({ address, name, token, icon }: Fields<'addHost'>): Promise<HostRecord> => {
       const url = hostUrl(address);
       const host: Kept = { id: randomUUID(), name: nameOf(name, url), url, icon, token: typed(token) };
-      await check(url, host.token);
+      host.serverId = (await check(url, host.token)).serverId;
       const hosts = read(); // after the wait: another tab can have changed it
       if (hosts.some((one) => one.url === url)) throw new MachineRefused(`${url} is already in the list`, 'host.taken', { url });
       write([...hosts, host]);
@@ -63,7 +63,7 @@ export function hostsFile(path: string, check: typeof checkHost) {
       const hosts = read();
       if (hosts.some((one) => one.url === url && one.id !== hostId)) throw new MachineRefused(`${url} is already in the list`, 'host.taken', { url });
       // a token is of the server it was given for: it never goes to another address unless it is typed again
-      const next: Kept = { ...before, url, name: name === undefined ? before.name : nameOf(name, url), icon: icon ?? before.icon, token: token !== undefined ? typed(token) : url === before.url ? before.token : undefined };
+      const next: Kept = { ...before, url, name: name === undefined ? before.name : nameOf(name, url), icon: icon ?? before.icon, token: token !== undefined ? typed(token) : url === before.url ? before.token : undefined, serverId: url === before.url ? before.serverId : undefined };
       write(hosts.map((one) => (one.id === hostId ? next : one)));
       return shown(next);
     },
@@ -72,9 +72,9 @@ export function hostsFile(path: string, check: typeof checkHost) {
       write(read().filter((one) => one.id !== hostId));
     },
     /** Where a host is and its token, for the connection to it; never for a front-end. */
-    reach: (hostId: string): { url: string; token?: string } | undefined => {
+    reach: (hostId: string): { name: string; url: string; token?: string } | undefined => {
       const host = read().find((one) => one.id === hostId);
-      return host === undefined ? undefined : { url: host.url, ...(host.token !== undefined && { token: host.token }) };
+      return host === undefined ? undefined : { name: host.name, url: host.url, ...(host.token !== undefined && { token: host.token }) };
     },
   };
 }

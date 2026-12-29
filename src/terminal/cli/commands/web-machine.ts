@@ -19,6 +19,7 @@ import { isRemoteLoginOn, sshWays } from '../../../machine/sharing.ts';
 import { CliError } from '../cli-error.ts';
 import { loadConfigFile, noConfig } from '../config-file.ts';
 import { pidAt, startDetached } from '../detached.ts';
+import { allowHostOn } from './allow-host.ts';
 import { serverAllow, serverBlock, serverNewToken } from './server-access.ts';
 import { serverCode } from './server-code.ts';
 import { serverInstall, serverStart, serverStop, serverUninstall } from './server-control.ts';
@@ -74,6 +75,7 @@ export function webMachine(folder: string) {
       openFile: (path) => openFile(realProgramsHost, path),
       githubPicture: githubPictures(),
       hosts,
+      allowHost: allowHostOn(folder, hosts.reach),
       dictations: dictationsFile(webDictationPathsOf(folder)),
       cleanup: localCleanup(),
       sharing: {

@@ -35,6 +35,7 @@ export type MachineReplies = {
   addHost: HostRecord;
   editHost: HostRecord;
   removeHost: Done;
+  allowHost: Done;
   dictations: ReturnType<DictationsFile['read']>;
   recordDictation: ReturnType<DictationsFile['record']>;
   deleteDictation: Done;
@@ -58,12 +59,14 @@ export type MachinePorts = {
   sharing: { status(): Promise<Sharing>; start(): Promise<void>; stop(): Promise<void>; keep(on: boolean): Promise<void>; token(): Promise<MachineReplies['sharingToken']>; renewToken(): void; block(device: string): void; allow(device: string): void };
   githubPicture(of: PictureOf): Promise<string | null>;
   hosts: HostsFile;
+  /** Asks the sessions service of `on`, a host or `local`, to use another host. */
+  allowHost(on: string, host: { name: string; address: string; serverId: string; token?: string }): Promise<void>;
   dictations: DictationsFile;
   cleanup: Cleanup;
 };
 
 /** Answers a front-end's requests. What starts or stops something runs once for two clicks. */
-export function machineAnswers({ startFleet, programs, places, showFile, openFile, githubPicture, sharing, hosts, dictations, cleanup }: MachinePorts) {
+export function machineAnswers({ startFleet, programs, places, showFile, openFile, githubPicture, sharing, hosts, allowHost, dictations, cleanup }: MachinePorts) {
   const running = new Map<string, Promise<void>>();
   const once = (name: string, act: () => Promise<void>) => {
     const now = running.get(name) ?? act().finally(() => running.delete(name));
@@ -89,6 +92,13 @@ export function machineAnswers({ startFleet, programs, places, showFile, openFil
     addHost: hosts.add,
     editHost: hosts.edit,
     removeHost: (request) => (hosts.remove(request), {}),
+    allowHost: async ({ on, hostId, serverId }) => {
+      const host = hosts.reach(hostId);
+      if (host === undefined) throw new MachineRefused('That host is not in the list any more', 'host.unknown');
+      const { url: address, ...rest } = host;
+      await allowHost(on, { ...rest, address, serverId });
+      return {};
+    },
     dictations: dictations.read,
     recordDictation: (request) => dictations.record(request),
     deleteDictation: ({ dictationId }) => (dictations.remove(dictationId), {}),

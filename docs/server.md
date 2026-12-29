@@ -72,7 +72,7 @@ If you lost a device, remove it from Tailscale too: whoever was connected had fu
 ## A server with no screen
 
 On a Mac or a Linux box that nobody uses at the keyboard (a build machine), you need one file: `carrier-server-<version>-<platform>-<arch>.tar.gz` from [the release](https://github.com/AshuLab/carrier/releases/latest), with `<platform>` `darwin` or `linux` and `<arch>` `arm64` or `x64`.
-It holds `bin/carrier`, one executable with the engine inside and no need for Node, and no Claude, Codex or Antigravity: install the ones the server will use on that machine and sign in to them.
+It holds `bin/carrier`, one executable with the engine inside and no need for Node, and no agent: install the ones the server will use on that machine and sign in to them.
 On a Mac the executable is signed ad hoc and not notarized: download the tarball with `curl` or `gh release download`, which leaves it unquarantined (one saved by a browser is quarantined, and macOS refuses it until `xattr -dr com.apple.quarantine carrier-server-<version>`).
 Unpack it where it can stay, link `bin/carrier` onto your `PATH`, then:
 

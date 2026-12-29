@@ -1935,6 +1935,16 @@ test('what the plan gives wins over the host, and a default the agent does not l
   expect(lastOptions(s)).toEqual({ effort: 'high', permissionMode: 'default' });
 });
 
+test('a default access the agent does not have, or could not say it has, opens asking and never free', async () => {
+  const lacks = setup(undefined, withDefaults({ access: { permissionMode: 'auto' } }));
+  listsOptions(lacks);
+  const { session } = await lacks.sessions.openPlan({ plan: noAgent() });
+  await vi.waitFor(() => expect(stepsOf(lacks, session.id)).toContain('agent:done'));
+  expect(lastOptions(lacks)).toEqual({ permissionMode: 'default' });
+  await lacks.sessions.open({ folder: work });
+  expect(lastOptions(lacks)).toEqual({ permissionMode: 'default' });
+});
+
 test('a plan that names an agent takes nothing from the host\'s defaults, and the file with none starts on the first agent as it is', async () => {
   const named = setup(undefined, withDefaults({ model: 'opus', access: { permissionMode: 'plan' } }));
   listsOptions(named);

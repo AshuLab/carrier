@@ -9,3 +9,5 @@
 > Draft. To add (0.42.0): `labels.triage`, `triageHuman`, `triageFull` and `skills.triage`, `skills.refine`.
 >
 > Draft. To add (0.43.0): `callDeleteAfterDays` in `sessions.json`.
+>
+> Draft. To add (unreleased): The `harness` names of the agents that only chat, and `acp` with a `command` for any other, in `providers.json`.

@@ -48,7 +48,7 @@ async function calling() {
   const other = all.agent();
   let operator!: FakeConversation;
   all.claude.setup = (agent) => {
-    agent.options = [one('permissionMode', 'auto'), one('model', 'a-haiku')];
+    agent.options = [{ ...one('permissionMode', 'auto'), values: ['default', 'auto'].map((id) => ({ id, label: id })) }, one('model', 'a-haiku')];
     operator = agent;
   };
   const voice = silentEngine();

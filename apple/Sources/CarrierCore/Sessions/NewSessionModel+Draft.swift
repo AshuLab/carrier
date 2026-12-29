@@ -245,6 +245,15 @@ extension NewSessionModel {
         // the model first: the reasoning levels are the chosen model's, so its effort is checked against them
         if let model = wanted["model"] { choose(option: "model", value: model) }
         for (option, value) in wanted where option != "model" { choose(option: option, value: value) }
+        // an access the agent does not list becomes asking: with none the session would start free
+        let lost = wanted.contains { ["model", "effort"].contains($0.key) == false && $0.value.isEmpty == false && chosenOptions[$0.key] != $0.value }
+        if lost, chosenOptions["permissionMode"] == nil { choose(option: "permissionMode", value: "default") }
+    }
+
+    /// What goes with the message: the choices, and the access that still waits for the agent's list, which the host checks. Without it a session sent early, or whose list failed, would start free.
+    var sentOptions: [String: String] {
+        let waiting = (restoredOptions ?? [:]).filter { ["model", "effort"].contains($0.key) == false && $0.value.isEmpty == false }
+        return waiting.merging(chosenOptions) { _, chosen in chosen }
     }
 
     /// What the selects list: the agent's options with the person's choices on top.

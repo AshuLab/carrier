@@ -941,6 +941,26 @@ private let accessOptions = claudeOptions + [
     ChatOption(id: "permissionMode", label: "Permission mode", values: [.init(id: "default", label: "Ask"), .init(id: "acceptEdits", label: "Accept edits")], current: "default"),
 ]
 
+@MainActor @Test func anAccessTheAgentLacksBecomesAskingAndOneNotReadYetGoesWithTheMessage() async {
+    let host = FakeChat()
+    host.offered["claude"] = accessOptions
+    let lacks = await draft(host, starting: NewSessionStart(access: ["permissionMode": "plan"]))
+    await lacks.loadOptions()
+    #expect(lacks.chosenOptions == ["permissionMode": "default"] && lacks.sentOptions == lacks.chosenOptions)
+    let old = await draft(host, starting: NewSessionStart(access: ["approvalPolicy": "untrusted", "sandbox": "read-only"]))
+    await old.loadOptions()
+    #expect(old.chosenOptions == ["permissionMode": "default"])
+    let none = await draft(host, starting: NewSessionStart())
+    await none.loadOptions()
+    #expect(none.sentOptions.isEmpty)
+    // the list failed: what waits for it is sent, for the host to check
+    host.refuse["agentOptions"] = ControlError.remote(Refusal(code: nil, text: "nope"))
+    host.offered["claude"] = nil
+    let unread = await draft(host, starting: NewSessionStart(model: "haiku", access: ["permissionMode": "plan"]))
+    await unread.loadOptions()
+    #expect(unread.chosenOptions.isEmpty && unread.sentOptions == ["permissionMode": "plan"])
+}
+
 // MARK: what Settings > Sessions says a new session opens in
 
 @MainActor private func draft(_ host: FakeChat, workIn: WorkIn) async -> NewSessionModel {

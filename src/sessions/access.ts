@@ -98,14 +98,14 @@ function freed(inner: ChatConversation, free: boolean): ChatConversation {
   });
 }
 
-/** Whether a change of these files stays in the folder. A path that cannot be told, one through a link that leaves it, and Git's own files (a hook is a command) do not. */
+/** Whether a change of these files stays in the folder. A path that cannot be told, one through a link that leaves it, and one with a hidden part (Git's hooks, an agent's own settings: a hook is a command) do not. */
 export function staysInside(folder: string, paths: unknown[]): boolean {
   const root = realOf(folder);
   return root !== undefined && paths.length > 0 && paths.every((path) => {
     if (typeof path !== 'string' || path.trim() === '' || path.includes('\0') || path.startsWith('~') || path.split(/[\\/]/).includes('..')) return false;
     const real = realOf(isAbsolute(path) ? path : join(root, path));
     const from = real === undefined ? '..' : relative(root, real);
-    return from !== '' && !isAbsolute(from) && !from.split(sep).some((part) => part === '..' || part.toLowerCase() === '.git');
+    return from !== '' && !isAbsolute(from) && !from.split(sep).some((part) => part.startsWith('.'));
   });
 }
 

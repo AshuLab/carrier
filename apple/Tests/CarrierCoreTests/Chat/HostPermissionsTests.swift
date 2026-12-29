@@ -12,18 +12,20 @@ private let named = [MessageReference.host(miniId, name: "Mac mini", token: "@Ma
 @MainActor private struct Linked {
     let server: RemoteHostServer
     let permissions: HostPermissions
+    let connections: HostConnections
     let session: String
     /// What the box holds, and how many times it was told to drop its hosts.
     let box = Box()
 
-    init(token: String = "secret", takesHosts: Bool = true) throws {
+    init(token: String = "secret", takesHosts: Bool = true, thisMac: Bool = true) throws {
         server = try RemoteHostServer(.serving(version: "9.9.9"))
         if takesHosts { server.setAllowed() }
-        let registry = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore())
+        let registry = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), thisMac: thisMac)
         session = try registry.add(name: "Studio", address: server.url, token: "").id.uuidString
         try registry.add(name: "Mac mini", address: "ws://127.0.0.1:1", token: token, serverId: miniId)
         try registry.add(name: "Linux box", address: "ws://127.0.0.1:2", token: token, serverId: linuxId)
-        permissions = HostPermissions(connections: HostConnections(registry: registry, links: { SessionsLink(address: $0, pace: { 1 }, looking: { true }, safety: { _ in 20 }, log: { _ in }) }))
+        connections = HostConnections(registry: registry, links: { SessionsLink(address: $0, pace: { 1 }, looking: { true }, safety: { _ in 20 }, log: { _ in }) })
+        permissions = HostPermissions(connections: connections)
     }
 
     /// What a box does on Return: true when it is to send.
@@ -114,6 +116,7 @@ private func kept(hasToken: Bool) -> String { #"[{"serverId":"\#(miniId)","name"
         BoxMessage(text: sent.text, references: []),
         BoxMessage(text: sent.text, references: sent.references, files: ["a"]),
         BoxMessage(text: sent.text, references: sent.references, ready: false),
+        BoxMessage(text: sent.text, references: sent.references, quote: "a passage"),
     ]
     for change in changes {
         linked.box.message = sent
@@ -180,4 +183,40 @@ private func kept(hasToken: Bool) -> String { #"[{"serverId":"\#(miniId)","name"
     #expect(await linked.send())
     #expect(linked.box.drops == 1 && linked.permissions.question == nil)
     #expect(linked.server.asks("allowedHosts") == 0)
+}
+
+// The iPhone: its registry has no server of its own, and its boxes keep what they hold in the model.
+
+@MainActor @Test(.timeLimit(.minutes(1))) func aPhonesSessionBoxGivesThePermissionToTheSessionsServerAndAQuoteTakenMeanwhileKeepsTheMessage() async throws {
+    let linked = try Linked(thisMac: false)
+    defer { linked.server.stop() }
+    let client = try #require(linked.connections.connection(for: linked.session)).client
+    let chat = ConversationModel(hosts: { _ in client }, key: SessionKey(host: linked.session, id: "a1000000-0000-4000-8000-000000000001"), folderExists: { _ in true })
+    await chat.poll()
+    chat.draft = "@Mac mini build it"
+    chat.picked = named
+    #expect(chat.boxMessage == BoxMessage(text: chat.draft, references: named))
+
+    func send(meanwhile: () -> Void = {}) async -> Bool {
+        let going = Task { await linked.permissions.clear(on: linked.session, box: { chat.boxMessage }, dropHosts: {}) }
+        await linked.asked()
+        meanwhile()
+        linked.permissions.answer(.allow)
+        return await going.value
+    }
+    #expect(await send { chat.quote = "a passage" } == false)
+    chat.quote = nil
+    #expect(await send())
+    #expect(linked.server.allowRequests.last == ["name": "Mac mini", "address": "ws://127.0.0.1:1", "serverId": miniId, "token": "secret"])
+}
+
+@MainActor @Test func aNewSessionsBoxHoldsItsTagsAndItsQuoteAndIsNotReadyBeforeItCanSend() throws {
+    let linked = try Linked(thisMac: false)
+    defer { linked.server.stop() }
+    let client = try #require(linked.connections.connection(for: linked.session)).client
+    let draft = NewSessionModel(host: client, hostId: linked.session, sleep: { _ in })
+    draft.text = "@Mac mini build it"
+    draft.pickedReferences = named + [.host(linuxId, name: "Linux box", token: "@Linux box")]
+    draft.quote = "a passage"
+    #expect(draft.boxMessage == BoxMessage(text: draft.text, references: named, ready: false, quote: "a passage"))
 }

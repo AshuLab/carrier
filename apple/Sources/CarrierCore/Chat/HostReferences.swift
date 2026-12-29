@@ -48,9 +48,24 @@ public struct BoxMessage: Equatable, Sendable {
     public let files: [String]
     /// Whether the box may send it.
     public let ready: Bool
+    /// The passage the message replies to.
+    public let quote: String?
 
-    public init(text: String, references: [MessageReference], files: [String] = [], ready: Bool = true) {
-        (self.text, self.references, self.files, self.ready) = (text, references, files, ready)
+    public init(text: String, references: [MessageReference], files: [String] = [], ready: Bool = true, quote: String? = nil) {
+        (self.text, self.references, self.files, self.ready, self.quote) = (text, references, files, ready, quote)
+    }
+}
+
+// The iPhone's boxes keep what they hold in the model; the Mac's makes its own from the view.
+extension ConversationModel {
+    public var boxMessage: BoxMessage {
+        BoxMessage(text: draft, references: sentReferences(in: draft, picked: picked), files: files.map(\.id), ready: loaded && canSendDraft && takesMessages && archived == false, quote: quote)
+    }
+}
+
+extension NewSessionModel {
+    public var boxMessage: BoxMessage {
+        BoxMessage(text: text, references: sentReferences(in: text, picked: pickedReferences), files: files.map(\.id), ready: canSendBox, quote: quote)
     }
 }
 

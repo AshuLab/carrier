@@ -45,7 +45,7 @@ struct FeedItemView: View {
     @ViewBuilder private func row(_ row: FeedRow) -> some View {
         switch row {
         case .user(let id, let text):
-            UserMessage(id: id, text: text, time: item.time)
+            UserMessage(id: id, text: text, time: item.time, hosts: (model.mention(of: id)?.references ?? []).filter { $0.kind == .host }, host: host)
         case .agent(_, _, true):
             StreamingAnswer(streamed: model.streamed)
         case .agent(let id, let text, false):
@@ -96,6 +96,9 @@ struct UserMessage: View {
     let id: String
     let text: String
     let time: Int?
+    /// The hosts the message named, on the server `host`.
+    var hosts: [MessageReference] = []
+    var host = ""
     @Environment(\.pieceTheme) private var theme
     @Environment(\.feedOpened) private var opened
     @AppStorage(Preference.chatLineSpacing) private var spacing
@@ -122,7 +125,7 @@ struct UserMessage: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.phoneChatYou())
-        .accessibilityValue(text)
+        .accessibilityValue(HostTaggedText.spoken(text, hosts: hosts, host: host))
         .accessibilityAction(named: Copy.chatCopyMessage()) { UIPasteboard.general.string = text }
     }
 
@@ -131,7 +134,7 @@ struct UserMessage: View {
         case .typed(let words):
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 if index == 0, let quote { Quote(sent: quote) }
-                Text(words).scaledFont(16).lineSpacing(spacing.extraOverNormal(forSize: 16))
+                HostTaggedText(words: words, hosts: hosts, host: host).scaledFont(16).lineSpacing(spacing.extraOverNormal(forSize: 16))
             }
             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s10).background(bubble)
         case .pasted(let pasted):

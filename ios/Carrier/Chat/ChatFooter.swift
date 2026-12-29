@@ -85,6 +85,10 @@ private struct ChatComposer: View {
     @State private var tab = 0
     @State private var focused = false
     @State private var closedWord: SuggestionWord?
+    /// The send that waits while a host the message names is tried: the box is held meanwhile.
+    @State private var clearing: Task<Void, Never>?
+    @Environment(HostPermissions.self) private var hostPermissions
+    @Environment(\.scenePhase) private var phase
     @Environment(\.verticalSizeClass) private var verticalSize
 
     private var host: String? { model?.key.host ?? draft?.hostId }
@@ -106,6 +110,8 @@ private struct ChatComposer: View {
     private var files: [AttachedFile] { model?.files ?? draft?.files ?? [] }
     private var uploads: AttachmentUploads? { model?.uploads ?? draft?.uploads }
     private var canSend: Bool { model.map { $0.loaded && $0.canSendDraft } ?? draft?.canSendBox ?? false }
+    private var boxMessage: BoxMessage { model?.boxMessage ?? draft?.boxMessage ?? BoxMessage(text: "", references: [], ready: false) }
+    private var namedHosts: [MessageReference] { sentReferences(in: text.wrappedValue, picked: picked).filter { $0.kind == .host } }
 
     var body: some View {
         VStack(spacing: verticalSize == .compact ? Tokens.Space.s4 : Tokens.Space.s8) {
@@ -115,14 +121,48 @@ private struct ChatComposer: View {
         .onChange(of: word == nil) { tab = 0 }
         .onChange(of: verticalSize) { tab = 0 }
         .onChange(of: word) { if let word, word != closedWord { closedWord = nil } }
+        // a message that waits on a host goes only from the box it was sent from, with the app in front: nothing is sent later by surprise
+        .onChange(of: [host, model?.sessionId]) { letGo() }
+        .onChange(of: canSend && offline == false) { _, can in if can == false { letGo() } }
+        .onChange(of: phase) { _, now in if now == .background { letGo() } }
+        .onDisappear { letGo() }
+    }
+
+    /// The send button. A message that names a host may first ask the person (`HostPermissions`).
+    private func fire() {
+        guard clearing == nil else { return }
+        guard namedHosts.isEmpty == false, let host else { return goOut() }
+        clearing = Task {
+            let goes = await hostPermissions.clear(on: host, box: { boxMessage }, dropHosts: dropHosts)
+            // a cancelled one was let go of already, and `clearing` may be a newer send's
+            if Task.isCancelled == false { clearing = nil }
+            if goes { goOut() }
+        }
+    }
+
+    private func letGo() {
+        clearing?.cancel()
+        clearing = nil
+    }
+
+    private func dropHosts() {
+        if let model { model.picked.removeAll { $0.kind == .host } } else { draft?.pickedReferences.removeAll { $0.kind == .host } }
+    }
+
+    private func goOut() {
+        let sent = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        closedWord = commandToken(in: sent, cursor: sent.utf16.count).map(SuggestionWord.command)
+        if let model { Task { await model.submitDraft(whileWorking: whileWorking) } } else { sendDraft() }
     }
 
     private func suggestionList(_ word: SuggestionWord, host: String) -> some View {
-        let found = suggestions(for: word, tab: tab, commands: commands, catalog: .of(host), sessionId: model?.sessionId, folder: model?.baseFolder ?? draft?.folder)
+        let catalog = ReferenceCatalog.of(host)
+        let offersHosts = catalog.hosts(matching: "").isEmpty == false
+        let found = suggestions(for: word, tab: tab, commands: commands, catalog: catalog, sessionId: model?.sessionId, folder: model?.baseFolder ?? draft?.folder, hosts: offersHosts)
         let byId = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return SuggestionList(
-            tabs: word.tabTitles(), tab: tab, rows: found.map(\.row), marked: 0, query: word.query,
-            empty: word.emptyText(),
+            tabs: word.tabTitles(hosts: offersHosts), tab: tab, rows: found.map(\.row), marked: 0, query: word.query,
+            empty: word.emptyText(hosts: offersHosts),
             selectTab: { tab = $0 }, take: { id in if let suggestion = byId[id] { take(suggestion, over: word) } }
         ) { id in
             if let suggestion = byId[id] { SuggestionMark(suggestion, host: host) }
@@ -139,18 +179,21 @@ private struct ChatComposer: View {
         selection = TextSelection(insertionPoint: String.Index(utf16Offset: taken.cursor, in: taken.text))
     }
 
+    private var tray: ComposerTray? {
+        let hosts = namedHosts
+        guard let host, files.isEmpty == false || hosts.isEmpty == false else { return nil }
+        // the files of a first message on its way are what goes: none is added or taken out meanwhile (what is typed goes to the session's box)
+        let attached = files.isEmpty ? nil : AttachmentTray(files: files, remove: { if draft?.sending != true { discard($0) } }, retry: { uploads?.retry($0) })
+        return ComposerTray(hosts: hosts, host: host, files: attached)
+    }
+
     private var box: some View {
         PhoneMessageBox(
             text: text, selection: $selection, placeholder: Copy.phoneMessagePlaceholder(), canSend: canSend && offline == false, turn: model?.sendTurn(whileWorking: whileWorking) ?? SendTurn(),
-            sending: draft?.sending ?? false, offline: offline, autofocus: autofocus, tall: tall,
-            // the files of a first message on its way are what goes: none is added or taken out meanwhile (what is typed goes to the session's box)
-            tray: files.isEmpty ? nil : AttachmentTray(files: files, remove: { if draft?.sending != true { discard($0) } }, retry: { uploads?.retry($0) }),
+            sending: draft?.sending == true || clearing != nil, sendHelp: clearing == nil ? "" : Copy.chatHostTrying(), offline: offline, autofocus: autofocus, tall: tall,
+            tray: tray,
             onFocus: { focused = $0 },
-            send: {
-                let sent = text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                closedWord = commandToken(in: sent, cursor: sent.utf16.count).map(SuggestionWord.command)
-                if let model { Task { await model.submitDraft(whileWorking: whileWorking) } } else { sendDraft() }
-            }, stop: { Task { await model?.stop() } },
+            send: fire, stop: { Task { await model?.stop() } },
             plus: {
                 if let uploads {
                     AttachButton(attach: { data in Task { await uploads.attachPhoto(data) } }, attachFile: { uploads.attach([$0]) }, attachChosen: { await uploads.attachChosen($0) })
@@ -168,6 +211,22 @@ private struct ChatComposer: View {
         uploads?.remove(file)
         // shortcut: the folder of a picture that was sent stays in the temporary folder until the system clears it
         if let source = file.source, source.hasPrefix(FileManager.default.temporaryDirectory.path) { try? FileManager.default.removeItem(atPath: (source as NSString).deletingLastPathComponent) }
+    }
+}
+
+/// What goes over the field: the tags of the hosts the message names, and its files.
+private struct ComposerTray: View {
+    let hosts: [MessageReference]
+    let host: String
+    let files: AttachmentTray?
+
+    var body: some View {
+        VStack(spacing: Tokens.Space.s6) {
+            if hosts.isEmpty == false {
+                HostTags(hosts: hosts, catalog: .of(host)).padding(.horizontal, Tokens.Space.s10).padding(.top, Tokens.Space.s6)
+            }
+            files
+        }
     }
 }
 

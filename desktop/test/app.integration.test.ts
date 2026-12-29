@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { desktopApp, testMs } from './app.fixture.ts';
 
-/** The page at the new session, with its Carrier answering. */
-const connected = `document.querySelector('textarea') !== null && document.querySelector('[data-slot=alert], #connecting') === null`;
+/** The page at the new session, with its Carrier answering. Only the notice over the page is about that: the new session has its own, as on a machine with no agents. */
+const connected = `document.querySelector('textarea') !== null && document.querySelector('[data-slot=sidebar-inset] > [data-slot=alert], #connecting') === null`;
 const press = (words: string) => `[...document.querySelectorAll('button')].find(({ innerText }) => innerText.trim().startsWith('${words}')).click()`;
 
 describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { timeout: testMs }, () => {

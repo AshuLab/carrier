@@ -23,6 +23,6 @@ function Piece({ piece, named: { accountOf, titleOf, openSession } }: { piece: S
   if ('command' in piece) return <Badge className={`${pill} font-mono ${looks[piece.command.kind]}`} title={piece.command.description}>{piece.command.kind === 'skill' ? <SparklesIcon /> : <CommandIcon />}/{piece.command.name}</Badge>;
   const { reference } = piece;
   if (reference.kind === 'agent') return <Badge className={`${pill} ${looks.agent}`} title={[reference.model, reference.effort].filter(Boolean).join(' · ')}><AccountMark account={accountOf(reference.agent)} className="size-3!" />{accountOf(reference.agent).label}</Badge>;
-  if (reference.kind === 'host') return <Badge className={`${pill} ${looks.session}`}><ServerIcon className="size-3!" />{reference.name}</Badge>;
+  if (reference.kind === 'host') return <Badge className={`${pill} ${looks.host}`}><ServerIcon className="size-3!" />{reference.name}</Badge>;
   return <Button variant="link" className="inline h-auto p-0 text-left text-[length:inherit] whitespace-normal underline" onClick={() => openSession(reference.sessionId)}><MessageSquareIcon className="mr-0.5 inline size-[1em]! align-[-0.12em]" />{titleOf(reference.sessionId) ?? reference.token.slice(1)}</Button>;
 }

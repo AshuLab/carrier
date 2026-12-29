@@ -141,4 +141,5 @@ Creating a session on another host from a voice call.
 Moving a session from one host to another (one already under way does not follow the person when the laptop closes; one created on the other host goes on), and copying code between hosts.
 Cloning the project on a host that does not have it.
 Adding a host: Settings keeps the connection flow.
-The web client.
+
+The web client was left out of the first version and has it since, with the rules of the apps: `carrier web` gives the permission, since its page never has a host's token ([web](../web.md#other-hosts)).

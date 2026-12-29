@@ -9,14 +9,14 @@ What the calls of phones use too is in [`src/client`](../../../src/client/AGENTS
   `resource.ts` is anything a service answers whole, read again each time it changes: a screen that only shows a reply needs nothing else.
   `saver.ts` is how a change is saved: each has a key, so the row that made it shows that it is being saved or why it was refused.
   `link.ts` is a connection to a service that connects again by itself, and `fake.ts` the service the tests play.
-- `app/`: what puts the rest together. `hosts.ts` has every host the client uses, this machine first, each with a connection, a sessions list and stores of its own; which one a new session starts on; and which is the same server twice.
+- `app/`: what puts the rest together. `hosts.ts` has every host the client uses, this machine first, each with a connection, a sessions list and stores of its own; which one a new session starts on; and which is the same server twice. `named-hosts.ts` is another host named in a message, `host-users.ts` who may use one.
   `from-session.ts` begins a new session from another: on its branch, or to ask about something it said.
   `all-sessions.ts` is the sessions of every host as one list, `host-choices.ts` the hosts that are muted, folded or hidden and the color of each, `person-sidebar.ts` the sidebar as the person left it, `server-switch.ts` whether a connection starts the sessions service (as last asked in the page, or as chosen in Settings) and what stops it, `navigation.ts` where the person is and was, and `settings-place.ts` which page of Settings is open over it.
   `commands.ts` is what a shortcut and the palette run, for the actions that need no screen.
   `command-bus.ts` hands them to what is outside of the page: the menus of the desktop app.
 - `host/`: `host.ts` is the connection to a host's sessions service.
-  The service answers a connection one request at a time, so only what it answers at once goes on the one that is kept (`quick`); any other request has a connection of its own while it lasts, as in the Mac app, with at most `MOST_APART` at once.
-  Requests on connections of their own can arrive in another order, so the ones that need it wait for each other in their store (a model chosen before a message, a stop after it: `inTurn` in `chat/conversation.ts`).
+  The service answers a connection one request at a time, so only what it answers at once goes on the one that is kept (`quick`); any other request has a connection of its own while it lasts, with at most `MOST_APART` at once.
+  Requests on connections of their own can arrive in another order, so the ones that need it wait for each other in their store (`inTurn` in `chat/conversation.ts`).
   A store follows a topic (a list, a session, a session's files) through it and is told when to read; it says the subscriptions.
   `catalog.ts` is what a host has to start a session with: its agents, its settings, its projects.
 - `sessions/`: a host's sessions. `sessions.ts` has the lists as the host says them, with what the person just did on top until the host says it too; `activity.ts` says what one is doing and what it still has to do, `actions.ts` is what can be done to one, and `owed.ts` what the host is told with nobody asking (what was seen, a snooze that ended early).

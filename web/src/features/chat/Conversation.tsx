@@ -38,7 +38,7 @@ const locale = navigator.language;
 
 /** What a session said and did, where the next message is written, and its files at the right. */
 export function Conversation(props: ConversationProps & OpenConversation) {
-  const { host, where, preferences, row, openSession: { sessionId, message }, openHere, open, askApart, conversation, box, ended, files, links } = props;
+  const { host, where, preferences, row, openSession: { sessionId, message }, openHere, open, elsewhere, there, askApart, conversation, box, ended, files, links } = props;
   const state = useSyncExternalStore(conversation.subscribe, conversation.state);
   const written = useSyncExternalStore(box.subscribe, box.state);
   const chosen = useSyncExternalStore(preferences.subscribe, preferences.state);
@@ -64,7 +64,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
   const looked = useMemo(() => (subagent === undefined ? undefined : subagentWork(all, subagent, isBusy)), [all, subagent, isBusy]);
   const scope = looked?.subagent.taskId;
   const background = session?.background;
-  const work = useMemo(() => backgroundWork({ sessionId, events: all, working: isBusy, background: background ?? [], sessions, cleared, scope }), [sessionId, all, isBusy, background, sessions, cleared, scope]);
+  const work = useMemo(() => backgroundWork({ sessionId, events: all, working: isBusy, background: background ?? [], sessions, cleared, scope, there }), [sessionId, all, isBusy, background, sessions, cleared, scope, there]);
 
   const canWrite = box.takesMessages() && state.gone === false;
   const folder = openHere && session?.folder;
@@ -78,6 +78,11 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     isBusy,
     files: { links, files, folder, openHere: (action) => openHere && run(openHere(action)) },
     openSession: open,
+    elsewhere,
+    titleThere: (serverId, id) => {
+      const other = there(serverId, id);
+      return other && titleOf(other);
+    },
     openPage: openHere && carrierFolder !== undefined ? (page) => run(openHere({ do: 'open', path: pageFile(carrierFolder, sessionId, page) })) : undefined,
     commands: box.commands(),
     accountOf: (name) => accountOfAgent(offers, name),
@@ -94,7 +99,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
       ...(said && { retry: () => run(conversation.send(sentAs(said))) }),
     }),
     fork: (eventId) => run(conversation.fork(eventId).then(({ session: made }) => open(made.id))),
-  }), [host, sessionId, session?.agent, isBusy, links, files, folder, carrierFolder, openHere, open, canWrite, box, conversation, run, said, offers, state.commands]);
+  }), [host, sessionId, session?.agent, isBusy, links, files, folder, carrierFolder, openHere, open, elsewhere, there, canWrite, box, conversation, run, said, offers, state.commands]);
 
   const reply = (words: string, agent?: string) => {
     box.setQuote(cutQuote(words));
@@ -120,7 +125,7 @@ export function Conversation(props: ConversationProps & OpenConversation) {
     icon: <ProjectIcon host={host} project={row.listed} path={row.base} name={row.project} scratch={row.session.scratch} className="size-5 rounded-[5px] after:rounded-[5px] **:data-[slot=avatar-fallback]:rounded-[5px] **:data-[slot=avatar-fallback]:text-[0.5625rem] **:data-[slot=avatar-image]:rounded-[5px] [&_svg]:size-3!" />,
     name: row.session.scratch ? copy.sessionScratch(locale) : row.project,
   };
-  const menus = <BackgroundMenus work={work} clear={(ids) => run(ended.clear(ids))} open={open} openSubagent={openSubagent} looked={looked?.subagent} stop={stopTasks} />;
+  const menus = <BackgroundMenus work={work} clear={(ids) => run(ended.clear(ids))} open={open} elsewhere={elsewhere} openSubagent={openSubagent} looked={looked?.subagent} stop={stopTasks} />;
   const title = titleOf(session ?? { title: null });
   const filesWords = explorer.isOpen ? copy.explorerHide(locale) : copy.explorerShow(locale);
   const filesButton = session?.call ? null : <Capsule><Button variant={explorer.isOpen ? 'secondary' : 'ghost'} size="icon-sm" aria-pressed={explorer.isOpen} aria-label={filesWords} title={filesWords} onClick={() => files.setOpen(explorer.isOpen === false)}><FolderIcon /></Button></Capsule>;

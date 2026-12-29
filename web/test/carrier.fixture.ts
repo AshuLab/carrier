@@ -22,6 +22,7 @@ import { Refused } from '../../src/client/connection/service.ts';
 import { webDictationPathsOf, webHostsPathOf } from '../../src/config/places.ts';
 import { machineAnswers, type MachinePorts, type MachineReply } from '../../src/machine/answer.ts';
 import { dictationsFile } from '../../src/machine/dictations.ts';
+import { allowHostOn } from '../../src/terminal/cli/commands/allow-host.ts';
 import { checkHost } from '../../src/machine/host-check.ts';
 import { hostsFile } from '../../src/machine/hosts.ts';
 import type { Sharing } from '../../src/machine/sharing.ts';
@@ -74,7 +75,7 @@ export async function carrier({ realGit = false } = {}) {
   const hosts = hostsFile(webHostsPathOf(root), checkHost);
   const sharing = fakeSharing();
   const sessions = sessionsSocketIn(sessionsPlacesOf(root).state);
-  const web = await startWebServer({ port: 0, folder: page, access, sockets: { engine: join(root, 'none.sock'), sessions }, machine: machineAnswers({ hosts, sharing, dictations: dictationsFile(webDictationPathsOf(root)), cleanup: { models: async () => ['small'], run: async ({ text }) => text.toUpperCase() }, startFleet: async () => {}, showFile: async () => {}, openFile: async () => ({ opened: false }), githubPicture: async () => null, programs: async () => ({ system: 'linux', git: { found: true, path: '/usr/bin/git', version: '2.50.1' }, gh: { found: false }, carrier: { path: '/usr/bin/carrier', version: '1.0' }, path: '/usr/bin' }), places: () => ({ folder: { path: root, exists: true }, logs: { path: join(root, 'logs'), exists: false }, startLog: { path: join(root, 'logs/start.log'), exists: false } }) }), hosts: hosts.reach });
+  const web = await startWebServer({ port: 0, folder: page, access, sockets: { engine: join(root, 'none.sock'), sessions }, machine: machineAnswers({ hosts, allowHost: allowHostOn(root, hosts.reach), sharing, dictations: dictationsFile(webDictationPathsOf(root)), cleanup: { models: async () => ['small'], run: async ({ text }) => text.toUpperCase() }, startFleet: async () => {}, showFile: async () => {}, openFile: async () => ({ opened: false }), githubPicture: async () => null, programs: async () => ({ system: 'linux', git: { found: true, path: '/usr/bin/git', version: '2.50.1' }, gh: { found: false }, carrier: { path: '/usr/bin/carrier', version: '1.0' }, path: '/usr/bin' }), places: () => ({ folder: { path: root, exists: true }, logs: { path: join(root, 'logs'), exists: false }, startLog: { path: join(root, 'logs/start.log'), exists: false } }) }), hosts: hosts.reach });
   ends.push(web.close);
   const token = access.redeem(access.newCode())!;
 

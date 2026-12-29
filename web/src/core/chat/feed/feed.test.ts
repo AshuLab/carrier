@@ -83,14 +83,13 @@ test('what was handed over says who has it, and what came back whether the agent
   expect(readings([ended, event(3, { kind: 'user', text: '"T" answered:\n\ndone' })])).toEqual(['sent']);
 });
 
-test('a session made on another host names it, and is not one to open here', () => {
+test('a session made on another host names it, to be opened there', () => {
   const tool = 'mcp__carrier-sessions__session_create';
   const [row] = feedRows([
     event(1, { kind: 'tool_start', callId: 'a', tool, arg: '{"host":"studio","task":"index"}' }),
     event(2, { kind: 'tool_end', callId: 'a', tool, output: ['{"sessionId": "s1", "host": "Mac Studio", "serverId": "x"}'] }),
   ]);
-  expect(row).toMatchObject({ row: 'handedOver', host: 'Mac Studio', status: 'ok' });
-  expect(row).not.toHaveProperty('to');
+  expect(row).toMatchObject({ row: 'handedOver', host: 'Mac Studio', serverId: 'x', to: 's1', status: 'ok' });
 });
 
 test('a session made by naming its own host opens here like any other', () => {
@@ -99,7 +98,7 @@ test('a session made by naming its own host opens here like any other', () => {
     event(1, { kind: 'tool_start', callId: 'a', tool, arg: '{"host":"this-one","task":"index"}' }),
     event(2, { kind: 'tool_end', callId: 'a', tool, output: ['{"sessionId": "s1"}'] }),
   ]);
-  expect(row).toMatchObject({ row: 'handedOver', to: 's1', host: undefined, status: 'ok' });
+  expect(row).toMatchObject({ row: 'handedOver', to: 's1', host: undefined, serverId: undefined, status: 'ok' });
 });
 
 test('a fork is offered on the answer that ends its turn while nothing works, and /clear says what it freed', () => {

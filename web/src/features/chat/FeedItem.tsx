@@ -15,6 +15,7 @@ import { AgentMessage, type FilesOfMessage } from './AgentMessage.tsx';
 import { AgentSwitch } from './AgentSwitch.tsx';
 import { Cut } from './Cut.tsx';
 import { durationWords, tokenWords } from './figures.ts';
+import type { Elsewhere } from './ConversationPage.tsx';
 import { HandedBack, HandedOver } from './HandedRow.tsx';
 import { PageCard } from './PageCard.tsx';
 import { PersonRow } from './PersonRow.tsx';
@@ -34,6 +35,8 @@ export type ItemActions = {
   fork?(eventId: number): void;
   send?(message: string): void;
   openSession(sessionId: string): void;
+  elsewhere: Elsewhere;
+  titleThere(serverId: string, sessionId: string): string | undefined;
   /** In the browser; absent when the session is of another machine. */
   openPage?(page: string): void;
   /** Sends again what the person said last. */
@@ -47,10 +50,10 @@ type Props = { row: FeedRow; turn?: Turn; isLast: boolean; /** The agent is at i
 
 /** One row of a conversation. */
 export function FeedItem({ row, turn, isLast, live, chosen, actions }: Props): ReactNode {
-  const { host, sessionId, agent = '', files, isBusy, quote, fork, send, openSession, openPage, titleOf, retry, commands, accountOf } = actions;
+  const { host, sessionId, agent = '', files, isBusy, quote, fork, send, openSession, elsewhere, titleThere, openPage, titleOf, retry, commands, accountOf } = actions;
   switch (row.row) {
     case 'user':
-      return <PersonRow row={row} openHere={files.folder === undefined ? undefined : files.openHere} {...{ host, chosen, quote }} named={{ commands, accountOf, titleOf, openSession }} />;
+      return <PersonRow row={row} openHere={files.folder === undefined ? undefined : files.openHere} {...{ host, chosen, quote, elsewhere, titleThere }} named={{ commands, accountOf, titleOf, openSession }} />;
     case 'agent':
       return <AgentMessage row={row} turn={turn} isLast={isLast} chosen={chosen} quote={quote} fork={fork && row.forkAt !== undefined ? () => fork(row.forkAt!) : undefined} {...files} />;
     case 'tools':
@@ -72,9 +75,9 @@ export function FeedItem({ row, turn, isLast, live, chosen, actions }: Props): R
     case 'page':
       return <PageCard {...row} {...{ host, sessionId }} inBrowser={openPage && (() => openPage(row.page))} />;
     case 'handedOver':
-      return <HandedOver row={row} open={openSession} />;
+      return <HandedOver row={row} open={row.serverId ? elsewhere(row.serverId)?.open : openSession} />;
     case 'handedBack':
-      return <HandedBack row={row} isBusy={isBusy || send === undefined} open={openSession} read={() => send?.(answerOf(row))} />;
+      return <HandedBack row={row} isBusy={isBusy || send === undefined} open={row.event.serverId ? elsewhere(row.event.serverId)?.open : openSession} read={() => send?.(answerOf(row))} />;
   }
 }
 

@@ -63,8 +63,10 @@ export const machineRequest = z.discriminatedUnion('cmd', [
   // the other machines this one uses
   z.strictObject({ cmd: z.literal('listHosts') }),
   z.strictObject({ cmd: z.literal('addHost'), address, name: name.optional(), token: token.optional(), icon: icon.optional() }),
-  z.strictObject({ cmd: z.literal('editHost'), hostId, address: address.optional(), name: name.optional(), token: token.optional(), icon: icon.optional() }),
+  z.strictObject({ cmd: z.literal('editHost'), hostId, address: address.optional(), name: name.optional(), token: token.optional(), icon: icon.optional(), /** Who the page heard answer there. */ serverId: z.guid().optional() }),
   z.strictObject({ cmd: z.literal('removeHost'), hostId }),
+  // gives the server of `on` what it needs to use the host, with the token the page never has; `serverId` is who has to answer there
+  z.strictObject({ cmd: z.literal('allowHost'), on: z.union([z.literal('local'), hostId]), hostId, serverId: z.guid() }),
   // what was dictated; `keep` is whether its text is, and it is counted either way
   z.strictObject({ cmd: z.literal('dictations') }),
   z.strictObject({ cmd: z.literal('recordDictation'), dictation, keep: z.boolean() }),

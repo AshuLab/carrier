@@ -16,7 +16,7 @@ const locale = navigator.language;
 type Props = ConversationProps & OpenConversation & { context?: { tokens: number; window?: number }; run(action: Promise<unknown>): void };
 
 /** Under the conversation: what waits for the person, what is wrong, and the box. */
-export function Dock({ host, where, otherHost, preferences, aside, dictation, openSession: { sessionId }, cancelled, open, conversation, box, context, run }: Props) {
+export function Dock({ hosts, host, where, otherHost, preferences, aside, dictation, openSession: { sessionId }, cancelled, open, conversation, box, context, run }: Props) {
   const { session, approvals, gone, refused, loaded } = useSyncExternalStore(conversation.subscribe, conversation.state);
   const { problem, optionProblem, queued, sending, chosen: picked } = useSyncExternalStore(box.subscribe, box.state);
   const { sessions } = useSyncExternalStore(host.sessions.subscribe, host.sessions.state);
@@ -42,7 +42,7 @@ export function Dock({ host, where, otherHost, preferences, aside, dictation, op
       {isFolderGone && notice(<Trash2Icon />, copy.chatFolderGoneTitle(locale), copy.chatFolderGoneDetail(locale))}
       {isAsleep && isFolderGone === false && parent == null && notice(<SleepIcon />, copy.chatAsleepTitle(locale), Object.keys(picked).length > 0 ? copy.chatAsleepChosen(locale) : copy.chatAsleepDetail(locale))}
       {parent && <ReadOnlyNote words={copy.chatRunReadOnly(locale)}><Button variant="secondary" size="sm" onClick={() => open(parent)}><ChevronLeftIcon />{copy.chatSubagentBackToChat(locale)}</Button></ReadOnlyNote>}
-      {gone === false && box.takesMessages() && <Composer {...{ box, conversation, sessionId, sessions, preferences, aside, dictation, context, otherHost, run }} escape={approval && queued === undefined ? () => setSmall(approval.approvalId) : undefined} host={host.connection} openDictation={() => where.settings.show('dictation')} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} catalog={host.catalog} usage={host.usage} />}
+      {gone === false && box.takesMessages() && <Composer {...{ hosts, host, box, conversation, sessionId, sessions, preferences, aside, dictation, context, otherHost, run }} escape={approval && queued === undefined ? () => setSmall(approval.approvalId) : undefined} openDictation={() => where.settings.show('dictation')} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} />}
     </div>
   );
 }

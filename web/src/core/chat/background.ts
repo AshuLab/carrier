@@ -1,7 +1,7 @@
 import type { ListedSession } from '../../../../src/client/sessions/sessions.ts';
 import type { TranscriptEvent } from '../../../../src/client/connection/protocol.ts';
 import { endedProcesses, type EndedProcess } from './feed/around.ts';
-import { handedOut, type HandedOut } from './feed/handed.ts';
+import { handedOut, type HandedOut, type SessionThere } from './feed/handed.ts';
 import { launchedSubagents } from './feed/launched.ts';
 import type { Subagent } from './feed/rows.ts';
 
@@ -13,10 +13,10 @@ export type BackgroundWork = {
   runs: HandedOut[];
   created: HandedOut[];
 };
-type Read = { sessionId: string; events: TranscriptEvent[]; working: boolean; background: Process[]; sessions: ListedSession[]; cleared: string[]; /** The task of the subagent that is looked at; none is the main agent. */ scope?: string };
+type Read = { sessionId: string; events: TranscriptEvent[]; working: boolean; background: Process[]; sessions: ListedSession[]; cleared: string[]; /** The task of the subagent that is looked at; none is the main agent. */ scope?: string; there?: SessionThere };
 
 /** What a conversation left going beside its turn, with what ended last first. */
-export function backgroundWork({ sessionId, events, working, background, sessions, cleared, scope }: Read): BackgroundWork {
+export function backgroundWork({ sessionId, events, working, background, sessions, cleared, scope, there }: Read): BackgroundWork {
   const launched = launchedSubagents(events, working);
   const tasks = new Set([...launched.values()].map(({ subagent }) => subagent.taskId));
   const ownerOf = (task: string | undefined) => (task !== undefined && tasks.has(task) ? task : undefined);
@@ -29,6 +29,6 @@ export function backgroundWork({ sessionId, events, working, background, session
       finished: mine.filter(({ status, id }) => status !== 'running' && isOver(id)).sort((a, b) => (b.endedAt ?? b.startedAt) - (a.endedAt ?? a.startedAt)),
     },
     processes: { running, ended: endedProcesses(events).filter(({ taskId, parentTaskId }) => ownerOf(parentTaskId) === scope && isOver(taskId) && running.every(({ id }) => id !== taskId)) },
-    ...handedOut(sessionId, sessions),
+    ...handedOut(sessionId, sessions, there),
   };
 }

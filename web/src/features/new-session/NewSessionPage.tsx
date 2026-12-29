@@ -12,6 +12,7 @@ import { ContextRing } from '../chat/ContextRing.tsx';
 import { AgentMenu } from '../message/AgentMenu.tsx';
 import { MessageFrame } from '../message/MessageFrame.tsx';
 import { SendButton } from '../message/SendButton.tsx';
+import { useNamedHosts } from '../message/useNamedHosts.ts';
 import { useSuggestions } from '../message/useSuggestions.ts';
 import { PageHeader } from '../shell/PageHeader.tsx';
 import { BranchChoice } from './BranchChoice.tsx';
@@ -33,10 +34,12 @@ export function NewSessionPage({ hosts, host, otherHost, where, preferences, asi
   useEffect(() => void catalog.refresh(), [catalog]); // the settings may have changed since
   useEffect(() => void usage.readUnlessRecent(), [usage, has.offers]); // with no offers yet there is no connection to ask
   useEffect(() => store.show(), [store]);
-  const suggestions = useSuggestions(store, { text: state.text, references: state.references, commands: state.offered.commands, offers: has.offers, sessions: listed });
+  const named = useNamedHosts(hosts, host.id, store);
+  const suggestions = useSuggestions(store, { text: state.text, references: state.references, commands: state.offered.commands, offers: has.offers, sessions: listed, hosts: named.hosts });
   const { place } = state;
   const note = place?.kind === 'project' ? copy.newSessionProjectNote(locale, { folder: place.folder }) : place?.kind === 'scratch' ? copy.newSessionScratchNote(locale) : undefined;
-  const send = () => void store.send().then((session) => session && sent(session));
+  const isReady = canSend(state, has) && named.isTrying === false;
+  const send = () => void (isReady && named.send(() => void store.send().then((session) => session && sent(session))));
   return (
     <>
       <PageHeader where={where} title={copy.sessionsNew(locale)} subtitle={otherHost} />
@@ -58,7 +61,7 @@ export function NewSessionPage({ hosts, host, otherHost, where, preferences, asi
             openDictation={() => where.settings.show('dictation')}
             tools={<AgentMenu offers={has.offers} agent={state.agent} chooseAgent={store.chooseAgent} options={store.options()} chooseOption={store.chooseOption} note={state.loadingOptions ? copy.newSessionReadingOptions(locale) : (state.optionsProblem?.message ?? copy.newSessionEmptyOptions(locale))} />}
             meter={chosen['chat.showsContextUsage'] && state.agent && <ContextRing isNew isLocal={runsOnLocalModel(store.options())} usage={usage} account={has.offers?.agents.find(({ name }) => name === state.agent)?.account ?? state.agent} otherHost={otherHost} openUsage={otherHost === undefined ? () => where.show('usage') : undefined} />}
-            actions={<SendButton label={copy.newSessionSend(locale)} help={canSend(state, has) ? undefined : copy.newSessionSendHelp(locale)} isSending={state.sending} disabled={canSend(state, has) === false} />}
+            actions={<SendButton label={copy.newSessionSend(locale)} help={named.isTrying ? copy.chatHostTrying(locale) : isReady ? undefined : copy.newSessionSendHelp(locale)} isSending={state.sending || named.isTrying} disabled={isReady === false} />}
           />
           <PlaceNotices store={store} state={state} has={has} />
           <SendSteps steps={sendSteps(state, has)} note={note} />

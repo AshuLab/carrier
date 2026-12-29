@@ -3,6 +3,7 @@ import type { ChatCommand, Reference } from '../../../../src/client/connection/p
 import * as copy from '../../../../src/client/copy/copy.generated.ts';
 import type { CatalogState } from '../../../../src/client/host/catalog.ts';
 import { agentMatches, commandMatches, putWord, sessionMatches, tokenFor, wordAt } from '../../../../src/client/message/composing.ts';
+import type { NamedHost } from '../../core/app/named-hosts.ts';
 import { spokenAge } from '../../core/preferences/time.ts';
 import { activityOf } from '../../../../src/client/sessions/activity.ts';
 import { baseOf } from '../../core/sessions/rows.ts';
@@ -10,7 +11,7 @@ import type { ListedSession } from '../../../../src/client/sessions/sessions.ts'
 import { titleOf } from '../sessions/session-words.ts';
 
 const MOST = 20;
-export type SuggestionKind = 'skill' | 'command' | 'agent' | 'session';
+export type SuggestionKind = 'skill' | 'command' | 'agent' | 'session' | 'host';
 export type Suggestion = {
   id: string;
   kind: SuggestionKind;
@@ -24,10 +25,14 @@ export type Suggestion = {
   account?: { name: string; harness: string };
   /** What a session does now, when it does something. */
   does?: 'working' | 'waiting' | 'preparing' | 'background';
+  /** The mark the person gave a host. */
+  icon?: string;
+  /** It cannot be taken now: a host that does not answer. */
+  isOff?: boolean;
   take(): void;
 };
 type Box = { setText(text: string): void; pick(reference: Reference): void };
-type Has = { text: string; references: Reference[]; commands: ChatCommand[]; offers: CatalogState['offers']; sessions: ListedSession[]; current?: string; folder?: string };
+type Has = { text: string; references: Reference[]; commands: ChatCommand[]; offers: CatalogState['offers']; sessions: ListedSession[]; current?: string; folder?: string; /** The other hosts the message can name. */ hosts: NamedHost[] };
 
 const locale = navigator.language;
 const doing = { working: copy.chatReachWorking(locale), background: copy.chatReachWorking(locale), waiting: copy.chatReachWaiting(locale), preparing: copy.chatReachPreparing(locale) };
@@ -40,7 +45,7 @@ function sessionFacts(session: ListedSession): Pick<Suggestion, 'detail' | 'does
 }
 
 /** What the word at the cursor can be: a command after `/`, an agent or a session after `@`. The keys act on it while it shows. */
-export function useSuggestions(box: Box, { text, references, commands, offers, sessions, current, folder }: Has) {
+export function useSuggestions(box: Box, { text, references, commands, offers, sessions, current, folder, hosts }: Has) {
   const [cursor, setCursor] = useState(0);
   const [at, setAt] = useState(0);
   const [tab, setTab] = useState<SuggestionKind>();
@@ -62,18 +67,20 @@ export function useSuggestions(box: Box, { text, references, commands, offers, s
     ? commandMatches(commands, command.query).map(({ id, kind, name, description, argumentHint }) => ({ id, kind, prefix: '/', name, hint: argumentHint, detail: description, take: () => put(`/${name}`) }))
     : [
         ...agentMatches(offers?.agents ?? [], mention!.query).map(({ name, harness, account }): Suggestion => ({ id: `agent ${name}`, kind: 'agent', prefix: '@', name, detail: harnessWords(harness), account: offers?.accounts.find((one) => one.name === (account ?? name)) ?? { name, harness }, take: () => refer({ kind: 'agent', agent: name, token: tokenFor(name, name, references) }) })),
+        ...hosts.filter(({ name }) => name.toLowerCase().includes(mention!.query.toLowerCase())).map(({ serverId, name, icon, answers }): Suggestion => ({ id: `host ${serverId}`, kind: 'host', prefix: '@', name, icon, isOff: answers === false, detail: answers ? copy.chatSuggestionsHost(locale) : copy.serversReachUnreachable(locale), take: () => refer({ kind: 'host', serverId, name, token: tokenFor(name, serverId, references) }) })),
         ...sessionMatches(sessions, mention!.query, { current, folder }).map((session): Suggestion => ({ id: session.id, kind: 'session', prefix: '@', name: titleOf(session), ...sessionFacts(session), take: () => refer({ kind: 'session', sessionId: session.id, token: tokenFor(titleOf(session), session.id, references) }) })),
       ];
   const key = word && `${command ? '/' : '@'}${word.start}`;
   const isOpen = key !== undefined && key !== closed && (command === undefined || commands.length > 0);
-  const tabs: SuggestionKind[] = command ? ['skill', 'command'] : ['agent', 'session'];
+  const tabs: SuggestionKind[] = command ? ['skill', 'command'] : ['agent', 'session', ...(offers?.allowedHosts ? ['host' as const] : [])];
   const only = tab && tabs.includes(tab) ? tab : undefined;
   const shown = isOpen ? items.filter(({ kind }) => only === undefined || kind === only).slice(0, MOST) : [];
   const chooseTab = (next: SuggestionKind | undefined) => {
     setTab(next);
     setAt(0);
   };
-  const marked = shown[Math.min(at, shown.length - 1)];
+  const open = shown.filter(({ isOff }) => isOff !== true); // the keys pass over the others
+  const marked = open[Math.min(at, open.length - 1)];
   const press = ({ key: pressed, shiftKey }: KeyboardEvent): boolean => {
     if (isOpen === false) return false;
     if (pressed === 'Tab' && shiftKey) {
@@ -86,7 +93,7 @@ export function useSuggestions(box: Box, { text, references, commands, offers, s
       return true;
     }
     if (marked === undefined) return false;
-    const run = { ArrowDown: () => setAt((at + 1) % shown.length), ArrowUp: () => setAt((at - 1 + shown.length) % shown.length), Enter: marked.take, Tab: marked.take }[pressed];
+    const run = { ArrowDown: () => setAt((at + 1) % open.length), ArrowUp: () => setAt((at - 1 + open.length) % open.length), Enter: marked.take, Tab: marked.take }[pressed];
     if (run === undefined || shiftKey) return false;
     run();
     return true;

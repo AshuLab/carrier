@@ -50,8 +50,7 @@ The operator can write to your sessions only in answer to something you said, an
 - **Headphones with a mute gesture** (some AirPods and Beats) mute the call.
 - **Settings › Calls** has the provider and the model that answer, the floating control with its words, its corner and a preview, the shortcuts and the message box.
   Automatic takes the provider's fast model (Haiku or Luna).
-  Antigravity is not offered.
-  The agents over ACP are, though only Claude and Codex can write to other sessions.
+  Only Claude and Codex are offered: the other agents cannot write to other sessions.
   What a call still needs is said at the top, with a button: a provider, models to download, or one that failed, with why.
   Two things have a screen of their own: History, and Voice and models.
 - **Voice and models** has the language, the voices (each with a sample), and the models that speak and the ones that hear, in the table of the Dictation page (`SpeechModelsTable`).

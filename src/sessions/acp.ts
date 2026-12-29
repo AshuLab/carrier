@@ -23,7 +23,7 @@ type Wire = Record<string, any>;
 /** The host's instructions: `file` holds `text` and is in `folder`, as an instructions file of GitHub Copilot. */
 type Handed = { folder: string; file: string; text: string };
 /** One step of the composer's access scale, by Carrier's name, and the agent's own settings that make it. */
-type AcpMode = { id: 'plan' | 'default' | 'auto'; label: string; set: Record<string, string> };
+type AcpMode = { id: 'plan' | 'default' | 'auto'; label: string; detail?: string; set: Record<string, string> };
 
 export type AcpAgent = {
   harness: ChatHarnessName;
@@ -67,9 +67,12 @@ function configIn(content: string | undefined): object {
 }
 const GOOSE_TOOLS: Record<string, string> = { shell: 'Bash', write: 'Edit', edit: 'Edit' };
 
+/** The step of an agent with no setting of its own that Carrier knows: nothing is asked of it, and what it asks reaches the person. */
+const ASKS: AcpMode = { id: 'default', label: 'Ask', detail: 'What this agent asks reaches you; its own settings say when it asks.', set: {} };
+
 function plainAgent(harness: PlainAcpAgent): AcpAgent {
   const { args, login }: { args: readonly string[]; login?: string } = plainAcpAgents[harness];
-  return { harness, args: () => [...args], login: login ?? harness, modes: [], env: () => ({}), lateInput: true, turnUsage: false, titles: false, notices: false, plain: true };
+  return { harness, args: () => [...args], login: login ?? harness, modes: [ASKS], env: () => ({}), lateInput: true, turnUsage: false, titles: false, notices: false, plain: true };
 }
 
 export const acpAgents: Record<ChatHarnessName, AcpAgent> = {
@@ -352,7 +355,7 @@ class AcpConversation implements ChatConversation {
     const levels = valuesOf(effort).toSorted(byLevel).map((o) => ({ id: String(o.value), label: String(o.name ?? o.value) }));
     const current = (id: string) => String(this.configs.find((o) => o.id === id)?.currentValue);
     const modes = this.agent.modes.filter((mode) => Object.entries(mode.set).every(([id, value]) => valuesOf(this.configs.find((o) => o.id === id)).some((o) => o.value === value)));
-    const steps = modes.flatMap(({ id, label }) => (id === 'default' ? [{ id, label }, { id: 'acceptEdits', label: 'Accept edits' }] : [{ id, label }]));
+    const steps = modes.flatMap(({ set: _, ...step }) => (step.id === 'default' ? [step, { id: 'acceptEdits', label: 'Accept edits' }] : [step]));
     const mode = modes.find((m) => Object.entries(m.set).every(([id, value]) => current(id) === value));
     return [
       // settings of the agent's own that are none of ours (its `/allow-all`) are said as such, never as one that asks

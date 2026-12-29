@@ -1,7 +1,7 @@
 import { splitMessage } from './attachments.ts';
 import { expect, test } from 'vitest';
 import type { ChatCommand, Reference } from '../connection/protocol.ts';
-import { commandMatches, invokedCommand, joined, putWord, quoted, referencesIn, sendAction, splitQuote, tokenFor, wordAt } from './composing.ts';
+import { agentMatches, commandMatches, invokedCommand, joined, putWord, quoted, referencesIn, sendAction, splitQuote, tokenFor, wordAt } from './composing.ts';
 
 const command = (name: string, kind: 'skill' | 'command' = 'command', description = '') => ({ id: name, name, description, kind }) as ChatCommand;
 const session = (token: string, sessionId: string): Reference => ({ kind: 'session', token, sessionId });
@@ -44,4 +44,9 @@ test('what the button does', () => {
   expect(sendAction({ ...now, approval: true }, 'interrupt')).toBe('queue');
   expect(sendAction({ ...now, busy: false }, 'steer')).toBe('send');
   expect(sendAction({ ...now, written: false, busy: false, background: true }, 'steer')).toBe('stop');
+});
+
+test('only the agents that can take work are offered, and only when they are there', () => {
+  const agents = [['work', 'claude'], ['home', 'codex'], ['agy', 'agy'], ['open', 'opencode'], ['grok', 'grok']].map(([name, harness]) => ({ name: name!, harness: harness!, found: true }));
+  expect(agentMatches([...agents, { name: 'gone', harness: 'claude', found: false }], '').map(({ name }) => name)).toEqual(['work', 'home']);
 });

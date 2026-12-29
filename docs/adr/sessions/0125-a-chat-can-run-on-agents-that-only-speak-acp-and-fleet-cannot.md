@@ -20,7 +20,7 @@ An account of `providers.json` can name them, and only a chat runs it: the confi
 An agent gets an entry of its own after a real turn, an approval, a resume and the sessions MCP were tried with it, never from its documentation alone.
 The agent is always the real one; for Kilo, Goose and Qwen the model behind it was a script on this machine that answered what each try needed.
 
-One known only by its command is taken at its word: it gets the sessions MCP when it says it takes one over HTTP, the models it lists, and the steps `default` and `free`.
+One known only by its command is taken at its word: it gets the sessions MCP when it says it takes one over HTTP, the models it lists, and the steps `default`, `acceptEdits` and `free`.
 The instructions of the host, with the handoff of a session that changes agent, go before its first message.
 
 Carrier installs no agent and signs nobody in.

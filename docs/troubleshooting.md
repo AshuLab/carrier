@@ -22,7 +22,7 @@ Where to look: the panel in the terminal shows each epic's stage, its history, r
 
 | Symptom | Look at | Usual cause and what to do |
 |---------|---------|----------------------------|
-| "No provider on this Mac can take it" | Settings > Providers | A call needs a Claude or Codex account on this Mac: add one. Antigravity cannot take calls. |
+| "No provider on this Mac can take it" | Settings > Providers | A call needs a Claude or Codex account on this Mac: add one. The other agents cannot take calls. |
 | It does not hear you | Settings > Permissions, then Settings > Audio | Allow the microphone, and use Test the microphone to see which one listens. |
 | It hears itself or cuts by itself | Settings > Audio | Echo or noise reaches the microphone: use headphones, or pick another microphone. |
 | A model cannot be loaded | Settings > Calls > Voice and models | Its row says why: press Retry. If it goes on, delete the model and download it again; one that hears is deleted in Settings > Dictation, after dictation uses another. |

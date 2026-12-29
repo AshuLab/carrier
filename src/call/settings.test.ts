@@ -22,7 +22,7 @@ function settings(state = 'ready') {
   const parts = {
     host: {
       connection: { ask: async (_: string, { agent }: { agent: string }) => ({ options: [{ id: 'model', values: [{ id: `${agent}-fast`, label: 'Fast' }] }] }) },
-      catalog: { state: () => ({ offers: { agents: [agent('work'), agent('home'), agent('agy', 'agy')] } }) },
+      catalog: { state: () => ({ offers: { agents: [agent('work'), agent('home'), agent('agy', 'agy'), agent('open', 'opencode')] } }) },
     },
     audio: {
       refresh: async () => models(state),

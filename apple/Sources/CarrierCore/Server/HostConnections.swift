@@ -33,8 +33,10 @@ private let watchNetworkPath: NetworkWatch = { changed in
     /// This Mac, then each remote host in the order they were added.
     public private(set) var connections: [HostConnection] = []
 
-    /// A removed host whose permissions some servers kept, until the screen has told it (`remove`).
-    public var keptPermissions: KeptPermissions?
+    /// A removed host whose permissions some servers kept, until the screen has told it (`remove`, `toldKeptPermissions`).
+    public internal(set) var keptPermissions: KeptPermissions?
+    /// Those of the hosts removed meanwhile, each told after the one before.
+    @ObservationIgnored var keptWaiting: [KeptPermissions] = []
 
     @ObservationIgnored let registry: ServerRegistry
     @ObservationIgnored private let links: @Sendable (ServiceAddress) -> SessionsLink

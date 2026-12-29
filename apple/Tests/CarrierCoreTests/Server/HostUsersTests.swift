@@ -107,3 +107,20 @@ private let holds = #"[{"serverId":"\#(miniId)","name":"Mac mini","address":"ws:
     #expect(one.words(bundle: spanish.bundle, locale: spanish.locale) == "Lab no respondió, así que conserva cualquier permiso para usar Mac mini.")
     #expect(two.words(bundle: spanish.bundle, locale: spanish.locale) == "Lab y Studio no respondieron, así que conservan cualquier permiso para usar Mac mini.")
 }
+
+@MainActor @Test(.timeLimit(.minutes(1))) func twoHostsRemovedOneAfterTheOtherAreBothTold() async throws {
+    let linked = try Linked()
+    defer { linked.stop() }
+    let other = try linked.registry.add(name: "Old Mini", address: "ws://127.0.0.1:2", token: "", serverId: "1b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d")
+    // the connections follow the registry on their own
+    while linked.connections.connection(for: other.id.uuidString) == nil { try await Task.sleep(for: .milliseconds(5)) }
+    linked.lab.stop()
+    await linked.connections.remove(linked.mini).value
+    await linked.connections.remove(other).value
+    let first = try #require(linked.connections.keptPermissions)
+    #expect(first.host == "Mac mini" && first.servers.contains("Lab"))
+    await linked.connections.toldKeptPermissions().value
+    #expect(linked.connections.keptPermissions?.host == "Old Mini")
+    await linked.connections.toldKeptPermissions().value
+    #expect(linked.connections.keptPermissions == nil)
+}

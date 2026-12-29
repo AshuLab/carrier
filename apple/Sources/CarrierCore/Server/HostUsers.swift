@@ -59,7 +59,20 @@ extension HostConnections {
         guard let serverId, connections.allSatisfy({ HostChoice($0).serverId != serverId }) else { return Task {} }
         return Task {
             let kept = await askServers(about: serverId) { try await $0.removeAllowedHost(serverId) }.unasked
-            if kept.isEmpty == false { keptPermissions = KeptPermissions(host: record.name, servers: kept.map(\.name)) }
+            guard kept.isEmpty == false else { return }
+            let telling = KeptPermissions(host: record.name, servers: kept.map(\.name))
+            if keptPermissions == nil, keptWaiting.isEmpty { keptPermissions = telling } else { keptWaiting.append(telling) }
+        }
+    }
+
+    /// The person closed the notice of `keptPermissions`: the next one comes once its alert is gone, since an alert does not open over one that is closing.
+    @discardableResult
+    public func toldKeptPermissions() -> Task<Void, Never> {
+        guard keptPermissions != nil else { return Task {} }
+        keptPermissions = nil
+        return Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            if keptPermissions == nil, keptWaiting.isEmpty == false { keptPermissions = keptWaiting.removeFirst() }
         }
     }
 

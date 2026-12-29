@@ -52,9 +52,10 @@ extension View {
     public func readUsers(of record: ServerRecord, into users: Binding<HostUsers?>) -> some View {
         let serverId = HostConnections.shared.serverId(of: record)
         return task(id: serverId) {
+            users.wrappedValue = nil // rows of an earlier read could be removed while this one is on its way, and come back with it
             guard let serverId else { return }
             let read = await HostConnections.shared.users(of: serverId)
-            // a screen that went has cancelled the requests, which would read as servers that did not answer
+            // a screen that went, or a host that says another id now, has its own read
             if Task.isCancelled == false { users.wrappedValue = read }
         }
     }
@@ -63,7 +64,7 @@ extension View {
     public func keptPermissionsAlert() -> some View {
         let connections = HostConnections.shared
         let kept = connections.keptPermissions
-        return alert(kept?.title() ?? "", isPresented: Binding(get: { kept != nil }, set: { if $0 == false { connections.keptPermissions = nil } }), presenting: kept) { _ in
+        return alert(kept?.title() ?? "", isPresented: Binding(get: { kept != nil }, set: { if $0 == false { connections.toldKeptPermissions() } }), presenting: kept) { _ in
             Button(Copy.chatHostFailedOk()) {}
         } message: { kept in
             Text(kept.words())

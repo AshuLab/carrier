@@ -59,6 +59,7 @@ The app keeps that id with the host's record as soon as the host says it, so a h
 
 Removing a host takes it out of the app at once and then asks every other server to forget it, so a server that is down never holds it up.
 Those that did not answer are named in an alert on the page, "{host} was removed": they keep whatever permission they had.
+Hosts removed one after the other have an alert each.
 A host that stays linked under another entry (the same server at another address) keeps its permissions.
 The iPhone does the same from a host's page ([iPhone](../ios/servers.md#remote-hosts)).
 

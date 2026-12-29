@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { sessionsPlacesOf } from '../config/places.ts';
 import { connectControl } from '../terminal/cli/control-client.ts';
 import { FakeClock } from '../orchestration/fake.ts';
 import type { Machine } from '../doctor/detect.ts';
@@ -753,7 +754,7 @@ test('the host serves the sessions MCP to the conversation it opened: capabiliti
   const mcp = claude.opened[0]!.mcp!;
   expect(mcp).toMatchObject({ serverName: 'carrier-sessions', url: expect.stringMatching(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/) });
   const listed = (await (await callMcp(mcp, 'tools/list')).json()) as any;
-  expect(listed.result.tools.map((t: any) => t.name)).toEqual(['capabilities', 'session_read', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'project_list', 'session_create', 'session_send', 'session_stop', 'session_wait', 'html_show']); // a conversation in any mode may delegate
+  expect(listed.result.tools.map((t: any) => t.name)).toEqual(['capabilities', 'session_read', 'host_list', 'account_list', 'provider_run_start', 'provider_run_wait', 'provider_run_list', 'provider_run_stop', 'session_list', 'project_list', 'session_create', 'session_send', 'session_stop', 'session_wait', 'html_show']); // a conversation in any mode may delegate
   const called = (await (await callMcp(mcp, 'tools/call', { name: 'capabilities' })).json()) as any;
   expect(called.result.isError).toBe(false);
   expect(JSON.parse(called.result.content[0].text).session).toMatchObject({ id: session.id, agent: 'claude' });
@@ -780,6 +781,20 @@ test('a host whose MCP cannot bind keeps running: sessions open without it and s
   const { events } = (await client.request('events', { sessionId: session.id, limit: 50 })) as any;
   expect(events.map((e: any) => e.kind)).toEqual(['notice']);
   client.close();
+});
+
+test('the agents are given the hosts this server may use', async () => {
+  const serverId = '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d';
+  const allowed = sessionsPlacesOf(root).allowedHosts;
+  mkdirSync(dirname(allowed), { recursive: true });
+  writeFileSync(allowed, JSON.stringify({ hosts: [{ serverId, name: 'Mini', address: 'ws://127.0.0.1:1' }] }));
+  let view: Parameters<typeof startMcpServer>[0]['sessions'] | undefined;
+  const started = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: new FakeChatRunner() }, binaryFound: () => true, startMcp: async (args) => ((view = args.sessions), startMcpServer(args)) });
+  try {
+    expect(view!.hosts.find('Mini')).toMatchObject({ serverId });
+  } finally {
+    await started.stop();
+  }
 });
 
 /** A raw line client of the sessions socket: what it is sent, in order, notices and replies alike. */

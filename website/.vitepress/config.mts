@@ -140,7 +140,7 @@ export default defineConfig({
             { text: 'Attachments', link: '/mac/message-box/attachments' },
             { text: 'Pasted text and code blocks', link: '/mac/message-box/pasted-text-and-code' },
             { text: 'Commands', link: '/mac/message-box/commands' },
-            { text: 'Mention an agent or a session', link: '/mac/message-box/mentions' },
+            { text: 'Mention an agent, a session or a host', link: '/mac/message-box/mentions' },
             { text: 'Write while it works', link: '/mac/message-box/queue' },
           ],
         },
@@ -216,6 +216,7 @@ export default defineConfig({
           items: [
             { text: 'Add a remote host', link: '/mac/remote-hosts/add-remote-host' },
             { text: 'Work on another host', link: '/mac/remote-hosts/work-on-another-host' },
+            { text: 'Hand work to another host', link: '/mac/remote-hosts/hand-work-to-another-host' },
             { text: 'When a host is offline', link: '/mac/remote-hosts/offline' },
           ],
         },

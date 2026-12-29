@@ -171,6 +171,12 @@ Every user-visible change adds one line under `## [Unreleased]` in [CHANGELOG.md
 
 Everyone edits `## [Unreleased]`, so two branches often conflict there: keep both lines.
 
+## The public site
+
+Every user-visible change also checks [`website/`](website/AGENTS.md), the public site, in the same PR: whether a page says something that is no longer true, whether a page is missing, and whether the `sidebar` of `website/.vitepress/config.mts` lists it.
+The PR says which pages changed, or why none applies.
+When `website/` changed, `pnpm install && pnpm build` in that folder passes.
+
 ## Writing docs
 
 New or edited prose has one sentence per line.

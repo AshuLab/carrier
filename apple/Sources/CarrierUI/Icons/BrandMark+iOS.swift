@@ -10,7 +10,7 @@ public struct BrandMark: View {
     private static let svg = brandMarkURL().flatMap { try? String(contentsOf: $0, encoding: .utf8) }
 
     /// The mark as an image, read once.
-    static let image: UIImage? = svg.flatMap { SVGImage.image($0) }?.withRenderingMode(.alwaysTemplate)
+    public static let image: UIImage? = svg.flatMap { SVGImage.image($0) }?.withRenderingMode(.alwaysTemplate)
 
     /// The mark's four paths (wing, hull and two wakes), each an image of the whole drawing, so one over another is the mark: for a view that draws it big or moves its pieces.
     public static let pieces: [UIImage] = {

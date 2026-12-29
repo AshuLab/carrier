@@ -1,6 +1,6 @@
 # web/src/core
 
-The state and the rules of [the page](../../AGENTS.md), with no React and no browser API, a folder for each part of the app.
+The state and the rules of [the page](../../AGENTS.md), with no React and no browser API, one folder for each part.
 What the calls of phones use too is in [`src/client`](../../../src/client/AGENTS.md), in folders of the same names.
 `message/`, `chat/` and `fleet/` have guides of their own ([message](message/AGENTS.md), [chat](chat/AGENTS.md), [fleet](fleet/AGENTS.md)).
 

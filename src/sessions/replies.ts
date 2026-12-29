@@ -1,4 +1,5 @@
 import type { createUsage } from '../usage/service.ts';
+import type { createAllowedHosts } from './allowed-hosts.ts';
 import type { AttachmentConnection } from './attachment-uploads.ts';
 import type { getProjectIconImage, hostInfo, listDirectory, listProjects } from './browse.ts';
 import type { SubscribeReply } from './changes.ts';
@@ -27,6 +28,7 @@ export type EventsReply = Omit<ReturnType<LiveSessions['events']>, 'events'> & {
 /** The parts `startSessionsHost` gathers to answer, in the same order. */
 type Controls = Omit<LiveSessions, 'events' | 'open' | 'openPlan'> &
   ReturnType<typeof createUsage> &
+  ReturnType<typeof createAllowedHosts>['requests'] &
   Pick<ReturnType<typeof createDisk>, 'listProjectDisk'> &
   Omit<ReturnType<typeof createProjects>, 'stop'> &
   ReturnType<typeof providersRequests> &

@@ -15,10 +15,14 @@ export const draftOf = ({ workspace, worktree, branch, agent, options }: PlanReq
   options,
 });
 
-export const draftReference = (reference: Reference): DraftReference =>
-  reference.kind === 'session' ? { kind: 'session', sessionId: reference.sessionId, label: reference.token } : { kind: 'agent', agent: reference.agent, label: reference.token };
+export const draftReference = (reference: Reference): DraftReference => {
+  if (reference.kind === 'session') return { kind: 'session', sessionId: reference.sessionId, label: reference.token };
+  if (reference.kind === 'host') return { kind: 'host', serverId: reference.serverId, name: reference.name, label: reference.token };
+  return { kind: 'agent', agent: reference.agent, label: reference.token };
+};
 
-export const referenceOf = ({ kind, sessionId, agent, label: token }: DraftReference): Reference[] => {
+export const referenceOf = ({ kind, sessionId, agent, serverId, name, label: token }: DraftReference): Reference[] => {
   if (kind === 'session') return sessionId ? [{ kind, token, sessionId }] : [];
+  if (kind === 'host') return serverId && name ? [{ kind, token, serverId, name }] : [];
   return agent ? [{ kind, token, agent }] : [];
 };

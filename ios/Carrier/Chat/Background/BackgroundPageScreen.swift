@@ -22,7 +22,7 @@ struct BackgroundPageScreen: View {
 
     /// What the host lists as handed over by the open chat; a subagent's view launched none.
     private var handed: HandedOverLists {
-        model.openCall == nil ? HandedOverLists(of: model.key.id, in: servers.connections.connection(for: model.key.host)?.sessions?.active ?? []) : .empty
+        model.openCall == nil ? HandedOverLists(of: model.key.id, in: servers.connections.connection(for: model.key.host)?.sessions?.active ?? [], connections: servers.connections) : .empty
     }
 
     private var counts: BackgroundCounts {
@@ -100,14 +100,18 @@ struct BackgroundPageScreen: View {
     @ViewBuilder private func handedOver(_ items: HandedOverList, _ page: BackgroundPage) -> some View {
         if page.hasRunning {
             Section {
-                ForEach(items.running) { HandedOverPageRow(item: $0, host: model.key.host) { openSession(SessionKey(host: model.key.host, id: $0)) }.listRowBackground(Color.thought.opacity(0.1)) }
+                ForEach(items.running, id: \.rowId) { handedOverRow($0).listRowBackground(Color.thought.opacity(0.1)) }
             } header: { sectionLine(Copy.chatSectionRunning(count: items.running.count), running: true, action: nil) }
         }
         if page.hasEnded {
             Section {
-                ForEach(items.finished) { HandedOverPageRow(item: $0, host: model.key.host) { openSession(SessionKey(host: model.key.host, id: $0)) } }
+                ForEach(items.finished, id: \.rowId) { handedOverRow($0) }
             } header: { sectionLine(kind.endedTitle(count: items.finished.count), running: false, action: nil) }
         }
+    }
+
+    private func handedOverRow(_ item: HandedOver) -> some View {
+        HandedOverPageRow(item: item, host: item.place?.id ?? model.key.host) { openSession(SessionKey(host: item.place?.id ?? model.key.host, id: item.id)) }
     }
 
     private func open(_ subagent: Subagent) { openSubagent(SubagentRoute(model: model, call: subagent.id, levels: route.levels + 1)) }
@@ -274,29 +278,39 @@ private struct EndedProcessPageRow: View {
 private struct HandedOverPageRow: View {
     let item: HandedOver
     let host: String
-    let open: (String) -> Void
+    let open: () -> Void
 
     private var name: String { item.title.isEmpty ? Copy.chatReferenceUntitled() : item.title }
+    private var opens: Bool { HostPlace.opens(item.place) }
 
     var body: some View {
-        Button { open(item.id) } label: {
-            HStack(spacing: Tokens.Space.s10) {
-                AccountMark(account: item.agent, host: host, size: 22).frame(width: 34, height: 34)
-                VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                    Text(name).scaledFont(16, weight: item.state.running ? .bold : .semibold).lineLimit(1)
-                    Text(ProviderIdentityStore.shared.shortName(of: item.agent, host: host)).scaledFont(13).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer(minLength: Tokens.Space.s8)
-                pill
-                Glyph(.chevronRight, size: 12).foregroundStyle(.tertiary)
+        Group {
+            if opens {
+                Button(action: open) { line.contentShape(Rectangle()) }.buttonStyle(.plain)
+            } else {
+                line
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .opacity(item.state.running ? 1 : 0.62)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([item.agent, name, item.state.words()].joined(separator: ", "))
-        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(item.spoken(name: name))
+        .accessibilityAddTraits(opens ? .isButton : [])
+    }
+
+    private var line: some View {
+        HStack(spacing: Tokens.Space.s10) {
+            HandedOverMark(item: item, host: host, size: 22).frame(width: 34, height: 34)
+            VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+                Text(name).scaledFont(16, weight: item.state.running ? .bold : .semibold).lineLimit(1)
+                HStack(spacing: Tokens.Space.s6) {
+                    if let place = item.place { HostTag(place) }
+                    if item.agent.isEmpty == false { Text(ProviderIdentityStore.shared.shortName(of: item.agent, host: item.place?.id ?? host)).scaledFont(13).foregroundStyle(.secondary).lineLimit(1) }
+                }
+            }
+            Spacer(minLength: Tokens.Space.s8)
+            pill
+            if opens { Glyph(.chevronRight, size: 12).foregroundStyle(.tertiary) }
+        }
     }
 
     @ViewBuilder private var pill: some View {

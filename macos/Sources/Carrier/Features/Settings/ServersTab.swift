@@ -26,6 +26,7 @@ struct ServersTabView: View {
             .below { if rows.isEmpty == false { Button { adding = true } label: { Text(Copy.serversAddHost()) }.buttonStyle(CarrierButtonStyle()) } }
         }
         .onAppear { choices = ServerRegistry.shared.choices }
+        .keptPermissionsAlert()
         .sheet(isPresented: $adding) {
             AddRemoteHostSheet { choices = ServerRegistry.shared.choices }.themed()
         }

@@ -145,6 +145,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var listeners: [NWConnection] = []
     /// The connections that asked to be told when a session's conversation changes, with the sessions each follows (`subscribe`'s `sessionIds`).
     private var followers: [(connection: NWConnection, ids: Set<String>)] = []
+    /// What `allowHost` kept, after those of the host's `allowedHosts` in `hosts.json`, under `lock`.
+    private var allowedHosts: [[String: Any]] = []
     /// The revision of the list: `subscribe` says 1, each mark makes the next.
     private var revision = 1
     /// What is chosen for the calls of phones (FixtureHosts+Call.swift), under `lock`.
@@ -208,6 +210,7 @@ private final class FixtureHostServer: @unchecked Sendable {
     init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any] = [:], helloDelay: TimeInterval, protocolVersion: Int = 3) throws {
         self.sessions = sessions
         self.book = book
+        allowedHosts = book["allowedHosts"] as? [[String: Any]] ?? []
         projectPages = FixtureProjectPages(book: book)
         self.name = name
         self.serverId = serverId
@@ -266,7 +269,8 @@ private final class FixtureHostServer: @unchecked Sendable {
     /// `open`: the session of the plan joins the list at once, working with its first message, and the clients that follow the list are told it changed.
     private func openSession(_ connection: NWConnection, id: Int, plan: [String: Any]?) {
         let opened = FixtureNewSession.session(for: plan ?? [:], book: book, agents: agentList, id: id)
-        guard let session = opened.session else { return say(connection, opened.refusal) }
+        guard var session = opened.session else { return say(connection, opened.refusal) }
+        session["fixtureReferences"] = plan?["references"]
         let (rev, told) = lock.withLock { () -> (Int, [NWConnection]) in sessions.insert(session, at: 0); revision += 1; return (revision, listeners) }
         say(connection, FixtureNewSession.line(id, ["session": session, "options": [Any]()]))
         for listener in told { say(listener, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) }
@@ -339,6 +343,9 @@ private final class FixtureHostServer: @unchecked Sendable {
                 case "deletePreview":
                     let ids = (request["sessionIds"] as? [String] ?? []).map { #"{"sessionId":"\#($0)","worktree":null}"# }.joined(separator: ",")
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"sessions":[\#(ids)]}}"#)
+                case "allowedHosts", "allowHost", "removeAllowedHost":
+                    guard let reply = lock.withLock({ FixtureServer.allowedHosts(request, in: &allowedHosts, cannotReach: book["cannotReach"] as? [String] ?? []) }) else { break }
+                    say(connection, reply.refusal.map { FixtureNewSession.refused(id, $0.code, $0.text) } ?? FixtureNewSession.line(id, ["hosts": reply.hosts]))
                 case "offers":
                     let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)

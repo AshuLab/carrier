@@ -11,6 +11,16 @@ public struct HandedOver: Equatable, Identifiable {
     /// Its title, which for a provider run is the first line of its task; empty when the host has none.
     public let title: String
     public let state: DelegationState
+    /// The other host it lives on; nil for one of the chat's host.
+    public var place: HostPlace? = nil
+
+    /// Ids repeat across hosts, so a list tells its rows apart by both.
+    public var rowId: String { "\(place?.name ?? "")/\(id)" }
+
+    /// What VoiceOver says of the row, with its title or `name` for one with none.
+    public func spoken(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        [agent.isEmpty ? nil : agent, name, place.map { Copy.chatReferenceOnHost(host: $0.name, bundle: bundle, locale: locale) }, state.words(bundle: bundle, locale: locale)].compactMap { $0 }.joined(separator: ", ")
+    }
 }
 
 /// What a header segment draws and its popover lists: the running ones (working, preparing, or asking for the person) and the finished ones, each in the order they were handed over.
@@ -60,8 +70,14 @@ public struct HandedOverLists: Equatable {
     public let runs: HandedOverList
     public let sessions: HandedOverList
 
-    /// Reads them from the host's sessions: the runs are the children `session` lists, the created sessions those of `sessions` whose creator is `sessionId`.
-    public init(of sessionId: String, in sessions: [SessionRecord]) {
+    /// With what the linked hosts list (`sessionsOf` a host), for the sessions it created on them.
+    @MainActor public init(of sessionId: String, in sessions: [SessionRecord], connections: HostConnections) {
+        self.init(of: sessionId, in: sessions, linked: connections.shown.map(HostChoice.init)) { connections.connection(for: $0)?.sessions?.active ?? [] }
+    }
+
+    /// Reads them from the host's sessions: the runs are the children `session` lists, the created sessions those of `sessions` whose creator is `sessionId` and those the session says it has working on other hosts.
+    /// One of those is read from its own host when this device links it; else it shows only while the session's host watches for its answer.
+    public init(of sessionId: String, in sessions: [SessionRecord], linked: [HostChoice] = [], sessionsOf: (String) -> [SessionRecord] = { _ in [] }) {
         func state(_ state: SessionRecord.State, outcome: SessionRecord.Outcome?, preparation: SessionRecord.Preparation? = nil) -> DelegationState {
             // a session whose preparation failed is idle, with its task never begun; one that is being prepared (or restored) has not ended
             if preparation == .failed { return .failed }
@@ -72,13 +88,22 @@ public struct HandedOverLists: Equatable {
             case .idle: outcome == .error ? .failed : outcome == .interrupted ? .interrupted : .done
             }
         }
-        let runs = sessions.first { $0.id == sessionId }?.children.map {
+        let creator = sessions.first { $0.id == sessionId }
+        let runs = creator?.children.map {
             HandedOver(id: $0.id, agent: $0.agent, title: $0.title ?? "", state: state($0.state, outcome: $0.lastOutcome))
         } ?? []
         let created = sessions.filter { $0.createdBySessionId == sessionId }.sorted { $0.createdAt < $1.createdAt }.map {
             HandedOver(id: $0.id, agent: $0.agent, title: $0.title ?? "", state: state($0.state, outcome: $0.lastOutcome, preparation: $0.preparation))
         }
-        self.init(runs: HandedOverList(items: runs), sessions: HandedOverList(items: created))
+        let away = (creator?.createdElsewhere ?? []).compactMap { made -> HandedOver? in
+            let there = linked.first { $0.serverId == made.serverId }.flatMap { host in sessionsOf(host.id).first { $0.id == made.sessionId } }
+            guard there != nil || made.awaited else { return nil }
+            return HandedOver(
+                id: made.sessionId, agent: there?.agent ?? "", title: there?.title ?? made.title,
+                state: there.map { state($0.state, outcome: $0.lastOutcome, preparation: $0.preparation) } ?? .working,
+                place: HostPlace(serverId: made.serverId, name: made.host, own: "", linked: linked))
+        }
+        self.init(runs: HandedOverList(items: runs), sessions: HandedOverList(items: created + away))
     }
 
     init(runs: HandedOverList, sessions: HandedOverList) {

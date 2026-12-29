@@ -267,3 +267,29 @@ private func ended(_ id: Int, _ call: String, _ output: [String], status: String
     #expect(groups[3].calls.map(\.status) == [.ok, .ok, .failed] && groups[3].failed == 1)
     #expect(groups[3].summary(bundle: english.bundle, locale: english.locale) == "2 thoughts · 3 sessions read")
 }
+
+@Test func aDraftKeepsAHostsTag() throws {
+    let host = MessageReference.host("0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d", name: "Mac mini", token: "@Mac mini")
+    let record = SessionDraftRecord(text: "on @Mac mini", references: [DraftReferenceRecord(host)])
+    let read = try JSONDecoder().decode(SessionDraftRecord.self, from: JSONEncoder().encode(record))
+    #expect(read.references.map(\.messageReference) == [host])
+    #expect(sentReferences(in: read.text, picked: read.references.map(\.messageReference)) == [host])
+}
+
+@MainActor @Test func aHostsTagNamesItAsTheDeviceHasItNowAndAsItWasSentWhereItDoesNot() throws {
+    let registry = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), thisMac: false)
+    let studio = try registry.add(name: "Studio", address: "ws://127.0.0.1:1", token: "", icon: .desktop, serverId: "studio-id").id.uuidString
+    let catalog = ReferenceCatalog(host: studio, connections: HostConnections(registry: registry))
+    let linked = catalog.hostTag(.host("studio-id", name: "Old name", token: "@Old name"))
+    #expect(linked.name == "Studio" && linked.icon == .desktop)
+    let unlinked = catalog.hostTag(.host("elsewhere", name: "Mac mini", token: "@Mac mini"))
+    #expect(unlinked.name == "Mac mini" && unlinked.icon == .server)
+}
+
+@MainActor @Test func aMessageOnItsWayNamesWhatWasSentWithIt() {
+    let chat = ConversationModel(hosts: { _ in nil }, key: SessionKey(host: "studio", id: "s"))
+    let tags = [MessageReference.host("elsewhere", name: "Mac mini", token: "@Mac mini")]
+    chat.sentTags = tags
+    #expect(chat.mention(of: "outgoing")?.references == tags && chat.mention(of: "first-message")?.references == tags)
+    #expect(chat.mention(of: "e4") == nil)
+}

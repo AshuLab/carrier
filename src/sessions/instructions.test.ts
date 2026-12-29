@@ -56,6 +56,12 @@ test('session_create opens in the named project, or as before when none is named
   expect(project).toContain('or as another scratch session when this one is a scratch session');
 });
 
+test('the instructions tell the agent to check a whole request before it starts, to propose and wait, and never to change the host or the account', () => {
+  const text = chatInstructions({ mcp: true });
+  for (const words of ['`host_list`: this host and the other ones', 'check every part of it (host, account, model, project)', 'before you start the first', 'propose what could be done instead and wait', 'never change the host or the account by yourself']) expect(text).toContain(words);
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('host_list');
+});
+
 test('the instructions name none of the old tools', () => {
   const old = ['delegate_start', 'delegate_wait', 'delegate_list', 'delegate_cancel', '`agents`', '`sessions`'];
   for (const text of [chatInstructions({ mcp: true }), chatInstructions({ mcp: true, child: true })]) for (const name of old) expect(text).not.toContain(name);
@@ -85,4 +91,14 @@ test('the session of a call is told to speak, after what the person asks of ever
 test('a session is told it can show HTML pages only when it has the tool: not a delegated one, nor a call', () => {
   expect(chatInstructions({ mcp: true })).toContain('show it with `html_show`');
   for (const without of [{ mcp: false }, { mcp: true, child: true }, { mcp: true, call: true }]) expect(chatInstructions(without)).not.toContain('html_show');
+});
+
+test('the instructions say how to create on another host, to say when work is not pushed, to ask before pushing and never push by itself, and to name the branch or pull request', () => {
+  const text = chatInstructions({ mcp: true });
+  for (const words of ['`session_create` with `host`', '`project_list` with that `host`', 'when the task is about work that is not pushed, say so before you start and ask whether to push it, never push by yourself', 'name the branch or pull request in the task', 'Its answer comes back by itself as a wake', 'never wait or poll for it']) expect(text).toContain(words);
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('pushed');
+  const create = mcpTools.find((tool) => tool.name === 'session_create')!;
+  expect(create.description).toContain('From another host the answer comes back the same way');
+  expect(create.description).toContain('never wait or poll for it');
+  expect(mcpTools.find((tool) => tool.name === 'host_list')!.description).toContain('session_create takes one of them as host');
 });

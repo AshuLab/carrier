@@ -7,6 +7,7 @@ struct MessageBox<Selects: View>: View {
     @Environment(\.textScale) private var textScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.promptDraftOrigin) var draftOrigin
+    @Environment(HostPermissions.self) private var hostPermissions: HostPermissions?
     @Binding var text: String
     /// The files dropped on the box, which go with the next message as paths under it: the session's, so they are still there when the person comes back to it.
     /// The long texts pasted into it are in `text`, cards in the place they were pasted.
@@ -66,6 +67,8 @@ struct MessageBox<Selects: View>: View {
     var stop: () -> Void = {}
     @ViewBuilder var selects: () -> Selects
     @State private var sent = 0
+    /// The send that waits while a host the message names is tried: the box is held meanwhile.
+    @State private var clearing: Task<Void, Never>?
     @State var highlighted = 0
     @State var tab = 0
     @State var closedWord: SuggestionWord?
@@ -174,6 +177,9 @@ struct MessageBox<Selects: View>: View {
                             .onExitCommand { _ = dictation.cancel(ownedBy: dictationOwner) }
                             .popover(isPresented: $microphoneBlocked, arrowEdge: .top) { blockedPopover }
                     }
+                    if clearing != nil {
+                        ProgressView().controlSize(.small).help(Copy.chatHostTrying()).accessibilityLabel(Copy.chatHostTrying())
+                    }
                     button
                 }
             }
@@ -206,6 +212,9 @@ struct MessageBox<Selects: View>: View {
             }
         }
         .onChange(of: folderRefusal) { attachNotice = nil }
+        // a send that waits belongs to the box as it was: another session or host, or a box that may not send, keeps the message
+        .onChange(of: [host, sessionId ?? "", dictationOwner]) { letGo() }
+        .onChange(of: canSend) { _, now in if now == false { letGo() } }
         // a walk that ends by typing keeps the message being edited with its files and texts, and what the box held before is added after them
         .onChange(of: walk.walking) { _, walking in
             guard walking == false else { return }
@@ -221,6 +230,7 @@ struct MessageBox<Selects: View>: View {
         }
         // switching session: the box of the one left stops listening and keeps what it heard
         .onDisappear {
+            letGo()
             dictation.stop(ownedBy: dictationOwner)
             // a walk left under way would leave the message of the walk as the session's draft: what was typed comes back
             if let draft = walk.cancel() { leaveWalk(with: draft) }
@@ -273,7 +283,7 @@ struct MessageBox<Selects: View>: View {
 
     private func handle(_ key: CommandTextView.Key) -> Bool {
         let open = openWord
-        let rows = suggestions
+        let rows = selectable
         let marked = min(highlighted, rows.count - 1)
         switch key {
         case .send:
@@ -283,7 +293,7 @@ struct MessageBox<Selects: View>: View {
             take(rows[marked])
         case .nextTab:
             guard let open else { return false }
-            showTab((tab + 1) % open.tabs.count)
+            showTab((tab + 1) % open.tabs(hosts: offersHosts).count)
         case .up:
             guard marked >= 0 else { return false }
             highlighted = max(0, marked - 1)
@@ -297,9 +307,29 @@ struct MessageBox<Selects: View>: View {
         return true
     }
 
-    /// Enter and the button: sends, and makes the arrow bounce when there is something to send.
+    /// Enter and the button. A message that names a host may first ask the person (`HostPermissions`).
     private func fire() {
-        guard sendAllowed || turn.running, waitingForFiles == false else { return }
+        guard sendAllowed || turn.running, waitingForFiles == false, clearing == nil else { return }
+        guard ready, boxMessage.references.contains(where: { $0.kind == .host }), let hostPermissions else { return goOut() }
+        clearing = Task {
+            let goes = await hostPermissions.clear(on: host, box: { boxMessage }, dropHosts: { picked?.wrappedValue.removeAll { $0.kind == .host } })
+            // a cancelled one was let go of already, and `clearing` may be a newer send's
+            if Task.isCancelled == false { clearing = nil }
+            if goes { goOut() }
+        }
+    }
+
+    private var boxMessage: BoxMessage {
+        BoxMessage(text: text, references: sentReferences(in: text, picked: picked?.wrappedValue ?? []), files: attachments.map(\.id), ready: ready && (sendAllowed || turn.running), quote: quote?.wrappedValue)
+    }
+
+    private func letGo() {
+        clearing?.cancel()
+        clearing = nil
+    }
+
+    /// Sends, and makes the arrow bounce when there is something to send.
+    private func goOut() {
         // the walk ends with the send: what the box held before it comes back once the message is on its way, so the draft's files and texts are not lost
         let heldDraft = held
         walk.reset()
@@ -331,8 +361,8 @@ struct MessageBox<Selects: View>: View {
 
     private var button: some View {
         SendButton(
-            turn: turn, written: canSend || attachments.isEmpty == false, canSend: ready && sendAllowed, sends: sent,
-            sendHelp: waitingForFiles ? Copy.chatSendUploading() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩"),
+            turn: turn, written: canSend || attachments.isEmpty == false, canSend: ready && sendAllowed && clearing == nil, sends: sent,
+            sendHelp: clearing != nil ? Copy.chatHostTrying() : waitingForFiles ? Copy.chatSendUploading() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩"),
             send: fire, stop: stop)
     }
 }

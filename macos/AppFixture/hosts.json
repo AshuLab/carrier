@@ -120,9 +120,11 @@
   {
    "name": "Mac Studio",
    "icon": "desktop",
+   "serverId": "5e1f0000-0000-4000-8000-000000000002",
    "color": "purple",
    "offers": {
     "scratch": true,
+    "allowedHosts": true,
     "agents": [
      { "name": "claude", "harness": "claude", "account": "studio-work", "found": true },
      { "name": "codex", "harness": "codex", "account": "codex", "found": true }
@@ -263,7 +265,10 @@
   {
    "name": "build-box",
    "icon": "server",
+   "serverId": "5e1f0000-0000-4000-8000-000000000003",
+   "allowedHosts": [{"serverId": "5e1f0000-0000-4000-8000-000000000002", "name": "Mac Studio", "address": "ws://127.0.0.1:1", "hasToken": false}],
    "offers": {
+    "allowedHosts": true,
     "agents": [
      { "name": "claude", "harness": "claude", "account": "claude", "found": true },
      { "name": "gemini", "harness": "claude", "account": "gemini", "found": true }

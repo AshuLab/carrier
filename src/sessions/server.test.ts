@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
 import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
+import { createAllowedHosts } from './allowed-hosts.ts';
 import { editSessionsSettings, getSessionsSettings } from './config.ts';
+import { FakeRemoteHost } from './fake.ts';
 import { engineRequests, type EngineSetupHost } from './engine-requests.ts';
 import { skillRequests } from './skill-requests.ts';
 import { createSkills } from '../harnesses/skills.ts';
@@ -49,7 +51,7 @@ const harness = () => createSkills({ home: userHome(), folder: home(), now: () =
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
-  offers: () => ({ rev: offersRevNow, scratch: true, keepBackground: true, steer: true, agents: [], accounts: [] }),
+  offers: () => ({ rev: offersRevNow, scratch: true, keepBackground: true, steer: true, allowedHosts: true, createSession: true, agents: [], accounts: [] }),
   harnessModels: async ({ harness }) => {
     if (harness === 'agy' && modelsRefusal) throw new ChatRefused(modelsRefusal, 'The models of agy could not be listed', { harness });
     return { harness, models: [{ id: 'fam-low', label: 'Fam (Low)' }] };
@@ -184,6 +186,9 @@ const controls = (): ChatControls => ({
     return { args };
   },
   // the real writing code, over a scratch Carrier folder
+  ...createAllowedHosts({ folder: home(), connect: remoteHost.connect }).requests,
+  createSession: async (args) => ({ args }),
+  firstTasks: (args) => ({ args }),
   getSessionsSettings: () => getSessionsSettings(home()),
   editSessionsSettings: ({ changes }) => editSessionsSettings(changes, home()),
   ...providersRequests(home()),
@@ -201,6 +206,8 @@ const controls = (): ChatControls => ({
   setProjectsFolder: (args) => projectEdits.setProjectsFolder(args, home()),
 });
 let refuseBulkTitles = false;
+// the other host `allowHost` tries
+let remoteHost = new FakeRemoteHost();
 // the revision the fake `offers` answers and the change hub says now
 let offersRevNow = 'r1';
 // the revision the change hub says the projects have now
@@ -214,6 +221,7 @@ let watchedChanges: string[][];
 let hub: ChangeHub;
 async function open({ stop = async () => {}, clients = noClients, send, list }: { stop?: () => Promise<void>; clients?: typeof noClients; send?: ChatControls['send']; list?: ChatControls['list'] } = {}) {
   refuseBulkTitles = false;
+  remoteHost = new FakeRemoteHost();
   const ofThis = { cursors: {} as Record<string, number>, watched: [] as string[][] }; // a connection of the last test that closes late says so to its own hub
   [cursors, watchedChanges] = [ofThis.cursors, ofThis.watched];
   offersRevNow = 'r1';
@@ -1207,7 +1215,7 @@ describe('subscribe and the notices (ADR 0076)', () => {
   test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
     await open();
     const c = await client();
-    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, keepBackground: true, steer: true, agents: [], accounts: [] } });
+    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', scratch: true, keepBackground: true, steer: true, allowedHosts: true, createSession: true, agents: [], accounts: [] } });
     expect(await c.ask('{"id":2,"cmd":"subscribe","offers":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
     offersRevNow = 'r2';
     hub.offersChanged();
@@ -1255,7 +1263,7 @@ describe('subscribe and the notices (ADR 0076)', () => {
     const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-offers.json', import.meta.url)), 'utf8'));
     expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
     expect(sessionsRequest.safeParse(fixture.subscribe).success).toBe(true);
-    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'keepBackground', 'rev', 'scratch', 'steer']);
+    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'allowedHosts', 'createSession', 'keepBackground', 'rev', 'scratch', 'steer']);
     expect(typeof fixture.reply.data.rev).toBe('string');
     expect(fixture.reply.data.scratch).toBe(true);
     expect(fixture.reply.data.steer).toBe(true);
@@ -1358,5 +1366,72 @@ test('tellCall takes the call and one to four sessions, and nothing else', async
   expect(await c.ask(`{"id":1,"cmd":"tellCall","sessionId":"${uuid}","about":["${uuid}"]}`)).toEqual({ id: 1, ok: true, data: { told: true } });
   for (const about of ['[]', '["../x"]', `"${uuid}"`, JSON.stringify(Array(5).fill(uuid))]) {
     expect(await c.ask(`{"id":2,"cmd":"tellCall","sessionId":"${uuid}","about":${about}}`), about).toEqual({ id: 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+  }
+});
+
+test('allowHost keeps a host across a restart, a second time replaces it, removeAllowedHost takes it out, and no reply or log line holds its token', async () => {
+  const token = 'c0ffee'.repeat(10);
+  const logged: string[] = [];
+  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level).mockImplementation((...args) => void logged.push(args.join(' '))));
+  const replies: unknown[] = [];
+  const serverId = remoteHost.serverId;
+  const allow = { cmd: 'allowHost', name: 'Mac mini', address: 'ws://mac-mini.tail1234.ts.net:47770', serverId, token };
+  const golden: Record<string, { request: object; reply: unknown }> = {};
+  let c: Awaited<ReturnType<typeof client>>;
+  const ask = async (name: string, request: object) => {
+    const { id: _, ...reply } = await c.ask(JSON.stringify({ id: 1, ...request }));
+    replies.push(reply);
+    golden[name] = { request, reply };
+    return reply;
+  };
+  await open();
+  c = await client();
+  expect((await ask('empty', { cmd: 'allowedHosts' })).data).toEqual({ hosts: [] });
+  await ask('allow', allow);
+  expect(remoteHost.targets).toEqual([{ address: allow.address, token }]);
+  closers.pop()!();
+  await open(); // a new service over the same folder
+  c = await client();
+  expect((await ask('list', { cmd: 'allowedHosts' })).data.hosts).toEqual([{ serverId, name: 'Mac mini', address: allow.address, hasToken: true }]);
+  const { token: _, ...open2 } = allow;
+  expect((await ask('again', { ...open2, name: 'Studio', address: 'ws://127.0.0.1:47771' })).data.hosts).toEqual([{ serverId, name: 'Studio', address: 'ws://127.0.0.1:47771', hasToken: false }]);
+  await ask('allow', allow);
+  remoteHost.unreachable = 'token';
+  expect(await ask('refused', allow)).toMatchObject({ ok: false, code: 'host.token' });
+  for (const bad of [{ ...allow, extra: 1 }, { ...allow, serverId: 'mini' }, { ...allow, name: '' }, { ...allow, token: '' }, { cmd: 'allowedHosts', token }, { cmd: 'removeAllowedHost' }]) {
+    const reply = await c.ask(JSON.stringify({ id: 1, ...bad }));
+    expect(reply, JSON.stringify(bad)).toMatchObject({ ok: false, code: 'request.invalid' });
+    replies.push(reply);
+  }
+  expect((await ask('remove', { cmd: 'removeAllowedHost', serverId })).data).toEqual({ hosts: [] });
+  writeFileSync(sessionsPlacesOf(home()).allowedHosts, `{"hosts":"${token}"`);
+  const { id: __, ...unreadable } = await c.ask('{"id":1,"cmd":"allowedHosts"}');
+  expect(unreadable).toMatchObject({ ok: false, code: 'host.listUnreadable' });
+  for (const spy of spies) spy.mockRestore();
+  expect(JSON.stringify([replies, unreadable])).not.toContain(token);
+  expect(logged.join('\n')).not.toContain(token);
+  // what the app sends and reads (apple/Tests/CarrierCoreTests/Connection/AllowedHostsTests.swift); UPDATE_FIXTURES=1 rewrites it
+  const json = `${JSON.stringify(golden, null, 2)}\n`;
+  const file = fileURLToPath(new URL('../../apple/Tests/Fixtures/chat-allowed-hosts.json', import.meta.url));
+  if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
+  expect(json).toBe(readFileSync(file, 'utf8'));
+});
+
+test('createSession takes what another host asks to create and nothing else', async () => {
+  await open();
+  const c = await client();
+  const request = { task: 'do it', account: 'claude', model: 'opus', effort: 'high', project: 'App', repository: 'acme/app.web', origin: { serverId: remoteHost.serverId, sessionId: '33333333-3333-4333-8333-333333333333' }, requestId: 'r1' };
+  expect(await c.ask(JSON.stringify({ id: 1, cmd: 'createSession', ...request }))).toEqual({ id: 1, ok: true, data: { args: request } });
+  for (const bad of [{ options: { permissionMode: 'auto' } }, { folder: '/x' }, { origin: { serverId: 'mini', sessionId: 's' } }, { requestId: '' }, { account: undefined }, { repository: 'https://user:secret@github.com/acme/app' }, { repository: 'acme/app?token=x' }, { repository: `acme/${'a'.repeat(200)}` }]) {
+    expect(await c.ask(JSON.stringify({ id: 2, cmd: 'createSession', ...request, ...bad })), JSON.stringify(bad)).toMatchObject({ ok: false, code: 'request.invalid' });
+  }
+});
+
+test('firstTasks takes the ids of the sessions another host asks about and nothing else', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"firstTasks","sessionIds":["a","b"]}')).toEqual({ id: 1, ok: true, data: { args: { sessionIds: ['a', 'b'] } } });
+  for (const bad of [{ sessionIds: [] }, { sessionIds: 'a' }, { sessionIds: [''] }, { sessionIds: ['x'.repeat(101)] }, { sessionIds: Array(1001).fill('a') }, { sessionIds: ['a'], answer: 'x' }]) {
+    expect(await c.ask(JSON.stringify({ id: 2, cmd: 'firstTasks', ...bad })), JSON.stringify(bad).slice(0, 80)).toMatchObject({ ok: false, code: 'request.invalid' });
   }
 });

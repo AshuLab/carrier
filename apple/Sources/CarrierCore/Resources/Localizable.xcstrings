@@ -9938,6 +9938,40 @@
         }
       }
     },
+    "chatDoingAccounts %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listing the accounts of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listando las cuentas de %1$@"
+          }
+        }
+      }
+    },
+    "chatDoingHosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listing the hosts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listando los hosts"
+          }
+        }
+      }
+    },
     "chatDoingOn.edit %@": {
       "extractionState": "manual",
       "localizations": {
@@ -10019,6 +10053,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ejecutando %1$@"
+          }
+        }
+      }
+    },
+    "chatDoingProjects %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listing the projects of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listando los proyectos de %1$@"
           }
         }
       }
@@ -11060,6 +11111,23 @@
         }
       }
     },
+    "chatHandOverPermissionsHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The default for new sessions of that account on that host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los predeterminados de las sesiones nuevas de esa cuenta en ese host"
+          }
+        }
+      }
+    },
     "chatHandOverPermissionsRun": {
       "extractionState": "manual",
       "localizations": {
@@ -11226,6 +11294,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ continúa a partir de una selección de los mensajes de arriba y puede leer el resto. El razonamiento y los resultados de las herramientas no se trasladaron."
+          }
+        }
+      }
+    },
+    "chatHostAllow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir"
+          }
+        }
+      }
+    },
+    "chatHostAllowMessage %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents on %1$@ get full use of %2$@, with the permissions set there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los agentes de %1$@ tendrán uso completo de %2$@, con los permisos configurados allí."
+          }
+        }
+      }
+    },
+    "chatHostAllowTitle %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let agents on %1$@ use %2$@?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Permitir que los agentes de %1$@ usen %2$@?"
+          }
+        }
+      }
+    },
+    "chatHostCancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "chatHostFailedOk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "chatHostFailedTitle %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents on %1$@ can’t use %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los agentes de %1$@ no pueden usar %2$@"
+          }
+        }
+      }
+    },
+    "chatHostSendWithout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send Without Access"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar sin acceso"
+          }
+        }
+      }
+    },
+    "chatHostTrying": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking access to the host…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando el acceso al host…"
           }
         }
       }
@@ -13127,6 +13331,84 @@
         }
       }
     },
+    "chatReachAccountCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg account"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg accounts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg cuenta"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg cuentas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatReachAccounts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List accounts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listar cuentas"
+          }
+        }
+      }
+    },
     "chatReachFolded": {
       "extractionState": "manual",
       "localizations": {
@@ -13157,6 +13439,84 @@
           "stringUnit": {
             "state": "translated",
             "value": "una sesión que ya no está"
+          }
+        }
+      }
+    },
+    "chatReachHostCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg host"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hosts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg host"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg hosts"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatReachHosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List hosts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listar hosts"
           }
         }
       }
@@ -13239,6 +13599,23 @@
         }
       }
     },
+    "chatReachNoProgram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encuentra el programa"
+          }
+        }
+      }
+    },
     "chatReachNoSessions": {
       "extractionState": "manual",
       "localizations": {
@@ -13252,6 +13629,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ninguna otra sesión"
+          }
+        }
+      }
+    },
+    "chatReachNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
+          }
+        }
+      }
+    },
+    "chatReachNotUsable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot be used"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede usar"
           }
         }
       }
@@ -13273,6 +13684,23 @@
         }
       }
     },
+    "chatReachOtherVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another version"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra versión"
+          }
+        }
+      }
+    },
     "chatReachPreparing": {
       "extractionState": "manual",
       "localizations": {
@@ -13286,6 +13714,84 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preparando"
+          }
+        }
+      }
+    },
+    "chatReachProjectCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg project"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg projects"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg proyecto"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg proyectos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatReachProjects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List projects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listar proyectos"
           }
         }
       }
@@ -13538,6 +14044,23 @@
         }
       }
     },
+    "chatReferenceAnotherHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro host"
+          }
+        }
+      }
+    },
     "chatReferenceNoEffort": {
       "extractionState": "manual",
       "localizations": {
@@ -13551,6 +14074,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este modelo no tiene niveles de razonamiento"
+          }
+        }
+      }
+    },
+    "chatReferenceOnHost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "en %1$@"
           }
         }
       }
@@ -13585,6 +14125,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enviado desde %1$@"
+          }
+        }
+      }
+    },
+    "chatReferenceSentFromElsewhere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent from a session on another host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado desde una sesión en otro host"
+          }
+        }
+      }
+    },
+    "chatReferenceSentFromHost %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent from %1$@ on %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado desde %1$@ en %2$@"
+          }
+        }
+      }
+    },
+    "chatReferenceSentFromSessionOn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent from a session on %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviado desde una sesión en %1$@"
           }
         }
       }
@@ -15987,6 +16578,40 @@
         }
       }
     },
+    "chatSuggestionsHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host remoto"
+          }
+        }
+      }
+    },
+    "chatSuggestionsHosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosts"
+          }
+        }
+      }
+    },
     "chatSuggestionsKeyClose": {
       "extractionState": "manual",
       "localizations": {
@@ -16085,6 +16710,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ningún agente ni sesión coincide"
+          }
+        }
+      }
+    },
+    "chatSuggestionsNoReferenceOrHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No agent, session or host matches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún agente, sesión ni host coincide"
           }
         }
       }
@@ -16280,6 +16922,67 @@
                     "stringUnit": {
                       "state": "translated",
                       "value": "%arg archivos leídos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "chatSummaryHostLists %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg host lookup"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg host lookups"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg consulta de hosts"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg consultas de hosts"
                     }
                   }
                 }
@@ -42567,6 +43270,220 @@
         }
       }
     },
+    "hostUsersAsking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking your hosts…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntando a tus servidores…"
+          }
+        }
+      }
+    },
+    "hostUsersKept %lld %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ did not answer, so any permission to use %3$@ stays on it."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ did not answer, so any permission to use %3$@ stays on them."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ no respondió, así que conserva cualquier permiso para usar %3$@."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%2$@ no respondieron, así que conservan cualquier permiso para usar %3$@."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "hostUsersKeptTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was removed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quitó %1$@"
+          }
+        }
+      }
+    },
+    "hostUsersNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No host may use it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún servidor puede usarlo"
+          }
+        }
+      }
+    },
+    "hostUsersNoneAnswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of those that answered may use it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno de los que respondieron puede usarlo"
+          }
+        }
+      }
+    },
+    "hostUsersNoneDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name it with @ in a message and you are asked."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nómbralo con @ en un mensaje y se te preguntará."
+          }
+        }
+      }
+    },
+    "hostUsersRemoveLabel %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the permission of %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar el permiso de %1$@"
+          }
+        }
+      }
+    },
+    "hostUsersStillUses %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ did not answer, so it can still use %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no respondió, así que todavía puede usar %2$@."
+          }
+        }
+      }
+    },
+    "hostUsersTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosts whose agents may use it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidores cuyos agentes pueden usarlo"
+          }
+        }
+      }
+    },
+    "hostUsersUnasked %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not ask %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo preguntar a %1$@."
+          }
+        }
+      }
+    },
     "iconWords.asks": {
       "extractionState": "manual",
       "localizations": {
@@ -55416,13 +56333,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The host and its token are removed from this device. The host itself does not change."
+            "value": "The host and its token are removed from this device, and your other hosts can no longer use it. The host itself does not change."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servidor y su token se quitan de este dispositivo. El servidor en sí no cambia."
+            "value": "El servidor y su token se quitan de este dispositivo, y tus otros servidores dejan de poder usarlo. El servidor en sí no cambia."
           }
         }
       }
@@ -79483,13 +80400,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove %1$@? Its sessions leave the sidebar and its token is deleted."
+            "value": "Remove %1$@? Its sessions leave the sidebar, its token is deleted and your other hosts can no longer use it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Quitar %1$@? Sus sesiones salen de la barra lateral y se borra su token."
+            "value": "¿Quitar %1$@? Sus sesiones salen de la barra lateral, se borra su token y tus otros servidores dejan de poder usarlo."
           }
         }
       }
@@ -104514,6 +105431,312 @@
         }
       }
     },
+    "text.host.ambiguous %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Several hosts are named \"%1$@\"; repeat the call with the id of one as host: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varios hosts se llaman \"%1$@\"; repite la llamada con el id de uno como host: %2$@"
+          }
+        }
+      }
+    },
+    "text.host.ambiguousWithOwn %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host and another are both named \"%1$@\"; leave host out for this one, or repeat the call with the id of the other as host: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host y otro se llaman \"%1$@\"; omite host para este, o repite la llamada con el id del otro como host: %2$@"
+          }
+        }
+      }
+    },
+    "text.host.badReply %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" answered with something this server does not understand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" respondió algo que este servidor no entiende"
+          }
+        }
+      }
+    },
+    "text.host.blocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host has blocked this server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host bloqueó este servidor"
+          }
+        }
+      }
+    },
+    "text.host.createUnknown %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" did not answer after it was asked, so the session may exist there; repeat the call with requestId \"%2$@\" to get it without creating a second one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" no respondió después de recibir el pedido, así que la sesión puede existir allí; repite la llamada con requestId \"%2$@\" para obtenerla sin crear una segunda"
+          }
+        }
+      }
+    },
+    "text.host.createdNothing %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was created on \"%1$@\": %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se creó nada en \"%1$@\": %2$@"
+          }
+        }
+      }
+    },
+    "text.host.down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host answers, but its sessions service is not running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host responde, pero su servicio de sesiones no está en marcha"
+          }
+        }
+      }
+    },
+    "text.host.incompatible": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host runs a version of Carrier that does not fit this one; update both"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host tiene una versión de Carrier que no es compatible con esta; actualiza los dos"
+          }
+        }
+      }
+    },
+    "text.host.itself": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host is this server itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host es este mismo servidor"
+          }
+        }
+      }
+    },
+    "text.host.listUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of the other hosts this server may use cannot be read; only this host can be used until the person fixes it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer la lista de los otros hosts que este servidor puede usar; solo se puede usar este host hasta que la persona la arregle"
+          }
+        }
+      }
+    },
+    "text.host.listUnreadable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cannot be read as the list of allowed hosts; fix it or delete it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer %1$@ como la lista de hosts permitidos; corrígelo o bórralo"
+          }
+        }
+      }
+    },
+    "text.host.notAllowed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server may not use a host named \"%1$@\"; the person can allow it by naming it with @"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este servidor no puede usar un host llamado \"%1$@\"; la persona puede permitirlo nombrándolo con @"
+          }
+        }
+      }
+    },
+    "text.host.otherServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That address answers as another server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En esa dirección responde otro servidor"
+          }
+        }
+      }
+    },
+    "text.host.refused %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" refused the request (%2$@); check it on that host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" rechazó la solicitud (%2$@); revísalo en ese host"
+          }
+        }
+      }
+    },
+    "text.host.token": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host refused the token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host rechazó el token"
+          }
+        }
+      }
+    },
+    "text.host.tokenRenewed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" refused its token; ask the person to name it with @ again, which sends the new one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%1$@\" rechazó su token; pide a la persona que lo nombre con @ otra vez, lo que envía el nuevo"
+          }
+        }
+      }
+    },
+    "text.host.unanswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host could not check who this server is: its Tailscale did not answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host no pudo comprobar quién es este servidor: su Tailscale no respondió"
+          }
+        }
+      }
+    },
+    "text.host.unreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host does not answer at this address"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host no responde en esta dirección"
+          }
+        }
+      }
+    },
     "text.models.failed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -106811,6 +108034,23 @@
         }
       }
     },
+    "text.session.create.callElsewhere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A voice call cannot create a session on another host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una llamada de voz no puede crear una sesión en otro host"
+          }
+        }
+      }
+    },
     "text.session.createdLimit %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -106981,6 +108221,23 @@
         }
       }
     },
+    "text.session.elsewhere %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That session is on another host, \"%1$@\": it cannot be read, written to, waited for or stopped from here; the person opens it in the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa sesión está en otro host, \"%1$@\": desde aquí no se puede leer, escribirle, esperarla ni detenerla; la persona la abre en la app"
+          }
+        }
+      }
+    },
     "text.session.fetch.failed": {
       "extractionState": "manual",
       "localizations": {
@@ -107100,6 +108357,142 @@
         }
       }
     },
+    "text.session.fromHost.accountNotFound %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The program of the account \"%1$@\" is not found on that host; the accounts whose program is there: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ese host no se encuentra el programa de la cuenta \"%1$@\"; las cuentas que sí lo tienen: %2$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.accountUnknown %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no account named \"%1$@\" on that host; it has: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ese host no hay una cuenta llamada \"%1$@\"; tiene: %2$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.defaultsUnread %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The permissions that host has for new sessions of \"%1$@\" cannot be checked, because its options could not be listed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pueden comprobar los permisos que ese host tiene para las sesiones nuevas de \"%1$@\", porque no se pudieron listar sus opciones"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.noBranch %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project \"%1$@\" has no branch to cut a worktree from, or git cannot read it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El proyecto \"%1$@\" no tiene una rama desde la cual crear un worktree, o git no puede leerlo"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.projectMissing %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With no project, and no GitHub repository of the asking session to match, nothing is created: name one of the projects of that host: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin proyecto, y sin un repositorio de GitHub de la sesión que lo pide con el que coincidir, no se crea nada: indica uno de los proyectos de ese host: %1$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.projectUnknown %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host has no registered project named or located at \"%1$@\"; it has: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host no tiene un proyecto registrado con el nombre o la carpeta \"%1$@\"; tiene: %2$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.repositoryNone %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host has no registered project of the repository \"%1$@\"; name one of its projects: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host no tiene ningún proyecto registrado del repositorio \"%1$@\"; indica uno de sus proyectos: %2$@"
+          }
+        }
+      }
+    },
+    "text.session.fromHost.repositorySeveral %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That host has several registered projects of the repository \"%1$@\"; name one of them: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese host tiene varios proyectos registrados del repositorio \"%1$@\"; indica uno de ellos: %2$@"
+          }
+        }
+      }
+    },
     "text.session.gone": {
       "extractionState": "manual",
       "localizations": {
@@ -107123,13 +108516,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The host \"%1$@\" is not reachable yet: only this session's own host, \"%2$@\", is"
+            "value": "Only the sessions of this host are listed: leave host out, or name this one, \"%1$@\", not \"%2$@\""
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host \"%1$@\" todavía no es alcanzable: solo lo es el host de esta sesión, \"%2$@\""
+            "value": "Solo se listan las sesiones de este host: omite host, o nombra este, \"%1$@\", no \"%2$@\""
           }
         }
       }

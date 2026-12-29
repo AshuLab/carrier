@@ -6151,6 +6151,13 @@ export function chatSummarySessionLists(locale: string, args: { count: number })
   }
 }
 
+export function chatSummaryHostLists(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " host lookup", "other": formatNumber(locale, args.count) + " host lookups" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " consulta de hosts", "other": formatNumber(locale, args.count) + " consultas de hosts" });
+  }
+}
+
 export function chatSummarySearches(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " search", "other": formatNumber(locale, args.count) + " searches" });
@@ -6281,6 +6288,27 @@ export function chatDoingSessionList(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Listing sessions";
     case 'es': return "Listando las sesiones";
+  }
+}
+
+export function chatDoingHosts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Listing the hosts";
+    case 'es': return "Listando los hosts";
+  }
+}
+
+export function chatDoingAccounts(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Listing the accounts of " + args.host;
+    case 'es': return "Listando las cuentas de " + args.host;
+  }
+}
+
+export function chatDoingProjects(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Listing the projects of " + args.host;
+    case 'es': return "Listando los proyectos de " + args.host;
   }
 }
 
@@ -7670,6 +7698,20 @@ export function chatSuggestionsSessions(locale: string): string {
   }
 }
 
+export function chatSuggestionsHosts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Hosts";
+    case 'es': return "Hosts";
+  }
+}
+
+export function chatSuggestionsHost(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Remote host";
+    case 'es': return "Host remoto";
+  }
+}
+
 export function chatSuggestionsNoCommand(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "No command matches";
@@ -7681,6 +7723,13 @@ export function chatSuggestionsNoReference(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "No agent or session matches";
     case 'es': return "Ningún agente ni sesión coincide";
+  }
+}
+
+export function chatSuggestionsNoReferenceOrHost(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No agent, session or host matches";
+    case 'es': return "Ningún agente, sesión ni host coincide";
   }
 }
 
@@ -7726,6 +7775,41 @@ export function chatReferenceSentFrom(locale: string, args: { title: string }): 
   }
 }
 
+export function chatReferenceSentFromHost(locale: string, args: { title: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Sent from " + args.title + " on " + args.host;
+    case 'es': return "Enviado desde " + args.title + " en " + args.host;
+  }
+}
+
+export function chatReferenceSentFromSessionOn(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Sent from a session on " + args.host;
+    case 'es': return "Enviado desde una sesión en " + args.host;
+  }
+}
+
+export function chatReferenceSentFromElsewhere(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Sent from a session on another host";
+    case 'es': return "Enviado desde una sesión en otro host";
+  }
+}
+
+export function chatReferenceAnotherHost(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Another host";
+    case 'es': return "Otro host";
+  }
+}
+
+export function chatReferenceOnHost(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "on " + args.host;
+    case 'es': return "en " + args.host;
+  }
+}
+
 export function chatReferenceOpen(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Open session";
@@ -7761,6 +7845,27 @@ export function chatReachListed(locale: string): string {
   }
 }
 
+export function chatReachHosts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "List hosts";
+    case 'es': return "Listar hosts";
+  }
+}
+
+export function chatReachAccounts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "List accounts";
+    case 'es': return "Listar cuentas";
+  }
+}
+
+export function chatReachProjects(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "List projects";
+    case 'es': return "Listar proyectos";
+  }
+}
+
 export function chatReachMessages(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " message", "other": formatNumber(locale, args.count) + " messages" });
@@ -7772,6 +7877,55 @@ export function chatReachSessions(locale: string, args: { count: number }): stri
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " session", "other": formatNumber(locale, args.count) + " sessions" });
     case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " sesión", "other": formatNumber(locale, args.count) + " sesiones" });
+  }
+}
+
+export function chatReachHostCount(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " host", "other": formatNumber(locale, args.count) + " hosts" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " host", "other": formatNumber(locale, args.count) + " hosts" });
+  }
+}
+
+export function chatReachAccountCount(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " account", "other": formatNumber(locale, args.count) + " accounts" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " cuenta", "other": formatNumber(locale, args.count) + " cuentas" });
+  }
+}
+
+export function chatReachProjectCount(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " project", "other": formatNumber(locale, args.count) + " projects" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " proyecto", "other": formatNumber(locale, args.count) + " proyectos" });
+  }
+}
+
+export function chatReachNone(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "None";
+    case 'es': return "Ninguno";
+  }
+}
+
+export function chatReachOtherVersion(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Another version";
+    case 'es': return "Otra versión";
+  }
+}
+
+export function chatReachNotUsable(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Cannot be used";
+    case 'es': return "No se puede usar";
+  }
+}
+
+export function chatReachNoProgram(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Program not found";
+    case 'es': return "No se encuentra el programa";
   }
 }
 
@@ -7821,6 +7975,62 @@ export function chatReachGone(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "a session that is gone";
     case 'es': return "una sesión que ya no está";
+  }
+}
+
+export function chatHostAllowTitle(locale: string, args: { server: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Let agents on " + args.server + " use " + args.host + "?";
+    case 'es': return "¿Permitir que los agentes de " + args.server + " usen " + args.host + "?";
+  }
+}
+
+export function chatHostAllowMessage(locale: string, args: { server: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Agents on " + args.server + " get full use of " + args.host + ", with the permissions set there.";
+    case 'es': return "Los agentes de " + args.server + " tendrán uso completo de " + args.host + ", con los permisos configurados allí.";
+  }
+}
+
+export function chatHostAllow(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Allow";
+    case 'es': return "Permitir";
+  }
+}
+
+export function chatHostSendWithout(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Send Without Access";
+    case 'es': return "Enviar sin acceso";
+  }
+}
+
+export function chatHostCancel(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Cancel";
+    case 'es': return "Cancelar";
+  }
+}
+
+export function chatHostFailedTitle(locale: string, args: { server: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Agents on " + args.server + " can’t use " + args.host;
+    case 'es': return "Los agentes de " + args.server + " no pueden usar " + args.host;
+  }
+}
+
+export function chatHostFailedOk(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "OK";
+    case 'es': return "OK";
+  }
+}
+
+export function chatHostTrying(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Checking access to the host…";
+    case 'es': return "Comprobando el acceso al host…";
   }
 }
 
@@ -7891,6 +8101,13 @@ export function chatHandOverPermissionsRun(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "This chat's level";
     case 'es': return "El nivel de este chat";
+  }
+}
+
+export function chatHandOverPermissionsHost(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The default for new sessions of that account on that host";
+    case 'es': return "Los predeterminados de las sesiones nuevas de esa cuenta en ese host";
   }
 }
 
@@ -31941,8 +32158,8 @@ export function serversRemoveButton(locale: string): string {
 
 export function serversRemoveConfirm(locale: string, args: { server: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Remove " + args.server + "? Its sessions leave the sidebar and its token is deleted.";
-    case 'es': return "¿Quitar " + args.server + "? Sus sesiones salen de la barra lateral y se borra su token.";
+    case 'en': return "Remove " + args.server + "? Its sessions leave the sidebar, its token is deleted and your other hosts can no longer use it.";
+    case 'es': return "¿Quitar " + args.server + "? Sus sesiones salen de la barra lateral, se borra su token y tus otros servidores dejan de poder usarlo.";
   }
 }
 
@@ -31950,6 +32167,76 @@ export function serversKeep(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Keep";
     case 'es': return "Conservar";
+  }
+}
+
+export function hostUsersTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Hosts whose agents may use it";
+    case 'es': return "Servidores cuyos agentes pueden usarlo";
+  }
+}
+
+export function hostUsersAsking(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Asking your hosts…";
+    case 'es': return "Preguntando a tus servidores…";
+  }
+}
+
+export function hostUsersNone(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No host may use it";
+    case 'es': return "Ningún servidor puede usarlo";
+  }
+}
+
+export function hostUsersNoneDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Name it with @ in a message and you are asked.";
+    case 'es': return "Nómbralo con @ en un mensaje y se te preguntará.";
+  }
+}
+
+export function hostUsersNoneAnswered(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "None of those that answered may use it";
+    case 'es': return "Ninguno de los que respondieron puede usarlo";
+  }
+}
+
+export function hostUsersUnasked(locale: string, args: { servers: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Could not ask " + args.servers + ".";
+    case 'es': return "No se pudo preguntar a " + args.servers + ".";
+  }
+}
+
+export function hostUsersRemoveLabel(locale: string, args: { server: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Remove the permission of " + args.server;
+    case 'es': return "Quitar el permiso de " + args.server;
+  }
+}
+
+export function hostUsersStillUses(locale: string, args: { server: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.server + " did not answer, so it can still use " + args.host + ".";
+    case 'es': return args.server + " no respondió, así que todavía puede usar " + args.host + ".";
+  }
+}
+
+export function hostUsersKeptTitle(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.host + " was removed";
+    case 'es': return "Se quitó " + args.host;
+  }
+}
+
+export function hostUsersKept(locale: string, args: { count: number; servers: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": args.servers + " did not answer, so any permission to use " + args.host + " stays on it.", "other": args.servers + " did not answer, so any permission to use " + args.host + " stays on them." });
+    case 'es': return pluralOf(locale, args.count, { "one": args.servers + " no respondió, así que conserva cualquier permiso para usar " + args.host + ".", "other": args.servers + " no respondieron, así que conservan cualquier permiso para usar " + args.host + "." });
   }
 }
 
@@ -35714,8 +36001,8 @@ export function phoneServerRemoveTitle(locale: string, args: { name: string }): 
 
 export function phoneServerRemoveDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "The host and its token are removed from this device. The host itself does not change.";
-    case 'es': return "El servidor y su token se quitan de este dispositivo. El servidor en sí no cambia.";
+    case 'en': return "The host and its token are removed from this device, and your other hosts can no longer use it. The host itself does not change.";
+    case 'es': return "El servidor y su token se quitan de este dispositivo, y tus otros servidores dejan de poder usarlo. El servidor en sí no cambia.";
   }
 }
 

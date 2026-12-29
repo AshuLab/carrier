@@ -393,7 +393,7 @@ extension FixtureServer {
         case "deletePreview":
             guard let asked = request?["sessionIds"] as? [String] else { break }
             return deletePreviewReply(id, asked: asked)
-        default: break
+        default: if let answer = allowedHostsReply(id, request ?? [:]) { return answer }
         }
         return Self.line("{\"id\":\(id),\"ok\":false,\"error\":\"unknown request\"}")
     }

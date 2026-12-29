@@ -1,6 +1,6 @@
 # src/connection
 
-How a front-end reaches a server, on the server's side ([0068](../../docs/adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)); the words are in [the glossary](../../docs/glossary/server.md).
+How a front-end reaches a server, on the server's side, and how a server reaches another one ([0068](../../docs/adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)); the words are in [the glossary](../../docs/glossary/server.md).
 A connection carries lines or messages and never reads a request: what one asks, and in what order the replies leave, is the service's.
 It imports the protocol and no service.
 
@@ -9,6 +9,7 @@ It imports the protocol and no service.
 - `web/`: the web connection, for a browser on the server's machine, `carrier web`.
 - `join.ts`: a WebSocket joined to a service's Unix socket, which `remote/` and `web/` share: the allowlist of services, starting one that is not running, the heartbeat, the backpressure and the frame limit.
 - `access/`: who may use the remote connection and which addresses it listens on.
+- `outbound/`: the other end of the remote connection, for a server that uses another host ([0126](../../docs/adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 
 ## local
 
@@ -35,6 +36,12 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 - A new service is a name in `serviceNames` and a socket path in `ServiceSockets` (`RemoteSockets` when another machine may reach it), in `join.ts`; a server answers only the services it has a socket for, and nothing else here knows what a service says.
 - The gateway does not read a connection's requests, so authorization per request is not its job: a token is full control of the machine.
 - Another way to reach the server (SSH, say) is a new way of getting a connection to this one or to the Unix socket, not a change to what flows after it: a new folder beside `remote/`.
+
+## outbound
+
+- `remote-socket.ts`: `GET /info`, then the WebSocket to the other host's sessions service, with its heartbeat (ADR 0111) and why it cannot be had (`HostUnreachable`).
+  Plain `ws://` goes only where `CarrierCore`'s `serverURL` lets it, and no error carries the token.
+  The released engine runs it under Bun, which has its own `ws`: try a change to it there too.
 
 ## web
 

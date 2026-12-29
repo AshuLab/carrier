@@ -32,8 +32,9 @@ struct SessionHeaderCluster: View {
         guard case .session(let key) = shell.selection, shell.subagents.isEmpty else { return nil }
         if let sessions { return (HandedOverLists(of: key.id, in: sessions(key.host)), key.host) }
         guard let read = HostConnections.shared.connection(for: key.host)?.sessions?.readAt else { return (HandedOverLists(of: key.id, in: []), key.host) }
-        let wanted = HandedKey(session: key.id, host: key.host, read: read)
-        return (handedLists(wanted) { HandedOverLists(of: key.id, in: ReferenceCatalog.of(key.host).sessions) }, key.host)
+        let connections = HostConnections.shared
+        let wanted = HandedKey(session: key.id, host: key.host, read: read, others: connections.shown.map { $0.sessions?.readAt })
+        return (handedLists(wanted) { HandedOverLists(of: key.id, in: ReferenceCatalog.of(key.host).sessions, connections: connections) }, key.host)
     }
 
     /// The lists kept for `key`, or the ones `make` makes when the session, the host or the read of its sessions is not the one they were made for.
@@ -48,6 +49,8 @@ struct SessionHeaderCluster: View {
         let session: String
         let host: String
         let read: Date
+        /// The reads of every host, since a session created on one is read from its list.
+        var others: [Date?] = []
     }
     /// The last lists made, with the read of the host's sessions they were made from.
     @MainActor private static var handedKept: (key: HandedKey, lists: HandedOverLists)?
@@ -81,14 +84,14 @@ struct SessionHeaderCluster: View {
                 BackgroundSegment(icon: .cpu, counts: runs.counts, spoken: runs.runsSpoken(), open: runsOpen) { runsOpen.toggle() }
                     .transition(segmentTransition)
                     .popover(isPresented: $runsOpen, arrowEdge: .bottom) {
-                        HandedOverListPopover(list: runs, spoken: Copy.chatProviderRunsListSpoken(), opens: Copy.chatProviderRunOpensHint(), host: host) { open($0, host: host) }
+                        HandedOverListPopover(list: runs, spoken: Copy.chatProviderRunsListSpoken(), opens: Copy.chatProviderRunOpensHint(), host: host) { open($0.id, host: host) }
                     }
             }
             if created.isVisible, let host = handed?.host {
                 BackgroundSegment(icon: .messages, counts: created.counts, spoken: created.sessionsSpoken(), open: createdOpen) { createdOpen.toggle() }
                     .transition(segmentTransition)
                     .popover(isPresented: $createdOpen, arrowEdge: .bottom) {
-                        HandedOverListPopover(list: created, spoken: Copy.chatCreatedSessionsListSpoken(), opens: Copy.chatCreatedSessionOpensHint(), host: host) { open($0, host: host) }
+                        HandedOverListPopover(list: created, spoken: Copy.chatCreatedSessionsListSpoken(), opens: Copy.chatCreatedSessionOpensHint(), host: host) { open($0.id, host: $0.place?.id ?? host) }
                     }
             }
             if let card {

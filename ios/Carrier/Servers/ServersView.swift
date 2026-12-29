@@ -30,6 +30,7 @@ struct ServersView: View {
     var body: some View {
         NavigationStack(path: $path) { screen }
             .opensChats($path)
+            .keptPermissionsAlert()
             .fullScreenCover(isPresented: $adding) { OnboardingView(servers: servers, adding: true) { adding = false }.themed() }
             .removeConfirmation($removing)
             .task { openFixtureScreen() }
@@ -256,7 +257,7 @@ extension View {
             titleVisibility: .visible, presenting: record.wrappedValue
         ) { server in
             Button(Copy.phoneServerRemove(), role: .destructive) {
-                ServerRegistry.shared.remove(server)
+                HostConnections.shared.remove(server)
                 then()
             }
         } message: { _ in

@@ -96,6 +96,8 @@ Under the header (tile, name, a dot and the state) come:
 - The computer's name and its Carrier version.
 
 A hidden host's page shows its sessions and projects all the same (`SessionsList.allRows`).
+The page also lists the hosts whose agents may use this one, each with Remove, above its foot, whether or not this host answers (`HostUsersGroup`, the Mac's: its states are in [the Mac's Remote Hosts](../macos/settings-servers.md#who-may-use-a-host)).
+Removing a host, from the list's swipe or Edit host, takes the permission to use it from every other host that answers, and an alert on the tab names those that did not (`HostConnections.remove`).
 The Usage page (`HostUsagePage`, with `HostUsageCharts` and `HostUsageTables`) is the Mac's consumption, from its own `UsageStore` (so the page's Limits keep their query), every number and word `CarrierCore`'s (`usageFigures`, `usageTokenMix`, `usageBars`, `usageTooltip`, `usageRecords`, `usageModelRows`, `usageWorkspaceRows`):
 - Controls: the range as chips (24h, 7d, 14d, 30d, 90d; it starts on 7d), the Cost / Tokens switch (Tokens first, as the Mac's store) and the Provider and Source menu chips, tinted while one narrows the history; a change asks the host again.
 - The eight cards (`StatisticsCards`, two by two), Where the tokens go (one stacked bar of the four kinds with a two by two legend and Reasoning told apart), the daily chart stacked by provider with the day's breakdown under it (a tap on a bar picks the day; the last day with use is shown until then), the four Records, By model (`in · cache · out`, Local, and an orange Unpriced that only says so: the price form is the Mac's) and By workspace & source, each ending in its total.

@@ -146,3 +146,25 @@ test('the creator mark migration marks every session created before it as told, 
   expect(db.$client.prepare('select id, creatorTold from sessions order by id').all()).toEqual([{ id: 'made', creatorTold: 1 }, { id: 'plain', creatorTold: 0 }]);
   db.$client.close();
 });
+
+test('a database from before sessions went across hosts opens with its sessions as they were, none from elsewhere and none created there', () => {
+  const before = join(dir, 'migrations');
+  cpSync(join(import.meta.dirname, 'migrations'), before, { recursive: true });
+  const journalPath = join(before, 'meta', '_journal.json');
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: { tag: string }[] };
+  const added = journal.entries.findIndex((entry) => readFileSync(join(before, `${entry.tag}.sql`), 'utf8').includes('created_elsewhere'));
+  expect(added).toBeGreaterThan(0);
+  journal.entries = journal.entries.slice(0, added);
+  writeFileSync(journalPath, JSON.stringify(journal));
+  const file = join(dir, 'sessions.db');
+  const old = new Database(file);
+  migrate(drizzle(old), { migrationsFolder: before });
+  old.prepare("insert into sessions (id, agent, harness, folder, title, createdAt, lastActiveAt, createdBySessionId) values ('made', 'claude', 'claude', '/w', 'Docs', 1, 2, 'plain')").run();
+  const was = old.prepare('select * from sessions').get() as object;
+  old.close();
+
+  const db = openSessionsDatabase(file);
+  expect(db.$client.prepare('select * from sessions').all()).toEqual([{ ...was, originServerId: null, originSessionId: null, originRequestId: null, originEnd: null }]);
+  expect(db.$client.prepare('select * from created_elsewhere').all()).toEqual([]);
+  db.$client.close();
+});

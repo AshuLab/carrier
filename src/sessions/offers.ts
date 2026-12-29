@@ -13,6 +13,10 @@ export type OffersReply = {
   keepBackground: true;
   /** This host's `send` accepts `steer: true` to steer an active turn; an older host leaves it out. */
   steer: true;
+  /** This host takes `allowedHosts`, `allowHost` and `removeAllowedHost` (ADR 0126); an older host leaves it out and is asked none of them. */
+  allowedHosts: true;
+  /** This host takes `createSession`, a session a session of another host creates here (ADR 0126); an older host leaves it out and takes none. */
+  createSession: true;
   agents: { name: string; harness: string; account: string; model?: string; found: boolean }[];
   accounts: { name: string; harness: AccountHarness; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];
 };
@@ -59,9 +63,9 @@ export function contentRevision(content: unknown): string {
 export type OffersDigestContent = { chosen: unknown; accounts: unknown; agents: unknown; found: Record<string, boolean> };
 
 /**
- * The revision of the offers of a host that has scratch sessions and mid-turn steering: both flags are part of what it digests, so a host that gains them with an update says another revision
+ * The revision of the offers of a host that has scratch sessions, mid-turn steering, allowed hosts and takes sessions from another host: the flags are part of what it digests, so a host that gains them with an update says another revision
  * and a client that kept the offers it said before asks again ([ADR 0105](../../docs/adr/sessions/0105-a-scratch-session-works-in-a-folder-of-its-own-that-is-never-a-project.md)).
  */
 export function offersDigest(content: OffersDigestContent): string {
-  return contentRevision({ scratch: true, steer: true, ...content });
+  return contentRevision({ scratch: true, steer: true, allowedHosts: true, createSession: true, ...content });
 }

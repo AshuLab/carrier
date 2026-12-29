@@ -1,11 +1,15 @@
 import { join } from 'node:path';
 import { createScopedLogger, type LogLevel } from '@ashulab/universal-logger';
-import { carrierHome, sessionsPlacesOf } from '../config/places.ts';
+import { carrierHome, serverIdPathOf, sessionsPlacesOf } from '../config/places.ts';
+import { readServerId, serverId } from '../connection/access/identity.ts';
 import { installFileLogging } from '../logging/logger.ts';
 import { realClock, type Clock } from '../orchestration/clock.ts';
 import { acquireLock } from '../storage/lock.ts';
 import { listLocalModels, localContext } from '../harnesses/local.ts';
 import { chatAgentsOf } from './account.ts';
+import { createAllowedHosts } from './allowed-hosts.ts';
+import { createOtherHosts } from './other-hosts.ts';
+import { type ConnectHost, hostConnector } from './remote-host.ts';
 import { createAttachmentUploads } from './attachment-uploads.ts';
 import { sweepPending } from './attachments.ts';
 import { chatHarnessNames } from '../harnesses/names.ts';
@@ -57,6 +61,8 @@ export interface SessionsHostDeps {
   runners: LiveSessionsDeps['runners'];
   env: NodeJS.ProcessEnv;
   git: Git;
+  /** How the service reaches another host. */
+  connectHost: ConnectHost;
   /** What runs a project's actions. */
   shell: Shell;
   /** How many bytes a folder takes, for the projects' sizes. */
@@ -86,7 +92,7 @@ const realGithub = ({ githubCallTimeoutSeconds }: SessionsSettings): GithubRepos
   branches: (repo) => ghBranches(repo, githubCallTimeoutSeconds * 1000),
 });
 
-const realDeps = (settings: SessionsSettings): SessionsHostDeps => ({ installLogging: installFileLogging, clock: realClock, exit: process.exit, signals: true, runners: { claude: claudeChatRunner(), codex: codexChatRunner(), agy: agyChatRunner(), ...Object.fromEntries(chatHarnessNames.map((name) => [name, acpChatRunner(acpAgents[name])])) }, env: process.env, git: retryingOnLock(realGit), shell: realShell, measure: measureWithDu, token: ghToken, github: realGithub(settings), pulls: ghPullRequests(settings.githubCallTimeoutSeconds * 1000), binaryFound, machine: realMachine, processes: realProcesses, startMcp: startMcpServer, usage: { ports: realUsagePorts, history: realHistoryPorts }, textGenerator: realTextGenerator(), localModels: { list: listLocalModels, context: localContext } });
+const realDeps = (settings: SessionsSettings): SessionsHostDeps => ({ installLogging: installFileLogging, clock: realClock, exit: process.exit, signals: true, runners: { claude: claudeChatRunner(), codex: codexChatRunner(), agy: agyChatRunner(), ...Object.fromEntries(chatHarnessNames.map((name) => [name, acpChatRunner(acpAgents[name])])) }, env: process.env, git: retryingOnLock(realGit), connectHost: hostConnector(), shell: realShell, measure: measureWithDu, token: ghToken, github: realGithub(settings), pulls: ghPullRequests(settings.githubCallTimeoutSeconds * 1000), binaryFound, machine: realMachine, processes: realProcesses, startMcp: startMcpServer, usage: { ports: realUsagePorts, history: realHistoryPorts }, textGenerator: realTextGenerator(), localModels: { list: listLocalModels, context: localContext } });
 
 /**
  * Runs the sessions service from the Carrier folder alone (`CARRIER_HOME`, else `~/.carrier`): its own lock, database and socket under
@@ -120,11 +126,14 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
     return ages;
   };
   const usage = createUsage({ ports: { ...deps.usage.ports, clock: deps.clock }, history: deps.usage.history, db, folder: carrierHome(), agents: () => chatAgentsOf(settings.agents), env: deps.env });
+  const allowedHosts = createAllowedHosts({ folder: carrierHome(), connect: deps.connectHost });
+  const otherHosts = createOtherHosts({ clock: deps.clock, allowed: allowedHosts.read, connect: deps.connectHost, ownId: () => readServerId(serverIdPathOf(carrierHome())) });
   const disk = createDisk({ db, clock: deps.clock, git: deps.git, measure: deps.measure });
   const projects = createProjects({ git: deps.git, token: deps.token, github: deps.github, clock: deps.clock, onCloneChange: () => idle?.recheck(), onProjectsChange: () => sessions.changes.projectsChanged() });
   // the last value read, not the file: a conversation names its session several times a second (`list` and the clock pass read the file)
   const idleCloseMs = () => (ages.idleCloseMinutes === undefined ? IDLE_CLOSE_MS : ages.idleCloseMinutes * 60_000);
-  const sessions = createSessions({ db, agents: () => chatAgentsOf(settings.agents), idleCloseMs, clock: deps.clock, runners: deps.runners, env: deps.env, git: deps.git, shell: deps.shell, projects, binaryFound: deps.binaryFound, machine: deps.machine, ages: currentAges, pulls: deps.pulls, textGenerator: deps.textGenerator, localModels: deps.localModels, onLiveChange: () => idle?.recheck(), mcp: { registry: mcpRegistry, url: () => mcpServer?.url, tools: mcpTools.map((tool) => tool.name) } });
+  const sessions = createSessions({ db, otherHosts, serverId: () => serverId(serverIdPathOf(carrierHome())), agents: () => chatAgentsOf(settings.agents), idleCloseMs, clock: deps.clock, runners: deps.runners, env: deps.env, git: deps.git, shell: deps.shell, projects, binaryFound: deps.binaryFound, machine: deps.machine, ages: currentAges, pulls: deps.pulls, textGenerator: deps.textGenerator, localModels: deps.localModels, onLiveChange: () => idle?.recheck(), mcp: { registry: mcpRegistry, url: () => mcpServer?.url, tools: mcpTools.map((tool) => tool.name) } });
+  allowedHosts.onChange(() => sessions.hostsChanged()); // a removed permission ends the waits, a new token is tried at once
   // What `engine.json` says depends on `providers.json` and `projects.json` too (the accounts and the projects the engine checks it against), so a write of any of the three tells the connections that subscribed to the engine config (ADR 0097); the hub tells each one only when the revision moved.
   const engineConfigWritten = () => sessions.changes.engineConfigChanged();
   // Each change of `projects.json` made through the host says so to the connections that subscribed to the projects once it is written (ADR 0081); a refused one wrote nothing, and one that changes nothing the app reads says nothing.
@@ -196,11 +205,12 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
       joined: () => void idle?.joined(),
       left: () => void idle?.left(),
     };
-    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, uploads: createAttachmentUploads(), controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => {
+    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, uploads: createAttachmentUploads(), controls: { ...sessions, ...usage, ...allowedHosts.requests, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => {
         sessions.changes.offersChanged();
         engineConfigWritten();
       }), ...engineRequests(carrierHome(), undefined, engineConfigWritten), ...skillRequests(carrierHome(), undefined, undefined, engineConfigWritten), ...notifyingEdits }, stop, clients })).close;
   } catch (error) {
+    await sessions.closeAll();
     close();
     throw error;
   }

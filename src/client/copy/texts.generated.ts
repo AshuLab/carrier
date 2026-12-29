@@ -396,6 +396,54 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'files.unreadable': { variants: {
     '': { takes: {}, en: (locale, args) => "That file cannot be read", es: (locale, args) => "Ese archivo no se puede leer" },
   } },
+  'host.ambiguous': { variants: {
+    '': { takes: { host: 'string', ids: 'string' }, en: (locale, args) => "Several hosts are named \"" + args.host + "\"; repeat the call with the id of one as host: " + args.ids, es: (locale, args) => "Varios hosts se llaman \"" + args.host + "\"; repite la llamada con el id de uno como host: " + args.ids },
+  } },
+  'host.ambiguousWithOwn': { variants: {
+    '': { takes: { host: 'string', ids: 'string' }, en: (locale, args) => "This host and another are both named \"" + args.host + "\"; leave host out for this one, or repeat the call with the id of the other as host: " + args.ids, es: (locale, args) => "Este host y otro se llaman \"" + args.host + "\"; omite host para este, o repite la llamada con el id del otro como host: " + args.ids },
+  } },
+  'host.badReply': { variants: {
+    '': { takes: { host: 'string' }, en: (locale, args) => "\"" + args.host + "\" answered with something this server does not understand", es: (locale, args) => "\"" + args.host + "\" respondió algo que este servidor no entiende" },
+  } },
+  'host.blocked': { variants: {
+    '': { takes: {}, en: (locale, args) => "That host has blocked this server", es: (locale, args) => "Ese host bloqueó este servidor" },
+  } },
+  'host.down': { variants: {
+    '': { takes: {}, en: (locale, args) => "That host answers, but its sessions service is not running", es: (locale, args) => "Ese host responde, pero su servicio de sesiones no está en marcha" },
+  } },
+  'host.incompatible': { variants: {
+    '': { takes: {}, en: (locale, args) => "That host runs a version of Carrier that does not fit this one; update both", es: (locale, args) => "Ese host tiene una versión de Carrier que no es compatible con esta; actualiza los dos" },
+  } },
+  'host.itself': { variants: {
+    '': { takes: {}, en: (locale, args) => "That host is this server itself", es: (locale, args) => "Ese host es este mismo servidor" },
+  } },
+  'host.listUnavailable': { variants: {
+    '': { takes: {}, en: (locale, args) => "The list of the other hosts this server may use cannot be read; only this host can be used until the person fixes it", es: (locale, args) => "No se puede leer la lista de los otros hosts que este servidor puede usar; solo se puede usar este host hasta que la persona la arregle" },
+  } },
+  'host.listUnreadable': { variants: {
+    '': { takes: { path: 'string' }, en: (locale, args) => args.path + " cannot be read as the list of allowed hosts; fix it or delete it", es: (locale, args) => "No se puede leer " + args.path + " como la lista de hosts permitidos; corrígelo o bórralo" },
+  } },
+  'host.notAllowed': { variants: {
+    '': { takes: { host: 'string' }, en: (locale, args) => "This server may not use a host named \"" + args.host + "\"; the person can allow it by naming it with @", es: (locale, args) => "Este servidor no puede usar un host llamado \"" + args.host + "\"; la persona puede permitirlo nombrándolo con @" },
+  } },
+  'host.otherServer': { variants: {
+    '': { takes: {}, en: (locale, args) => "That address answers as another server", es: (locale, args) => "En esa dirección responde otro servidor" },
+  } },
+  'host.refused': { variants: {
+    '': { takes: { host: 'string', reason: 'string' }, en: (locale, args) => "\"" + args.host + "\" refused the request (" + args.reason + "); check it on that host", es: (locale, args) => "\"" + args.host + "\" rechazó la solicitud (" + args.reason + "); revísalo en ese host" },
+  } },
+  'host.token': { variants: {
+    '': { takes: {}, en: (locale, args) => "That host refused the token", es: (locale, args) => "Ese host rechazó el token" },
+  } },
+  'host.tokenRenewed': { variants: {
+    '': { takes: { host: 'string' }, en: (locale, args) => "\"" + args.host + "\" refused its token; ask the person to name it with @ again, which sends the new one", es: (locale, args) => "\"" + args.host + "\" rechazó su token; pide a la persona que lo nombre con @ otra vez, lo que envía el nuevo" },
+  } },
+  'host.unanswered': { variants: {
+    '': { takes: {}, en: (locale, args) => "That host could not check who this server is: its Tailscale did not answer", es: (locale, args) => "Ese host no pudo comprobar quién es este servidor: su Tailscale no respondió" },
+  } },
+  'host.unreachable': { variants: {
+    '': { takes: {}, en: (locale, args) => "That host does not answer at this address", es: (locale, args) => "Ese host no responde en esta dirección" },
+  } },
   'page.missing': { variants: {
     '': { takes: {}, en: (locale, args) => "This page is no longer there", es: (locale, args) => "Esta página ya no está" },
   } },
@@ -455,6 +503,12 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   } },
   'github.unreachable': { variants: {
     '': { takes: {}, en: (locale, args) => "GitHub could not be reached; check the network connection", es: (locale, args) => "No se pudo contactar con GitHub; revisa la conexión de red" },
+  } },
+  'host.createUnknown': { variants: {
+    '': { takes: { host: 'string', requestId: 'string' }, en: (locale, args) => "\"" + args.host + "\" did not answer after it was asked, so the session may exist there; repeat the call with requestId \"" + args.requestId + "\" to get it without creating a second one", es: (locale, args) => "\"" + args.host + "\" no respondió después de recibir el pedido, así que la sesión puede existir allí; repite la llamada con requestId \"" + args.requestId + "\" para obtenerla sin crear una segunda" },
+  } },
+  'host.createdNothing': { variants: {
+    '': { takes: { host: 'string', reason: 'string' }, en: (locale, args) => "Nothing was created on \"" + args.host + "\": " + args.reason, es: (locale, args) => "No se creó nada en \"" + args.host + "\": " + args.reason },
   } },
   'models.failed': { variants: {
     '': { takes: { harness: 'string' }, en: (locale, args) => "The models of " + args.harness + " could not be listed", es: (locale, args) => "No se pudieron listar los modelos de " + args.harness },
@@ -757,6 +811,9 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'session.command.unknown': { variants: {
     '': { takes: {}, en: (locale, args) => "This session does not list that command", es: (locale, args) => "Esta sesión no lista ese comando" },
   } },
+  'session.create.callElsewhere': { variants: {
+    '': { takes: {}, en: (locale, args) => "A voice call cannot create a session on another host", es: (locale, args) => "Una llamada de voz no puede crear una sesión en otro host" },
+  } },
   'session.createdLimit': { variants: {
     '': { takes: { limit: 'number' }, en: (locale, args) => "This session already has " + formatNumber(locale, args.limit) + " sessions it created working, waiting or stuck in their preparation; create another when one of them has finished", es: (locale, args) => "Esta sesión ya tiene " + formatNumber(locale, args.limit) + " sesiones creadas por ella trabajando, esperando o trabadas en su preparación; creá otra cuando una termine" },
   } },
@@ -787,6 +844,9 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'session.drive.targetOffScale': { variants: {
     '': { takes: { agent: 'string', harness: 'string' }, en: (locale, args) => "The agent \"" + args.agent + "\" runs on " + args.harness + ", which has no permission levels, so another session cannot drive it", es: (locale, args) => "El agente \"" + args.agent + "\" corre en " + args.harness + ", que no tiene niveles de permiso, así que otra sesión no puede manejarlo" },
   } },
+  'session.elsewhere': { variants: {
+    '': { takes: { host: 'string' }, en: (locale, args) => "That session is on another host, \"" + args.host + "\": it cannot be read, written to, waited for or stopped from here; the person opens it in the app", es: (locale, args) => "Esa sesión está en otro host, \"" + args.host + "\": desde aquí no se puede leer, escribirle, esperarla ni detenerla; la persona la abre en la app" },
+  } },
   'session.fetch.failed': { variants: {
     '': { takes: {}, en: (locale, args) => "The fetch of origin failed", es: (locale, args) => "Falló la descarga de origin" },
   } },
@@ -808,11 +868,35 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'session.fork.unprepared': { variants: {
     '': { takes: {}, en: (locale, args) => "A fork of this session is not prepared yet; wait for it to finish, or delete the fork, then delete this one", es: (locale, args) => "Un fork de esta sesión todavía no está preparado; espera a que termine, o elimina el fork, y luego elimina esta" },
   } },
+  'session.fromHost.accountNotFound': { variants: {
+    '': { takes: { account: 'string', accounts: 'string' }, en: (locale, args) => "The program of the account \"" + args.account + "\" is not found on that host; the accounts whose program is there: " + args.accounts, es: (locale, args) => "En ese host no se encuentra el programa de la cuenta \"" + args.account + "\"; las cuentas que sí lo tienen: " + args.accounts },
+  } },
+  'session.fromHost.accountUnknown': { variants: {
+    '': { takes: { account: 'string', accounts: 'string' }, en: (locale, args) => "There is no account named \"" + args.account + "\" on that host; it has: " + args.accounts, es: (locale, args) => "En ese host no hay una cuenta llamada \"" + args.account + "\"; tiene: " + args.accounts },
+  } },
+  'session.fromHost.defaultsUnread': { variants: {
+    '': { takes: { account: 'string' }, en: (locale, args) => "The permissions that host has for new sessions of \"" + args.account + "\" cannot be checked, because its options could not be listed", es: (locale, args) => "No se pueden comprobar los permisos que ese host tiene para las sesiones nuevas de \"" + args.account + "\", porque no se pudieron listar sus opciones" },
+  } },
+  'session.fromHost.noBranch': { variants: {
+    '': { takes: { project: 'string' }, en: (locale, args) => "The project \"" + args.project + "\" has no branch to cut a worktree from, or git cannot read it", es: (locale, args) => "El proyecto \"" + args.project + "\" no tiene una rama desde la cual crear un worktree, o git no puede leerlo" },
+  } },
+  'session.fromHost.projectMissing': { variants: {
+    '': { takes: { projects: 'string' }, en: (locale, args) => "With no project, and no GitHub repository of the asking session to match, nothing is created: name one of the projects of that host: " + args.projects, es: (locale, args) => "Sin proyecto, y sin un repositorio de GitHub de la sesión que lo pide con el que coincidir, no se crea nada: indica uno de los proyectos de ese host: " + args.projects },
+  } },
+  'session.fromHost.projectUnknown': { variants: {
+    '': { takes: { project: 'string', projects: 'string' }, en: (locale, args) => "That host has no registered project named or located at \"" + args.project + "\"; it has: " + args.projects, es: (locale, args) => "Ese host no tiene un proyecto registrado con el nombre o la carpeta \"" + args.project + "\"; tiene: " + args.projects },
+  } },
+  'session.fromHost.repositoryNone': { variants: {
+    '': { takes: { repository: 'string', projects: 'string' }, en: (locale, args) => "That host has no registered project of the repository \"" + args.repository + "\"; name one of its projects: " + args.projects, es: (locale, args) => "Ese host no tiene ningún proyecto registrado del repositorio \"" + args.repository + "\"; indica uno de sus proyectos: " + args.projects },
+  } },
+  'session.fromHost.repositorySeveral': { variants: {
+    '': { takes: { repository: 'string', projects: 'string' }, en: (locale, args) => "That host has several registered projects of the repository \"" + args.repository + "\"; name one of them: " + args.projects, es: (locale, args) => "Ese host tiene varios proyectos registrados del repositorio \"" + args.repository + "\"; indica uno de ellos: " + args.projects },
+  } },
   'session.gone': { variants: {
     '': { takes: {}, en: (locale, args) => "This session no longer exists", es: (locale, args) => "Esta sesión ya no existe" },
   } },
   'session.host.notReachable': { variants: {
-    '': { takes: { host: 'string', own: 'string' }, en: (locale, args) => "The host \"" + args.host + "\" is not reachable yet: only this session's own host, \"" + args.own + "\", is", es: (locale, args) => "El host \"" + args.host + "\" todavía no es alcanzable: solo lo es el host de esta sesión, \"" + args.own + "\"" },
+    '': { takes: { own: 'string', host: 'string' }, en: (locale, args) => "Only the sessions of this host are listed: leave host out, or name this one, \"" + args.own + "\", not \"" + args.host + "\"", es: (locale, args) => "Solo se listan las sesiones de este host: omite host, o nombra este, \"" + args.own + "\", no \"" + args.host + "\"" },
   } },
   'session.list.child': { variants: {
     '': { takes: {}, en: (locale, args) => "A provider run cannot list the other sessions", es: (locale, args) => "Una ejecución de proveedor no puede listar las otras sesiones" },

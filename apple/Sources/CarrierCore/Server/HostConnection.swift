@@ -40,6 +40,7 @@ final class HostAddress: Sendable {
     /// The id the host's server says in `hostInfo` (the one of its `GET /info`), read when it connects and again on the slow safety read while it is nil; This Mac's too. Nil while it is not said:
     /// a host whose `carrier server` never ran has none, and nil is never equal to anything (`sameServerHosts`).
     public private(set) var serverId: String?
+    @ObservationIgnored var saidServerId: ((String) -> Void)?
     /// The host's computer name, from the same `hostInfo`; nil while it has not said it.
     public private(set) var computerName: String?
     /// How many times the host was given a new address or token: what was read before a change is not this host's list at its new address.
@@ -301,6 +302,7 @@ final class HostAddress: Sendable {
             let said = try? await client.hostInfo()
             guard let self, Task.isCancelled == false, target == address.current else { return }
             if serverId != said?.serverId { serverId = said?.serverId }
+            if let serverId { saidServerId?(serverId) }
             if let name = said?.hostname, name.isEmpty == false, computerName != name { computerName = name }
         }
     }

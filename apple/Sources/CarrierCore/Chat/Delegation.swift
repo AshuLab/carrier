@@ -57,7 +57,8 @@ extension SessionReach {
     }
 
     /// The permissions it starts with.
-    public func permissionWords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        action == .created ? Copy.chatHandOverPermissionsSession(bundle: bundle, locale: locale) : Copy.chatHandOverPermissionsRun(bundle: bundle, locale: locale)
+    public func permissionWords(on place: HostPlace? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        if place != nil { return Copy.chatHandOverPermissionsHost(bundle: bundle, locale: locale) }
+        return action == .created ? Copy.chatHandOverPermissionsSession(bundle: bundle, locale: locale) : Copy.chatHandOverPermissionsRun(bundle: bundle, locale: locale)
     }
 }

@@ -15,6 +15,7 @@ private func data(_ value: Any?) throws -> Data { try JSONSerialization.data(wit
     let reply = try JSONDecoder().decode(OffersReply.self, from: try data((try golden()["reply"] as? [String: Any])?["data"]))
     let offers = reply.offers
     #expect(offers.rev == "9f3c1a07be42d815" && offers.agents.map(\.name) == ["claude", "work", "codex"])
+    #expect(offers.allowsHosts)
     // the agent `work` runs on the account `claude-work`, which has the look the host gave it
     #expect(offers.account(of: "work") == "claude-work" && offers.harness(of: "work") == "claude")
     #expect(offers.identity(of: "work") == ProviderIdentity(icon: .briefcase, color: .indigo, label: "Work"))

@@ -88,7 +88,7 @@ export function feedRows(events: TranscriptEvent[], { streaming = '', waiting = 
         if (launches.has(event.callId) || quietTools.has(event.tool)) break;
         if (made !== undefined) {
           const arg = event.arg ?? '';
-          const reach = { made, agent: field('account', arg), model: field('model', arg), effort: field('effort', arg), project: field('project', arg) || undefined, task: field('task', arg) };
+          const reach = { made, agent: field('account', arg), model: field('model', arg), effort: field('effort', arg), project: field('project', arg) || undefined, task: field('task', arg), host: field('host', arg) || undefined };
           reaching.set(event.callId, add({ id, row: 'handedOver', status: 'running', ...reach }));
           break;
         }
@@ -103,7 +103,8 @@ export function feedRows(events: TranscriptEvent[], { streaming = '', waiting = 
         if (reach !== undefined) {
           const output = (event.output ?? []).join('\n');
           reaching.delete(event.callId);
-          Object.assign(reach, event.status === 'err' ? { status: 'failed', problem: output } : { status: 'ok', to: field(reach.made === 'session' ? 'sessionId' : 'runId', output) });
+          const host = field('host', output); // only a session on another host answers with one, and naming this one is not another
+          Object.assign(reach, event.status === 'err' ? { status: 'failed', problem: output } : { status: 'ok', host, ...(!host && { to: field(reach.made === 'session' ? 'sessionId' : 'runId', output) }) });
           break;
         }
         let call = running.get(event.callId);

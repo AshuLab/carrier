@@ -1,6 +1,6 @@
 # src/sessions
 
-The sessions service ([ADR 0013](../../docs/adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md)), a process of its own that holds user sessions and shares no state with the engine.
+The sessions service ([ADR 0013](../../docs/adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md)), its own process, holds user sessions and shares no state with the engine.
 It starts from the Carrier folder alone (ADR 0016), reads `providers.json` at each request through `account.ts` (ADR 0020), and writes `engine.json` and skills (`engine-requests.ts`, `skill-requests.ts`).
 It keeps its state in `<folder>/sessions/`, settings in `<folder>/sessions.json` (paths: `config/places.ts`).
 
@@ -9,7 +9,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 
 ## Files
 
-- `config.ts`: that file's schema, its defaults and the paths of the folder.
+- `config.ts`: that file's schema, defaults and folder paths.
 - `host.ts`: its lifecycle (lock, `sessions.db`, socket).
 - `attachments.ts`: the files of a message; `attachment-uploads.ts`: how a client that cannot write to `pending` puts a file there, one handle per connection.
   A chunk must stay under the 1 MiB frame of `src/connection/join.ts`.
@@ -39,6 +39,8 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `plan.ts`: the plan's request schema and step types.
 - `references.ts`: the `@` tags.
 - `shell.ts`: the port a project's actions run through (`realShell`, its own process group); `FakeShell` in `fake.ts`, and no test runs a real command.
+- `remote-host.ts`: the port to another host (`ConnectHost`, `FakeRemoteHost`); `allowed-hosts.ts`: the hosts it may use ([spec](../../docs/specs/sessions-service.md#allowed-hosts)).
+- `other-hosts.ts`: how a tool asks an allowed host; `elsewhere.ts`: the sessions created there; `watch-elsewhere.ts`: waits for their answers ([spec](../../docs/specs/sessions-service.md#the-answer-from-another-host)).
 - `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters; `acp.ts`: the one of every other agent, a table entry each (ADR 0125).
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `apple/Tests/Fixtures/project-folder.json`), and `sameRepository` (`apple/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the service brings onto the Mac with the person's `gh` login (ADR 0015, 0063): `cloneRepo`, `githubRepos`, `repoBranches`, the projects requests ([spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests), [worktrees](../../docs/specs/worktree-state-in-projects.md)).
@@ -47,7 +49,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `browse.ts`: `hostInfo`, `listProjects` and `listDirectory`, what a front-end asks of the host's disk (same section).
 - `ChatRefused`, `project-edits.ts`, `providers-requests.ts`, `engine-reload.ts`: [refusals and config requests](../../docs/specs/sessions-service.md#refusals-and-config-requests-in-the-code).
 - `providers.ts`: the `providers` request (accounts with their state, the editor's fields; from `doctor/detect.ts`).
-- `engine-requests.ts` also answers `getEngineConfig`, `listForgeAgents` and `getEngineSetup` and `createEngineConfig`, which makes `engine.json` once and never over a file ([ADR 0088](../../docs/adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
+- `engine-requests.ts` also answers `getEngineConfig`, `listForgeAgents` and `getEngineSetup` and `createEngineConfig`, which makes `engine.json` once and never over a file (ADR 0088).
 - `mcp.ts`: the sessions MCP (ADR 0024), a loopback HTTP server the host starts before `sessions.sock`; toolkits under `mcp/` ([spec](../../docs/specs/sessions-mcp-engine.md)).
   `defineTool`: every tool declares its access level and is listed and callable only for a token with the capability it needs (`provider_run_start` needs `act`); a `delegation` tool also needs `sessions.delegationRefusal` (`levels.ts`) to find none, checked again on the call.
 - `instructions.ts`: what every agent is told (`chatInstructions`: Carrier, Mermaid, MCP tools, the person's own; how to speak in a voice call), on every non-probe open; a new MCP tool must be named here or its test fails.
@@ -59,7 +61,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `git.ts`: the port to git (`realGit`, `FakeGit` in `fake.ts`); `retryingOnLock` redoes a fetch or prune once on a `.lock` (`execution/git-lock.ts`, shared with the engine).
 - `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (a fork is another).
 - `names.ts` and `words.ts`: the worktree name, where a worktree lives and `checkWorktreeClash` (shared table: `apple/Tests/Fixtures/worktree-clash.json`).
-- `worktree.ts`: the creation, the delete preview and the removal of a session's worktree under `<folder>/sessions/worktrees` ([ADR 0014](../../docs/adr/projects/0014-a-session-worktree-lives-in-carriers-home-and-dies-with-its-session.md)).
+- `worktree.ts`: the creation, the delete preview and the removal of a session's worktree under `<folder>/sessions/worktrees` (ADR 0014).
 - `project-refs.ts`: what a project's repository holds, whether each is safe to remove and its removal; a client names things only by the ids of a fresh listing, and each removal is checked again just before git is asked. `engine-epics.ts`: the epics that run, whose things stay.
 - `transcript.ts`: the redact-then-cut limits.
 - `schema.ts`, `db.ts`, `migrations/`: its own database (`pnpm db:generate` generates both).
@@ -67,6 +69,5 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 ## Its client and usage
 
 `terminal/cli/commands/chat.ts` is its client and starts it detached (`detached.ts`, shared with `start`).
-`providers.json` may carry `label`, `icon`, `color` on an account (the icons and colors are in `src/config/providers.ts`; [how](../../docs/macos/settings-app.md)) and `textGenerators` and `textGenerator`.
 It also answers `usage` and `usageOverride` through [`src/usage`](../usage/AGENTS.md).
-`terminal/cli/commands/usage.ts` is `carrier usage`, which checks the hello lists `usage` and waits 45 s for it.
+`terminal/cli/commands/usage.ts` is `carrier usage` (waits 45 s).

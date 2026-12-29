@@ -1,10 +1,12 @@
 import { boundOutput, clean } from '../execution/events.ts';
 import { redact } from '../logging/redact.ts';
 import type { StepEvent } from './plan.ts';
-import type { ChatEvent } from './runner.ts';
+import type { ChatEvent, OnHost } from './runner.ts';
 
 // Characters, not bytes. The limits of a conversation, not of an epic's log (spec: The record).
 export const chatCaps = { message: 64_000, arg: 1024, title: 80, preview: 200, error: 4096 };
+
+const onHost = ({ serverId, host }: OnHost) => ({ ...(serverId !== undefined && { serverId }), ...(host !== undefined && { host: clean(host, chatCaps.title) }) });
 
 /** What is stored of an event: redacted first and then cut, so a secret is never cut in a way that hides its shape. A `delta` is not stored. */
 export function boundEvent(event: ChatEvent | StepEvent): Record<string, unknown> | undefined {
@@ -12,7 +14,7 @@ export function boundEvent(event: ChatEvent | StepEvent): Record<string, unknown
     case 'delta':
       return undefined;
     case 'user':
-      return { text: clean(event.text, chatCaps.message), ...(event.command !== undefined && { command: event.command }), ...(event.references !== undefined && { references: event.references }), ...(event.from !== undefined && { from: { sessionId: event.from.sessionId, title: clean(event.from.title, chatCaps.title) } }), ...(event.requestId !== undefined && { requestId: event.requestId }), ...(event.steered === true && { steered: true }) };
+      return { text: clean(event.text, chatCaps.message), ...(event.command !== undefined && { command: event.command }), ...(event.references !== undefined && { references: event.references }), ...(event.from !== undefined && { from: { sessionId: event.from.sessionId, title: clean(event.from.title, chatCaps.title), ...(event.from.serverId !== undefined && { serverId: event.from.serverId }) } }), ...(event.requestId !== undefined && { requestId: event.requestId }), ...(event.steered === true && { steered: true }) };
     case 'assistant':
     case 'reasoning':
       return { text: clean(event.text, chatCaps.message), ...(event.parentCallId !== undefined && { parentCallId: event.parentCallId }) };
@@ -32,9 +34,9 @@ export function boundEvent(event: ChatEvent | StepEvent): Record<string, unknown
       return { ...rest, text: clean(text, chatCaps.arg), taskType: clean(taskType, chatCaps.title) };
     }
     case 'wake':
-      return { text: clean(event.text, chatCaps.message), code: event.code, params: event.params, session: event.session, title: clean(event.title, chatCaps.title), outcome: event.outcome, answer: clean(event.answer, chatCaps.message) };
+      return { text: clean(event.text, chatCaps.message), code: event.code, params: event.params, session: event.session, title: clean(event.title, chatCaps.title), outcome: event.outcome, answer: clean(event.answer, chatCaps.message), ...onHost(event) };
     case 'handback':
-      return { session: event.session, title: clean(event.title, chatCaps.title), run: event.run, outcome: event.outcome, answer: clean(event.answer, chatCaps.message) };
+      return { session: event.session, title: clean(event.title, chatCaps.title), run: event.run, outcome: event.outcome, answer: clean(event.answer, chatCaps.message), ...onHost(event) };
     case 'page':
       return { page: event.page, title: clean(event.title, chatCaps.title) };
     case 'compact': {

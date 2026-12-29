@@ -14,7 +14,7 @@ struct WorkSheet: View {
     let row: String
     let host: String
     /// Opens another session: the sheet goes first.
-    let opens: (String) -> Void
+    let opens: (String, String?) -> Void
     @State private var path = NavigationPath()
     @State private var flipped: Set<String> = []
     @State private var detent = PresentationDetent.medium
@@ -33,7 +33,7 @@ struct WorkSheet: View {
         }
         .environment(\.opensStep) { path.append(StepRoute(model: model, row: row, call: $0)) }
         .environment(\.opensSubagent) { path.append(SubagentPage(id: $0.id)) }
-        .environment(\.feedActions, FeedActions(model: model, opens: { dismiss(); opens($0) }))
+        .environment(\.feedActions, FeedActions(model: model, opens: { dismiss(); opens($0, $1) }))
         .environment(\.feedRowId, row)
         .environment(\.workingHost, host)
         .environment(\.solidSurfaces, true)

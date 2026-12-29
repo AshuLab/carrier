@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor final class CallWindowController: NSObject, NSWindowDelegate {
     static let shared = CallWindowController()
     let shell = WindowShell()
+    let hostPermissions = HostPermissions()
     private(set) var window: NSWindow?
     private let chrome = WindowChrome()
 
@@ -56,6 +57,7 @@ import SwiftUI
 
     func windowWillClose(_ notification: Notification) {
         DictationController.shared.stopBoxDictation()
+        hostPermissions.close()
         // `willClose` comes while the window is still on screen
         DispatchQueue.main.async {
             WindowController.shared.refreshPace()
@@ -90,6 +92,7 @@ private struct CallWindowView: View {
             .environment(model)
             .viewsDiagrams()
             .windowSizeShared()
+            .hostPermissionAlerts(CallWindowController.shared.hostPermissions)
             // a session opened from the header is one of the list: the main window has it
             .onChange(of: shell.selection) { old, new in
                 guard case .session(let next) = new, case .session = old, AllSessions.shared.row(for: next)?.call == false else { return }

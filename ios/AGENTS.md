@@ -30,6 +30,7 @@ Read the doc of the area before you change it, and update it in the same change.
 `CarrierUITests/CallTests.swift` opens fixture mode's call, turns the device or unfolds the Duo with it open, and keeps a picture of each state: run it on an iPhone, an iPad and an iPhone Duo.
 `CarrierUITests/RemoteHostsTests.swift` taps the Remote Hosts tab: the groups of the list, a host's page, a host that does not answer, Edit host and Network.
 `CarrierUITests/SuggestionTests.swift` types `/` and `@` in the box and taps a row, in a session and in a new one, sends a mention, and checks the box in landscape and with large text.
+`CarrierUITests/HostTests.swift` names a host in a message: the list, the tag, the question and its outcomes.
 `CarrierUITests/PasteTests.swift` pastes a picture in the box, which attaches it, and words, which are written.
 `CarrierUITests/ShareTests.swift` sends a picture to a session through the system's share sheet; it is the one that needs a signed build ([The share sheet](../docs/ios/share.md#checks)).
 `CarrierUITests/WideTests.swift` taps the wide layout ([On a wide screen](../docs/ios/servers.md#on-a-wide-screen)) and folds or turns the device: run it on an iPad and on an iPhone Duo simulator, and on a Pro Max for the one test that a phone on its side keeps its tabs.

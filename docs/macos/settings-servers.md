@@ -22,7 +22,7 @@ A server is a `carrier server` running on another Mac. The page is only the conn
 - A row opens a sheet like the Add one (580 pt, `HostSheet`):
   a header (the tile with its dot, the name, the state and address), an `AlertView` of what to do when the server is not connected, a **Host details** group (Address, Name, Token (optional) and Icon, as in Add, and a last row, **Notify me about this host**, a switch that is on by default: "Banners, reminders, the Dock badge and the menu bar dot. Hiding it in the sidebar does not turn this off.") and a footer with **Remove…** (a red secondary button, at the left), `CheckAgainButton`, Cancel and Save (Primary).
   The Token row says "Saved in the Keychain" when there is one (its field then says "Type to replace it") and is never filled in: a token typed replaces the one kept, and left empty keeps it (`ServerRegistry.update`). When the server did not accept this Mac the row is orange ("Needed by this server") and asks to paste the token.
-  Remove… asks in the footer itself: "Remove {name}? Its sessions leave the sidebar and its token is deleted." with Keep and a red Remove; removing a host touches only its connection (its sessions leave the sidebar and its token goes).
+  Remove… asks in the footer itself: "Remove {name}? Its sessions leave the sidebar, its token is deleted and your other hosts can no longer use it." with Keep and a red Remove; removing a host drops its connection (its sessions leave the sidebar and its token goes) and takes back the [permissions to use it](#who-may-use-a-host).
   The switch is the host's mute (`notify.mutedHosts`, [settings-app](settings-app.md#a-hosts-mute)): off means no banner, reminder, Dock badge count or menu bar dot for its sessions, which stay in the sidebar; it is read when the sheet opens and written by Save with the rest (Cancel leaves it), through `AppPreferences.setMuted`, so it works only for a host the app has. The same switch is "Mute notifications" in the host header's ⋯ menu in the sidebar; the Add sheet has no such row, a host added notifies.
 Save writes the changes (the same checks as Add, `serverAddProblem`), and the server's connection takes the new address or token by itself and reads it again; Check again asks the server now (`HostConnection.check`), showing it as being read meanwhile.
 - **Add Remote Host…**: opens a compact sheet, 580 pt wide and as tall as its content (its fields 300 pt wide, so a long address fits) (`AddRemoteHostSheet`).
@@ -43,9 +43,30 @@ Save writes the changes (the same checks as Add, `serverAddProblem`), and the se
 
 The registry is `ServerRegistry.shared`, which the app points at `servers.json` and the Keychain at launch; under `--fixture` and `--selftest` it stays in memory, so the page works there and keeps nothing.
 
+## Who may use a host
+
+A server may use another host only after the person allows it, by naming the host with `@` ([ADR 0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+The host's sheet lists them in a last group, **Hosts whose agents may use it**, This Mac included, each with Remove, which needs no Save: that server's agents are refused the host from their next call.
+The group asks every other server each time it shows:
+
+- "Asking your hosts…" with a spinner until all of them answered or timed out.
+- "No host may use it", with how one is allowed.
+- Under the group, "Could not ask {servers}." for those that did not answer; with none of the others allowed its row says "None of those that answered may use it".
+- A Remove that the server did not take leaves the row, with "{server} did not answer, so it can still use {host}." under the group.
+
+A server that takes no allowed hosts was never given one, so it is in neither list, and a host that never said its server id has no group.
+The app keeps that id with the host's record as soon as the host says it, so a host that is down at launch is still known by it.
+
+Removing a host takes it out of the app at once and then asks every other server to forget it, so a server that is down never holds it up.
+Those that did not answer are named in an alert on the page, "{host} was removed": they keep whatever permission they had.
+Hosts removed one after the other have an alert each.
+A host that stays linked under another entry (the same server at another address) keeps its permissions.
+The iPhone does the same from a host's page ([iPhone](../ios/servers.md#remote-hosts)).
+
 ## Where it lives in the code
 
 - `CarrierCore/Settings/ServersPage.swift`: `remoteHostRows(records:reach:appVersion:sameAs:)` (the page's rows: words, dot, what to do), `hostReach(failedWith:)` (a failed look into a state), `serverRows(...)` (the project sheet's host menu) and `serverAddProblem(_:)` (a `ServerProblem`, or any other error as the Keychain's, into words), tested in `ServersPageTests` in both languages.
+- `CarrierCore/Server/HostUsers.swift`: who may use a host, removing a permission and removing a host with its permissions (`HostUsersTests`); `CarrierUI/Cards/HostUsersGroup.swift`: the group, the Mac's and the iPhone's.
 - `CarrierCore/Server/ServerRegistry.swift` and `ServerAddress.swift`: what is kept and the rules for what is typed; `CarrierCore/Server/KeychainTokenStore.swift`: the Keychain, which the iPhone uses too.
 - `Carrier/Features/Settings/ServersTab.swift`: the page, thin; `AddRemoteHostSheet.swift` and `HostSheet.swift`: the Add and View sheets (the View sheet has the notify switch; `HostSheetMuteTests` reads its source); `RemoteHostsModel.swift`: whether each server answers and its id, from the host connections (`CarrierCore/Server/HostConnection.swift`, `HostConnections.swift`); `ServerTile.swift`: the mark and dot of a row; `SettingsPage.servers` (`CarrierCore/Settings/SettingsPage.swift`, the sidebar tile in `SettingsSidebar.swift`, the dispatch in `SettingsPages.swift`).
 - Its words are the `servers*` copy keys and `settingsPageServers*`.

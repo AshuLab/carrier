@@ -121,7 +121,7 @@ struct ChatFeed: View {
             }
         }
         .sheet(item: $card) { card in
-            WorkSheet(model: model, row: card.id, host: host, opens: { openSession(SessionKey(host: host, id: $0)) }).themed()
+            WorkSheet(model: model, row: card.id, host: host, opens: { openSession(SessionKey(host: $1 ?? host, id: $0)) }).themed()
         }
     }
 }
@@ -169,7 +169,7 @@ private struct FeedRepresentable: UIViewControllerRepresentable {
                     .fixedSize(horizontal: false, vertical: true)
                     .environment(\.feedOpened, opened).environment(\.solidSurfaces, true)
                     // what the shared pieces of the agent's work read: what a tap on a session does (the same navigation as the list's rows), where it lives, and who looks (the glow, the shimmer and the rings stop when nobody does)
-                    .environment(\.feedActions, FeedActions(model: model, opens: { openSession(SessionKey(host: host, id: $0)) }, seesAll: { row, call in openStep(StepRoute(model: model, row: row, call: call)) }))
+                    .environment(\.feedActions, FeedActions(model: model, opens: { openSession(SessionKey(host: $1 ?? host, id: $0)) }, seesAll: { row, call in openStep(StepRoute(model: model, row: row, call: call)) }))
                     .environment(\.opensCard, openCard).environment(\.drawsDiagram, drawsDiagram)
                     .environment(\.workingHost, host).environment(Viewing.shared)
                     .themed())

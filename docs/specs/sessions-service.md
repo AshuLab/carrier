@@ -183,17 +183,98 @@ What a host offers is its own, and the client asks it, never a file of the machi
 ```ts
 { cmd: 'offers' }
 // reply data
-{ rev: string; scratch?: true /* the host has scratch sessions (ADR 0105); a host before them leaves it out */; keepBackground?: true /* its `interrupt` takes `keepBackground`; an older host refuses the field and leaves this out */; steer?: true /* its `send` takes `steer`; an older host refuses the field and leaves this out */; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
+{ rev: string; scratch?: true /* the host has scratch sessions (ADR 0105); a host before them leaves it out */; keepBackground?: true /* its `interrupt` takes `keepBackground`; an older host refuses the field and leaves this out */; steer?: true /* its `send` takes `steer`; an older host refuses the field and leaves this out */; allowedHosts?: true /* it takes the allowed hosts' requests; a host that leaves it out is asked none of them */;  createSession?: true /* it takes `createSession` from another host; one that leaves it out takes no session */; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
 { cmd: 'subscribe'; offers?: boolean; ... }                       // off when left out, like the other fields; alone it is enough
 { event: 'changed'; topic: 'offers'; rev: string }                // no data: a client that holds `rev` reads nothing
 ```
 
-`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found, that the host has scratch sessions and, when the file is wrong, its errors.
+`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found, that the host has scratch sessions, mid-turn steering, allowed hosts and takes sessions from another host and, when the file is wrong, its errors.
 A host that gains scratch sessions with an update says another revision, so a client that kept its offers asks again; a client reads a host whose offers have no `scratch` as having none.
 It is a digest of content, so it survives a restart of the host when nothing changed.
 The notice is sent after `setAccounts`, `addAccount`, `editAccount`, `removeAccount` and `setTextGenerator` write the file, coalesced like the other notices; a hand edit is found by the client's safety read.
 A host whose `providers.json` is invalid refuses `offers` as it refuses `agents`.
 The golden is `apple/Tests/Fixtures/chat-offers.json`.
+
+### Allowed hosts
+
+The other hosts this server may use for its agents, each because the person allowed it ([ADR 0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+A client asks them only of a host whose `offers` say `allowedHosts`.
+
+```ts
+{ cmd: 'allowedHosts' }
+{ cmd: 'allowHost'; name: string; address: string /* ws://host:port or wss://host */; serverId: string /* the other server's `GET /info` */; token?: string }
+{ cmd: 'removeAllowedHost'; serverId: string }
+// reply data of the three: the list as it is after the request, never a token
+{ hosts: { serverId: string; name: string; address: string; hasToken: boolean }[] }
+```
+
+`allowHost` connects to the address before it keeps anything, and a second time with the same `serverId` replaces the name, address and token.
+A refusal keeps nothing and says which it was: `host.itself`, `host.otherServer` (the address answers as another server), `host.unreachable`, `host.token`, `host.blocked`, `host.unanswered` (the other host's Tailscale did not answer), `host.down` (no sessions service there) and `host.incompatible` (another protocol version).
+`removeAllowedHost` of a host that is not listed changes nothing.
+The hosts and their tokens are in `<folder>/sessions/state/allowed-hosts.json`, readable by the user only and written through a temporary file.
+A file that cannot be read or is not that shape refuses the three with `host.listUnreadable`: it is left as it is and never read as empty.
+Inside the service, `createAllowedHosts` (`allowed-hosts.ts`) also gives `read()`, the hosts with their tokens, and `onChange`.
+The golden is `apple/Tests/Fixtures/chat-allowed-hosts.json`.
+
+#### Asking an allowed host
+
+The sessions MCP's `host_list`, and `account_list` and `project_list` with a `host`, ask the other host its `offers`, `agentOptions` and `listProjects` (`other-hosts.ts`).
+Each call opens a connection, checks the server id, and closes it when the answer is in.
+A host has 10 s to connect and answer, and `host_list` asks them all at once.
+With models, each account's probe has its own connection and 30 s, all at once, because a host answers one connection's requests one at a time.
+While the list cannot be read, this host still answers, `host_list` says so in `problem`, and naming another is refused with `host.listUnavailable`, without the file's path.
+Every reply is checked against the shape the tool reads, and no answer holds an address or a token.
+`host` is a name or a server id: this host's own answers as when it is left out, a name two hosts share is refused with their ids (`host.ambiguous`, `host.ambiguousWithOwn`), and one that is not allowed with `host.notAllowed`.
+`session_list` takes this host only; `session_create` takes an allowed one.
+`host_list` says `notOffered` on an account whose harness has no permission levels, which takes no work from another session.
+
+#### A session created from another host
+
+A host takes this request when its `offers` say `createSession` ([ADR 0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+
+```ts
+{ cmd: 'createSession'; task: string; account: string; model?: string; effort?: string; project?: string /* a name or a folder of `listProjects` */; repository?: string /* `owner/name` */; origin: { serverId: string; sessionId: string }; requestId: string }
+// reply data
+{ sessionId: string; title: string }
+```
+
+The host applies its own rules.
+`project` is one of its registered projects.
+With no `project`, it is the registered one whose `origin` is `repository`, when exactly one is; none, several or no `repository` create nothing and list the projects.
+The creator's server sends `repository` only with no `project`: the GitHub `owner/name` of the session's `origin` (of its base folder for a worktree), and nothing for a scratch session or any other address.
+In a git repository the session works in a new worktree cut from the default branch.
+It starts with what the person set there, as a new session of the app does: a project whose defaults name an agent gives its access to any account, over the one of `newSession` of `sessions.json`, and its model and effort only to that agent; without them `newSession` does the same.
+With no access set in either it starts free, as every new session does ([ADR 0122](../adr/sessions/0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)); an access that account does not list becomes `default`, which asks, and never free.
+The same `origin` and `requestId` answer the same session.
+A refusal creates nothing and says what the host has instead (`session.fromHost.*`, `agent.*`, `project.*`).
+The session keeps where it came from, `list` says it as `origin`, and its first turn is not the person's, so its agent creates and drives nothing from it.
+
+The creator's server keeps a row for each session it created elsewhere (`created_elsewhere`), which counts towards the four at once.
+A creator at its limit asks the hosts which of those sessions still work.
+`session_read`, `session_send`, `session_stop` and `session_wait` refuse one with `session.elsewhere`.
+A request cut before its reply is sent once more with the same `requestId`, and a later call that repeats that `requestId` is not refused at the limit, unless the service restarted meanwhile.
+`two-hosts.test.ts` runs the second service in a process of its own (`other-host.fixture.ts`), since a service takes its folder from `CARRIER_HOME`.
+
+#### The answer from another host
+
+The host of the created session keeps how its first task ended on the session's row; the creator's server asks for it and wakes the creator, so the host never calls back.
+A first task that is cut, by that service stopping or crashing or by the person closing the session, ends as `failed`: it is kept at the close, or by the next start after a crash, and a later turn does not change it.
+
+```ts
+{ cmd: 'firstTasks'; sessionIds: string[] /* 1 to 1000 */ }
+// reply data: the ones that another host's session created here; one that was deleted is left out
+{ sessions: { sessionId: string; title: string; working: boolean; ended?: { outcome: 'ok' | 'failed'; answer: string /* cut at 4000 characters */ }; asks?: { id: number /* the same while the same wait lasts */; text: string } }[] }
+```
+
+While a row is still to be told (`created_elsewhere.creatorTold`), the creator's server keeps one connection to its host, subscribed to `sessions`, and reads `firstTasks` when it connects and at each notice, at most once a second (`watch-elsewhere.ts`).
+With `wake: false` there is no such wait, so unlike on one host the creator also gets no "Needs you" row.
+It closes the connection when nothing is pending there, and a pending answer keeps the service from ending when idle.
+A host that fails, a refused token included, is tried again after 1 s, doubling up to 60 s, and the pauses start again only after a connection that held for 60 s; a new token or address the person gives is tried at once.
+A session the host no longer has, and a host this server may no longer use, end the wait, and the creator is woken with the reason in the place of an answer.
+The wake is stored on the row (`creatorWake`) in the transaction that marks it told, and delivered as on the same host ([sessions between sessions](sessions-between-sessions.md#the-creator-hears-once)).
+What the creator's transcript keeps of such a session (`wake`, `handback`, the end notices and `from`) says which host it is on (`serverId`, and `host`, its name, where there is one); an event without `serverId` is of this host.
+A creator's summary lists, in `createdElsewhere`, the sessions on other hosts whose first task has not ended (`serverId`, `host`, `sessionId`, `title`, `awaited`: whether the creator will be told), and it is sent again when that list changes.
+The reply is another host's input: its shape and sizes are checked, and the answer goes between the `<answer>` tags.
 
 ### Projects notices
 

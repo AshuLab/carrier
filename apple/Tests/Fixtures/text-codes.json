@@ -443,6 +443,83 @@
   "github.unreachable": {
     "params": {}
   },
+  "host.ambiguous": {
+    "params": {
+      "host": "example",
+      "ids": "example"
+    }
+  },
+  "host.ambiguousWithOwn": {
+    "params": {
+      "host": "example",
+      "ids": "example"
+    }
+  },
+  "host.badReply": {
+    "params": {
+      "host": "example"
+    }
+  },
+  "host.blocked": {
+    "params": {}
+  },
+  "host.createUnknown": {
+    "params": {
+      "host": "example",
+      "requestId": "example"
+    }
+  },
+  "host.createdNothing": {
+    "params": {
+      "host": "example",
+      "reason": "example"
+    }
+  },
+  "host.down": {
+    "params": {}
+  },
+  "host.incompatible": {
+    "params": {}
+  },
+  "host.itself": {
+    "params": {}
+  },
+  "host.listUnavailable": {
+    "params": {}
+  },
+  "host.listUnreadable": {
+    "params": {
+      "path": "example"
+    }
+  },
+  "host.notAllowed": {
+    "params": {
+      "host": "example"
+    }
+  },
+  "host.otherServer": {
+    "params": {}
+  },
+  "host.refused": {
+    "params": {
+      "host": "example",
+      "reason": "example"
+    }
+  },
+  "host.token": {
+    "params": {}
+  },
+  "host.tokenRenewed": {
+    "params": {
+      "host": "example"
+    }
+  },
+  "host.unanswered": {
+    "params": {}
+  },
+  "host.unreachable": {
+    "params": {}
+  },
   "models.failed": {
     "params": {
       "harness": "example"
@@ -850,6 +927,9 @@
   "session.command.unknown": {
     "params": {}
   },
+  "session.create.callElsewhere": {
+    "params": {}
+  },
   "session.createdLimit": {
     "params": {
       "limit": 4
@@ -888,6 +968,11 @@
       "harness": "example"
     }
   },
+  "session.elsewhere": {
+    "params": {
+      "host": "example"
+    }
+  },
   "session.fetch.failed": {
     "params": {}
   },
@@ -910,6 +995,51 @@
   },
   "session.fork.unprepared": {
     "params": {}
+  },
+  "session.fromHost.accountNotFound": {
+    "params": {
+      "account": "example",
+      "accounts": "example"
+    }
+  },
+  "session.fromHost.accountUnknown": {
+    "params": {
+      "account": "example",
+      "accounts": "example"
+    }
+  },
+  "session.fromHost.defaultsUnread": {
+    "params": {
+      "account": "example"
+    }
+  },
+  "session.fromHost.noBranch": {
+    "params": {
+      "project": "example"
+    }
+  },
+  "session.fromHost.projectMissing": {
+    "params": {
+      "projects": "example"
+    }
+  },
+  "session.fromHost.projectUnknown": {
+    "params": {
+      "project": "example",
+      "projects": "example"
+    }
+  },
+  "session.fromHost.repositoryNone": {
+    "params": {
+      "projects": "example",
+      "repository": "example"
+    }
+  },
+  "session.fromHost.repositorySeveral": {
+    "params": {
+      "projects": "example",
+      "repository": "example"
+    }
   },
   "session.gone": {
     "params": {}

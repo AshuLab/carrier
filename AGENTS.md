@@ -75,11 +75,11 @@ For users: [configuration](docs/configuration.md), [preparing a repo](docs/prepa
 How one screen behaves is in `docs/macos/`.
 
 **Trying a change in the app** - `./build-app.sh` with no version builds "Carrier Dev", a separate app (own bundle id and settings, no updater, DEV badge) from the installed Carrier, which you may be using right now.
-Never pass it a version to try something: that build is the release one and shares the installed app's id. Details in [CONTRIBUTING.md](CONTRIBUTING.md#developing-against-a-throwaway-folder).
+Never pass it a version to try something: that build is the release one and shares the installed app's id.
 
 How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
 A change outside an epic (docs, a dependency, a contained fix, CI) goes through its [direct lane](CONTRIBUTING.md#direct-lane): no epic, no tickets.
-Every user-visible change adds a line under Unreleased in [CHANGELOG.md](CHANGELOG.md), in the same PR.
+Every user-visible change, in its PR: a line under Unreleased in [CHANGELOG.md](CHANGELOG.md), and the pages and sidebar of the public site ([rules](website/AGENTS.md)), or why none applies.
 
 A release is a pushed tag `vX.Y.Z`, run by `.github/workflows/release.yml`; the rest is in [releasing](docs/releasing.md). The `release` skill (`.claude/skills/release`) does it from a Mac by running those steps by name: change a step, check the skill.
 

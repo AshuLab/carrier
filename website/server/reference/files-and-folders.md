@@ -10,4 +10,6 @@
 >
 > Draft. To add (0.43.0): `sessions/calls`, one folder per call; the models that hear are in `app/cache/models`, only the voices stay outside the Carrier folder.
 >
+> Draft. To add (unreleased): `sessions/state/allowed-hosts.json`, the other hosts this server may use, with their tokens; only your user can read it.
+>
 > Draft. To add (unreleased): `audio/` (the speech models of the audio core), `call/` (the calls of phones; `settings.json` is what was chosen for them), `web/` and `desktop/`.

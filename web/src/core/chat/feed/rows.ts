@@ -36,7 +36,7 @@ export type Subagent = {
   report?: string;
 };
 export type TurnSummary = Partial<Record<'input' | 'cacheRead' | 'cacheWrite' | 'output' | 'context' | 'window', number>> & { model?: string; ms?: number };
-export type HandedOver = { made: 'session' | 'run'; agent?: string; model?: string; effort?: string; project?: string; task?: string; /** The session or the run, once it is made. */ to?: string; problem?: string; status: Call['status'] };
+export type HandedOver = { made: 'session' | 'run'; agent?: string; model?: string; effort?: string; project?: string; task?: string; /** The session or the run, once it is made; none for one on another host, which this page does not open. */ to?: string; host?: string; problem?: string; status: Call['status'] };
 /** Whether the agent took what came back: it has not yet, waits for it, read it, never did, or the person sent it. */
 export type Reading = 'pending' | 'waiting' | 'read' | 'unread' | 'sent';
 

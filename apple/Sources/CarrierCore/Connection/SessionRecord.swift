@@ -53,6 +53,21 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     public let parentSessionId: String?
     /// The session that created this one with `session_create`; nil for any other, and from a host that does not say.
     public let createdBySessionId: String?
+    /// The sessions this one created on other hosts that have not finished (docs/adr/server/0126); empty from a host that does not say.
+    public var createdElsewhere: [CreatedElsewhere] = []
+
+    public struct CreatedElsewhere: Codable, Equatable, Sendable {
+        public let serverId: String
+        public let host: String
+        public let sessionId: String
+        public let title: String
+        /// Its host watches for its answer, so it is sure to stop being listed.
+        public let awaited: Bool
+
+        public init(serverId: String, host: String, sessionId: String, title: String, awaited: Bool) {
+            (self.serverId, self.host, self.sessionId, self.title, self.awaited) = (serverId, host, sessionId, title, awaited)
+        }
+    }
     /// The child sessions this one started, oldest first; empty from a host that does not say. The list of sessions leaves the children themselves out.
     public let children: [Child]
     /// The harnesses the session has run turns on, in the order it first used them; a session that changed agent has more than one. Just its own
@@ -96,7 +111,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         public let from: String?
     }
 
-    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, turn, pinned, snoozedUntil, seenAt, draft, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, children, diff, pr, background, providers, forkedFrom, scratch, call, callSeconds }
+    private enum CodingKeys: String, CodingKey { case id, agent, harness, folder, title, state, createdAt, lastActiveAt, archived, turn, pinned, snoozedUntil, seenAt, draft, workspace, live, preparation, kept, deleteAt, lastMessage, turns, model, lastOutcome, parentSessionId, createdBySessionId, createdElsewhere, children, diff, pr, background, providers, forkedFrom, scratch, call, callSeconds }
     private struct Kind: Decodable {
         let kind: String
         let base: String?
@@ -136,6 +151,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
         background = (try? values.decodeIfPresent([BackgroundTask].self, forKey: .background)) ?? []
         parentSessionId = try values.decodeIfPresent(String.self, forKey: .parentSessionId)
         createdBySessionId = try values.decodeIfPresent(String.self, forKey: .createdBySessionId)
+        createdElsewhere = try values.decodeIfPresent([CreatedElsewhere].self, forKey: .createdElsewhere) ?? []
         children = try values.decodeIfPresent([Child].self, forKey: .children) ?? []
         let used = try values.decodeIfPresent([String].self, forKey: .providers) ?? []
         providers = used.isEmpty ? [harness] : used

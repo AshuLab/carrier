@@ -57,8 +57,9 @@ export function mainWindow({ url, preload, floating, hidden, ready, staysOpen, q
 
   // the page goes on, and tells what happens
   window.on('close', (event) => {
-    if (quitting() || staysOpen() === false) return;
+    if (quitting()) return;
     event.preventDefault();
+    if (staysOpen() === false) return app.quit(); // the page keeps what is written first
     if (window.isFullScreen() === false) return window.hide();
     window.once('leave-full-screen', () => window.hide()); // hidden in full screen it leaves a black one
     window.setFullScreen(false);

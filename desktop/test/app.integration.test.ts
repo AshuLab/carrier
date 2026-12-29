@@ -152,6 +152,7 @@ describe.skipIf(process.env.CARRIER_IT_DESKTOP !== '1')('the desktop app', { tim
       box.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
     const carrier = desktop.carrierOf(app.pid);
+    await app.page.evaluate(`void setTimeout(() => { for (const end = Date.now() + 2000; Date.now() < end;); })`); // a page that is busy, as on a slow machine
     app.kill('SIGTERM');
     await app.ended;
     expect(desktop.isRunning(carrier)).toBe(false);

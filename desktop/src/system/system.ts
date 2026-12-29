@@ -27,7 +27,7 @@ export async function systemParts({ show, setTranslucent, setCards, floating, pi
   const updates = thisAppsUpdates(() => pick('update'));
   followAccent(() => pick('accent'));
   let draw: ReturnType<typeof trayItem> | undefined;
-  const commands: Commands = {
+  const commands: Omit<Commands, 'saved'> = {
     show,
     copy: ({ text }) => clipboard.writeText(text),
     paste: ({ text }) => void (pasted = pasteText(text)),

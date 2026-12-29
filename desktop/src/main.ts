@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { app, dialog, session } from 'electron';
 import { version } from '../../package.json';
 import { carrierHome, desktopPathsOf } from '../../src/config/places.ts';
@@ -17,6 +18,8 @@ import { mainWindow, type MainWindow } from './window/main-window.ts';
 // The desktop app: a window on the page of a `carrier web` of its own. What it shows and does is in `web/`; here is only what a page cannot do.
 
 const paths = desktopPathsOf(carrierHome());
+/** How long a page may take to keep what is written before the app quits. Chromium alone gives one that closes half a second. */
+const SAVE_MS = 5000;
 const hidden = process.env.CARRIER_DESKTOP_HIDDEN === '1';
 app.setName(app.isPackaged ? 'Carrier' : 'Carrier Dev Electron');
 app.setAboutPanelOptions({ applicationName: app.name, applicationVersion: version, version: '' });
@@ -27,8 +30,10 @@ function run(): void {
   const token = randomBytes(32).toString('hex');
   const program = () => (app.isPackaged ? installedCarrier(join(process.resourcesPath, 'carrier'), join(paths.programs, version)) : cloneCarrier(app.getAppPath()));
   let window: MainWindow | undefined;
+  let askToSave: (() => void) | undefined;
   let system: Awaited<ReturnType<typeof systemParts>> | undefined;
   let quitting = false;
+  const saved = Promise.withResolvers<void>();
   let asking = false;
 
   const failed = async (error: Error) => {
@@ -52,7 +57,7 @@ function run(): void {
         const page = new URL(url).origin;
         const floating = floatingWindow({ hidden, moved: () => bridge.pick('floating') });
         system = await systemParts({ floating, show: () => window?.show(), setTranslucent: (on) => window?.setTranslucent(on), setCards: (on) => window?.setCards(on), pick: (id) => bridge.pick(id), hidden });
-        const bridge = openBridge(page, system.commands, system.answers);
+        const bridge = openBridge(page, { ...system.commands, saved: () => saved.resolve() }, system.answers);
         guardSession(session.defaultSession, page);
         window = mainWindow({
           url, hidden, failed, floating,
@@ -63,6 +68,7 @@ function run(): void {
           pageGone: system.release,
         });
         bridge.listenTo(window.contents);
+        askToSave = () => bridge.pick('quitting');
       }
     } catch (error) {
       await failed(error as Error);
@@ -72,7 +78,18 @@ function run(): void {
   app.on('second-instance', () => window?.show());
   app.on('activate', () => window?.show());
   app.on('window-all-closed', () => app.quit());
-  app.on('before-quit', () => (quitting = true));
+  let mayQuit = false;
+  app.on('before-quit', (event) => {
+    if (mayQuit || askToSave === undefined) return void (quitting = true);
+    event.preventDefault();
+    if (quitting) return;
+    quitting = true;
+    askToSave();
+    void Promise.race([saved.promise, setTimeout(SAVE_MS)]).then(() => {
+      mayQuit = true;
+      app.quit();
+    });
+  });
   let stopped = false;
   app.on('will-quit', (event) => {
     if (stopped) return;

@@ -44,6 +44,7 @@ The Linux installers are made but not published ([ADR 0119](../docs/adr/release/
 - The window has no bar of its own: the page draws it (`window-bar` in `web/src/index.css`, the top of the sidebar and `PageHeader`), and leaves room for the system's buttons.
 - On a Mac the window is born see-through and only its vibrancy changes: one made see-through later leaves on screen what the page moved.
 - Closing the window hides it where something can bring it back (the Dock, or a tray), and quits where nothing can.
+- Before it quits, the app asks the page to keep what is written and waits for it, five seconds at most: Chromium ends a page that closes after half a second, and one that was busy lost its draft.
 - When the page goes, what it held goes with it: the machine is let go.
 - The port is chosen once and kept: the browser keeps the preferences by address, so another port would lose them.
 - The token is given to Carrier over its input, never on its command line, and is the same for every run of it, so the page reconnects without loading again.

@@ -40,7 +40,7 @@ async function openPage(debugPort: number) {
   };
   const send = (method: string, params: object = {}) =>
     new Promise<Evaluated>((resolve) => {
-      setTimeout(resolve, MOST_MS / 10, {}); // a page that is dying never answers
+      setTimeout(resolve, MOST_MS / 3, {}); // a page that is dying never answers, and one under Rosetta can take ten seconds
       waiting.set((last += 1), resolve);
       socket.send(JSON.stringify({ id: last, method, params }));
     });

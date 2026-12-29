@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>One agent writes it. Another reviews it. You decide.</strong><br />
-  A Mac app for Claude Code, Codex and Antigravity on your own machines, with an iPhone and iPad app to follow them.<br />
+  Claude Code, Codex and Antigravity on your own machines: a native Mac app, a desktop app for older Macs too, the browser, and an iPhone and iPad app to follow them.<br />
   Work with them live, or hand over a GitHub issue and come back to a reviewed pull request.
 </p>
 
@@ -25,7 +25,8 @@
 </p>
 
 > **Status:** early (0.x) and built for personal use.
-> The main app is for macOS, the server also runs on Linux, and the iPhone and iPad app is built from source for now.
+> The main app is the native one for macOS, and the desktop app (Electron) is new.
+> The server and `carrier web` also run on Linux, and the iPhone and iPad app is built from source for now.
 > Agents run as their regular CLIs (`claude`, `codex`, `agy` and the others) with **your permissions** and no isolation, and a new session does not ask before it acts.
 > Read [Security](#security) before pointing it at anything you care about.
 
@@ -36,16 +37,18 @@
   Steer it while it works, fork it, switch it to another agent or hand a task to one ([chat](docs/macos/chat.md), [new session](docs/macos/new-session.md)).
 - **Agents that work together.** Ask an agent to start other sessions, write to the ones you name with `@`, or give a task to another account or model, and their answers come back to it.
   It never has more permission than the session that asks.
+  Claude and Codex can do this; the other agents only chat.
 - **Fleet.** Label an epic on GitHub and one agent builds it while others review it, with nobody watching ([below](#fleet-from-a-ready-epic-to-a-tested-one)).
-- **iPhone and iPad.** A native app that reaches your machines over Tailscale: see which session needs you, answer its permissions and keep the conversation going ([below](#iphone-and-ipad)).
+- **iPhone and iPad.** A native app that reaches your machines over Tailscale: see which session needs you, answer its permissions, keep the conversation going and send it a screenshot from the share sheet ([below](#iphone-and-ipad)).
 - **Terminal and files.** Carrier's own [terminal](docs/macos/terminal.md), where each command is a block, with tabs and splits, and a read-only [file explorer](docs/macos/files.md) with each session's changes.
-- **Calls.** Press Call and talk to an operator that looks after your sessions, in English, Spanish or French, and with one of its two voices also in German, Italian, Portuguese or Russian.
+- **Calls.** Press Call and talk to an operator that looks after your sessions, in English, Spanish or French, and with two of its three voice models also in German, Italian, Portuguese or Russian.
   Ask how they are going, have it start one or pass your answer to another, and hear when one ends, fails or needs you ([calls](docs/macos/calls.md)).
   Your voice stays on your machines: only the text goes to the Claude or Codex account that answers.
   From the iPhone and iPad you talk on the phone and the host does the rest ([calls from the iPhone](docs/ios/calls.md)).
-- **In the browser.** `carrier web` opens Carrier in the browser of its machine, a Mac or Linux, and the desktop app is the same page in a window of its own ([web](docs/web.md)).
+- **In a desktop app or the browser.** The desktop app is Carrier in an Electron window, for Macs from macOS 13, and `carrier web` opens the same page in the browser of its machine, a Mac or Linux ([web](docs/web.md)).
+  Sessions, Fleet, projects, usage, dictation and calls are there; the terminals are only in the native app.
 - **Dictation.** Speak instead of typing, in Carrier or in any app with a shortcut.
-  It runs on your Mac with Apple's recognizer, Whisper or Parakeet, can clean up the text with a local model, and keeps a history and statistics ([dictation](docs/macos/dictation.md)).
+  It runs on your machine with Whisper or Parakeet, or with Apple's recognizer in the native app, can clean up the text with a local model, and keeps a history and statistics ([dictation](docs/macos/dictation.md)).
 - **Every machine in one list.** Add another Mac or a Linux box, over Tailscale or with a token, and see all their sessions together ([the server](docs/server.md)).
 - **Projects.** Clone, create and clean up your repositories and their worktrees and branches ([projects](docs/macos/projects.md)).
 - **Usage.** What is left on each account, live, and [where the tokens went](docs/macos/usage.md).
@@ -56,16 +59,25 @@ There is no Carrier account and no server of ours in between: repos, sessions an
 
 ## Install
 
-**The app (a Mac on macOS 26 or later):** download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest) (`Carrier-X.Y.Z.dmg` for Apple Silicon, `Carrier-X.Y.Z-intel.dmg` for Intel), open it and drag Carrier to the Applications folder.
-The app carries its own engine, one executable, so it needs neither Homebrew nor Node.js.
+There are two apps for the Mac, and you can have both:
+
+| | Native app | Desktop app (Electron) |
+|---|---|---|
+| macOS | 26 or later | 13 or later |
+| Terminals | Yes | No |
+| Updates | By itself | It tells you, and you download it |
+| Apple Silicon | `Carrier-X.Y.Z.dmg` | `Carrier-Desktop-X.Y.Z.dmg` |
+| Intel | `Carrier-X.Y.Z-intel.dmg` | `Carrier-Desktop-X.Y.Z-intel.dmg` |
+
+**The native app:** download the `.dmg` of the [latest release](https://github.com/AshuLab/carrier/releases/latest), open it and drag Carrier to the Applications folder.
+It carries its own engine, one executable, so it needs neither Homebrew nor Node.js.
 It is signed with a Developer ID and notarized, so it opens with no warning.
 Only a build from before notarization, or one you built yourself, may be stopped the first time: right-click it and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Carrier.app`.
 
-**The desktop app (a Mac on macOS 13 or later):** the same Carrier in an Electron window, without the terminals.
-Download `Carrier-Desktop-X.Y.Z.dmg` (Apple Silicon) or `Carrier-Desktop-X.Y.Z-intel.dmg` (Intel) from the same release and drag Carrier Desktop to the Applications folder; it can live beside the app above.
-It tells you when there is a new version, and you download it.
+**The desktop app:** download its `.dmg` and drag Carrier Desktop to the Applications folder.
+It comes with the releases after 0.45.0, as `carrier web` does, and carries its own engine too.
 
-**With Homebrew**, the command and the app (the cask installs the `.dmg`'s app):
+**With Homebrew**, the command and the app (the cask installs the native one):
 
 ```bash
 brew install ashulab/tap/carrier          # the `carrier` command
@@ -95,6 +107,8 @@ carrier chat --workspace <folder>
 
 The app shows the sessions of all your machines, starts new ones and keeps what it last read for when there is no connection.
 On an iPad or an open iPhone Duo, the list stays beside the conversation.
+From the share sheet of any app, send a picture, a video or a file to a session without opening Carrier ([share](docs/ios/share.md)).
+The phone button on a machine's page calls Carrier there ([calls](docs/ios/calls.md)).
 
 <p align="center">
   <img alt="Carrier on an iPad and on an open iPhone Duo: the list of sessions beside a conversation" src="docs/assets/readme/wide.webp" width="100%" />
@@ -149,6 +163,7 @@ More in [what the engine does](docs/cli.md#what-the-engine-does).
 | Command | What it does |
 |---------|--------------|
 | `carrier chat --workspace <folder>` | Talk to an agent in a session |
+| `carrier web` | Open Carrier in the browser of this machine |
 | `carrier usage` | Show the quotas and the usage of each account |
 | `carrier server start` | Let the app of another machine reach this one (`install` keeps it running) |
 | `carrier start` | Run Fleet in the background; `stop`, `pause`, `resume` and `check` control it from any terminal |

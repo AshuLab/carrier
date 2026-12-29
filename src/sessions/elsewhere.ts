@@ -191,7 +191,7 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
     summaryOf(creatorId: string): { createdElsewhere?: CreatedElsewhere[] } {
       const listed = openRows(creatorId).flatMap(({ serverId, sessionId, title, creatorTold }) => {
         const host = nameOf(serverId);
-        return host === undefined ? [] : [{ serverId, host, sessionId, title, awaited: creatorTold === false }];
+        return host === undefined ? [] : [{ serverId, host, sessionId, title: titleOf(title), awaited: creatorTold === false }];
       });
       return listed.length === 0 ? {} : { createdElsewhere: listed };
     },

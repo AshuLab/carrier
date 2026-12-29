@@ -103,8 +103,8 @@ export function feedRows(events: TranscriptEvent[], { streaming = '', waiting = 
         if (reach !== undefined) {
           const output = (event.output ?? []).join('\n');
           reaching.delete(event.callId);
-          const host = field('host', output) ?? reach.host; // only a session on another host answers with one
-          Object.assign(reach, event.status === 'err' ? { status: 'failed', problem: output } : { status: 'ok', ...(host ? { host } : { to: field(reach.made === 'session' ? 'sessionId' : 'runId', output) }) });
+          const host = field('host', output); // only a session on another host answers with one, and naming this one is not another
+          Object.assign(reach, event.status === 'err' ? { status: 'failed', problem: output } : { status: 'ok', host, ...(!host && { to: field(reach.made === 'session' ? 'sessionId' : 'runId', output) }) });
           break;
         }
         let call = running.get(event.callId);

@@ -2260,7 +2260,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     ended: tell,
     needsYou,
     changed: onLiveChange,
-    rowsChanged: (creatorId) => changes.sessionChanged(creatorId),
+    rowsChanged: rowChanged,
     guard: (callerId) => {
       actingLevel(callerId);
       if (row(callerId).call) throw new ChatRefused('session.create.callElsewhere', 'A voice call cannot create a session on another host');

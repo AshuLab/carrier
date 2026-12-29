@@ -93,6 +93,15 @@ test('a session made on another host names it, and is not one to open here', () 
   expect(row).not.toHaveProperty('to');
 });
 
+test('a session made by naming its own host opens here like any other', () => {
+  const tool = 'mcp__carrier-sessions__session_create';
+  const [row] = feedRows([
+    event(1, { kind: 'tool_start', callId: 'a', tool, arg: '{"host":"this-one","task":"index"}' }),
+    event(2, { kind: 'tool_end', callId: 'a', tool, output: ['{"sessionId": "s1"}'] }),
+  ]);
+  expect(row).toMatchObject({ row: 'handedOver', to: 's1', host: undefined, status: 'ok' });
+});
+
 test('a fork is offered on the answer that ends its turn while nothing works, and /clear says what it freed', () => {
   const events = [
     event(1, { kind: 'user', text: 'a' }), event(2, { kind: 'assistant', text: 'b' }), event(3, { kind: 'assistant', text: 'c' }),

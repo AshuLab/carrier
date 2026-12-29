@@ -6737,6 +6737,17 @@ describe('a session on another host', () => {
     expect(n.mini.connections).toBe(0);
   });
 
+  test('the sessions list is told when one is created there, since its creator counts it', async () => {
+    const n = near();
+    const me = await n.asked();
+    await n.s.clock.advance(1000);
+    const notices: ChangeNotice[] = [];
+    n.s.sessions.changes.connect((notice) => notices.push(notice)).replace({ sessions: true, sessionIds: [] });
+    await n.create(me);
+    await n.s.clock.advance(1000);
+    expect(notices.map((notice) => notice.topic)).toContain('sessions');
+  });
+
   test('a task that failed there, or a title that tries to close its frame, wakes the creator the same way', async () => {
     const n = near();
     const { conversation } = await waiting(n);

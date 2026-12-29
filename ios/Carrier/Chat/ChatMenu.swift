@@ -32,7 +32,7 @@ struct ChatHeader: ViewModifier {
         let capsule = model.map { model in
             BackgroundCapsule(
                 subagents: model.subagents, processes: model.processesCard,
-                handed: model.openCall == nil ? HandedOverLists(of: model.key.id, in: servers.connections.connection(for: model.key.host)?.sessions?.active ?? []) : .empty)
+                handed: model.openCall == nil ? HandedOverLists(of: model.key.id, in: servers.connections.connection(for: model.key.host)?.sessions?.active ?? [], connections: servers.connections) : .empty)
         }
         let repicks = key == nil && chat?.draft != nil
         content

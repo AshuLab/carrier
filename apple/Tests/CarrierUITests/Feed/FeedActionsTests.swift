@@ -17,10 +17,11 @@ import Testing
 @MainActor @Test func whatATapDoesIsWhatTheScreenGave() {
     var opened: [String] = []
     var quoted: [String] = []
-    let actions = FeedActions(model: nil, opens: { opened.append($0) }, opensNew: { quoted.append($0) })
+    let actions = FeedActions(model: nil, opens: { opened.append([$0, $1].compactMap { $0 }.joined(separator: "@")) }, opensNew: { quoted.append($0) })
     actions.open("s1")
+    actions.open("s1", on: "mini")
     actions.newSession(quoting: "some words")
-    #expect(opened == ["s1"])
+    #expect(opened == ["s1", "s1@mini"])
     #expect(quoted == ["some words"])
     #expect(EnvironmentValues().workingHost == ServerChoice.thisMacID)
 }

@@ -3615,6 +3615,10 @@ public enum Copy {
         String(localized: "chatSummarySessionLists \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSummaryHostLists(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSummaryHostLists \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSummarySearches(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSummarySearches \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3703,6 +3707,18 @@ public enum Copy {
 
     public static func chatDoingSessionList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDoingSessionList", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingAccounts(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingAccounts \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDoingProjects(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDoingProjects \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatResultFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -4537,6 +4553,26 @@ public enum Copy {
         String(localized: "chatReferenceSentFrom \(title)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatReferenceSentFromHost(title: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceSentFromHost \(title) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceSentFromSessionOn(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceSentFromSessionOn \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceSentFromElsewhere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceSentFromElsewhere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceAnotherHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceAnotherHost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReferenceOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReferenceOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatReferenceOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatReferenceOpen", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -4557,12 +4593,52 @@ public enum Copy {
         String(localized: "chatReachListed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatReachHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachAccounts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachAccounts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachProjects", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatReachMessages(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatReachMessages \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReachSessions(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatReachSessions \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachHostCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachHostCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachAccountCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachAccountCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachProjectCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachProjectCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachOtherVersion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachOtherVersion", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachNotUsable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachNotUsable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatReachNoProgram(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatReachNoProgram", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatReachNoSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -4663,6 +4739,10 @@ public enum Copy {
 
     public static func chatHandOverPermissionsRun(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatHandOverPermissionsRun", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatHandOverPermissionsHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatHandOverPermissionsHost", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatHandBackAnswered(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -197,10 +197,10 @@ private struct ChatComposer: View {
             plus: {
                 if let uploads {
                     AttachButton(attach: { data in Task { await uploads.attachPhoto(data) } }, attachFile: { uploads.attach([$0]) }, attachChosen: { await uploads.attachChosen($0) })
-                        .disabled(draft?.sending == true)
+                        .disabled(draft?.sending == true || clearing != nil)
                 }
             },
-            agent: { twoRows in AgentChip(model: model, draft: draft, offers: offers, twoRows: twoRows) { choosingAgent = true }.disabled(offline) }
+            agent: { twoRows in AgentChip(model: model, draft: draft, offers: offers, twoRows: twoRows) { choosingAgent = true }.disabled(offline || clearing != nil) } // a sheet would cover the question
         )
         .smoothly(value: files.map(\.id))
         .onKeyPress(.upArrow) { model?.takeBackQueued() == true ? .handled : .ignored }

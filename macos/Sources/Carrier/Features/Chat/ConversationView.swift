@@ -114,7 +114,7 @@ struct ConversationView: View {
                     .background(Color.themeWindow)
                 }
             }
-            .environment(\.feedActions, FeedActions(model: model, hasBox: hidesBox == false, opens: { forked(SessionKey(host: model.key.host, id: $0)) }, opensNew: { newSession(model.key, $0) }))
+            .environment(\.feedActions, FeedActions(model: model, hasBox: hidesBox == false, opens: { forked(SessionKey(host: $1 ?? model.key.host, id: $0)) }, opensNew: { newSession(model.key, $0) }))
             .environment(\.workingFolder, model.folder)
             .environment(\.workingHost, model.key.host)
             .onChange(of: subagents, initial: true) { before, stack in

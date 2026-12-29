@@ -37,25 +37,37 @@ public struct DelegationCard: View {
         ReferenceCatalog.of(host).sessions.first { $0.id == actions.sessionId }.map { ProviderIdentityStore.shared.offers(host: host)?.account(of: $0.agent) ?? $0.agent }
     }
 
-    private var badge: (account: String, words: String)? { reach.badge(own: own) { ProviderIdentityStore.shared.harness(of: $0, host: host) } }
+    private var badge: (account: String, words: String)? {
+        let at = place?.id ?? host
+        return reach.badge(own: own) { ProviderIdentityStore.shared.harness(of: $0, host: at) }
+    }
+
+    /// The other host the session is on, when it is.
+    private var place: HostPlace? { ReferenceCatalog.of(host).place(serverId: reach.serverId, name: reach.hostName) }
 
     public var body: some View {
         let badge = badge
+        let place = place
         var card = FoldCard(
-            label: [reach.kindWords(), reach.firstLine, badge?.words, reach.problem == nil ? reach.whereWords() : nil].compactMap { $0 }.joined(separator: ", "),
+            label: [reach.kindWords(), reach.firstLine, place.map { Copy.chatReferenceOnHost(host: $0.name) }, badge?.words, reach.problem == nil ? reach.whereWords() : nil].compactMap { $0 }.joined(separator: ", "),
             open: open, toggle: apart ?? toggle,
             status: .mark(reach.action == .created ? .messages : .cpu, .quiet), summary: reach.firstLine,
             title: reach.kindWords()
         ) { DelegationDetail(reach: reach, host: host).padding(.leading, Tokens.Space.s28) }
-        if let badge {
+        if badge != nil || place != nil {
             card = card.foldAccessory {
-                Badge {
-                    HStack(spacing: Tokens.Space.s4) {
-                        AccountMark(account: badge.account, host: host, size: 11)
-                        Text(badge.words).lineLimit(1)
+                HStack(spacing: Tokens.Space.s6) {
+                    if let place { HostTag(place).fixedSize() }
+                    if let badge {
+                        Badge {
+                            HStack(spacing: Tokens.Space.s4) {
+                                AccountMark(account: badge.account, host: place?.id ?? host, size: 11)
+                                Text(badge.words).lineLimit(1)
+                            }
+                        }
+                        .fixedSize()
                     }
                 }
-                .fixedSize()
             }
         }
         // a refused call says so under the line, folded or not
@@ -65,9 +77,9 @@ public struct DelegationCard: View {
                     .padding(.leading, Tokens.Space.s28)
             }
         }
-        if let id = reach.action == .created ? reach.sessionId : reach.childId {
+        if let id = reach.action == .created ? reach.sessionId : reach.childId, HostPlace.opens(place) {
             card = card.foldAction {
-                IconButton(icon: .arrowUpRight, name: reach.action == .created ? Copy.chatCreatedSessionOpensHint() : Copy.chatProviderRunOpensHint(), size: .mini) { actions.open(id) }
+                IconButton(icon: .arrowUpRight, name: reach.action == .created ? Copy.chatCreatedSessionOpensHint() : Copy.chatProviderRunOpensHint(), size: .mini) { actions.open(id, on: place?.id) }
             }
         }
         return card
@@ -102,7 +114,7 @@ public struct DelegationDetail: View {
             // a refused call never ran: where it would work and its permissions would say what did not happen
             if reach.problem == nil {
                 section(Copy.chatHandOverWhere(), reach.whereWords())
-                section(Copy.chatHandOverPermissions(), reach.permissionWords())
+                section(Copy.chatHandOverPermissions(), reach.permissionWords(on: ReferenceCatalog.of(host).place(serverId: reach.serverId, name: reach.hostName)))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

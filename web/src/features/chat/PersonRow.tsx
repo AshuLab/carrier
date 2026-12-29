@@ -26,7 +26,7 @@ export function PersonRow({ row: { event }, host, chosen, openHere, quote, named
   return (
     <Message align="end" onPointerEnter={() => setPointed(true)} onPointerLeave={() => setPointed(false)}>
       <MessageContent>
-        {event.from && <MessageHeader><Button variant="link" size="xs" onClick={() => named.openSession(event.from!.sessionId)}>{copy.chatReferenceSentFrom(locale, { title: event.from.title })}</Button></MessageHeader>}
+        {event.from && <MessageHeader>{event.from.serverId !== undefined ? copy.chatReferenceSentFromElsewhere(locale) : <Button variant="link" size="xs" onClick={() => named.openSession(event.from!.sessionId)}>{copy.chatReferenceSentFrom(locale, { title: event.from.title })}</Button>}</MessageHeader>}
         <PersonBubble><SentMessage host={host} openHere={openHere} message={message} named={{ ...named, references: event.references ?? [] }} /></PersonBubble>
         <MessageFooter className={`h-6 justify-end gap-3 px-0 focus-within:opacity-100 ${parts ? '' : 'opacity-0'}`}>
           {parts?.time && <Ago at={event.at} chosen={chosen} />}

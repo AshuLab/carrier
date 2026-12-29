@@ -1,0 +1,12 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-000000000013",
+  "events": [
+    {"at": 1792200000000, "kind": "user", "text": "Build the engine and tell me what fails.", "from": {"sessionId": "c2000000-0000-4000-8000-000000000001", "title": "another host", "serverId": "5e1f0000-0000-4000-8000-000000000002"}, "id": 1},
+    {"at": 1792200001000, "kind": "assistant", "text": "The engine builds; two tests fail.", "id": 2},
+    {"at": 1792200002000, "kind": "user", "text": "Run them again with the logs on.", "from": {"sessionId": "c2000000-0000-4000-8000-0000000000ee", "title": "another host", "serverId": "5e1f0000-0000-4000-8000-00000000000f"}, "id": 3},
+    {"at": 1792200003000, "kind": "assistant", "text": "Same two, with a timeout in each.", "id": 4}
+  ],
+  "cursor": 4,
+  "streaming": {"id": 1, "from": 0, "text": ""},
+  "options": []
+}

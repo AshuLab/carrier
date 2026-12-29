@@ -14,6 +14,9 @@ public struct SessionReach: Equatable {
     public let effort: String?
     /// The project a created session was asked to work in, as the call passed it; nil when the call named none (or not as text).
     public let project: String?
+    /// The other host it was created on, as its answer says; before the answer, the `host` the call named, which may be this one.
+    public internal(set) var hostName: String?
+    public internal(set) var serverId: String?
     /// The task, or the host's reason when the call failed.
     public internal(set) var detail: String?
     /// The child a delegation started, which says whether it is still working.
@@ -39,6 +42,7 @@ public struct SessionReach: Equatable {
         effort = jsonField("effort", in: arg)
         project = jsonField("project", in: arg).flatMap { $0.isEmpty ? nil : $0 }
         detail = jsonField("task", in: arg)
+        hostName = action == .created ? jsonField("host", in: arg) : nil
     }
 
     mutating func finish(_ end: ChatEvent) {
@@ -48,7 +52,7 @@ public struct SessionReach: Equatable {
             problem = output
             return
         }
-        if action == .created { sessionId = jsonField("sessionId", in: output) }
+        if action == .created { (sessionId, hostName, serverId) = (jsonField("sessionId", in: output), jsonField("host", in: output), jsonField("serverId", in: output)) }
         if action == .delegated { childId = jsonField("runId", in: output) }
     }
 

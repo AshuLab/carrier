@@ -93,7 +93,7 @@ test('an agent of one sessions service creates a session on another over loopbac
       const args = { task: 'Build it', host: 'Mini', ...named, requestId: 'r1' };
       const { isError, text } = await from.call('session_create', args);
       expect(isError, text).toBe(false);
-      expect(JSON.parse(text)).toEqual({ sessionId: expect.any(String), host: 'Mini' });
+      expect(JSON.parse(text)).toEqual({ sessionId: expect.any(String), host: 'Mini', serverId: expect.any(String) });
       expect(await from.call('session_create', args)).toEqual({ isError, text });
       made.push({ id: JSON.parse(text).sessionId, from: from.id });
     }
@@ -105,7 +105,7 @@ test('an agent of one sessions service creates a session on another over loopbac
     await vi.waitFor(async () => expect((await rows()).map((row) => [row.preparation, row.turns])).toEqual([[null, 1], [null, 1]]), { timeout: 10_000 });
     for (const { id, from } of made) {
       expect((await rows()).find((row) => row.id === id)).toMatchObject({ folder: expect.not.stringMatching(project), workspace: { kind: 'worktree', base: project }, origin: { sessionId: from } });
-      expect(((await remote.request('events', { sessionId: id, limit: 50 })) as { events: any[] }).events.find((event) => event.kind === 'user')).toMatchObject({ text: 'Build it', from: { sessionId: from, title: 'another host' } });
+      expect(((await remote.request('events', { sessionId: id, limit: 50 })) as { events: any[] }).events.find((event) => event.kind === 'user')).toMatchObject({ text: 'Build it', from: { sessionId: from, title: 'another host', serverId: expect.any(String) } });
       expect((await remote.request('resume', { sessionId: id }) as { options: any[] }).options[0].current).toBe('acceptEdits');
     }
   } finally {

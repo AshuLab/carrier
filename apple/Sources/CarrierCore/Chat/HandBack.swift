@@ -14,6 +14,9 @@ public struct HandBack: Equatable {
     public let outcome: Outcome
     /// What it answered or why it failed, or the command or question it waits for the person to approve.
     public let answer: String
+    /// Where the session is, when not on this chat's host.
+    public let serverId: String?
+    public let hostName: String?
     /// Whether this chat has the answer, as the events after the row say it (`chatFeed`); nil for a row that asks for the person and for an answer there is nothing to read in.
     public internal(set) var reading: Reading?
 
@@ -24,6 +27,7 @@ public struct HandBack: Equatable {
     init?(_ event: ChatEvent) {
         guard event.kind == "handback", let session = event.session, let outcome = event.outcome.flatMap(Outcome.init(rawValue:)) else { return nil }
         (self.session, title, run, self.outcome, answer) = (session, event.title ?? "", event.run ?? false, outcome, event.answer ?? "")
+        (serverId, hostName) = (event.serverId, event.host)
         reading = outcome == .needsYou ? nil : .pending
     }
 
@@ -45,8 +49,8 @@ public struct HandBack: Equatable {
     }
 
     /// What VoiceOver says of the row, and announces when it arrives: how it came back and from which session.
-    public func spoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        [words(bundle: bundle, locale: locale), title.isEmpty ? Copy.chatReferenceUntitled(bundle: bundle, locale: locale) : title].joined(separator: ", ")
+    public func spoken(on place: HostPlace? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        [words(bundle: bundle, locale: locale), title.isEmpty ? Copy.chatReferenceUntitled(bundle: bundle, locale: locale) : title, place.map { Copy.chatReferenceOnHost(host: $0.name, bundle: bundle, locale: locale) }].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// What the row says of this chat and the answer: "This chat is waiting for it", "Read in this chat" or "Sent to this chat"; nil while the wake is owed, and for what the button covers ("Read it in this chat").

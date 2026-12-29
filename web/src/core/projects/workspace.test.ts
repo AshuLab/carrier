@@ -55,3 +55,11 @@ test('the reasoning levels are the ones of the chosen model, and what an agent d
   expect(choose(offered, { effort: 'low' }, 'model', 'mid')).toEqual({ model: 'mid', effort: 'low' });
   expect(chooseAll(offered, { effort: 'high', access: 'nope', model: 'mid', gone: 'x' })).toEqual({ model: 'mid', effort: 'high' });
 });
+
+test('an access the agent does not list becomes asking, and one that was not wanted stays the agent’s', () => {
+  const access: ChatOption[] = [{ id: 'permissionMode', label: 'Access', current: 'free', values: ['default', 'free'].map((id) => ({ id, label: id })) }];
+  expect(chooseAll(access, { permissionMode: 'plan' })).toEqual({ permissionMode: 'default' });
+  expect(chooseAll(access, { approvalPolicy: 'untrusted', sandbox: 'read-only' })).toEqual({ permissionMode: 'default' });
+  expect(chooseAll(access, { permissionMode: 'free' })).toEqual({ permissionMode: 'free' });
+  expect(chooseAll(access, { model: 'gone', effort: 'high', permissionMode: '' })).toEqual({});
+});

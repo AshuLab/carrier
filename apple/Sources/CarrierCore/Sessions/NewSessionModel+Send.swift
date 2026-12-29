@@ -61,7 +61,7 @@ extension NewSessionModel {
         }
         let id: String
         do {
-            var plan = SessionPlan(agent: agent, workspace: place, branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message)
+            var plan = SessionPlan(agent: agent, workspace: place, branch: branchChange?.to, worktree: worktreeRequest, options: sentOptions, text: message)
             plan.references = sentReferences(in: message, picked: pickedReferences)
             id = try await host.open(plan: plan)
         } catch {

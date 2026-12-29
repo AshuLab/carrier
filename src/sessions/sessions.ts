@@ -1654,7 +1654,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /**
    * What a start that names no agent opens with (ADR 0080, step 4): the agent `newSession` of `sessions.json` names when this host lists it and its program is found, else the first agent whose program is found, else the first;
-   * its model and reasoning when it is the agent the file names, and the access options for any agent; each only when the agent lists that value (a stale default is dropped, never refused), under what the client gave.
+   * its model and reasoning when it is the agent the file names, and the access options for any agent; each only when the agent lists that value (a stale default is dropped, never refused, and an access becomes asking), under what the client gave.
    * A start that names an agent is as the client asked and takes nothing from the file.
    */
   const startingWith = async (named: string | undefined, given: Record<string, string> | undefined): Promise<{ agent: string; options: Record<string, string> | undefined }> => {
@@ -1678,7 +1678,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     // a model's own reasoning levels, when it lists them, are the ones its effort is checked against
     const levels = (value: string) => offered.find((option) => option.id === 'model')?.values.find((candidate) => candidate.id === wanted.model)?.efforts?.includes(value);
     const options = Object.fromEntries(Object.entries(wanted).filter(([id, value]) => (id === 'effort' ? (levels(value) ?? lists(id, value)) : lists(id, value) || (id === 'model' && localModel(value) !== undefined))));
-    return { agent, options: { ...options, ...given } };
+    // an access this agent lacks, or could not say it has, is asking: with none the session would start free
+    const asks = wanted[ACCESS] !== undefined && wanted[ACCESS] !== FREE && options[ACCESS] === undefined;
+    return { agent, options: { ...options, ...(asks && { [ACCESS]: 'default' }), ...given } };
   };
 
   /** What a plan needs to run, refusing in words one that cannot. A project's or a repository's folder is the one it will be made or cloned at, and a scratch session's is `sessions/scratch/<its id>`, a call's `sessions/calls/<its id>`. */

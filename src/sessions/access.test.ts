@@ -84,5 +84,5 @@ test('a change stays inside the folder only when every path does, with its links
   symlinkSync(join(dir, 'other'), join(work, 'out'));
   symlinkSync(join(dir, 'gone'), join(work, 'nowhere'));
   for (const paths of [['a.ts'], [join(work, 'a.ts')], ['new/deep/b.ts']]) expect(staysInside(work, paths), String(paths)).toBe(true);
-  for (const paths of [[], [''], [undefined], ['../other/x'], ['a.ts', join(dir, 'other/x')], ['out/x'], ['nowhere'], ['.git/hooks/pre-commit'], ['.GIT/config'], ['~/x'], ['/etc/hosts']]) expect(staysInside(work, paths), String(paths)).toBe(false);
+  for (const paths of [[], [''], [undefined], ['../other/x'], ['a.ts', join(dir, 'other/x')], ['out/x'], ['nowhere'], ['.git/hooks/pre-commit'], ['.GIT/config'], ['.cursor/hooks.json'], ['sub/.gemini/settings.json'], ['.env'], ['~/x'], ['/etc/hosts']]) expect(staysInside(work, paths), String(paths)).toBe(false);
 });

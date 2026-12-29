@@ -21,6 +21,8 @@ struct ChatScreen: View {
     /// The picker's sheet, over a new session's screen.
     @State private var picking = false
     @State private var choosingAgent = false
+    /// Asks before a message of this screen's box names a host its server may not use.
+    @State private var hostPermissions = HostPermissions()
     /// Sends and answers that the server did not take, for the toast.
     @State private var missed = 0
     /// The branch sheet, over a new session's screen.
@@ -130,6 +132,7 @@ struct ChatScreen: View {
             .onChange(of: key.flatMap { list.row(for: $0) } != nil, initial: true) { _, has in if has { listed = true } }
             .onDisappear { leave() }
             .onChange(of: phase) { _, now in if now == .background { saveForBackground() } }
+            .hostPermissionAlerts(hostPermissions)
     }
 
     @ViewBuilder private func content(_ model: ConversationModel?) -> some View {

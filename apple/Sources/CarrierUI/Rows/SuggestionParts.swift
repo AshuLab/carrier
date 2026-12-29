@@ -56,7 +56,7 @@ public struct SuggestionMark: View {
                     #if os(macOS)
                     Image(nsImage: BrandLogo.markImage(side: 12)).renderingMode(.template)
                     #else
-                    Glyph(.server, size: 12)
+                    BrandMark().frame(width: 12, height: 12)
                     #endif
                 }
             }

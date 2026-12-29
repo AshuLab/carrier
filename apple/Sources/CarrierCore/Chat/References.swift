@@ -217,6 +217,12 @@ public struct AgentTuning: Equatable {
     /// The host a tag names, as the app has it now; nil when this device does not link it.
     public func linkedHost(_ serverId: String) -> HostChoice? { linkedHosts.first { $0.serverId == serverId } }
 
+    /// What a host's tag shows: the host as the app has it now; one this device does not link keeps the name it was sent with.
+    public func hostTag(_ reference: MessageReference) -> (name: String, icon: HostIcon) {
+        let linked = reference.serverId.flatMap { linkedHost($0) }
+        return (linked?.name ?? reference.name ?? String(reference.token.dropFirst()), linked?.icon ?? .server)
+    }
+
     /// The title the session has now; nil when the host does not list it.
     public func title(of sessionId: String) -> String? {
         let update = connection?.sessions

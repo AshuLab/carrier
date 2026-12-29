@@ -8,6 +8,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     private let canSend: Bool
     private let turn: SendTurn
     private let sending: Bool
+    private let sendHelp: String
     private let offline: Bool
     private let autofocus: Bool
     private let tray: Tray?
@@ -28,11 +29,12 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
     @State private var oneRowWidth: CGFloat = 0
 
     public init(
-        text: Binding<String>, selection: Binding<TextSelection?>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?, onFocus: @escaping (Bool) -> Void = { _ in },
+        text: Binding<String>, selection: Binding<TextSelection?>, placeholder: String, canSend: Bool, turn: SendTurn = SendTurn(), sending: Bool = false, sendHelp: String = "", offline: Bool = false, autofocus: Bool = false, tall: Bool = false, tray: Tray?, onFocus: @escaping (Bool) -> Void = { _ in },
         send: @escaping () -> Void, stop: @escaping () -> Void, @ViewBuilder plus: () -> Leading, @ViewBuilder agent: @escaping (_ twoRows: Bool) -> Agent
     ) {
         (_text, self.placeholder, self.canSend, self.turn, self.sending, self.offline, self.autofocus) = (text, placeholder, canSend, turn, sending, offline, autofocus)
         _selection = selection
+        self.sendHelp = sendHelp
         self.onFocus = onFocus
         (self.tall, self.tray, self.send, self.stop, leading, self.agent) = (tall, tray, send, stop, plus(), agent)
     }
@@ -62,7 +64,7 @@ public struct PhoneMessageBox<Tray: View, Leading: View, Agent: View>: View {
                 ZStack { leading }
                 field
                 ZStack { agent(twoRows) }
-                SendButton(turn: turn, written: tray != nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, canSend: canSend, sending: sending, send: send, stop: stop).disabled(offline).opacity(offline ? 0.4 : 1)
+                SendButton(turn: turn, written: tray != nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, canSend: canSend, sending: sending, sendHelp: sendHelp, send: send, stop: stop).disabled(offline).opacity(offline ? 0.4 : 1)
             }
         }
         .composerSurface(padding: surfaceInsets)

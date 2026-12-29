@@ -53,3 +53,13 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [room-at-the-end-of-the-conversation](room-at-the-end-of-the-conversation.md): how the conversation gets room under a floating dock without moving the messages in view, on the Mac and the iPhone (2026-12-22).
 - [interrupt-background-work](interrupt-background-work.md): what interrupting a turn leaves running in Claude Code, Codex and Antigravity (2026-12-22).
 - [steer-mid-turn](steer-mid-turn.md): steering an active turn in Claude Code, Codex and Antigravity, and the wire events each emits (2026-12-23).
+- [codex-subagents-and-terminals](codex-subagents-and-terminals.md): how `codex app-server` reports a subagent and a command that outlives its turn.
+- [session-fork-spike](session-fork-spike.md): what a fork needs from Claude, Codex and git (2026-12-08).
+- [terminal-command-finished-and-agent-waiting](terminal-command-finished-and-agent-waiting.md): what the embedded Ghostty told the app of a command that finished and an agent that waits (2026-11-30).
+- [terminal-git-ports-and-remote-detection](terminal-git-ports-and-remote-detection.md): git, ports, remote host and process of a terminal: what to sample and what it costs (2026-11-30).
+- [terminal-sidebar-state-and-reuse-in-the-app](terminal-sidebar-state-and-reuse-in-the-app.md): what the app already held for the terminals of the sidebar, and what was new.
+- [desktop-app](desktop-app.md): what other Electron apps ran into, and what waits for later (2026-12-26).
+- [web-client-speech-engines](web-client-speech-engines.md): speech engines for dictation and calls outside the Mac app, measured on macOS and Linux (2026-12-26).
+- [skill-discovery-per-harness](skill-discovery-per-harness.md): where each harness finds a skill, and what it does with a missing one.
+- [engine-review-2026-11](engine-review-2026-11.md): review of the engine's flow, November 2026.
+- [macos-app-structure-map](macos-app-structure-map.md): the macOS app today, and where each file goes.

@@ -108,7 +108,7 @@ Antigravity: it does not run in the chat.
 Telling a monitor from a shell: `kind` does not travel in `background_tasks_changed`, and both are processes.
 Changing how a subagent or any agent work is shown, in the conversation, in the sidebar or in its own view: another epic is on it, and until it lands the live look stays for agent work.
 Stopping or restarting a process beyond what `stopTask` does today.
-A process that ended is not in `background`; the host stores a `process` event for it ([chat host](chat-host.md)), which the app lists under Ended in the Processes list until Clear hides it (in memory, for the open conversation).
+A process that ended is not in `background`; the host stores a `process` event for it ([chat host](sessions-service.md)), which the app lists under Ended in the Processes list until Clear hides it (in memory, for the open conversation).
 Showing the address of a process (`localhost:5173`) as a link: the host does not send it and reading it from the output is its own feature.
 
 ## Open questions

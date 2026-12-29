@@ -20,6 +20,12 @@ Specs of one area that build on each other are listed oldest first.
 - [engine-start-is-quick](engine-start-is-quick.md): the engine starts without waiting for GitHub. Implemented (v0.4.0).
 - [settings-apply-without-restart](settings-apply-without-restart.md): the engine reloads its configuration on request. Implemented (v0.4.0).
 - [unattended-triage](unattended-triage.md): Fleet prepares an issue a person labelled for triage, with Solve's triage and preparation skills. Spec.
+- [labels-and-skills-the-person-names](labels-and-skills-the-person-names.md): labels and skills the person names.
+- [engine-never-stuck](engine-never-stuck.md): the engine never leaves an epic stuck.
+- [several-reviewers-and-a-lead](several-reviewers-and-a-lead.md): several reviewers and a lead.
+- [review-to-trust-and-intake](review-to-trust-and-intake.md): a review to trust, and an intake in order.
+- [config-without-the-engine](config-without-the-engine.md): everything in Settings can be configured with the engine stopped. Spec.
+- [extra-reviewers-with-a-name-edited-through-the-engine](extra-reviewers-with-a-name-edited-through-the-engine.md): an extra reviewer has a name, and the app adds and changes it through the engine. Spec.
 
 ## Command line, install and updates
 
@@ -27,6 +33,7 @@ Specs of one area that build on each other are listed oldest first.
 - [carrier-installs-with-homebrew](carrier-installs-with-homebrew.md): installing the command and the app with Homebrew. Implemented (v0.1.0).
 - [carrier-updates-itself](carrier-updates-itself.md): the app updates itself and brings the engine up to date. Implemented (v0.2.0).
 - [init-one-block-per-role](init-one-block-per-role.md): `carrier init` asks the accounts first, one closed block per role and the repos last, with a way back and a flag for every question. Spec.
+- [orchestrator-profile-in-init](orchestrator-profile-in-init.md): the orchestrator's profile in init and in the failure that needs it.
 
 ## Sessions service
 
@@ -45,6 +52,16 @@ Specs of one area that build on each other are listed oldest first.
 - [session-titles-from-a-text-generator](session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
 - [sessions-that-open-fast](sessions-that-open-fast.md): a session opens from what the app kept and the service answers any stretch of a transcript. Spec, epic #1902.
 - [html-pages](html-pages.md): an agent shows an HTML page in the conversation with `html_show`, and the apps draw it with no network. Implemented, unreleased.
+- [agent-names-the-project-of-a-created-session](agent-names-the-project-of-a-created-session.md): an agent asked to start a session in a project names it, from the registered ones. Spec, #2054.
+- [background-processes-apart-from-the-turn](background-processes-apart-from-the-turn.md): what an agent leaves running is shown apart from its turn. Spec.
+- [scratch-sessions](scratch-sessions.md): a disposable session that belongs to no project. Spec, #2055.
+- [session-drafts](session-drafts.md): what is written and not sent is kept by the server and seen in the sidebar. Brief.
+- [session-fork](session-fork.md): a session goes on from the end of an earlier turn as another one. Spec.
+- [steer-mid-turn](steer-mid-turn.md): a message goes into a running turn without stopping it. Spec, #2172.
+- [server-front-door](server-front-door.md): the app as a front end of a server, local or remote. In progress (draft PR #1827); the hand-off.
+- [server-page-and-devices](server-page-and-devices.md): the Server page in order, the devices that use a server and the network map. In progress.
+- [subagents-in-the-chat](subagents-in-the-chat.md): the chat shows what the agent waits on and what its subagents do.
+- [worktrees-start-from-remote](worktrees-start-from-remote.md): a new worktree starts from the remote branch.
 
 ## Usage
 
@@ -57,6 +74,8 @@ Specs of one area that build on each other are listed oldest first.
 - [sidebar-rows-title-first](sidebar-rows-title-first.md): a sidebar row names its epic by title. Implemented (v0.1.0).
 - [sidebar-home-sessions-carrier](sidebar-home-sessions-carrier.md): the sidebar keeps Home, Sessions and Carrier apart. Implemented (v0.1.0), superseded in part by sidebar-flat-sections.
 - [sidebar-flat-sections](sidebar-flat-sections.md): the sidebar's sections lose their cards and open flat. Implemented (v0.1.0).
+- [command-palette](command-palette.md): a palette to move around the app and start things from the keyboard. Spec.
+- [macos-app-as-the-base-for-a-web-front-end](macos-app-as-the-base-for-a-web-front-end.md): the macOS app is reorganized as the base a web front-end is built on.
 
 ## macOS app: epics
 
@@ -75,6 +94,9 @@ Specs of one area that build on each other are listed oldest first.
 
 - [sessions-in-the-app](sessions-in-the-app.md): holding a session with an agent from the app. Implemented (v0.1.0).
 - [file-explorer](file-explorer.md): a read-only explorer beside the conversation, to read what the agent names and what it changed without Finder. Spec.
+- [chat-composer](chat-composer.md): the message box and what surrounds it as pieces that leave the conversation still. Spec, epic #2129.
+- [session-preparation-in-the-log](session-preparation-in-the-log.md): the steps that prepare a session are lines of its conversation and not a card. Spec, #1968.
+- [subagents-in-the-header](subagents-in-the-header.md): subagents have a place of their own in the window header. Spec.
 
 ## macOS app: settings
 
@@ -90,11 +112,16 @@ Specs of one area that build on each other are listed oldest first.
 - [engine-in-settings](engine-in-settings.md): the Engine page in the Carrier group. Implemented (unreleased), superseded in part by ADR 0088: the page is merged into Server, Identities and Behavior, the group is Fleet and the app sets Fleet up.
 - [sessions-in-settings](sessions-in-settings.md): the Sessions page in the Chat group. Implemented (unreleased).
 - [roles-and-identities-in-settings](roles-and-identities-in-settings.md): Agents becomes Roles with every reviewer and the lead, and Identities a page of its own. Implemented (unreleased).
+- [more-themes-in-a-scrolling-gallery](more-themes-in-a-scrolling-gallery.md): many more themes, in a gallery that scrolls sideways. Spec.
+- [skills-picked-from-what-the-harness-finds-and-created-in-the-app](skills-picked-from-what-the-harness-finds-and-created-in-the-app.md): the skills of a role are picked from the ones its harness lists, and new ones are written in the app. Spec.
+- [skills-the-person-names-from-init-and-the-app](skills-the-person-names-from-init-and-the-app.md): each stage can run a skill of the person's, named from `carrier init` and from Settings. Spec.
+- [worktree-state-in-projects](worktree-state-in-projects.md): the state of each worktree of a project says where its work is. Spec.
 
 ## macOS app: dictation
 
 - [dictation-in-the-app](dictation-in-the-app.md): dictating into the message box with local speech models. Implemented (v0.4.0).
 - [dictation-live-and-fast](dictation-live-and-fast.md): the model ready before the press, firm and tentative text, Parakeet over whole sentences. Spec.
+- [global-dictation](global-dictation.md): global dictation.
 
 ## macOS app: keep awake
 
@@ -105,3 +132,10 @@ Specs of one area that build on each other are listed oldest first.
 - [embedded-terminal-core](embedded-terminal-core.md): native `GhosttyKit` terminal core with tabs, split panes, persistence, settings, and process close guards. Implemented (core and app UI wired), superseded in part by [carrier-terminal-replaces-ghostty](carrier-terminal-replaces-ghostty.md) and ADR 0064: the Ghostty surface is replaced by `CarrierTerminal`; the tabs, split tree and persistence stand.
 - [carrier-terminal-replaces-ghostty](carrier-terminal-replaces-ghostty.md): Carrier's own terminal, `CarrierTerminal`, replaces the Ghostty surface in the app. Implemented (epic #1696, unreleased).
 - [terminal-settings-by-type](terminal-settings-by-type.md): Settings › Terminal reorganised by type into nine screens with a pinned live preview, fine-tuning folds and restore icons, drawn by the terminal package. Implemented (epic #1696, unreleased).
+- [terminal-sidebar-groups-and-status](terminal-sidebar-groups-and-status.md): the terminals of the sidebar in groups, with pins and icons. Spec, superseded in part.
+
+## iPhone and iPad
+
+- [apple-package](apple-package.md): the core and the pieces of the Mac app in a package that the iPhone app shares. Spec, #2017.
+- [iphone-app](iphone-app.md): the first iPhone app: the sessions of every host, their chat and their approvals. Spec, epic #2036.
+- [iphone-connection-notices](iphone-connection-notices.md): one notice for each screen when a host does not answer, and what an empty screen says. Implemented.

@@ -75,7 +75,7 @@ export const usageRequest = z.strictObject({
 });
 ```
 
-On the Swift side, navigation adds `Selection.usage` to [WindowShell.swift](../../macos/Sources/CarrierCore/Shell/WindowShell.swift) and pure pooling/filtering/formatting logic (`UsagePage.swift` / `UsageModels.swift`) lives in `CarrierCore` alongside `SessionsHost.swift` decoders tolerant of omitted optional quota/override fields, while `UsageView.swift` under `macos/Sources/Carrier` remains a thin rendering layer reusing `SettingsPageHeader`, `SettingsTabCard`, `SettingsDivider`, `StatusMark`, `FilterChip`, and `ChoicePopUp` ([ui](../ui.md)).
+On the Swift side, navigation adds `Selection.usage` to [WindowShell.swift](../../apple/Sources/CarrierCore/Shell/WindowShell.swift) and pure pooling/filtering/formatting logic (`UsagePage.swift` / `UsageModels.swift`) lives in `CarrierCore` alongside `SessionsHost.swift` decoders tolerant of omitted optional quota/override fields, while `UsageView.swift` under `macos/Sources/Carrier` remains a thin rendering layer reusing `SettingsPageHeader`, `SettingsTabCard`, `SettingsDivider`, `StatusMark`, `FilterChip`, and `ChoicePopUp` ([ui](../ui.md)).
 
 Testing seams, story by story:
 

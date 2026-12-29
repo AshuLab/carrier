@@ -95,7 +95,7 @@ So with 0.32.0 `prepareAuthor` has to make the worktree, and the engine's presen
 0.31.0 does, when told to.
 `skills/ship/SKILL.md` of 0.31.0, *Pick the tree*:
 
-> *Off* or absent -> the shared tree - **unless this run was told to isolate this epic** (the invoker asked up front, or the pre-flight halt was answered `worktree`). That request is honoured in any mode: [WORKTREES.md](./WORKTREES.md) at the configured path (none configured -> `~/.solve/worktrees/<repo>/<feature>/`) - reuse the epic's worktree if already there, otherwise create it.
+> *Off* or absent -> the shared tree - **unless this run was told to isolate this epic** (the invoker asked up front, or the pre-flight halt was answered `worktree`). That request is honoured in any mode: `WORKTREES.md` at the configured path (none configured -> `~/.solve/worktrees/<repo>/<feature>/`) - reuse the epic's worktree if already there, otherwise create it.
 
 The engine's prompt tells it exactly that, so a 0.31.0 `ship` would make a second worktree at `~/.solve/worktrees/<repo>/<feature>/` instead of draining in the one the engine cut, because its "reuse if already there" compares against the derived path.
 Without the request, 0.31.0's "Off or absent -> the shared tree" drains in the directory it is given, as 0.32.0 does (a repository whose `solve.md` has Worktrees **off**, as this one does, or none).

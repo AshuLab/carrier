@@ -37,7 +37,7 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [t3-code-provider-switching](t3-code-provider-switching.md): how T3 Code switches provider in a thread and delegates to other agents (2026-11-16).
 - [chat-agents-latest-versions-and-mcp-permissions](chat-agents-latest-versions-and-mcp-permissions.md): the latest Claude and Codex, and how the chat MCP's tools are approved and timed (2026-11-16).
 - [switch-and-delegate-spike](switch-and-delegate-spike.md): what the spike found about handoffs, one tool asking for approval, permission levels and usage limits (2026-11-16).
-- [allowances-after-lowering-a-session](allowances-after-lowering-a-session.md): what a person allowed still runs after the session's permission is lowered, unless the conversation is reopened (2026-12-11).
+- [allowances-after-lowering-a-session](allowances-after-lowering-a-session.md): which allowances still run after the session's permission is lowered: Codex's until the conversation is reopened, Claude's "Always allow" even then (2026-12-11).
 - [chat-subagents](chat-subagents.md): a real chat session with subagents, what the SDK sends and the two questions the epic left open (2026-11-17).
 - [macos-performance-baseline](macos-performance-baseline.md): CPU, memory, launch and `usage` of the macOS app on 0.13.1, measured with the signposts of #1115 (2026-11-19).
 - [session-titles-model-and-prompt](session-titles-model-and-prompt.md): which local model and system message write session titles, measured on LM Studio (2026-11-21).
@@ -53,3 +53,13 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [room-at-the-end-of-the-conversation](room-at-the-end-of-the-conversation.md): how the conversation gets room under a floating dock without moving the messages in view, on the Mac and the iPhone (2026-12-22).
 - [interrupt-background-work](interrupt-background-work.md): what interrupting a turn leaves running in Claude Code, Codex and Antigravity (2026-12-22).
 - [steer-mid-turn](steer-mid-turn.md): steering an active turn in Claude Code, Codex and Antigravity, and the wire events each emits (2026-12-23).
+- [codex-subagents-and-terminals](codex-subagents-and-terminals.md): how `codex app-server` reports a subagent and a command that outlives its turn.
+- [session-fork-spike](session-fork-spike.md): what a fork needs from Claude, Codex and git (2026-12-08).
+- [terminal-command-finished-and-agent-waiting](terminal-command-finished-and-agent-waiting.md): what the embedded Ghostty told the app of a command that finished and an agent that waits (2026-11-30).
+- [terminal-git-ports-and-remote-detection](terminal-git-ports-and-remote-detection.md): git, ports, remote host and process of a terminal: what to sample and what it costs (2026-11-30).
+- [terminal-sidebar-state-and-reuse-in-the-app](terminal-sidebar-state-and-reuse-in-the-app.md): what the app already held for the terminals of the sidebar, and what was new.
+- [desktop-app](desktop-app.md): what other Electron apps ran into, and what waits for later (2026-12-26).
+- [web-client-speech-engines](web-client-speech-engines.md): speech engines for dictation and calls outside the Mac app, measured on macOS and Linux (2026-12-26).
+- [skill-discovery-per-harness](skill-discovery-per-harness.md): where each harness finds a skill, and what it does with a missing one.
+- [engine-review-2026-11](engine-review-2026-11.md): review of the engine's flow, November 2026.
+- [macos-app-structure-map](macos-app-structure-map.md): the macOS app today, and where each file goes.

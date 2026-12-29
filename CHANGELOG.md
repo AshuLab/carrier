@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Chat with OpenCode, GitHub Copilot, Kilo Code, Goose and Qwen Code, with the CLI and login you already have.
   Settings › Providers offers to add them when it finds them.
-  Fleet still runs on Claude, Codex and Antigravity only.
+  Fleet still runs on Claude, Codex and Antigravity only, and calls and the work given with `@` go to Claude and Codex only.
 - Chat with Cursor, Grok, Muse Code, Gemini, Kimi, Droid, Kiro, Cline and 21 more agents that speak ACP, when you have them installed.
   Any other one is an account with its command in `providers.json`.
   They have the access steps Ask, Edits and Free.

@@ -13,7 +13,7 @@ It is a full replacement: the two were never linked together.
 **One configuration value, applied live.**
 `TerminalConfiguration` holds every setting; assigning `session.configuration` applies it (except `shell`, fixed when the session starts).
 Every value that changes how a pane looks is a setting, with a public range, a default equal to the value it replaced and a clamp in `validated()`.
-What is not a setting lives in `FixedStyle`, in one place: internal timings, limits, and the amount "Thicken font" means; [layout](layout.md#what-is-not-a-setting) says why each stays.
+What is not a setting lives in `FixedStyle`, in one place: internal timings, limits, and the amount "Thicken font" means; [layout](layout.md#what-stays-and-why) says why each stays.
 
 **The lab uses only the public API.**
 `TerminalLab` is built like Carrier is: anything it cannot do is a gap in the API, not in the lab.

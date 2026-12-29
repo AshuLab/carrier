@@ -48,9 +48,9 @@ export function sessionMatches<Session extends SessionSummary>(sessions: Session
     .sort((a, b) => here(b) - here(a) || b.lastActiveAt - a.lastActiveAt);
 }
 
-/** The agents to offer for what is typed after `@`. Antigravity takes no work from another agent. */
+/** The agents to offer for what is typed after `@`: only Claude and Codex have the permission levels that work between sessions needs. */
 export const agentMatches = <Agent extends { name: string; harness: string; found: boolean }>(agents: Agent[], query: string): Agent[] =>
-  agents.filter(({ name, harness, found }) => found && harness !== 'agy' && name.toLowerCase().includes(query.toLowerCase()));
+  agents.filter(({ name, harness, found }) => found && ['claude', 'codex'].includes(harness) && name.toLowerCase().includes(query.toLowerCase()));
 
 const targetOf = (reference: Reference) => (reference.kind === 'session' ? reference.sessionId : reference.agent);
 

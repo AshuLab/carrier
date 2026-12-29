@@ -5,7 +5,7 @@ import * as copy from '../copy/copy.generated.ts';
 import type { Catalog } from '../host/catalog.ts';
 import type { HostConnection } from '../host/host.ts';
 import { chooseAll } from '../message/agent-options.ts';
-import { sessionMatches } from '../message/composing.ts';
+import { agentMatches, sessionMatches } from '../message/composing.ts';
 import { activityOf } from '../sessions/activity.ts';
 import type { ListedSession, SessionsStore } from '../sessions/sessions.ts';
 import type { CallLanguage } from './language.ts';
@@ -17,8 +17,8 @@ type Reached = Extract<Reference, { kind: 'session' }>;
 /** The most sessions the host takes in a message. */
 const MOST = 20;
 
-/** Who can take a call. Antigravity has no permission levels, so it cannot drive other sessions. */
-export const callAgents = ({ offers }: ReturnType<Catalog['state']>) => (offers?.agents ?? []).filter(({ found, harness }) => found && harness !== 'agy');
+/** Who can take a call: an agent that can drive other sessions. */
+export const callAgents = ({ offers }: ReturnType<Catalog['state']>) => agentMatches(offers?.agents ?? [], '');
 /** The session of the last call: the ones before are archived. */
 export const lastCall = ({ calls }: ReturnType<SessionsStore['state']>) => calls.filter(({ archived }) => archived === false).toSorted((a, b) => b.lastActiveAt - a.lastActiveAt)[0];
 

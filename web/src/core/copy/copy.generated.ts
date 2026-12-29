@@ -32088,8 +32088,8 @@ export function serversRemoveButton(locale: string): string {
 
 export function serversRemoveConfirm(locale: string, args: { server: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Remove " + args.server + "? Its sessions leave the sidebar and its token is deleted.";
-    case 'es': return "¿Quitar " + args.server + "? Sus sesiones salen de la barra lateral y se borra su token.";
+    case 'en': return "Remove " + args.server + "? Its sessions leave the sidebar, its token is deleted and your other hosts can no longer use it.";
+    case 'es': return "¿Quitar " + args.server + "? Sus sesiones salen de la barra lateral, se borra su token y tus otros servidores dejan de poder usarlo.";
   }
 }
 
@@ -32097,6 +32097,76 @@ export function serversKeep(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Keep";
     case 'es': return "Conservar";
+  }
+}
+
+export function hostUsersTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Hosts whose agents may use it";
+    case 'es': return "Servidores cuyos agentes pueden usarlo";
+  }
+}
+
+export function hostUsersAsking(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Asking your hosts…";
+    case 'es': return "Preguntando a tus servidores…";
+  }
+}
+
+export function hostUsersNone(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No host may use it";
+    case 'es': return "Ningún servidor puede usarlo";
+  }
+}
+
+export function hostUsersNoneDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Name it with @ in a message and you are asked.";
+    case 'es': return "Nómbralo con @ en un mensaje y se te preguntará.";
+  }
+}
+
+export function hostUsersNoneAnswered(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "None of those that answered may use it";
+    case 'es': return "Ninguno de los que respondieron puede usarlo";
+  }
+}
+
+export function hostUsersUnasked(locale: string, args: { servers: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Could not ask " + args.servers + ".";
+    case 'es': return "No se pudo preguntar a " + args.servers + ".";
+  }
+}
+
+export function hostUsersRemoveLabel(locale: string, args: { server: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Remove the permission of " + args.server;
+    case 'es': return "Quitar el permiso de " + args.server;
+  }
+}
+
+export function hostUsersStillUses(locale: string, args: { server: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.server + " did not answer, so it can still use " + args.host + ".";
+    case 'es': return args.server + " no respondió, así que todavía puede usar " + args.host + ".";
+  }
+}
+
+export function hostUsersKeptTitle(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.host + " was removed";
+    case 'es': return "Se quitó " + args.host;
+  }
+}
+
+export function hostUsersKept(locale: string, args: { count: number; servers: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": args.servers + " did not answer, so any permission to use " + args.host + " stays on it.", "other": args.servers + " did not answer, so any permission to use " + args.host + " stays on them." });
+    case 'es': return pluralOf(locale, args.count, { "one": args.servers + " no respondió, así que conserva cualquier permiso para usar " + args.host + ".", "other": args.servers + " no respondieron, así que conservan cualquier permiso para usar " + args.host + "." });
   }
 }
 
@@ -35854,8 +35924,8 @@ export function phoneServerRemoveTitle(locale: string, args: { name: string }): 
 
 export function phoneServerRemoveDetail(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "The host and its token are removed from this device. The host itself does not change.";
-    case 'es': return "El servidor y su token se quitan de este dispositivo. El servidor en sí no cambia.";
+    case 'en': return "The host and its token are removed from this device, and your other hosts can no longer use it. The host itself does not change.";
+    case 'es': return "El servidor y su token se quitan de este dispositivo, y tus otros servidores dejan de poder usarlo. El servidor en sí no cambia.";
   }
 }
 

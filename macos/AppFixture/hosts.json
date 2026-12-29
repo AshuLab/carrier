@@ -266,6 +266,7 @@
    "name": "build-box",
    "icon": "server",
    "serverId": "5e1f0000-0000-4000-8000-000000000003",
+   "allowedHosts": [{"serverId": "5e1f0000-0000-4000-8000-000000000002", "name": "Mac Studio", "address": "ws://127.0.0.1:1", "hasToken": false}],
    "offers": {
     "allowedHosts": true,
     "agents": [

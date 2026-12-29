@@ -145,7 +145,7 @@ private final class FixtureHostServer: @unchecked Sendable {
     private var listeners: [NWConnection] = []
     /// The connections that asked to be told when a session's conversation changes, with the sessions each follows (`subscribe`'s `sessionIds`).
     private var followers: [(connection: NWConnection, ids: Set<String>)] = []
-    /// What `allowHost` kept, under `lock`.
+    /// What `allowHost` kept, after those of the host's `allowedHosts` in `hosts.json`, under `lock`.
     private var allowedHosts: [[String: Any]] = []
     /// The revision of the list: `subscribe` says 1, each mark makes the next.
     private var revision = 1
@@ -218,6 +218,7 @@ private final class FixtureHostServer: @unchecked Sendable {
     init(sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], name: String, serverId: String?, book: [String: Any] = [:], helloDelay: TimeInterval, protocolVersion: Int = 3) throws {
         self.sessions = sessions
         self.book = book
+        allowedHosts = book["allowedHosts"] as? [[String: Any]] ?? []
         projectPages = FixtureProjectPages(book: book)
         self.name = name
         self.serverId = serverId

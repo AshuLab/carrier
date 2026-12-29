@@ -33,7 +33,12 @@ private let watchNetworkPath: NetworkWatch = { changed in
     /// This Mac, then each remote host in the order they were added.
     public private(set) var connections: [HostConnection] = []
 
-    @ObservationIgnored private let registry: ServerRegistry
+    /// A removed host whose permissions some servers kept, until the screen has told it (`remove`, `toldKeptPermissions`).
+    public internal(set) var keptPermissions: KeptPermissions?
+    /// Those of the hosts removed meanwhile, each told after the one before.
+    @ObservationIgnored var keptWaiting: [KeptPermissions] = []
+
+    @ObservationIgnored let registry: ServerRegistry
     @ObservationIgnored private let links: @Sendable (ServiceAddress) -> SessionsLink
     @ObservationIgnored private let offerStore: AgentOfferStore
     @ObservationIgnored private let offersSafety: @Sendable (Bool) -> TimeInterval
@@ -193,6 +198,10 @@ private let watchNetworkPath: NetworkWatch = { changed in
             } else if case .remote = choice, let remote {
                 let made = HostConnection(
                     choice: choice, address: HostAddress(remote: remote, local: { remote }), links: links, offerStore: offerStore, offersSafety: offersSafety)
+                // kept with the record, so a host that is down at launch is still known by it when it is removed
+                made.saidServerId = { [registry, weak made] said in
+                    if case .remote(let record)? = made?.choice, record.serverId != said { registry.setServerId(said, for: record) }
+                }
                 if let listsRoot { made.keep(in: HostListsCache(root: listsRoot, host: made.id)) }
                 if started { made.start() }
                 next.append(made)

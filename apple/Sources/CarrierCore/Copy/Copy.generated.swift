@@ -19162,6 +19162,46 @@ public enum Copy {
         String(localized: "serversKeep", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func hostUsersTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersAsking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersAsking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersNoneDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersNoneDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersNoneAnswered(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersNoneAnswered", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersUnasked(servers: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersUnasked \(servers)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersRemoveLabel(server: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersRemoveLabel \(server)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersStillUses(server: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersStillUses \(server) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersKeptTitle(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersKeptTitle \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUsersKept(count: Int, servers: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUsersKept \(count) \(servers) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serversSave(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversSave", bundle: bundle ?? carrierResources, locale: locale)
     }

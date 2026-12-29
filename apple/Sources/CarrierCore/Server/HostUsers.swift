@@ -68,26 +68,21 @@ extension HostConnections {
     private func askServers(
         about serverId: String, _ ask: @escaping @Sendable (SessionsClient) async throws -> [AllowedHost]?
     ) async -> (answered: [(server: HostUsers.Server, hosts: [AllowedHost])], unasked: [HostUsers.Server]) {
-        let servers = shown.filter { HostChoice($0).serverId != serverId }
-        let replies = await withTaskGroup(of: (Int, Result<[AllowedHost]?, any Error>).self) { group in
-            for (index, connection) in servers.enumerated() {
-                let client = connection.client
-                group.addTask {
-                    do { return (index, .success(try await ask(client))) } catch { return (index, .failure(error)) }
-                }
-            }
-            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        // a task for each, and not a task group: the release build handed every child of one the same index
+        let asking = shown.filter { HostChoice($0).serverId != serverId }.map { connection in
+            let client = connection.client
+            return (connection: connection, reply: Task { try await ask(client) })
         }
         var answered: [(server: HostUsers.Server, hosts: [AllowedHost])] = []
         var unasked: [HostUsers.Server] = []
-        for (index, connection) in servers.enumerated() {
+        for (connection, reply) in asking {
             let server = HostUsers.Server(id: connection.id, name: connection.name)
-            switch replies[index] {
-            case .success(let hosts?): answered.append((server, hosts))
-            case .failure(let error) where connection.offers?.allowsHosts != false:
+            do {
+                if let hosts = try await reply.value { answered.append((server, hosts)) }
+            } catch {
+                guard connection.offers?.allowsHosts != false else { continue }
                 NSLog("Carrier: %@ did not answer about its allowed hosts: %@", server.name, String(describing: error))
                 unasked.append(server)
-            default: break
             }
         }
         return (answered, unasked)

@@ -51,7 +51,7 @@ jobs:
 
   # The app's unit tests, which a pull request runs (and a push to main when the app changed), here from a cold build: what is released has passed them.
   app-tests:
-    name: App tests
+    name: Native app tests
     uses: ./.github/workflows/_macos.yml
 
   # The version (the tag) and the tarball npm will serve: every other job takes both from here.
@@ -330,7 +330,7 @@ jobs:
   # Apple Silicon builds natively, and Intel is cross-compiled to an x86_64-only binary (no universal one) with its own disk image, appcast and feed (ADR 0051).
   # The disk image holds the engine as one executable that needs no Node.js, compiled with Bun AOT for each architecture (ADR 0108), and no provider CLI (ADR 0086).
   app:
-    name: App (${{ matrix.arch }})
+    name: Native app (${{ matrix.arch }})
     needs: pack
     environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
     runs-on: macos-26
@@ -587,7 +587,7 @@ jobs:
   # The desktop app for a Mac (ADR 0120): the Electron window on Carrier's web page, with an engine of its own inside. The steps with a `*` are the app's.
   # `release` does not wait for it: when it fails the rest is published, and "Re-run failed jobs" adds it to the Release later.
   desktop:
-    name: Desktop app (${{ matrix.arch }})
+    name: Electron app (${{ matrix.arch }})
     needs: pack
     environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
     runs-on: macos-26
@@ -792,7 +792,7 @@ jobs:
 
   # Last and apart: an installed desktop app offers a release only once its disk image is there.
   desktop-release:
-    name: Publish the desktop app
+    name: Publish the Electron app
     needs: [pack, release, desktop]
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -92,16 +92,13 @@ jobs:
 
   # The engine as one executable (Bun AOT, ADR 0106) must still do what the Node one does: scripts/check-engine-aot.sh builds it and runs its lifecycle on a PATH with no Node.
   # AOT does not cross-compile, so it is built and run on each platform it is meant for.
-  aot:
-    name: AOT executable (${{ matrix.os }})
+  # Two jobs and not a matrix: one that is skipped is shown with its `${{ }}` as it is written.
+  aot-linux:
+    name: AOT executable (Linux)
     if: inputs.aot
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    steps:
+    steps: &aot
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -113,3 +110,10 @@ jobs:
           bun-version-file: .bun-version
       - run: pnpm install --frozen-lockfile
       - run: scripts/check-engine-aot.sh
+
+  aot-macos:
+    name: AOT executable (macOS)
+    if: inputs.aot
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps: *aot

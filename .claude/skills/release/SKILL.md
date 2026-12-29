@@ -59,7 +59,7 @@ Check all of this first and tell the person everything that is missing at once:
 
 ## 3. Checks
 
-Skip the ones whose job passed in the run (Verify, App tests):
+Skip the ones whose job passed in the run (Verify, Native app tests):
 in `$ARM`, `pnpm typecheck`, `pnpm test`, and `macos/scripts/test-ci.sh`.
 
 ## 4. Build

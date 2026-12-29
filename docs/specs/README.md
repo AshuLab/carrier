@@ -121,7 +121,7 @@ Specs of one area that build on each other are listed oldest first.
 
 - [dictation-in-the-app](dictation-in-the-app.md): dictating into the message box with local speech models. Implemented (v0.4.0).
 - [dictation-live-and-fast](dictation-live-and-fast.md): the model ready before the press, firm and tentative text, Parakeet over whole sentences. Spec.
-- [global-dictation](global-dictation.md): global dictation.
+- [global-dictation](global-dictation.md): one shortcut dictates into the focused field of any app, as a toggle or while it is held.
 
 ## macOS app: keep awake
 

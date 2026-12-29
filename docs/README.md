@@ -178,7 +178,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 
 - [dictation-in-the-app](specs/dictation-in-the-app.md): dictating into the message box with local speech models. Implemented (v0.4.0).
 - [dictation-live-and-fast](specs/dictation-live-and-fast.md): the model ready before the press, firm and tentative text, Parakeet over whole sentences. Spec.
-- [global-dictation](specs/global-dictation.md): global dictation.
+- [global-dictation](specs/global-dictation.md): one shortcut dictates into the focused field of any app, as a toggle or while it is held.
 
 ### macOS app: keep awake
 
@@ -352,7 +352,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [switch-and-delegate-spike](research/switch-and-delegate-spike.md): what the spike found about handoffs, one tool asking for approval, permission levels and usage limits (2026-11-16).
 - [t3-code-provider-switching](research/t3-code-provider-switching.md): how T3 Code switches provider in a thread and delegates to other agents (2026-11-16).
 - [session-titles-model-and-prompt](research/session-titles-model-and-prompt.md): which local model and system message write session titles, measured on LM Studio (2026-11-21).
-- [allowances-after-lowering-a-session](research/allowances-after-lowering-a-session.md): what a person allowed still runs after the session's permission is lowered, unless the conversation is reopened (2026-12-11).
+- [allowances-after-lowering-a-session](research/allowances-after-lowering-a-session.md): which allowances still run after the session's permission is lowered: Codex's until the conversation is reopened, Claude's "Always allow" even then (2026-12-11).
 - [chat-subagent-failed](research/chat-subagent-failed.md): a real failed chat subagent, what its `task_notification` carries and what its block should show (2026-11-26).
 - [interrupt-background-work](research/interrupt-background-work.md): what interrupting a turn leaves running in Claude Code, Codex and Antigravity (2026-12-22).
 - [steer-mid-turn](research/steer-mid-turn.md): steering an active turn in Claude Code, Codex and Antigravity, and the wire events each emits (2026-12-23).
@@ -369,6 +369,11 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [codexbar-usage-fetching](research/codexbar-usage-fetching.md): how CodexBar, T3 Code and Paradev fetch usage and scan history (2026-11-12).
 - [sparkle-auto-update](research/sparkle-auto-update.md): Sparkle auto-update for an ad hoc signed, Homebrew-installed app (2026-11-11).
 
+### The web client and the desktop app
+
+- [desktop-app](research/desktop-app.md): what other Electron apps ran into, and what waits for later (2026-12-26).
+- [web-client-speech-engines](research/web-client-speech-engines.md): speech engines for dictation and calls outside the Mac app, measured on macOS and Linux (2026-12-26).
+
 ### Spikes and mockups
 
 - [macos-app-design](research/macos-app-design/README.md): the HTML mockups of the macOS app.
@@ -383,8 +388,3 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - Code and fixtures of the other spikes, linked from the research that uses them: [chat-spike](research/chat-spike/), [session-titles-spike](research/session-titles-spike/), [spike-agent-containers](research/spike-agent-containers/), [spike-logging-panel](research/spike-logging-panel/), [spike-sidebar](research/spike-sidebar/), [spike-theme-reach](research/spike-theme-reach/), [textkit-2-one-message](research/textkit-2-one-message/), [lazyvstack-or-nstableview](research/lazyvstack-or-nstableview/).
 
 [research/README.md](research/README.md) is the dated list.
-
-### The web client and the desktop app
-
-- [desktop-app](research/desktop-app.md): what other Electron apps ran into, and what waits for later (2026-12-26).
-- [web-client-speech-engines](research/web-client-speech-engines.md): speech engines for dictation and calls outside the Mac app, measured on macOS and Linux (2026-12-26).

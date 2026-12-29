@@ -46,7 +46,7 @@ test('what the button does', () => {
   expect(sendAction({ ...now, written: false, busy: false, background: true }, 'steer')).toBe('stop');
 });
 
-test('only the agents found that have permission levels are offered for work', () => {
-  const agents = ['claude', 'codex', 'agy', 'opencode'].map((harness) => ({ name: harness, harness, found: true }));
-  expect(agentMatches([...agents, { name: 'away', harness: 'claude', found: false }], '').map(({ name }) => name)).toEqual(['claude', 'codex']);
+test('only the agents that can take work are offered, and only when they are there', () => {
+  const agents = [['work', 'claude'], ['home', 'codex'], ['agy', 'agy'], ['open', 'opencode'], ['grok', 'grok']].map(([name, harness]) => ({ name: name!, harness: harness!, found: true }));
+  expect(agentMatches([...agents, { name: 'gone', harness: 'claude', found: false }], '').map(({ name }) => name)).toEqual(['work', 'home']);
 });

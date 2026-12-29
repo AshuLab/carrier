@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { Refused } from '../../../../src/client/connection/service.ts';
 import { removeHost, usersOf } from './host-users.ts';
 import { LOCAL, type Host, type HostsState } from './hosts.ts';
-import { giveHosts, hostWith, namedHosts, type Said } from './named-hosts.ts';
+import { giveHosts, hostWith, namedHosts, sendNaming, type Said } from './named-hosts.ts';
 
 type Fake = { id: string; serverId?: string; status?: string; takes?: boolean | 'unsaid'; hasToken?: boolean; allowed?: { serverId: string; address: string }[]; down?: boolean };
 /** A host as far as naming one needs it; it is one of another client when it is not `local`. */
@@ -62,13 +62,32 @@ test('who may use a host, and removing it takes the permission from the others a
   const [a, b, old] = [fake({ id: 'a' }), fake({ id: 'b', down: true }), fake({ id: 'old', takes: false })];
   const hosts = [local, a, b, old].map(({ host }) => host);
   expect(await usersOf(hosts, 's-a')).toEqual({ allowed: [local.host], unasked: [b.host] });
-  expect(await removeHost(storeOf(hosts), a.host)).toEqual({ kept: [b.host] });
+  expect(await (await removeHost(storeOf(hosts), a.host))!.kept).toEqual([b.host]);
   expect(local.asked).toHaveBeenLastCalledWith('removeAllowedHost', { serverId: 's-a' });
   expect([a, old].map(({ asked }) => asked.mock.calls.length)).toEqual([0, 0]);
 
   const twice = [local.host, a.host, fake({ id: 'again', serverId: 's-a' }).host];
   local.asked.mockClear();
-  expect(await removeHost(storeOf(twice), a.host)).toEqual({ kept: [] });
+  expect(await (await removeHost(storeOf(twice), a.host))!.kept).toEqual([]);
   expect(local.asked).not.toHaveBeenCalled();
   expect(await removeHost({ ...storeOf(hosts), remove: async () => undefined }, a.host)).toBeUndefined();
+});
+
+test('a message that waits for its hosts goes only from the box that still says the same and is on screen', async () => {
+  const hosts = [fake({ id: LOCAL }), fake({ id: 'a' })].map(({ host }) => host);
+  const run = async (during: (box: { all: string; isHere: boolean }) => void, said: Said = 'allow') => {
+    const box = { all: 'run it on @a', isHere: true };
+    const [deliver, allow, ask] = [vi.fn(), vi.fn(async () => ({})), vi.fn(async () => (during(box), said))];
+    await sendNaming({ hosts: storeOf(hosts, allow), on: LOCAL, read: () => ({ named: named('a'), all: box.all }), ask, isHere: () => box.isHere }, deliver);
+    return [deliver, allow].map(({ mock }) => mock.calls.length);
+  };
+  expect(await run(() => {})).toEqual([1, 1]);
+  expect(await run(() => {}, 'without')).toEqual([1, 0]);
+  expect(await run(() => {}, 'cancel')).toEqual([0, 0]);
+  expect(await run((box) => (box.all = 'something else'))).toEqual([0, 1]);
+  expect(await run((box) => (box.isHere = false))).toEqual([0, 0]);
+
+  const ask = vi.fn(async (): Promise<Said> => 'allow');
+  await sendNaming({ hosts: storeOf(hosts), on: LOCAL, read: () => ({ named: named('a'), all: '' }), ask, isHere: () => false }, vi.fn());
+  expect(ask).not.toHaveBeenCalled(); // it left while the hosts were being tried
 });

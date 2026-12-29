@@ -89,7 +89,23 @@ export function hostsStore({ ask, openLocal, openHost, memory, copies }: { ask: 
   const { state, set, subscribe } = store<HostsState>({ hosts: [local] });
   const unwatch = new Map<string, () => void>();
 
+  const telling = new Set<string>();
+  /** Keeps who a host says it is, to know it while it does not answer. */
+  const keepId = async ({ id, record, catalog }: Host) => {
+    const serverId = catalog.state().info?.serverId;
+    if (record === undefined || typeof serverId !== 'string' || record.serverId === serverId || telling.has(id)) return;
+    telling.add(id);
+    try {
+      await ask('editHost', { hostId: id, serverId });
+      await read();
+    } catch {
+      // not kept: it is told again the next time the host says something
+    } finally {
+      telling.delete(id);
+    }
+  };
   const mark = () => {
+    for (const host of state().hosts) void keepId(host);
     const next = repeated(state().hosts);
     if (next.some(({ sameAs }, at) => sameAs !== state().hosts[at]!.sameAs)) set({ hosts: next });
   };

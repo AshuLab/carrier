@@ -43,7 +43,7 @@ export function HostScreen({ host, hosts, preferences, open }: SettingsProps & {
     const removed = said === undefined ? undefined : await removeHost(hosts, host);
     if (removed === undefined) return;
     open('hosts');
-    const { kept } = removed;
+    const kept = await removed.kept;
     if (kept.length > 0) toast.add({ type: 'warning', timeout: 0, title: copy.hostUsersKeptTitle(locale, { host: record.name }), description: copy.hostUsersKept(locale, { count: kept.length, servers: namesOf(kept), host: record.name }) });
   };
   return (

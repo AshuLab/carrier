@@ -24,7 +24,15 @@ export function HostUsers({ hosts, serverId, name }: { hosts: Hosts; serverId: s
     if (mine === last.current) setUsers(now); // an older answer can still have one that was removed
   }, [hosts, serverId]);
   useEffect(() => {
-    const leave = hosts.state().hosts.map(({ connection }) => connection.subscribe(() => void read()));
+    const answering = () => hosts.state().hosts.filter(({ connection }) => connection.state().status === 'connected').map(({ id }) => id).join();
+    let before = answering();
+    const look = () => {
+      const now = answering();
+      if (now === before) return; // one that is down is tried every two seconds
+      before = now;
+      void read();
+    };
+    const leave = hosts.state().hosts.map(({ connection }) => connection.subscribe(look));
     void read();
     return () => {
       last.current++;

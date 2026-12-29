@@ -24,12 +24,12 @@ export async function usersOf(hosts: Host[], serverId: string): Promise<HostUser
 /** Takes from one host the permission to use another. */
 export const disallow = (host: Host, serverId: string) => host.connection.ask('removeAllowedHost', { serverId });
 
-/** Removes a host, then takes the permission to use it from every other: `kept` are those that did not answer. Undefined when it was not removed. */
-export async function removeHost(hosts: Pick<Hosts, 'state' | 'remove'>, host: Host): Promise<{ kept: Host[] } | undefined> {
+/** Removes a host, then takes the permission to use it from every other, which can take as long as the slowest: `kept` are those that did not answer. Undefined when it was not removed. */
+export async function removeHost(hosts: Pick<Hosts, 'state' | 'remove'>, host: Host): Promise<{ kept: Promise<Host[]> } | undefined> {
   const serverId = serverIdOf(host);
   if ((await hosts.remove(host.id)) === undefined) return undefined;
   const others = hosts.state().hosts.filter(({ id }) => id !== host.id);
   // the same server under another entry is still one of the hosts
-  if (serverId === undefined || others.some((other) => serverIdOf(other) === serverId)) return { kept: [] };
-  return { kept: (await askServers(others, serverId, (other) => disallow(other, serverId))).unasked };
+  if (serverId === undefined || others.some((other) => serverIdOf(other) === serverId)) return { kept: Promise.resolve([]) };
+  return { kept: askServers(others, serverId, (other) => disallow(other, serverId)).then(({ unasked }) => unasked) };
 }

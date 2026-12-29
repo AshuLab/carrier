@@ -57,13 +57,13 @@ export function hostsFile(path: string, check: typeof checkHost) {
       return shown(host);
     },
     /** What is left out stays; an empty token is no token, and an empty name the address's. */
-    edit: ({ hostId, address, name, token, icon }: Fields<'editHost'>): HostRecord => {
+    edit: ({ hostId, address, name, token, icon, serverId }: Fields<'editHost'>): HostRecord => {
       const before = known(hostId);
       const url = address === undefined ? before.url : hostUrl(address);
       const hosts = read();
       if (hosts.some((one) => one.url === url && one.id !== hostId)) throw new MachineRefused(`${url} is already in the list`, 'host.taken', { url });
       // a token is of the server it was given for: it never goes to another address unless it is typed again
-      const next: Kept = { ...before, url, name: name === undefined ? before.name : nameOf(name, url), icon: icon ?? before.icon, token: token !== undefined ? typed(token) : url === before.url ? before.token : undefined, serverId: url === before.url ? before.serverId : undefined };
+      const next: Kept = { ...before, url, name: name === undefined ? before.name : nameOf(name, url), icon: icon ?? before.icon, token: token !== undefined ? typed(token) : url === before.url ? before.token : undefined, serverId: serverId ?? (url === before.url ? before.serverId : undefined) };
       write(hosts.map((one) => (one.id === hostId ? next : one)));
       return shown(next);
     },

@@ -63,3 +63,28 @@ export async function giveHosts(hosts: Pick<Hosts, 'state' | 'allow'>, on: strin
   }
   return { go: true, missed };
 }
+
+type Held = {
+  hosts: Pick<Hosts, 'state' | 'allow'>;
+  on: string;
+  /** What the box holds, to tell whether it changed, and the hosts it names. */
+  read(): { named: HostReference[]; all: string };
+  ask(host: string): Promise<Said>;
+  /** Whether the box is still on screen. */
+  isHere(): boolean;
+};
+
+/**
+ * Sends a message that names hosts once they have answered, unless its box holds something else by then or is gone: what is written stays in it.
+ * Answers the hosts that could not be given, for the person to be told. A box that is gone asks nothing and gives nothing.
+ */
+export async function sendNaming({ hosts, on, read, ask, isHere }: Held, deliver: () => void): Promise<Missed[]> {
+  const asked = read();
+  const { go, missed } = await giveHosts(hosts, on, asked.named, async (host) => {
+    const said = isHere() ? await ask(host) : 'cancel';
+    return isHere() ? said : 'cancel';
+  });
+  if (isHere() === false) return [];
+  if (go && read().all === asked.all) deliver();
+  return missed;
+}

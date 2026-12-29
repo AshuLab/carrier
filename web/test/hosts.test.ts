@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { disallow, usersOf } from '../src/core/app/host-users.ts';
 import { hostForNewSession, hostsStore, LOCAL, shownHosts } from '../src/core/app/hosts.ts';
@@ -38,6 +38,13 @@ test('another machine: added once it answers with its token, connected like this
   const studio = () => hosts.find(added!.id)!;
   await eventually(() => expect(studio()?.sessions.state().loaded).toBe(true));
   await eventually(() => expect(studio().sameAs).toBe(LOCAL));
+  const file = () => JSON.parse(readFileSync(webHostsPathOf(root), 'utf8'));
+  const { serverId: _, ...older } = file().hosts[0]; // one kept before its id was
+  writeFileSync(webHostsPathOf(root), JSON.stringify({ hosts: [older] }));
+  await hosts.refresh();
+  studio().connection.again();
+  await eventually(() => expect(studio().record?.serverId).toBe(id));
+  expect(file().hosts[0]).toMatchObject({ serverId: id, token });
   expect(shownHosts(hosts.state().hosts).map((host) => host.id)).toEqual([LOCAL]);
 
   token = 'b'.repeat(64);

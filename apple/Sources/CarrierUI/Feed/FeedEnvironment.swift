@@ -7,8 +7,8 @@ import SwiftUI
 /// (`opens`, `opensNew`) is the screen's: the Mac opens a tab, the iPhone pushes the chat.
 public struct FeedActions: Equatable {
     public let model: ConversationModel?
-    /// Opens another session of the list.
-    public var opens: (String) -> Void = { _ in }
+    /// Opens another session of the list; the second is the app's id of its host when that is not this chat's.
+    public var opens: (String, String?) -> Void = { _, _ in }
     /// Opens a new session of this one's project with the words quoted in it (Reply's ⋯).
     public var opensNew: (String) -> Void = { _ in }
     /// Opens a step's whole output or diff in a view of its own (the iPhone's "See all"): the id of the row that holds the run, and the step.
@@ -18,7 +18,7 @@ public struct FeedActions: Equatable {
     /// Whether the view around the feed has a message box: a call's may have none.
     public var hasBox = true
 
-    public init(model: ConversationModel?, isSample: Bool = false, hasBox: Bool = true, opens: @escaping (String) -> Void = { _ in }, opensNew: @escaping (String) -> Void = { _ in }, seesAll: @escaping (String, ToolCall) -> Void = { _, _ in }) {
+    public init(model: ConversationModel?, isSample: Bool = false, hasBox: Bool = true, opens: @escaping (String, String?) -> Void = { _, _ in }, opensNew: @escaping (String) -> Void = { _ in }, seesAll: @escaping (String, ToolCall) -> Void = { _, _ in }) {
         self.model = model
         self.isSample = isSample
         self.hasBox = hasBox
@@ -28,7 +28,7 @@ public struct FeedActions: Equatable {
     }
 
     @MainActor public var sessionId: String? { model?.sessionId }
-    public func open(_ id: String) { opens(id) }
+    public func open(_ id: String, on host: String? = nil) { opens(id, host) }
     public func continueTurn() { if let model { Task { await model.continueTurn() } } }
     public func retry() { if let model { Task { await model.retry() } } }
     /// Whether there is a message box for a quote to go to: a provider run, an archived session and most calls have none.

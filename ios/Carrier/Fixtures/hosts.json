@@ -1227,6 +1227,188 @@
       "usage": {"quotas": [{"account": "claude", "displayName": "Claude", "provider": "claude", "status": "rate_limited", "stale": true, "planType": "pro", "windows": [{"id": "five_hour", "label": "5h", "usedPercent": 55, "resetsIn": 3600000}, {"id": "seven_day", "label": "Weekly", "usedPercent": 30, "resetsIn": 345600000}]}]},
       "sessions": [
         {
+          "id": "c3000000-0000-4000-8000-000000000130",
+          "agent": "claude",
+          "harness": "claude",
+          "folder": "/Users/dev/carrier",
+          "workspace": {
+            "kind": "folder"
+          },
+          "title": "Hand-overs to another host",
+          "state": "idle",
+          "createdAgo": 3600000,
+          "lastActiveAgo": 60000,
+          "archived": false,
+          "live": true,
+          "createdElsewhere": [
+            {
+              "serverId": "5e1f0000-0000-4000-8000-0000000000a1",
+              "host": "Mac Studio",
+              "sessionId": "c3000000-0000-4000-8000-000000000001",
+              "title": "Index the large repos",
+              "awaited": true
+            },
+            {
+              "serverId": "5e1f0000-0000-4000-8000-00000000000f",
+              "host": "Astra",
+              "sessionId": "c2000000-0000-4000-8000-0000000000ee",
+              "title": "Review the migration plan",
+              "awaited": true
+            }
+          ],
+          "events": [
+            {
+              "kind": "user",
+              "text": "Have Mac Studio index the repos and Astra review the plan.",
+              "id": 1,
+              "at": 1792200000000
+            },
+            {
+              "kind": "tool_start",
+              "callId": "h1",
+              "tool": "mcp__carrier-sessions__host_list",
+              "arg": "{}",
+              "id": 2,
+              "at": 1792200001000
+            },
+            {
+              "kind": "tool_end",
+              "callId": "h1",
+              "tool": "mcp__carrier-sessions__host_list",
+              "status": "ok",
+              "output": [
+                "{\"hosts\": [{\"name\": \"This Mac\", \"thisHost\": true, \"answers\": true, \"versionFits\": true}, {\"name\": \"Mac Studio\", \"id\": \"5e1f0000-0000-4000-8000-0000000000a1\", \"answers\": true, \"versionFits\": true}, {\"name\": \"Astra\", \"id\": \"5e1f0000-0000-4000-8000-00000000000f\", \"answers\": true, \"versionFits\": false}, {\"name\": \"build-box\", \"id\": \"b\", \"answers\": false}]}"
+              ],
+              "id": 3,
+              "at": 1792200002000
+            },
+            {
+              "kind": "tool_start",
+              "callId": "h2",
+              "tool": "mcp__carrier-sessions__account_list",
+              "arg": "{\"host\": \"Mac Studio\"}",
+              "id": 4,
+              "at": 1792200003000
+            },
+            {
+              "kind": "tool_end",
+              "callId": "h2",
+              "tool": "mcp__carrier-sessions__account_list",
+              "status": "ok",
+              "output": [
+                "{\"accounts\": [{\"name\": \"claude\", \"harness\": \"claude\", \"found\": true}, {\"name\": \"codex\", \"harness\": \"codex\", \"found\": false}]}"
+              ],
+              "id": 5,
+              "at": 1792200004000
+            },
+            {
+              "kind": "tool_start",
+              "callId": "h3",
+              "tool": "mcp__carrier-sessions__project_list",
+              "arg": "{\"host\": \"Mac Studio\"}",
+              "id": 6,
+              "at": 1792200005000
+            },
+            {
+              "kind": "tool_end",
+              "callId": "h3",
+              "tool": "mcp__carrier-sessions__project_list",
+              "status": "ok",
+              "output": [
+                "{\"projects\": [{\"name\": \"carrier\", \"folder\": \"~/code/carrier\"}, {\"name\": \"api-core\", \"folder\": \"~/code/api-core\"}]}"
+              ],
+              "id": 7,
+              "at": 1792200006000
+            },
+            {
+              "kind": "tool_start",
+              "callId": "s1",
+              "tool": "mcp__carrier-sessions__session_create",
+              "arg": "{\"task\": \"Index the large repos\", \"host\": \"Mac Studio\"}",
+              "id": 8,
+              "at": 1792200007000
+            },
+            {
+              "kind": "tool_end",
+              "callId": "s1",
+              "tool": "mcp__carrier-sessions__session_create",
+              "status": "ok",
+              "output": [
+                "{\"sessionId\": \"c3000000-0000-4000-8000-000000000001\", \"host\": \"Mac Studio\", \"serverId\": \"5e1f0000-0000-4000-8000-0000000000a1\"}"
+              ],
+              "id": 9,
+              "at": 1792200008000
+            },
+            {
+              "kind": "tool_start",
+              "callId": "s2",
+              "tool": "mcp__carrier-sessions__session_create",
+              "arg": "{\"task\": \"Review the migration plan\", \"host\": \"Astra\", \"account\": \"codex\", \"model\": \"gpt-5.5\"}",
+              "id": 10,
+              "at": 1792200009000
+            },
+            {
+              "kind": "tool_end",
+              "callId": "s2",
+              "tool": "mcp__carrier-sessions__session_create",
+              "status": "ok",
+              "output": [
+                "{\"sessionId\": \"c2000000-0000-4000-8000-0000000000ee\", \"host\": \"Astra\", \"serverId\": \"5e1f0000-0000-4000-8000-00000000000f\"}"
+              ],
+              "id": 11,
+              "at": 1792200010000
+            },
+            {
+              "kind": "assistant",
+              "text": "Both are under way; each wakes me when it answers.",
+              "id": 12,
+              "at": 1792200011000
+            },
+            {
+              "kind": "handback",
+              "session": "c3000000-0000-4000-8000-000000000002",
+              "title": "Route changes on Linux",
+              "run": false,
+              "outcome": "ok",
+              "answer": "Done, and its tests pass.",
+              "serverId": "5e1f0000-0000-4000-8000-0000000000a1",
+              "host": "Mac Studio",
+              "id": 13,
+              "at": 1792200012000
+            },
+            {
+              "kind": "handback",
+              "session": "c3000000-0000-4000-8000-000000000001",
+              "title": "Index the large repos",
+              "run": false,
+              "outcome": "needs_you",
+              "answer": "Bash git push origin main",
+              "serverId": "5e1f0000-0000-4000-8000-0000000000a1",
+              "host": "Mac Studio",
+              "id": 14,
+              "at": 1792200013000
+            },
+            {
+              "kind": "handback",
+              "session": "c2000000-0000-4000-8000-0000000000ee",
+              "title": "Review the migration plan",
+              "run": false,
+              "outcome": "failed",
+              "answer": "It stopped: not logged in",
+              "serverId": "5e1f0000-0000-4000-8000-00000000000f",
+              "host": "Astra",
+              "id": 15,
+              "at": 1792200014000
+            },
+            {
+              "kind": "turn_end",
+              "outcome": "ok",
+              "id": 16,
+              "at": 1792200015000
+            }
+          ]
+        },
+        {
           "id": "c3000000-0000-4000-8000-000000000004",
           "agent": "claude",
           "harness": "claude",

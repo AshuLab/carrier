@@ -7,6 +7,8 @@ import SwiftUI
 public struct HandBackRow: View {
     let back: HandBack
     let rowId: String
+    /// The host of the chat the row is in.
+    let host: String
     /// Whether the event is of this moment: the history, and a row scrolled back to, is simply there.
     let arrives: Bool
     /// The answer as the area draws its markdown (the Mac with AppKit, the iPhone with UIKit): given the text, which is ended.
@@ -15,7 +17,8 @@ public struct HandBackRow: View {
     @State private var local = FeedRowState()
     @Environment(\.pieceTheme) private var theme
 
-    public init(back: HandBack, rowId: String, arrives: Bool, markdown: @escaping (String) -> AnyView) {
+    public init(back: HandBack, host: String, rowId: String, arrives: Bool, markdown: @escaping (String) -> AnyView) {
+        self.host = host
         self.back = back
         self.rowId = rowId
         self.arrives = arrives
@@ -34,10 +37,17 @@ public struct HandBackRow: View {
 
     private var title: String { back.title.isEmpty ? Copy.chatReferenceUntitled() : back.title }
 
+    /// The other host the session is on, when it is.
+    private var place: HostPlace? { ReferenceCatalog.of(host).place(serverId: back.serverId, name: back.hostName) }
+
     public var body: some View {
-        FoldCard(label: back.spoken(), open: open, toggle: toggle, status: status, summary: title, title: back.words()) { detail }
-            .foldAction { IconButton(icon: .arrowUpRight, name: "\(back.openWords()), \(title)", size: .mini) { actions.open(back.session) } }
-            .onAppear { if arrives { AccessibilityNotification.Announcement(back.spoken()).post() } }
+        let place = place
+        var card = FoldCard(label: back.spoken(on: place), open: open, toggle: toggle, status: status, summary: title, title: back.words()) { detail }
+        if let place { card = card.foldAccessory { HostTag(place).fixedSize() } }
+        if HostPlace.opens(place) {
+            card = card.foldAction { IconButton(icon: .arrowUpRight, name: "\(back.openWords()), \(title)", size: .mini) { actions.open(back.session, on: place?.id) } }
+        }
+        return card.onAppear { if arrives { AccessibilityNotification.Announcement(back.spoken(on: place)).post() } }
     }
 
     private func toggle() { flipCard { (actions.model?.state(ofRow: rowId) ?? local).choice = !open } }
@@ -72,9 +82,12 @@ public struct HandBackRow: View {
         .padding(.leading, Tokens.Space.s28)
     }
 
-    private var openButton: some View {
-        Button { actions.open(back.session) } label: { Label(back.openWords(), icon: .arrowUpRight) }
-            .buttonStyle(.carrier(.secondary, size: .small)).fingerTall()
+    @ViewBuilder private var openButton: some View {
+        let place = place
+        if HostPlace.opens(place) {
+            Button { actions.open(back.session, on: place?.id) } label: { Label(back.openWords(), icon: .arrowUpRight) }
+                .buttonStyle(.carrier(.secondary, size: .small)).fingerTall()
+        }
     }
 
     /// Whether this chat has the answer: words, or the button when nobody told the agent and the chat can take a message.

@@ -462,6 +462,56 @@
       "live": true
     },
     {
+      "id": "b4000000-0000-4000-8000-000000000012",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {
+        "kind": "folder"
+      },
+      "title": "Hand-overs to another host",
+      "state": "idle",
+      "createdAgo": 3600000,
+      "lastActiveAgo": 60000,
+      "archived": false,
+      "live": true,
+      "createdElsewhere": [
+        {
+          "serverId": "5e1f0000-0000-4000-8000-000000000002",
+          "host": "Mac Studio",
+          "sessionId": "c2000000-0000-4000-8000-000000000001",
+          "title": "Index the large repos",
+          "awaited": true
+        },
+        {
+          "serverId": "5e1f0000-0000-4000-8000-00000000000f",
+          "host": "Astra",
+          "sessionId": "c2000000-0000-4000-8000-0000000000ee",
+          "title": "Review the migration plan",
+          "awaited": true
+        }
+      ]
+    },
+    {
+      "id": "b4000000-0000-4000-8000-000000000013",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {
+        "kind": "folder"
+      },
+      "title": "Created from another host",
+      "state": "idle",
+      "createdAgo": 3600000,
+      "lastActiveAgo": 60000,
+      "archived": false,
+      "live": true,
+      "origin": {
+        "serverId": "5e1f0000-0000-4000-8000-000000000002",
+        "sessionId": "c2000000-0000-4000-8000-000000000001"
+      }
+    },
+    {
       "id": "b4000000-0000-4000-8000-00000000000d",
       "agent": "claude",
       "harness": "claude",

@@ -71,7 +71,7 @@ public struct ToolCall: Equatable, Identifiable {
         guard status == .ok else { return }
         switch session?.action {
         case .read: reading = SessionReading(output: output)
-        case .list: listing = SessionListing(output: output, bundle: bundle, locale: locale)
+        case .list, .hosts, .accounts, .projects: listing = session.flatMap { SessionListing($0.action, output: output, bundle: bundle, locale: locale) }
         case .send, .stop, nil: break
         }
     }
@@ -113,7 +113,7 @@ public struct ToolCall: Equatable, Identifiable {
     /// What the row says the call is on: its argument, and for an MCP call its server, never the JSON of its arguments (those open with the step).
     /// A call on a session is on none of that: the row names the session by its current title, which only the window knows (`CallRowView.link`).
     public var subject: String {
-        if session != nil { return "" }
+        if let session { return session.host ?? "" }
         if case .mcp(let server, _) = kind { return server }
         return arg
     }
@@ -154,6 +154,9 @@ public struct ToolCall: Equatable, Identifiable {
         case (.stop, let title?): Copy.chatDoingSessionStop(title: title, bundle: bundle, locale: locale)
         case (.stop, nil): Copy.chatDoingSessionStopUnknown(bundle: bundle, locale: locale)
         case (.list, _): Copy.chatDoingSessionList(bundle: bundle, locale: locale)
+        case (.hosts, _): Copy.chatDoingHosts(bundle: bundle, locale: locale)
+        case (.accounts, _): Copy.chatDoingAccounts(host: session.host ?? "", bundle: bundle, locale: locale)
+        case (.projects, _): Copy.chatDoingProjects(host: session.host ?? "", bundle: bundle, locale: locale)
         }
     }
 

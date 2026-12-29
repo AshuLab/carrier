@@ -3,7 +3,7 @@ import Foundation
 // What a fixture host (FixtureHosts) answers for a session's conversation, so the phone's chat frame can be walked with no server: `events`, `send`, `interrupt`, `answer`, `setOption`, `switchAgent`, `retryPreparation` and `cancelPreparation`. In memory and small: the
 // point is to see a turn open and end, a message held and sent, a preparation that runs, fails and is tried again, and a session another device deletes.
 // A session of `hosts.json` says what its chat does with the fields of its entry: `state` `working` is a turn that ends after `fixtureTurn` seconds (3 by default) from the first read of it; `preparation` `running` or `failed` is a session being prepared, the failed one
-// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`, a provider run: it is not in the list but in its parent's `children`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it; `fixtureLong` is how many events a long idle conversation has (`FixtureConversation.long`; with `fixtureApproval` the approval arrives `fixtureApprovalAfter` seconds after it is read), `fixtureTour` (`rich`, `stopped`, `failed` or `cuts`) a short conversation for the UI tests (`FixtureConversation.tour`) and `fixtureStream` the milliseconds between the steps of a long answer written live (`FixtureConversation.streamed`).
+// at its worktree step; `fixtureApproval` is a session that waits for the person's answer (`FixtureApprovals`: `permission`, `question`, `plan` or `subagent`, a provider run: it is not in the list but in its parent's `children`) and goes on when `answer` gets it; `fixtureDeleteAfter` is how many seconds after the first read another device deletes it; `fixtureLong` is how many events a long idle conversation has (`FixtureConversation.long`; with `fixtureApproval` the approval arrives `fixtureApprovalAfter` seconds after it is read), `events` is a conversation written out, `fixtureTour` (`rich`, `stopped`, `failed` or `cuts`) a short conversation for the UI tests (`FixtureConversation.tour`) and `fixtureStream` the milliseconds between the steps of a long answer written live (`FixtureConversation.streamed`).
 
 final class FixtureChats: @unchecked Sendable {
     struct Chat {
@@ -76,6 +76,8 @@ final class FixtureChats: @unchecked Sendable {
                 chat.events = FixtureConversation.long(events: max(long, 1), now: Self.now())
             }
             if let tour = listed["fixtureTour"] as? String { chat.events = FixtureConversation.tour(tour, now: Self.now()) }
+            // a conversation written out in the entry
+            if let written = listed["events"] as? [[String: Any]] { chat.events = written }
             if let step = (listed["fixtureStream"] as? NSNumber)?.intValue {
                 // an answer written live, after the history there is
                 chat.turn = true

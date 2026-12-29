@@ -5,6 +5,8 @@ import Foundation
 public struct SessionCall: Equatable {
     public enum Action: Equatable {
         case read, send, stop, list
+        /// What the agent asks about other hosts: which there are, and the accounts or projects of one.
+        case hosts, accounts, projects
 
         /// What the row says it did, in the infinitive like the live line's chip: "Read", "Send to", "Stop", "List sessions".
         func verb(bundle: Bundle?, locale: Locale) -> String {
@@ -13,6 +15,9 @@ public struct SessionCall: Equatable {
             case .send: Copy.chatReachSent(bundle: bundle, locale: locale)
             case .stop: Copy.chatReachStopped(bundle: bundle, locale: locale)
             case .list: Copy.chatReachListed(bundle: bundle, locale: locale)
+            case .hosts: Copy.chatReachHosts(bundle: bundle, locale: locale)
+            case .accounts: Copy.chatReachAccounts(bundle: bundle, locale: locale)
+            case .projects: Copy.chatReachProjects(bundle: bundle, locale: locale)
             }
         }
     }
@@ -22,17 +27,23 @@ public struct SessionCall: Equatable {
     public let id: String?
     /// What a send says, as far as the host kept the argument.
     public let message: String?
+    /// The host whose accounts or projects are listed; this host's own are ordinary calls.
+    public private(set) var host: String? = nil
 
     /// Nil for any other call, and for a read, a send or a stop that names no session (a read of the session itself is an ordinary call).
     init?(tool: String?, arg: String) {
         guard let tool, tool.hasPrefix(SessionReach.prefix) else { return nil }
         // the host cuts a long argument, so the JSON may not close: each field is read by itself
         let id = jsonField("sessionId", in: arg)
+        let other = jsonField("host", in: arg)
         switch tool.dropFirst(SessionReach.prefix.count) {
         case "session_list": (action, self.id, message) = (.list, nil, nil)
         case "session_read" where id != nil: (action, self.id, message) = (.read, id, nil)
         case "session_send" where id != nil: (action, self.id, message) = (.send, id, jsonField("message", in: arg))
         case "session_stop" where id != nil: (action, self.id, message) = (.stop, id, nil)
+        case "host_list": (action, self.id, message) = (.hosts, nil, nil)
+        case "account_list" where other != nil: (action, self.id, message, host) = (.accounts, nil, nil, other)
+        case "project_list" where other != nil: (action, self.id, message, host) = (.projects, nil, nil, other)
         default: return nil
         }
     }
@@ -53,24 +64,39 @@ struct SessionReading: Equatable {
     }
 }
 
-/// What a list of sessions brought: how many, and one line for each with its title and the state the host said.
+/// What a list brought (of sessions, hosts, accounts or projects): how many, and one line for each with its name and what stands in its way.
 struct SessionListing: Equatable {
     let count: Int
     let text: String
 
-    /// Nil unless the output is the answer of a list.
-    init?(output: [String], bundle: Bundle?, locale: Locale) {
-        guard let data = output.joined(separator: "\n").data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let listed = reply["sessions"] as? [[String: Any]] else { return nil }
+    /// Nil unless the output is the answer of that list.
+    init?(_ action: SessionCall.Action, output: [String], bundle: Bundle?, locale: Locale) {
+        let key: String
+        switch action {
+        case .list: key = "sessions"
+        case .hosts: key = "hosts"
+        case .accounts: key = "accounts"
+        case .projects: key = "projects"
+        case .read, .send, .stop: return nil
+        }
+        guard let data = output.joined(separator: "\n").data(using: .utf8), let reply = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let listed = reply[key] as? [[String: Any]] else { return nil }
         count = listed.count
+        let empty = action == .list ? Copy.chatReachNoSessions(bundle: bundle, locale: locale) : Copy.chatReachNone(bundle: bundle, locale: locale)
         // "Fix the sidebar · Working"; the ones that wait for nothing say no state
-        text = listed.isEmpty ? Copy.chatReachNoSessions(bundle: bundle, locale: locale) : listed.map { session in
-            let state: String? = switch session["state"] as? String {
+        text = listed.isEmpty ? empty : listed.map { entry in
+            let state: String? = switch entry["state"] as? String {
             case "working": Copy.chatReachWorking(bundle: bundle, locale: locale)
             case "waiting_approval": Copy.chatReachWaiting(bundle: bundle, locale: locale)
             case "preparing": Copy.chatReachPreparing(bundle: bundle, locale: locale)
-            default: nil
+            default:
+                if entry["answers"] as? Bool == false { Copy.serversReachUnreachable(bundle: bundle, locale: locale) }
+                else if entry["versionFits"] as? Bool == false { Copy.chatReachOtherVersion(bundle: bundle, locale: locale) }
+                else if entry["problem"] != nil { Copy.chatReachNotUsable(bundle: bundle, locale: locale) }
+                else if entry["found"] as? Bool == false { Copy.chatReachNoProgram(bundle: bundle, locale: locale) }
+                else { nil }
             }
-            return [session["title"] as? String ?? Copy.chatReferenceUntitled(bundle: bundle, locale: locale), state].compactMap { $0 }.joined(separator: " \u{00B7} ")
+            let name = entry[action == .list ? "title" : "name"] as? String ?? Copy.chatReferenceUntitled(bundle: bundle, locale: locale)
+            return [name, state].compactMap { $0 }.joined(separator: " \u{00B7} ")
         }.joined(separator: "\n")
     }
 }
@@ -79,7 +105,14 @@ extension ToolCall {
     /// What the row says of an answer that went well: how many messages a read brought or sessions a list did; "done" for a send, a stop or an answer that did not say.
     func sessionResultLine(bundle: Bundle?, locale: Locale) -> String {
         if let reading { return Copy.chatReachMessages(count: reading.messages, bundle: bundle, locale: locale) }
-        if let listing { return Copy.chatReachSessions(count: listing.count, bundle: bundle, locale: locale) }
+        if let listing {
+            return switch session?.action {
+            case .hosts: Copy.chatReachHostCount(count: listing.count, bundle: bundle, locale: locale)
+            case .accounts: Copy.chatReachAccountCount(count: listing.count, bundle: bundle, locale: locale)
+            case .projects: Copy.chatReachProjectCount(count: listing.count, bundle: bundle, locale: locale)
+            default: Copy.chatReachSessions(count: listing.count, bundle: bundle, locale: locale)
+            }
+        }
         return Copy.chatResultDone(bundle: bundle, locale: locale)
     }
 

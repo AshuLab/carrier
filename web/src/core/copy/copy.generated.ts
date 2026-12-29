@@ -6130,6 +6130,13 @@ export function chatSummarySessionLists(locale: string, args: { count: number })
   }
 }
 
+export function chatSummaryHostLists(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " host lookup", "other": formatNumber(locale, args.count) + " host lookups" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " consulta de hosts", "other": formatNumber(locale, args.count) + " consultas de hosts" });
+  }
+}
+
 export function chatSummarySearches(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " search", "other": formatNumber(locale, args.count) + " searches" });
@@ -6260,6 +6267,27 @@ export function chatDoingSessionList(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Listing sessions";
     case 'es': return "Listando las sesiones";
+  }
+}
+
+export function chatDoingHosts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Listing the hosts";
+    case 'es': return "Listando los hosts";
+  }
+}
+
+export function chatDoingAccounts(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Listing the accounts of " + args.host;
+    case 'es': return "Listando las cuentas de " + args.host;
+  }
+}
+
+export function chatDoingProjects(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Listing the projects of " + args.host;
+    case 'es': return "Listando los proyectos de " + args.host;
   }
 }
 
@@ -7719,6 +7747,41 @@ export function chatReferenceSentFrom(locale: string, args: { title: string }): 
   }
 }
 
+export function chatReferenceSentFromHost(locale: string, args: { title: string; host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Sent from " + args.title + " on " + args.host;
+    case 'es': return "Enviado desde " + args.title + " en " + args.host;
+  }
+}
+
+export function chatReferenceSentFromSessionOn(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Sent from a session on " + args.host;
+    case 'es': return "Enviado desde una sesión en " + args.host;
+  }
+}
+
+export function chatReferenceSentFromElsewhere(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Sent from a session on another host";
+    case 'es': return "Enviado desde una sesión en otro host";
+  }
+}
+
+export function chatReferenceAnotherHost(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Another host";
+    case 'es': return "Otro host";
+  }
+}
+
+export function chatReferenceOnHost(locale: string, args: { host: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "on " + args.host;
+    case 'es': return "en " + args.host;
+  }
+}
+
 export function chatReferenceOpen(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Open session";
@@ -7754,6 +7817,27 @@ export function chatReachListed(locale: string): string {
   }
 }
 
+export function chatReachHosts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "List hosts";
+    case 'es': return "Listar hosts";
+  }
+}
+
+export function chatReachAccounts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "List accounts";
+    case 'es': return "Listar cuentas";
+  }
+}
+
+export function chatReachProjects(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "List projects";
+    case 'es': return "Listar proyectos";
+  }
+}
+
 export function chatReachMessages(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " message", "other": formatNumber(locale, args.count) + " messages" });
@@ -7765,6 +7849,55 @@ export function chatReachSessions(locale: string, args: { count: number }): stri
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " session", "other": formatNumber(locale, args.count) + " sessions" });
     case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " sesión", "other": formatNumber(locale, args.count) + " sesiones" });
+  }
+}
+
+export function chatReachHostCount(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " host", "other": formatNumber(locale, args.count) + " hosts" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " host", "other": formatNumber(locale, args.count) + " hosts" });
+  }
+}
+
+export function chatReachAccountCount(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " account", "other": formatNumber(locale, args.count) + " accounts" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " cuenta", "other": formatNumber(locale, args.count) + " cuentas" });
+  }
+}
+
+export function chatReachProjectCount(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " project", "other": formatNumber(locale, args.count) + " projects" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " proyecto", "other": formatNumber(locale, args.count) + " proyectos" });
+  }
+}
+
+export function chatReachNone(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "None";
+    case 'es': return "Ninguno";
+  }
+}
+
+export function chatReachOtherVersion(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Another version";
+    case 'es': return "Otra versión";
+  }
+}
+
+export function chatReachNotUsable(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Cannot be used";
+    case 'es': return "No se puede usar";
+  }
+}
+
+export function chatReachNoProgram(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Program not found";
+    case 'es': return "No se encuentra el programa";
   }
 }
 
@@ -7940,6 +8073,13 @@ export function chatHandOverPermissionsRun(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "This chat's level";
     case 'es': return "El nivel de este chat";
+  }
+}
+
+export function chatHandOverPermissionsHost(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The default for new sessions of that account on that host";
+    case 'es': return "Los predeterminados de las sesiones nuevas de esa cuenta en ese host";
   }
 }
 

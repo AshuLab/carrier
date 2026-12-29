@@ -99,7 +99,7 @@ struct FeedShowcase: View {
                     section("What came back", id: "handback") {
                         ForEach(Self.back) { row in
                             if case .handedBack(let id, let back) = row {
-                                HandBackRow(back: back, rowId: id, arrives: false) { AnyView(Text((try? AttributedString(markdown: $0)) ?? AttributedString($0)).scaledFont(12)) }
+                                HandBackRow(back: back, host: ServerChoice.thisMacID, rowId: id, arrives: false) { AnyView(Text((try? AttributedString(markdown: $0)) ?? AttributedString($0)).scaledFont(12)) }
                             }
                         }
                     }

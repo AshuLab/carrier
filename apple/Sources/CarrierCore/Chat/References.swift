@@ -217,6 +217,9 @@ public struct AgentTuning: Equatable {
     /// The host a tag names, as the app has it now; nil when this device does not link it.
     public func linkedHost(_ serverId: String) -> HostChoice? { linkedHosts.first { $0.serverId == serverId } }
 
+    /// Where the session a row of this host's chat names is; nil when it is on this host.
+    public func place(serverId: String?, name: String?) -> HostPlace? { HostPlace(serverId: serverId, name: name, own: host, linked: linkedHosts) }
+
     /// The title the session has now; nil when the host does not list it.
     public func title(of sessionId: String) -> String? {
         let update = connection?.sessions

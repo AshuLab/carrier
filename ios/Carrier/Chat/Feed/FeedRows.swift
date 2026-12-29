@@ -57,7 +57,7 @@ struct FeedItemView: View {
         case .handedOver(let id, let reach):
             DelegationCard(reach: reach, host: host, rowId: id)
         case .handedBack(let id, let back):
-            HandBackRow(back: back, rowId: id, arrives: item.time.map { (0..<3).contains(Date().timeIntervalSince(Date(ms: $0))) } ?? false) { AnyView(PhoneMarkdownView(text: $0, key: "\(id)/answer")) }
+            HandBackRow(back: back, host: host, rowId: id, arrives: item.time.map { (0..<3).contains(Date().timeIntervalSince(Date(ms: $0))) } ?? false) { AnyView(PhoneMarkdownView(text: $0, key: "\(id)/answer")) }
         case .page(let id, let page):
             PageCard(page: page, rowId: id)
         case .approval:

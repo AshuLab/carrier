@@ -11,7 +11,7 @@ struct HandedOverListPopover: View {
     let spoken: String
     let opens: String
     let host: String
-    let select: (String) -> Void
+    let select: (HandedOver) -> Void
     @Environment(\.windowSize) private var windowSize
 
     static let width: CGFloat = 480
@@ -30,11 +30,11 @@ struct HandedOverListPopover: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                 if running.isEmpty == false {
                     BackgroundSectionLine(title: Copy.chatSectionRunning(count: running.count), running: true)
-                    ForEach(running) { row($0) }
+                    ForEach(running, id: \.rowId) { row($0) }
                 }
                 if finished.isEmpty == false {
                     BackgroundSectionLine(title: Copy.chatSectionFinished(count: finished.count), running: false)
-                    ForEach(finished) { row($0) }
+                    ForEach(finished, id: \.rowId) { row($0) }
                 }
             }
             .padding(Tokens.Space.s8)
@@ -45,11 +45,15 @@ struct HandedOverListPopover: View {
     }
 
     private func row(_ item: HandedOver) -> some View {
-        HoverRow(action: { select(item.id) }) { _ in
-            HandedOverLine(item: item, host: host)
+        Group {
+            if HostPlace.opens(item.place) {
+                HoverRow(action: { select(item) }) { _ in HandedOverLine(item: item, host: item.place?.id ?? host) }
+                    .accessibilityHint(opens)
+            } else {
+                HandedOverLine(item: item, host: host)
+            }
         }
         .background { if item.state.running { LiveRowFill() } }
-        .accessibilityHint(opens)
     }
 }
 
@@ -71,21 +75,22 @@ private struct HandedOverLine: View {
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
             FoldStatusMark(status: lead)
-            AccountMark(account: item.agent, host: host, size: 12)
+            HandedOverMark(item: item, host: host, size: 12)
             Text(item.title.isEmpty ? Copy.chatReferenceUntitled() : item.title).scaledFont(12.5, weight: item.state.running ? .bold : .semibold).foregroundStyle(item.state.running ? .primary : .secondary).lineLimit(1).truncationMode(.tail).layoutPriority(1)
             Spacer(minLength: Tokens.Space.s8)
+            if let place = item.place { HostTag(place).fixedSize() }
             switch item.state {
             case .needsYou: Badge(item.state.words(), tone: .warning).fixedSize()
             case .failed: Text(item.state.words()).foregroundStyle(.red).fixedSize()
             case .interrupted: Text(item.state.words()).foregroundStyle(.secondary).fixedSize()
             default: EmptyView()
             }
-            CardChevron(open: false, width: 9)
+            if HostPlace.opens(item.place) { CardChevron(open: false, width: 9) }
         }
         .scaledFont(12, weight: .medium)
         .padding(.horizontal, Tokens.Space.s10)
         .frame(height: 30)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([item.agent, item.title.isEmpty ? Copy.chatReferenceUntitled() : item.title, item.state.words()].joined(separator: ", "))
+        .accessibilityLabel(item.spoken(name: item.title.isEmpty ? Copy.chatReferenceUntitled() : item.title))
     }
 }

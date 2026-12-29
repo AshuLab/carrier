@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { version } from '../protocol/version.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { AllowedHost } from './allowed-hosts.ts';
+import type { Created } from './elsewhere.ts';
 import type { OtherHosts } from './other-hosts.ts';
 import { ChatRefused } from './runner.ts';
 
@@ -122,7 +123,7 @@ export type McpSessions = {
   /** Creates a user session for the caller (ADR 0090), in `projectFolder` (a registered project's folder, or a function that resolves it and that the session calls after a seen `requestId` is answered and the person's turn is checked) or else the caller's own folder; refuses with words. */
   createSession(sessionId: string, args: { task: string; agent?: string; model?: string; effort?: string; projectFolder?: string | (() => string); requestId?: string; wake?: boolean }): Promise<{ sessionId: string }>;
   /** Creates the session on an allowed host, in its `project`; `account` left out is the one of the caller's name there. It answers nothing back yet; refuses with words. */
-  createSessionOn(host: AllowedHost, sessionId: string, args: { task: string; account?: string; model?: string; effort?: string; project?: string; requestId?: string; wake?: boolean }): Promise<{ sessionId: string; host: string }>;
+  createSessionOn(host: AllowedHost, sessionId: string, args: { task: string; account?: string; model?: string; effort?: string; project?: string; requestId?: string; wake?: boolean }): Promise<Created>;
   /** Sends a message to a session the caller reaches; refuses with words. */
   sendToSession(sessionId: string, targetId: string, args: { message: string; requestId?: string }): Promise<{ sent: true }>;
   /** Stops what a session the caller reaches is doing. */

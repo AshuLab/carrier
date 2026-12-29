@@ -83,6 +83,16 @@ test('what was handed over says who has it, and what came back whether the agent
   expect(readings([ended, event(3, { kind: 'user', text: '"T" answered:\n\ndone' })])).toEqual(['sent']);
 });
 
+test('a session made on another host names it, and is not one to open here', () => {
+  const tool = 'mcp__carrier-sessions__session_create';
+  const [row] = feedRows([
+    event(1, { kind: 'tool_start', callId: 'a', tool, arg: '{"host":"studio","task":"index"}' }),
+    event(2, { kind: 'tool_end', callId: 'a', tool, output: ['{"sessionId": "s1", "host": "Mac Studio", "serverId": "x"}'] }),
+  ]);
+  expect(row).toMatchObject({ row: 'handedOver', host: 'Mac Studio', status: 'ok' });
+  expect(row).not.toHaveProperty('to');
+});
+
 test('a fork is offered on the answer that ends its turn while nothing works, and /clear says what it freed', () => {
   const events = [
     event(1, { kind: 'user', text: 'a' }), event(2, { kind: 'assistant', text: 'b' }), event(3, { kind: 'assistant', text: 'c' }),

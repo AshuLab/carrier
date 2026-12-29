@@ -252,6 +252,12 @@ Takes: `icon` (an image, a host's icon at 10 pt), `name`, `answering` (false wea
 States: normal; warning (the host does not answer); long (the name ends in an ellipsis past 96 pt).
 Use for: the host a session lives on, in a small grey capsule after the place on a row's second line, in any order that mixes hosts; This Mac's rows have none. Not for: a section that already says the host (the By host order) nor for a state in words (that is `Badge`).
 
+### HostTag
+Kind: Chips · File: `apple/Sources/CarrierUI/Feed/HostTag.swift`
+Takes: `place` (a `HostPlace`: the other host's name and `HostIcon`). `HostGlyph(icon, size:)` is the host's mark alone, the one the `@` list draws.
+States: one; long (the name is cut at the end).
+Use for: the other host a session a card or a row names lives on. Not for: a sidebar row's host (`HostPill`).
+
 ### PullRequestChip
 Kind: Chips · File: `apple/Sources/CarrierUI/Chips/PullRequestChip.swift` · Web: `<PullRequestChip>`
 Takes: `number`, `dot` (the state's colour), `link`.
@@ -1016,6 +1022,8 @@ A feed that is a column of the window (the timeline of an epic) is not made of b
   It is static: no state mark, no timer, no coloured bar and no status dot, so a new row for the answer is another card and not a change of this one.
 - **What came back from one of them is `HandBackRow`** (`CarrierUI/Feed/HandBackRow.swift`), another `FoldCard`, put where the host's `handback` event falls: its 30 pt line with the state's mark (`FoldStatus`: the tick for "Answered", the failure mark for "Failed", the attention dot for "Needs you"), the word in 12.5 pt semibold, the title of the session in secondary, the `.arrowUpRight` link and the chevron.
   It is open until the person folds it (the choice is kept like the card's): the answer as `MarkdownView`, a failure in red, or "Wants to run" with what it asks in code type, and under it one small Secondary button that says where it goes, "Open session" for a created session and "View run" for a provider run (read-only, with a way back), the same words as the link's tooltip.
+- **A session on another host is named by `HostTag`** (`CarrierUI/Feed/HostTag.swift`) on `DelegationCard`, `HandBackRow` and the Sessions list's row, before the agent's badge; `HandedOverMark` is that row's mark, the host's glyph while the account is not known.
+  Where the device does not link that host there is no link glyph, button or chevron, and the row is not clickable; a session of the chat's own host shows none of this.
   VoiceOver reads the line as "Answered, <title>" with the card's folded/opened value and hint, and announces that same phrase when the row arrives (an event of the last three seconds), never for the history.
   Under the opened row, at the right of that button, one quiet line says whether this chat has the answer: a check and "Read in this chat" (11.5 pt, secondary) once the agent got it, from the wake or from a wait, and "This chat is waiting for it" in the accent while a `session_wait` or `provider_run_wait` of this chat still holds it.
   When nobody told the agent (the chat was archived when the session ended, or the wake failed) the line is a second small Secondary button, "Read it in this chat", which sends the answer as a message of the person, starts a turn, and at once reads "Sent to this chat" with a check.

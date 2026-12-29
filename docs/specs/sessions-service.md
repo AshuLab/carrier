@@ -270,6 +270,8 @@ It closes the connection when nothing is pending there, and a pending answer kee
 A host that fails, a refused token included, is tried again after 1 s, doubling up to 60 s, and the pauses start again only after a connection that held for 60 s; a new token or address the person gives is tried at once.
 A session the host no longer has, and a host this server may no longer use, end the wait, and the creator is woken with the reason in the place of an answer.
 The wake is stored on the row (`creatorWake`) in the transaction that marks it told, and delivered as on the same host ([sessions between sessions](sessions-between-sessions.md#the-creator-hears-once)).
+What the creator's transcript keeps of such a session (`wake`, `handback`, the end notices and `from`) says which host it is on (`serverId`, and `host`, its name, where there is one); an event without `serverId` is of this host.
+A creator's summary lists, in `createdElsewhere`, the sessions on other hosts whose first task has not ended (`serverId`, `host`, `sessionId`, `title`, `awaited`: whether the creator will be told), and it is sent again when that list changes.
 The reply is another host's input: its shape and sizes are checked, and the answer goes between the `<answer>` tags.
 
 ### Projects notices

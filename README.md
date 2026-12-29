@@ -37,17 +37,18 @@
   Steer it while it works, fork it, switch it to another agent or hand a task to one ([chat](docs/macos/chat.md), [new session](docs/macos/new-session.md)).
 - **Agents that work together.** Ask an agent to start other sessions, write to the ones you name with `@`, or give a task to another account or model, and their answers come back to it.
   It never has more permission than the session that asks.
+  Claude and Codex can do this; the other agents only chat.
 - **Fleet.** Label an epic on GitHub and one agent builds it while others review it, with nobody watching ([below](#fleet-from-a-ready-epic-to-a-tested-one)).
-- **iPhone and iPad.** A native app that reaches your machines over Tailscale: see which session needs you, answer its permissions and keep the conversation going ([below](#iphone-and-ipad)).
+- **iPhone and iPad.** A native app that reaches your machines over Tailscale: see which session needs you, answer its permissions, keep the conversation going and send it a screenshot from the share sheet ([below](#iphone-and-ipad)).
 - **Terminal and files.** Carrier's own [terminal](docs/macos/terminal.md), where each command is a block, with tabs and splits, and a read-only [file explorer](docs/macos/files.md) with each session's changes.
-- **Calls.** Press Call and talk to an operator that looks after your sessions, in English, Spanish or French, and with one of its two voices also in German, Italian, Portuguese or Russian.
+- **Calls.** Press Call and talk to an operator that looks after your sessions, in English, Spanish or French, and with two of its three voice models also in German, Italian, Portuguese or Russian.
   Ask how they are going, have it start one or pass your answer to another, and hear when one ends, fails or needs you ([calls](docs/macos/calls.md)).
   Your voice stays on your machines: only the text goes to the Claude or Codex account that answers.
   From the iPhone and iPad you talk on the phone and the host does the rest ([calls from the iPhone](docs/ios/calls.md)).
 - **In a desktop app or the browser.** The desktop app is Carrier in an Electron window, for Macs from macOS 13, and `carrier web` opens the same page in the browser of its machine, a Mac or Linux ([web](docs/web.md)).
   Sessions, Fleet, projects, usage, dictation and calls are there; the terminals are only in the native app.
 - **Dictation.** Speak instead of typing, in Carrier or in any app with a shortcut.
-  It runs on your Mac with Apple's recognizer, Whisper or Parakeet, can clean up the text with a local model, and keeps a history and statistics ([dictation](docs/macos/dictation.md)).
+  It runs on your machine with Whisper or Parakeet, or with Apple's recognizer in the native app, can clean up the text with a local model, and keeps a history and statistics ([dictation](docs/macos/dictation.md)).
 - **Every machine in one list.** Add another Mac or a Linux box, over Tailscale or with a token, and see all their sessions together ([the server](docs/server.md)).
 - **Projects.** Clone, create and clean up your repositories and their worktrees and branches ([projects](docs/macos/projects.md)).
 - **Usage.** What is left on each account, live, and [where the tokens went](docs/macos/usage.md).
@@ -106,6 +107,8 @@ carrier chat --workspace <folder>
 
 The app shows the sessions of all your machines, starts new ones and keeps what it last read for when there is no connection.
 On an iPad or an open iPhone Duo, the list stays beside the conversation.
+From the share sheet of any app, send a picture, a video or a file to a session without opening Carrier ([share](docs/ios/share.md)).
+The phone button on a machine's page calls Carrier there ([calls](docs/ios/calls.md)).
 
 <p align="center">
   <img alt="Carrier on an iPad and on an open iPhone Duo: the list of sessions beside a conversation" src="docs/assets/readme/wide.webp" width="100%" />

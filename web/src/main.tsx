@@ -101,6 +101,7 @@ addEventListener('storage', ({ key }) => {
 });
 keepPage();
 addEventListener('pagehide', () => void hosts.saveDrafts()); // what is written outlives the tab
+bridge?.onPick((id) => id === 'quitting' && void hosts.saveDrafts().then(() => bridge.send({ do: 'saved' })));
 /** What is on screen is read, while somebody looks at the page. */
 const look = () => {
   const { hostId, session } = where.state();

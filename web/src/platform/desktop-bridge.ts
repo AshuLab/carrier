@@ -44,7 +44,9 @@ export type DesktopCommand =
   /** Whether the page's panels are cards, which have a margin over them: the window's buttons go in the middle of the bar. */
   | { do: 'cards'; on: boolean }
   /** One step of the app's own update. */
-  | { do: 'update'; step: 'check' | 'download' | 'install' };
+  | { do: 'update'; step: 'check' | 'download' | 'install' }
+  /** What is written is kept: the answer to the picked `quitting`, which the app waits for. */
+  | { do: 'saved' };
 
 /** Where the update of the app stands. The picked `update` says that it changed. */
 export type DesktopUpdate = { /** The app only says there is one, and the person puts it in place. */ isByHand?: boolean } & (
@@ -80,7 +82,7 @@ export type DesktopBridge = {
   ask: <Question extends keyof DesktopAnswers>(question: Question) => Promise<DesktopAnswers[Question]>;
   /** Where a file or a folder the person gave the page is; empty for one that is on no disk. */
   pathOf: (file: File) => string;
-  /** An item of the tray or `menu/<id>` was picked, the keys `keys/<name>` pressed, `update` or `accent` changed or `floating` was dragged. */
+  /** An item of the tray or `menu/<id>` was picked, the keys `keys/<name>` pressed, `update` or `accent` changed, `floating` was dragged or the app is `quitting`. */
   onPick: (listener: (id: string) => void) => void;
 };
 

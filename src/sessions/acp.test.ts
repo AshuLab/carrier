@@ -1,8 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
+import { withFree } from './access.ts';
 import { acpAgents, acpChatRunner, type AcpDeps } from './acp.ts';
 import type { LineTransport } from './group.ts';
-import type { ChatEvent } from './runner.ts';
+import type { ChatEvent, ChatRunner } from './runner.ts';
 
 // The adapter against a script that says what OpenCode 2.6.7 and Copilot CLI 1.0.129 said, and what Kilo 7.8.32, Goose 1.64.0 and Qwen Code 0.33.1 said to a scripted model (docs/research/acp-agents.md): only the transport is faked.
 
@@ -49,8 +52,8 @@ function play(harness: Harness, turn: (say: (update: Wire) => void, ask: (params
     },
   };
   const deps: AcpDeps = { resolve: () => harness, spawn: (_binary, { args, env }) => (spawned.push({ args, env }), transport), cancelLimitMs: 100 };
-  const open = async (args: Partial<Parameters<ReturnType<typeof acpChatRunner>['open']>[0]> = {}) => {
-    const conversation = await acpChatRunner(acpAgents[harness], deps).open({ folder: '/work', env: {}, ...args });
+  const open = async (args: Partial<Parameters<ReturnType<typeof acpChatRunner>['open']>[0]> = {}, wrap = (runner: ChatRunner) => runner) => {
+    const conversation = await wrap(acpChatRunner(acpAgents[harness], deps)).open({ folder: '/work', env: {}, ...args });
     const events: ChatEvent[] = [];
     conversation.onEvent((event) => events.push(event));
     return { conversation, events, ended: () => expect.poll(() => events.some((e) => e.kind === 'turn_end')).toBe(true) };
@@ -356,5 +359,40 @@ test('the models of the older field of the protocol are listed and changed with 
   expect(script.written.at(-1)).toMatchObject({ method: 'session/set_model', params: { modelId: 'b' } });
   expect(events).toEqual([{ kind: 'option', id: 'model', value: 'b' }]);
   script.say({ sessionUpdate: 'config_option_update', configOptions: [] });
-  expect(conversation.options.map((o) => [o.id, o.current])).toEqual([['model', 'b']]);
+  expect(conversation.options.map((o) => [o.id, o.current])).toEqual([['permissionMode', 'default'], ['model', 'b']]);
+});
+
+test('an agent known only by its command opens in Ask, Edits and Free, new or resumed, and is told of none', async () => {
+  for (const access of ['default', 'acceptEdits', 'free']) {
+    for (const resume of [undefined, 's-1']) {
+      const script = play('grok', undefined, { 'session/load': () => ({}) });
+      const { conversation } = await script.open({ resume, options: { permissionMode: access } }, withFree);
+      expect(conversation.options.find((o) => o.id === 'permissionMode')).toMatchObject({ current: access, values: [{ id: 'default' }, { id: 'acceptEdits' }, { id: 'free' }] });
+      expect(script.written.map((m) => m.method)).toEqual(['initialize', resume === undefined ? 'session/new' : 'session/load']);
+    }
+  }
+  await expect(play('grok').open({ options: { permissionMode: 'plan' } }, withFree)).rejects.toMatchObject({ code: 'agent.option.valueUnknown' });
+});
+
+test('an agent known only by its command, in Edits, changes files of the folder unasked and asks for the rest', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'acp-'));
+  try {
+    const run = async (access: string, kind: string, path: string) => {
+      const script = play('grok', (_say, ask) => {
+        ask({ toolCall: { toolCallId: 'c1', title: 'x', kind, locations: [{ path }] }, options: [{ optionId: 'once', kind: 'allow_once', name: 'Allow once' }] });
+        return undefined;
+      });
+      const { conversation, events } = await script.open({ folder, options: { permissionMode: access } }, withFree);
+      conversation.send('go');
+      await expect.poll(() => events.length + script.written.filter((m) => m.id === 99).length).toBeGreaterThan(0);
+      return events.some((event) => event.kind === 'approval');
+    };
+    expect(await run('acceptEdits', 'edit', join(folder, 'a.txt'))).toBe(false);
+    expect(await run('acceptEdits', 'edit', '/etc/hosts')).toBe(true);
+    expect(await run('acceptEdits', 'execute', join(folder, 'a.txt'))).toBe(true);
+    expect(await run('default', 'edit', join(folder, 'a.txt'))).toBe(true);
+    expect(await run('free', 'execute', '/etc/hosts')).toBe(false);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

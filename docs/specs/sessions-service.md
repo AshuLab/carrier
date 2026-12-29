@@ -197,7 +197,7 @@ The golden is `apple/Tests/Fixtures/chat-offers.json`.
 
 ### Allowed hosts
 
-The other hosts this server may use for its agents, each because the person allowed it ([ADR 0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+The other hosts this server may use for its agents, each because the person allowed it ([ADR 0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 A client asks them only of a host whose `offers` say `allowedHosts`.
 
 ```ts
@@ -230,7 +230,7 @@ Every reply is checked against the shape the tool reads, and no answer holds an 
 
 #### A session created from another host
 
-A host takes this request when its `offers` say `createSession` ([ADR 0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+A host takes this request when its `offers` say `createSession` ([ADR 0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 
 ```ts
 { cmd: 'createSession'; task: string; account: string; model?: string; effort?: string; project?: string /* a name or a folder of `listProjects` */; repository?: string /* `owner/name` */; origin: { serverId: string; sessionId: string }; requestId: string }

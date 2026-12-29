@@ -25,8 +25,10 @@ export function choose(offered: ChatOption[], chosen: Chosen, option: string, va
   return effort !== undefined && lists(next, 'effort', effort) ? { ...next, effort } : next;
 }
 
-/** The ones of `wanted` that the agent lists, the model first since the levels depend on it. */
+/** The ones of `wanted` that the agent lists, the model first since the levels depend on it. An access it does not list becomes asking: with none the session would start free. */
 export function chooseAll(offered: ChatOption[], { model, ...others }: Chosen): Chosen {
   const wanted = [...(model === undefined ? [] : [['model', model] as const]), ...Object.entries(others)];
-  return wanted.reduce<Chosen>((chosen, [option, value]) => choose(offered, chosen, option, value), {});
+  const chosen = wanted.reduce<Chosen>((all, [option, value]) => choose(offered, all, option, value), {});
+  const isAccessLost = chosen.permissionMode === undefined && Object.entries(others).some(([option, value]) => option !== 'effort' && value !== '' && chosen[option] !== value);
+  return isAccessLost ? choose(offered, chosen, 'permissionMode', 'default') : chosen;
 }

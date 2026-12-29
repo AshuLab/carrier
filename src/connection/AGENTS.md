@@ -9,7 +9,7 @@ It imports the protocol and no service.
 - `web/`: the web connection, for a browser on the server's machine, `carrier web`.
 - `join.ts`: a WebSocket joined to a service's Unix socket, which `remote/` and `web/` share: the allowlist of services, starting one that is not running, the heartbeat, the backpressure and the frame limit.
 - `access/`: who may use the remote connection and which addresses it listens on.
-- `outbound/`: the other end of the remote connection, for a server that uses another host ([0125](../../docs/adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+- `outbound/`: the other end of the remote connection, for a server that uses another host ([0126](../../docs/adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 
 ## local
 

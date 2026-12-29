@@ -13,9 +13,9 @@ export type OffersReply = {
   keepBackground: true;
   /** This host's `send` accepts `steer: true` to steer an active turn; an older host leaves it out. */
   steer: true;
-  /** This host takes `allowedHosts`, `allowHost` and `removeAllowedHost` (ADR 0125); an older host leaves it out and is asked none of them. */
+  /** This host takes `allowedHosts`, `allowHost` and `removeAllowedHost` (ADR 0126); an older host leaves it out and is asked none of them. */
   allowedHosts: true;
-  /** This host takes `createSession`, a session a session of another host creates here (ADR 0125); an older host leaves it out and takes none. */
+  /** This host takes `createSession`, a session a session of another host creates here (ADR 0126); an older host leaves it out and takes none. */
   createSession: true;
   agents: { name: string; harness: string; account: string; model?: string; found: boolean }[];
   accounts: { name: string; harness: AccountHarness; found: boolean; displayName?: string; label?: string; icon?: (typeof accountIcons)[number]; color?: (typeof accountColors)[number] }[];

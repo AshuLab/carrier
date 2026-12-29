@@ -1,6 +1,6 @@
 import Foundation
 
-/// The host of a session a row names, when it is not the chat's own (docs/adr/server/0125). Only a host this device links (`id`) can be opened.
+/// The host of a session a row names, when it is not the chat's own (docs/adr/server/0126). Only a host this device links (`id`) can be opened.
 public struct HostPlace: Equatable, Sendable {
     /// The app's id of the host.
     public let id: String?

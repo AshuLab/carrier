@@ -21,8 +21,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
   A new writer of `projects.json` in the service calls `changes.projectsChanged()` after it writes, or no client hears it.
 - `harness-models.ts`: the full model ids of a harness as a role names them (`harnessModels`; Antigravity's come from `agy models` on the host; [spec](../../docs/specs/sessions-service.md#models-of-a-harness-for-a-role), ADR 0079, 0084).
 - `changes.ts`: the change hub, the one place that says the sessions changed (ADR 0076, [spec](../../docs/specs/sessions-service.md#change-notices)).
-  A write that `list` or `events` shows calls `rowChanged(id)` or `store` (an event), or `changes.sessionsChanged()` and `changes.sessionChanged(id)` for what has no row to write.
-  A new write to a session that a list or `events` shows goes through them, or no client hears it.
+  A write that `list` or `events` shows calls `rowChanged(id)` or `store` (an event), or `changes.sessionsChanged()` and `changes.sessionChanged(id)` for what has no row to write, or no client hears it.
   `filesChanged(id)` is the explorer's `files` notice (`subscribe { fileSessionIds }`): `file-watch.ts` and a turn that ends call it; it keeps nothing awake.
 - `pages.ts`: the HTML pages an agent shows with `html_show`, a copy of each in its session's folder ([spec](../../docs/specs/html-pages.md)).
 - `idle.ts`: the rule that ends the host.
@@ -42,7 +41,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `shell.ts`: the port a project's actions run through (`realShell`, its own process group); `FakeShell` in `fake.ts`, and no test runs a real command.
 - `remote-host.ts`: the port to another host (`ConnectHost`, `FakeRemoteHost`); `allowed-hosts.ts`: the hosts it may use ([spec](../../docs/specs/sessions-service.md#allowed-hosts)).
 - `other-hosts.ts`: how a tool asks an allowed host; `elsewhere.ts`: the sessions created there; `watch-elsewhere.ts`: waits for their answers ([spec](../../docs/specs/sessions-service.md#the-answer-from-another-host)).
-- `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters; `acp.ts`: the one of every other agent, a table entry each (ADR 0121).
+- `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts`, `codex.ts`, `agy.ts`: the Claude, Codex, Antigravity adapters; `acp.ts`: the one of every other agent, a table entry each (ADR 0125).
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `apple/Tests/Fixtures/project-folder.json`), and `sameRepository` (`apple/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the service brings onto the Mac with the person's `gh` login (ADR 0015, 0063): `cloneRepo`, `githubRepos`, `repoBranches`, the projects requests ([spec](../../docs/specs/sessions-service.md#the-code-behind-the-requests), [worktrees](../../docs/specs/worktree-state-in-projects.md)).
   A preparation that succeeded registers its folder in `projects.json` if a project can be there.

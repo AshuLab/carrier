@@ -102,7 +102,7 @@ export const sessions = sqliteTable(
     creatorWake: text({ mode: 'json' }).$type<OwedWake>(), // the wake this session's end owes its creator or parent, until a turn of theirs took it or a wait answered it (ADR 0099, 0101)
     ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
     startState: text({ mode: 'json' }).$type<StartState>(), // what the folder held before the first message (ADR 0092); null with no git, or when it could not be taken
-    originServerId: text(), // the three below are set for a session a session of another host created (ADR 0125): where it came from, and the `requestId` a retry repeats
+    originServerId: text(), // the three below are set for a session a session of another host created (ADR 0126): where it came from, and the `requestId` a retry repeats
     originSessionId: text(),
     originRequestId: text(),
     originEnd: text({ mode: 'json' }).$type<{ outcome: 'ok' | 'failed'; answer: string }>(), // how its first task ended, which the creator's host reads (`firstTasks`)
@@ -110,7 +110,7 @@ export const sessions = sqliteTable(
   (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId), uniqueIndex('sessions_origin_request').on(table.originServerId, table.originSessionId, table.originRequestId)],
 );
 
-/** The sessions this server's sessions created on other hosts (ADR 0125). */
+/** The sessions this server's sessions created on other hosts (ADR 0126). */
 export const createdElsewhere = sqliteTable(
   'created_elsewhere',
   {

@@ -154,7 +154,7 @@ export type ChildSummary = { id: string; agent: string; harness: Harness; state:
 export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'clearedWork' | 'call' | 'callSeconds' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'ownOptions' | 'startState' | 'originServerId' | 'originSessionId' | 'originRequestId' | 'originEnd'> & {
   /** Set for a session a session of another host created: that host and that session. */
   origin?: { serverId: string; sessionId: string };
-  /** The sessions this one created on other hosts that have not finished (ADR 0125). */
+  /** The sessions this one created on other hosts that have not finished (ADR 0126). */
   createdElsewhere?: CreatedElsewhere[];
   workspace: SessionWorkspace;
   /** Set for the session of a voice call. */
@@ -245,7 +245,7 @@ export type LiveSessionsDeps = {
   localModels?: LocalModels;
   /** What writes a session's title (ADR 0038); a host that is given none refuses the request in words. */
   textGenerator?: TextGenerator;
-  /** The other hosts the agents can ask (ADR 0125); left out, there is none. */
+  /** The other hosts the agents can ask (ADR 0126); left out, there is none. */
   otherHosts?: OtherHosts;
   /** This server's id, made when it has none yet: what another host is told a session it is asked to create comes from. */
   serverId?: () => string;
@@ -994,7 +994,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
   /**
    * Tells the creator how the first task of a session it created ended, or a parent how its provider run ended (ADR 0101), once (ADR 0099): the mark on the created session's row keeps a retry, a failed preparation run again and the person's turns from telling again.
-   * A creator on another host is not told from here: the end stays on the row, which its server reads (`firstTasks`, ADR 0125).
+   * A creator on another host is not told from here: the end stays on the row, which its server reads (`firstTasks`, ADR 0126).
    */
   const tellCreator = (sessionId: string, finished: boolean, answer: string, stopped?: string) => {
     const { createdBySessionId, parentSessionId, originSessionId, title, creatorTold } = row(sessionId);
@@ -1005,7 +1005,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (creatorId === null) return updateRow(sessionId, { creatorTold: true, originEnd: { outcome: finished ? 'ok' : 'failed', answer: clean(said, CHILD_MESSAGE) } });
     tell(creatorId, { sessionId, title: title ?? '', run: parentSessionId !== null, finished, answer: said }, (wake) => db.update(sessions).set({ creatorTold: true, ...(wake !== null && { creatorWake: wake }) }).where(eq(sessions.id, sessionId)).run());
   };
-  /** A session another host created that is cut in its first task says so: nothing else would end its creator's wait (ADR 0125). */
+  /** A session another host created that is cut in its first task says so: nothing else would end its creator's wait (ADR 0126). */
   const tellCut = (sessionId: string) => {
     if (row(sessionId).originSessionId !== null) tellCreator(sessionId, false, '', 'it was cut before finishing; the session is still there, to go on with it in the app');
   };
@@ -1708,7 +1708,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /**
    * The options `newSession` of `sessions.json` (`defaults`) gives a session of `agent` under what was chosen for it (`given`): its model and reasoning when it is the agent the file names, and the access options for any agent;
-   * each only when the agent lists that value (a stale default is dropped, never refused).
+   * each only when the agent lists that value (a stale default is dropped, never refused, and an access becomes asking).
    */
   const startOptions = async (agent: string, defaults: Partial<NewSessionDefaults> | undefined, given: Record<string, string> | undefined): Promise<Record<string, string>> => {
     const wanted: Record<string, string> = { ...currentOptions(defaults?.access ?? {}), ...(defaults?.agent === agent && { model: defaults.model ?? '', effort: defaults.effort ?? '' }), ...(given?.model !== undefined && { model: given.model }) };
@@ -1726,7 +1726,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     // a model's own reasoning levels, when it lists them, are the ones its effort is checked against
     const levels = (value: string) => offered.find((option) => option.id === 'model')?.values.find((candidate) => candidate.id === wanted.model)?.efforts?.includes(value);
     const options = Object.fromEntries(Object.entries(wanted).filter(([id, value]) => (id === 'effort' ? (levels(value) ?? lists(id, value)) : lists(id, value) || (id === 'model' && localModel(value) !== undefined))));
-    return { ...options, ...given };
+    // an access this agent lacks, or could not say it has, is asking: with none the session would start free
+    const asks = wanted[ACCESS] !== undefined && wanted[ACCESS] !== FREE && options[ACCESS] === undefined;
+    return { ...options, ...(asks && { [ACCESS]: 'default' }), ...given };
   };
 
   /**
@@ -2353,8 +2355,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         throw new ChatRefused('session.fromHost.defaultsUnread', `The permissions that host has for new sessions of "${account}" cannot be checked, because its options could not be listed`, { account });
       });
     }
-    // an access this agent does not list is dropped by `startOptions`, and a session with none starts free: it asks instead
-    const options = { ...(currentOptions(start?.access ?? {})[ACCESS] !== undefined && { [ACCESS]: 'default' }), ...(await startOptions(account, start, { ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) })) };
+    const options = await startOptions(account, start, { ...(model !== undefined && { model }), ...(effort !== undefined && { effort }) });
     const { session } = await api.openPlan(
       { plan: { workspace: { kind: 'folder', folder }, agent: account, options, text: task, ...(branch !== undefined && { branch, worktree: {} }) } },
       { originServerId: origin.serverId, originSessionId: origin.sessionId, originRequestId: requestId },
@@ -2663,7 +2664,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /** The `createSession` request: a session a session of another host creates here. */
     createSession: createFromHost,
 
-    /** The `firstTasks` request: how the sessions that sessions of other hosts created here stand, which their server reads (ADR 0125). One that is not here is left out. */
+    /** The `firstTasks` request: how the sessions that sessions of other hosts created here stand, which their server reads (ADR 0126). One that is not here is left out. */
     firstTasks: ({ sessionIds }: { sessionIds: string[] }): FirstTasks => ({
       sessions: db.select().from(sessions).where(and(inArray(sessions.id, sessionIds), isNotNull(sessions.originServerId))).all().map(({ id, title, state, plan, originEnd }) => {
         const live = lives.get(id);

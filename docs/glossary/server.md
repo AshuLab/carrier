@@ -50,7 +50,7 @@ _Avoid_: localhost, local host, local server (Settings' Server page says "Local 
 **Remote host** - A server on another Mac that the person added to the app (a name, an address, an optional token and an icon; the token, when there is one, is kept in the Keychain), listed in Settings › Remote Hosts and in the project sheet's host select, reached by the remote connection. In code the same word also names the sessions service's side of the requests (`SessionsHost`).
 _Avoid_: remote server, peer, node.
 
-**Allowed host** - A host that a server may use for its agents, because the person said yes when a message first named it with `@`: the server keeps its address, its id and its token, and only in that direction ([0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+**Allowed host** - A host that a server may use for its agents, because the person said yes when a message first named it with `@`: the server keeps its address, its id and its token, and only in that direction ([0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 A linked host (Remote host) is the app's; an allowed one is a server's.
 _Avoid_: trusted host, paired host, peer.
 

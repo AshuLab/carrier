@@ -165,13 +165,13 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('agents') }),
   // the `offers` request: the agents and the accounts of the host with the revision of both, which launches no agent (ADR 0079)
   z.strictObject({ id, cmd: z.literal('offers') }),
-  // the other hosts this server may use (ADR 0125, `allowed-hosts.ts`); a token comes in with `allowHost` and no reply carries it
+  // the other hosts this server may use (ADR 0126, `allowed-hosts.ts`); a token comes in with `allowHost` and no reply carries it
   z.strictObject({ id, cmd: z.literal('allowedHosts') }),
   z.strictObject({ id, cmd: z.literal('allowHost'), name: z.string().min(1).max(200), address: z.string().min(1).max(2000), serverId: z.guid(), token: z.string().min(1).max(500).optional() }),
   z.strictObject({ id, cmd: z.literal('removeAllowedHost'), serverId: z.guid() }),
-  // a session that a session of another host creates on this one (ADR 0125); the same `requestId` from the same origin answers the same session
+  // a session that a session of another host creates on this one (ADR 0126); the same `requestId` from the same origin answers the same session
   z.strictObject({ id, cmd: z.literal('createSession'), task: z.string().min(1), account: accountName, model: z.string().min(1).max(100).optional(), effort: z.string().min(1).max(100).optional(), project: z.string().min(1).max(4096).optional(), repository: z.string().max(200).regex(/^[\w-]+\/[\w.-]+$/).optional(), origin: z.strictObject({ serverId: z.guid(), sessionId }), requestId: z.string().min(1).max(64) }),
-  // how the sessions another host's sessions created here stand, which that host asks while their answers are to come (ADR 0125)
+  // how the sessions another host's sessions created here stand, which that host asks while their answers are to come (ADR 0126)
   z.strictObject({ id, cmd: z.literal('firstTasks'), sessionIds: z.array(z.string().min(1).max(100)).min(1).max(MAX_FIRST_TASKS) }),
   // the `harnessModels` request: the models of a harness as a role names them, listed by its own CLI on the host (ADR 0079, ADR 0084)
   z.strictObject({ id, cmd: z.literal('harnessModels'), harness: z.enum(harnessModelsHarnesses) }),

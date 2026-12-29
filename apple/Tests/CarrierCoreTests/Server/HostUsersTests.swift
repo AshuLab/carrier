@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// Who may use a linked host, and what removing it takes back (docs/adr/server/0125), against hosts on loopback.
+// Who may use a linked host, and what removing it takes back (docs/adr/server/0126), against hosts on loopback.
 
 private let miniId = "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d"
 private let holds = #"[{"serverId":"\#(miniId)","name":"Mac mini","address":"ws://127.0.0.1:1","hasToken":false}]"#

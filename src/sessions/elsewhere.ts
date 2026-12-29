@@ -45,7 +45,7 @@ type Row = typeof createdElsewhere.$inferSelect;
 /** What `session_create` answers for another host: the app opens the session there by the id of the server. */
 export type Created = { sessionId: string; host: string; serverId: string };
 
-/** The sessions this server's sessions created on other hosts: the creation, the row kept for each, their share of the creator's limit, and the watch for how each first task ends (ADR 0125). */
+/** The sessions this server's sessions created on other hosts: the creation, the row kept for each, their share of the creator's limit, and the watch for how each first task ends (ADR 0126). */
 export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, clock, ended, needsYou, changed, rowsChanged }: {
   db: SessionsDb;
   hosts: OtherHosts;

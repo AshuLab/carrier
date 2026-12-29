@@ -1,6 +1,6 @@
 import Foundation
 
-// Who may use a linked host (docs/adr/server/0125): what Remote Hosts lists under it, and what removing the host takes back.
+// Who may use a linked host (docs/adr/server/0126): what Remote Hosts lists under it, and what removing the host takes back.
 
 /// The servers that may use a host, and those that could not be asked.
 public struct HostUsers: Equatable, Sendable {

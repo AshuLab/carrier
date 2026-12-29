@@ -53,7 +53,7 @@ public struct SessionRecord: Decodable, Equatable, Sendable {
     public let parentSessionId: String?
     /// The session that created this one with `session_create`; nil for any other, and from a host that does not say.
     public let createdBySessionId: String?
-    /// The sessions this one created on other hosts that have not finished (docs/adr/server/0125); empty from a host that does not say.
+    /// The sessions this one created on other hosts that have not finished (docs/adr/server/0126); empty from a host that does not say.
     public var createdElsewhere: [CreatedElsewhere] = []
 
     public struct CreatedElsewhere: Codable, Equatable, Sendable {

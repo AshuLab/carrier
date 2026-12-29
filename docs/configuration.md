@@ -700,6 +700,7 @@ These chats cannot be forked or steered, do not start provider runs and are not 
 Carrier starts these by the command in the [ACP registry](https://agentclientprotocol.com), with the CLI and the login you already have; it installs none.
 The `harness` is the name of the binary: `cursor-agent` (Cursor), `grok` (Grok), `muse` (Muse Code), `gemini` (Gemini CLI), `kimi` (Kimi Code), `droid` (Factory Droid), `kiro-cli` (Kiro), `cline`, `auggie`, `devin`, `junie`, `vibe-acp` (Mistral Vibe), `amp-acp` (Amp), `pi-acp` (Pi), `qodercli` (Qoder), `codebuddy`, `code-acp` (MiniMax Code), `deepagents-acp`, `glm-acp-agent`, `autohand`, `corust-agent-acp`, `crow-cli`, `dimcode`, `dirac`, `harn`, `kimchi`, `sigit`, `stakpak` and `vtcode`.
 None has been tried on a real account ([what was tried](research/acp-agents.md)).
+Their access is Ask, Edits or Free, and Carrier changes no setting of theirs: in Ask, what they ask reaches you, and their own settings say when they ask.
 
 Any other agent that speaks the protocol is an account on `acp`, with its binary and the arguments that make it speak it:
 

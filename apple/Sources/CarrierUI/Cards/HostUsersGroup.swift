@@ -1,7 +1,7 @@
 import CarrierCore
 import SwiftUI
 
-/// Under a linked host in Remote Hosts: the servers that may use it, each to be removed (docs/adr/server/0125). The screen reads `users` (`readUsers`), so it reads them again each time it shows.
+/// Under a linked host in Remote Hosts: the servers that may use it, each to be removed (docs/adr/server/0126). The screen reads `users` (`readUsers`), so it reads them again each time it shows.
 public struct HostUsersGroup: View {
     let record: ServerRecord
     @Binding var users: HostUsers?

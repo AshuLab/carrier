@@ -1,6 +1,6 @@
 # src/usage
 
-The quotas and the history of what was used ([ADR 0025](../../docs/adr/usage/0025-usage-runs-inside-the-sessions-host.md), [spec](../../docs/specs/usage-and-limits.md)), composed by the sessions service (`sessions/host.ts`) and read by nothing else.
+The quotas and the history of what was used ([ADR 0025](../../docs/adr/usage/0025-usage-runs-inside-the-chat-host.md), [spec](../../docs/specs/usage-and-limits.md)), composed by the sessions service (`sessions/host.ts`) and read by nothing else.
 
 - `types.ts`: the ports (`UsagePorts`), `QuotaSnapshot` and its statuses.
 - `probes.ts`: one probe per provider, each through the person's own CLI and never with its login ([ADR 0124](../../docs/adr/usage/0124-claudes-usage-is-asked-to-claude-itself-and-carrier-never-reads-its-login.md): the Agent SDK's usage call; `codex app-server`; `agy -p /usage`; the local servers).

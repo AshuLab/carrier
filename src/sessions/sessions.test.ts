@@ -1940,6 +1940,16 @@ test('what the plan gives wins over the host, and a default the agent does not l
   expect(lastOptions(s)).toEqual({ effort: 'high', permissionMode: 'default' });
 });
 
+test('a default access the agent does not have, or could not say it has, opens asking and never free', async () => {
+  const lacks = setup(undefined, withDefaults({ access: { permissionMode: 'auto' } }));
+  listsOptions(lacks);
+  const { session } = await lacks.sessions.openPlan({ plan: noAgent() });
+  await vi.waitFor(() => expect(stepsOf(lacks, session.id)).toContain('agent:done'));
+  expect(lastOptions(lacks)).toEqual({ permissionMode: 'default' });
+  await lacks.sessions.open({ folder: work });
+  expect(lastOptions(lacks)).toEqual({ permissionMode: 'default' });
+});
+
 test('a plan that names an agent takes nothing from the host\'s defaults, and the file with none starts on the first agent as it is', async () => {
   const named = setup(undefined, withDefaults({ model: 'opus', access: { permissionMode: 'plan' } }));
   listsOptions(named);
@@ -6306,7 +6316,7 @@ describe('steering an active turn', () => {
   });
 });
 
-// Sessions across hosts (ADR 0125): what this host does for a session of another one (`createSession`), and what a creator here keeps of one it made there.
+// Sessions across hosts (ADR 0126): what this host does for a session of another one (`createSession`), and what a creator here keeps of one it made there.
 describe('a session on another host', () => {
   const origin = { serverId: '11111111-1111-4111-8111-111111111111', sessionId: '33333333-3333-4333-8333-333333333333' };
   const miniId = '22222222-2222-4222-8222-222222222222';

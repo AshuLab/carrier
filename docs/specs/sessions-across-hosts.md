@@ -28,7 +28,7 @@ The first time a host is named in a session of a server that may not use it yet,
 The question says that those agents get full use of that machine, with the permissions set there.
 On no, or when the server cannot reach the host, the message goes as written and the agent says the host is not allowed or not reached.
 On yes, the app gives Studio's server the address, the server id and the token when there is one.
-The permission ([0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)) is for that pair and in that direction, lasts until it is removed, and is enough for later messages: a host proposed by the agent can be accepted with a plain "yes".
+The permission ([0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)) is for that pair and in that direction, lasts until it is removed, and is enough for later messages: a host proposed by the agent can be accepted with a plain "yes".
 Every linked host can be allowed: on the person's Tailscale, on another account, or through SSH.
 
 The server tries the address itself before it keeps it, and refuses in words when it cannot get there, when the id is another server's or when it is its own.
@@ -58,7 +58,7 @@ The instructions tell the agent to check every part of a request before it start
 
 The creator's server asks the other one with a new request that carries the task, the account, the model, the effort, the project or the repository, and where it comes from (server id, session id, `requestId`).
 The other host applies its own rules to it: its accounts, its registered projects ([0104](../adr/sessions/0104-an-agent-names-the-project-of-a-session-it-creates-from-the-registered-projects-only.md)) and its permissions.
-The session starts with the permissions the person set there for new sessions of that account, as if they had opened it on that host, whatever the creator's are ([0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+The session starts with the permissions the person set there for new sessions of that account, as if they had opened it on that host, whatever the creator's are ([0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 The same `requestId` answers the same session, so a lost connection never creates two.
 With no `project`, it is the one registered there with the same `origin` repository as the creator's, when exactly one matches.
 With none or several, or a creator with no repository, nothing is created and the refusal lists the projects, so the agent asks.
@@ -111,7 +111,7 @@ Only a turn the person started creates a session on another host, as on its own 
 
 ## Decisions
 
-- Who may use a host, where its token is kept and what permissions a session starts with there: [0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md).
+- Who may use a host, where its token is kept and what permissions a session starts with there: [0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md).
 - The sessions service reaches another host through a port with a fake, like the engine's; the real one is a WebSocket client that speaks the sessions service's protocol, with `ws`, which is already a dependency.
 - The request that creates a session from another host is a new one and not `open`: it carries the origin, answers a repeated `requestId` and resolves the repository, none of which a front-end needs.
 - A host says in `offers` that it takes these requests, as with `steer`, so the protocol number does not change.

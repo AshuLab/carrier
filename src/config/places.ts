@@ -81,7 +81,7 @@ export type SessionsPlaces = {
   dir: string;
   /** `sessions.db`, `sessions.sock` and the lock. */
   state: string;
-  /** `<state>/allowed-hosts.json`: the other hosts this server may use, their tokens included, readable by the user only (ADR 0125). */
+  /** `<state>/allowed-hosts.json`: the other hosts this server may use, their tokens included, readable by the user only (ADR 0126). */
   allowedHosts: string;
   /** `<state>/sessions.sock`. */
   socket: string;

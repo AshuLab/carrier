@@ -1,6 +1,6 @@
 import Foundation
 
-// The other hosts a server may use for its agents (docs/adr/server/0125). The app gives it an address, a server id and a token, and reads back which it has, never a token.
+// The other hosts a server may use for its agents (docs/adr/server/0126). The app gives it an address, a server id and a token, and reads back which it has, never a token.
 // Each answers nil for a host whose `offers` do not say it takes these requests: that host is asked none of them. A refusal's code (`host.token`, `host.unreachable`...) says which it was.
 
 /// A host that a server may use, as the server lists it.

@@ -1,6 +1,6 @@
 # 0122 - Every chat has one access scale, and a new session starts free
 
-- Status: proposed; amends [0033](0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md) and [0036](0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) (the levels) and [0121](0121-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md) (each agent started asking)
+- Status: proposed; amends [0033](0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md) and [0036](0036-a-session-delegates-in-every-mode-and-a-child-runs-at-its-parents-permission-level.md) (the levels) and [0125](0125-a-chat-can-run-on-agents-that-only-speak-acp-and-fleet-cannot.md) (each agent started asking)
 - Date: 2026-12-28
 
 ## Context
@@ -32,7 +32,9 @@ Codex has a free step of its own (`never` with `danger-full-access`).
 For every other agent Carrier answers its requests, each time with the choice that is only for that time, so going back to asking takes effect at once and nothing is left in the agent's own settings.
 A plan to approve and a question go to the person in every step.
 
-`acceptEdits` over ACP is Carrier's answer too: only for an edit whose every path is inside the folder once its links are followed, and never for Git's own files, because a hook is a command.
+`acceptEdits` over ACP is Carrier's answer too: only for an edit whose every path is inside the folder once its links are followed, and never for a hidden file or folder (`.git`, `.cursor`, `.env`), because a hook is a command and an agent could change its own settings.
+
+A default the agent does not have (Plan on one with no such step) becomes `default`, never `free`.
 
 ## Alternatives considered
 

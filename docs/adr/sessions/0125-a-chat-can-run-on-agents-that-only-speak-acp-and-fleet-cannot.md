@@ -1,4 +1,4 @@
-# 0121 - A chat can run on agents that only speak ACP, and Fleet cannot
+# 0125 - A chat can run on agents that only speak ACP, and Fleet cannot
 
 - Status: proposed; extends [0013](0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) and [0020](../agents/0020-accounts-live-in-a-file-both-processes-read.md); amended by [0122](0122-every-chat-has-one-access-scale-and-a-new-session-starts-free.md)
 - Date: 2026-12-28
@@ -20,7 +20,7 @@ An account of `providers.json` can name them, and only a chat runs it: the confi
 An agent gets an entry of its own after a real turn, an approval, a resume and the sessions MCP were tried with it, never from its documentation alone.
 The agent is always the real one; for Kilo, Goose and Qwen the model behind it was a script on this machine that answered what each try needed.
 
-One known only by its command is taken at its word: it gets the sessions MCP when it says it takes one over HTTP, the models it lists, and the steps `default` and `free`.
+One known only by its command is taken at its word: it gets the sessions MCP when it says it takes one over HTTP, the models it lists, and the steps `default`, `acceptEdits` and `free`.
 The instructions of the host, with the handoff of a session that changes agent, go before its first message.
 
 Carrier installs no agent and signs nobody in.

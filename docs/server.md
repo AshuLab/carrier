@@ -71,7 +71,7 @@ If you lost a device, remove it from Tailscale too: whoever was connected had fu
 
 ## Other hosts a server may use
 
-A server can keep the address, id and token of another host, so that its agents can use it ([ADR 0125](adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
+A server can keep the address, id and token of another host, so that its agents can use it ([ADR 0126](adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)).
 It keeps a host only after it reached it, and lists it without the token ([the requests](specs/sessions-service.md#allowed-hosts)).
 The file is `sessions/state/allowed-hosts.json` of the Carrier folder, readable by your user only.
 Whoever controls this server also reaches the hosts in it, and an agent with a shell can read it, as it can read `server.token`.
@@ -79,7 +79,7 @@ Whoever controls this server also reaches the hosts in it, and an agent with a s
 ## A server with no screen
 
 On a Mac or a Linux box that nobody uses at the keyboard (a build machine), you need one file: `carrier-server-<version>-<platform>-<arch>.tar.gz` from [the release](https://github.com/AshuLab/carrier/releases/latest), with `<platform>` `darwin` or `linux` and `<arch>` `arm64` or `x64`.
-It holds `bin/carrier`, one executable with the engine inside and no need for Node, and no Claude, Codex or Antigravity: install the ones the server will use on that machine and sign in to them.
+It holds `bin/carrier`, one executable with the engine inside and no need for Node, and no agent: install the ones the server will use on that machine and sign in to them.
 On a Mac the executable is signed ad hoc and not notarized: download the tarball with `curl` or `gh release download`, which leaves it unquarantined (one saved by a browser is quarantined, and macOS refuses it until `xattr -dr com.apple.quarantine carrier-server-<version>`).
 Unpack it where it can stay, link `bin/carrier` onto your `PATH`, then:
 

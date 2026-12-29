@@ -137,7 +137,7 @@ The button at the left of the message box (`ComposerMenuButton`) opens a panel w
 
 ### Naming a session, an agent or a host
 
-Typing `@` at the start of a word in the message box lists the agents that can take a delegation (installed, and not Antigravity, which has no permission levels), then the person's other sessions, those of this repository first and each group the last active first; what is typed after it filters them, the agents by name and the sessions by title or by the start of the id.
+Typing `@` at the start of a word in the message box lists the agents that can take a delegation (installed, and running on Claude or Codex), then the person's other sessions, those of this repository first and each group the last active first; what is typed after it filters them, the agents by name and the sessions by title or by the start of the id.
 The list is the one of `/`, floating over the box: tabs by kind, arrows, Tab, Enter or a click to take a row, ⇧Tab for the next tab, Escape to close ([SuggestionList](../components/suggestion-list.md)).
 A taken row is a tag in the text: a session's has the session icon and its title, an agent's the mark and color of its account with the model and reasoning it will run with.
 An agent's tag always starts on its account's defaults, never on what was picked the time before; the pointer is a hand over it and a click opens a panel to change them for this message only.
@@ -145,7 +145,7 @@ The send carries what the tags stand for beside the text (`references`), which i
 In a sent message a session's tag is a link that opens it.
 The new session screen has the same list.
 
-The list has a third group, Hosts, when the session's host takes allowed hosts ([ADR 0125](../adr/server/0125-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)): the linked hosts, each with its icon, without the session's own and without This Mac, which the app has no address for that another server can use (`hostChoices`).
+The list has a third group, Hosts, when the session's host takes allowed hosts ([ADR 0126](../adr/server/0126-a-server-uses-another-host-only-after-the-person-allows-it-and-keeps-what-it-needs-to-reach-it.md)): the linked hosts, each with its icon, without the session's own and without This Mac, which the app has no address for that another server can use (`hostChoices`).
 A host whose sessions service says it takes no allowed hosts is not listed; one that does not answer is listed dimmed and cannot be taken.
 A host's tag is its icon and name, and the send carries `{ kind: 'host', token, serverId, name }`; the agent reads the host's name and server id.
 Sending a message that names a host the session's server may not use asks first ("Let agents on Studio use Mac mini?"), before anything leaves the box (`HostPermissions`, one for each window, so the question is in the window whose box asked; [the iPhone](../ios/chat.md) asks the same).
@@ -235,7 +235,7 @@ A message the person typed that starts with `>` lines and has words after them i
 
 - **Ask in a new session…** opens the draft of a new session in this one's project with a worktree cut from the session's branch when it works in one (the sidebar's "New session on <branch>"), or on Scratch from a scratch session or a call, the words as the line over its box and a tag of this session in its text (`PanelModel.startNewSession(quoting:from:)`), so the agent of the new session can read this one if it needs to ([ADR 0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
   Nothing is sent: the person writes the question and picks the agent and model in the draft.
-- **Ask another agent ▸** lists the host's agents that can take a delegation, other than the session's own (`ConversationModel.agentsToAsk`, Antigravity has no permission levels and is not listed).
+- **Ask another agent ▸** lists the host's agents that can take a delegation, other than the session's own (`ConversationModel.agentsToAsk`, only Claude and Codex).
   It puts the words as the line over the box and the agent's tag first in the text, as if it had been picked from `@`; what is typed after the tag says what to do.
   The message goes to the session's own agent, which may start a provider run for the tag, and the answer comes back to the chat as the rows of any provider run.
 

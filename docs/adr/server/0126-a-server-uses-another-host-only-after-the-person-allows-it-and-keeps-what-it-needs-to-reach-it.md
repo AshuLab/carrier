@@ -1,4 +1,4 @@
-# 0125 - A server uses another host only after the person allows it, and keeps what it needs to reach it
+# 0126 - A server uses another host only after the person allows it, and keeps what it needs to reach it
 
 - Status: accepted
 - Date: 2026-12-28

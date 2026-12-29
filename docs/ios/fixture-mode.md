@@ -10,6 +10,7 @@
 The fixture servers also answer archive, rename and delete (a working session refuses the first and the last: "Stop the session first"), keep pins, snoozes and seen marks, and push the change notice.
 
 Launch it on a booted simulator you picked by UDID: `xcrun simctl launch <udid> dev.ashulab.carrier.ios --fixture`.
+The servers that answer take allowed hosts, so the `@` list has a Hosts tab, and each keeps the hosts it is allowed; Work Mac cannot reach Mac Studio (`cannotReach` in `hosts.json`), to see that said.
 The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneServers.swift`, `FixtureScript`):
 
 - `--fixture-empty`: the fake servers run but none is added, so the app opens on the onboarding.

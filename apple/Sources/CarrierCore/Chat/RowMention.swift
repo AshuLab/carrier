@@ -20,3 +20,10 @@ public func rowMentions(_ events: [ChatEvent]) -> [String: RowMention] {
         return ("e\(event.id)", RowMention(references: event.references ?? [], from: event.from, session: event.session))
     }, uniquingKeysWith: { _, last in last })
 }
+
+extension ConversationModel {
+    /// What the row `rowId` names: a message on its way names what was sent with it.
+    public func mention(of rowId: String) -> RowMention? {
+        mentions[rowId] ?? (rowId == "outgoing" || rowId == "first-message" ? RowMention(references: sentTags) : nil)
+    }
+}

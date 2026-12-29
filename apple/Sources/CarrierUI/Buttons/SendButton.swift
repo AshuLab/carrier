@@ -40,10 +40,19 @@ public struct SendButton: View {
         }
     }
 
+    /// On the iPhone, whose spinner has no tooltip: what it waits for, when the caller says.
+    private var waiting: String? {
+        #if os(iOS)
+        sending && action != .stop && sendHelp.isEmpty == false ? sendHelp : nil
+        #else
+        nil
+        #endif
+    }
+
     public var body: some View {
         face
             .disabled(enabled == false)
-            .accessibilityLabel(name)
+            .accessibilityLabel(waiting ?? name)
             .onChange(of: sends) { sentAt = Date() }
     }
 

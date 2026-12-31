@@ -68,6 +68,8 @@ export type EngineOptions = {
   clock: Clock;
   /** The repos the engine watches now, read where each is used: a reload changes what this returns. */
   repos: () => EffectiveRepoConfig[];
+  /** The server id of this machine, which the claims on GitHub hold (ADR 0127). */
+  hostId: string;
   /** The settings the engine runs on now, read where each is used: a reload changes what this returns. */
   settings: () => EngineSettings;
   runner: AgentRunner;
@@ -121,7 +123,7 @@ const executionStatus: Record<AgentExit, (typeof executionStates)[number]> = {
   session_unavailable: 'failed',
 };
 
-export function createEngine({ db, github, clock, repos, settings, runner, workspaces, quota, places, sessionDirs, profileDeclared, skills, pendingDir }: EngineOptions) {
+export function createEngine({ db, github, clock, repos, hostId, settings, runner, workspaces, quota, places, sessionDirs, profileDeclared, skills, pendingDir }: EngineOptions) {
   let error: GitHubUnavailable | AuthError | null = null;
   let nextPollAt: number | null = null;
   let paused = false; // intake only: nothing new is reserved, what is running goes on
@@ -213,13 +215,17 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // The labels a poll read of each issue (`repo#issue`), kept up to date by Carrier's own writes and emptied when the poll ends:
   // a status change removes only what the issue has, and outside a poll (a request) it reads the issue once.
   const polledLabels = new Map<string, string[]>();
+  // The claims a poll listed of each repo, emptied when the poll ends.
+  const polledClaims = new Map<string, Map<number, string | null>>();
+  // Epics reserved and not yet known to be this host's: nothing else writes their label or launches them.
+  const reserving = new Set<number>();
   const configured = (repo: string) => repos().some((r) => r.name === repo);
 
   // Mirrors the epic's status on its issue: its labels, none of the other owned ones, and no `ready` in any status (a queued epic is not written here).
   // Only the labels the issue has are removed, one request each.
   const applyLabels = async (epic: Epic) => {
     const { id, repo, issue, status } = epic;
-    if (stopping || suspended || parked(id) || !configured(repo)) return; // labelPending stays true: the next run reflects it
+    if (stopping || suspended || reserving.has(id) || !fresh(id) || parked(id) || !configured(repo)) return; // labelPending stays true: the next run reflects it
     await ensureLabels(repo);
     if (parked(id) || !configured(repo)) return; // the repo left the configuration while its labels were read: GitHub is not touched for it
     const wanted = wantedLabels(epic);
@@ -243,7 +249,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // The epic ended from outside or its repo left the configuration: what an `await` in its path comes back to must not write over that.
   const outside = (id: number) => ['merged', 'cancelled', 'repo_removed'].includes(fresh(id).status);
   const parked = (id: number) => fresh(id).status === 'repo_removed';
-  const stillRunning = (id: number) => fresh(id).status === 'running';
+  const stillRunning = (id: number) => fresh(id)?.status === 'running'; // no row: another host's issue, forgotten
   // Parking an epic ends the continuations it had: one that read the epoch before an `await` and finds it changed was parked, and maybe restored,
   // meanwhile, and the restore already took the epic from where it was. Going on would be a second launch of the same stage.
   const epochs = new Map<number, number>();
@@ -335,7 +341,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // Mirrors the label, then launches the author unless the epic already has one; an epic restarted on options chosen takes them first.
   // `epoch` is the epic's when the caller read the row: a park and a restore in between made it another launch's to make.
   const begin = async (epic: Epic, epoch = epochOf(epic.id)) => {
-    if (stopping) return;
+    if (stopping || reserving.has(epic.id)) return;
     await applyLabels(epic);
     if (epic.status !== 'running' || epic.stage !== null || !unchanged(epic.id, epoch)) return;
     const restarted = restarts.get(epic.id);
@@ -408,7 +414,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // Running epics with no stage: the start failed (GitHub was down while the author's session was rebuilt). Each starts now, on the options already saved.
   async function resumeStarts() {
     if (stopping || suspended) return;
-    const pending = db.select().from(epics).where(and(eq(epics.status, 'running'), isNull(epics.stage))).orderBy(asc(epics.id)).all();
+    const pending = db.select().from(epics).where(and(eq(epics.status, 'running'), isNull(epics.stage))).orderBy(asc(epics.id)).all().filter(({ id }) => !reserving.has(id));
     const epochsRead = pending.map((epic) => epochOf(epic.id));
     for (const [i, epic] of pending.entries()) await forRepo(epic.repo, () => (epic.resumeStage ? launchResumed(epic, epic.resumeStage, epochsRead[i]!) : launch(epic, 'ship', epochsRead[i])));
   }
@@ -1600,12 +1606,32 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   // An issue a person labelled for triage and nobody marked ready.
   const startsAtTriage = (labels: string[]) => hasLabel(labels, settings().labels.triage) && !hasLabel(labels, settings().labels.ready);
 
+  const hasRun = (id: number) => db.select({ id: executions.executionId }).from(executions).where(eq(executions.epicId, id)).get() !== undefined;
+  // Another host's issue leaves nothing here while it never ran: it is neither in the queue nor among the cancelled.
+  function forget(id: number) {
+    db.transaction((tx) => {
+      tx.delete(answers).where(eq(answers.epicId, id)).run();
+      tx.delete(epicEvents).where(eq(epicEvents.epicId, id)).run();
+      tx.delete(epics).where(eq(epics.id, id)).run();
+    });
+  }
+  const othersClaim = (claims: Map<number, string | null>, issue: number) => claims.has(issue) && claims.get(issue) !== hostId;
+  // Whether the issue is this host's to go on with; with `take`, a free one is claimed. A claim nobody can read is another host's.
+  async function claim(repo: string, issue: number, take: boolean): Promise<boolean> {
+    if (polledClaims.get(repo)?.get(issue) === hostId) return true;
+    if (take && (await github.createClaim(repo, issue, hostId))) return true;
+    const claims = await github.listClaims(repo);
+    return take ? claims.get(issue) === hostId : !othersClaim(claims, issue);
+  }
+
   // Starts the oldest queued epics until the concurrency limit or the queue is exhausted.
   async function fillSlots() {
+    const others: number[] = []; // another host's, with runs here: they keep their place and this turn goes past them
     for (;;) {
       if (stopping || suspended || paused || finishing) return;
-      const epic = reserve(db, { maxConcurrent: settings().maxConcurrentEpics, now: clock.now(), repos: repos().filter((r) => !rejected.has(r.name) && !skipped.has(r.name)) });
+      const epic = reserve(db, { maxConcurrent: settings().maxConcurrentEpics, now: clock.now(), repos: repos().filter((r) => !rejected.has(r.name) && !skipped.has(r.name)), except: others });
       if (!epic) return;
+      reserving.add(epic.id);
       const epoch = epochOf(epic.id);
       const cancelWith = (cancelReason: string, cancelKind: CancelKind) =>
         db.update(epics).set({ status: 'cancelled', cancelReason, cancelKind, finishedAt: clock.now(), labelPending: false }).where(and(eq(epics.id, epic.id), eq(epics.status, 'running'))).run();
@@ -1618,18 +1644,23 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       // Gives the slot back: the epic keeps its place in the queue.
       const unreserve = () => db.update(epics).set({ status: 'queued', startedAt: null, config: null, labelPending: false, authorOption: null, reviewerOption: null }).where(and(eq(epics.id, epic.id), eq(epics.status, 'running'))).run();
       let issue;
+      let ours = true;
+      let claiming = false; // a 404 about the claims says nothing about the issue being gone
       try {
         issue = await github.getIssue(epic.repo, epic.issue);
         // Queued by the trigger label and going to ship: the polls list epics by this label, so without it a stop could never be resumed.
         const { epic: epicLabel, ready, triage } = settings().labels;
-        if (issue.state === 'open' && (asked || hasLabel(issue.labels, triage)) && hasLabel(issue.labels, ready) && !hasLabel(issue.labels, epicLabel) && !prepares(issue.labels)) {
+        claiming = true;
+        ours = await claim(epic.repo, epic.issue, issue.state === 'open' && (hasLabel(issue.labels, ready) || prepares(issue.labels)));
+        claiming = false;
+        if (ours && issue.state === 'open' && (asked || hasLabel(issue.labels, triage)) && hasLabel(issue.labels, ready) && !hasLabel(issue.labels, epicLabel) && !prepares(issue.labels)) {
           await github.setLabels(epic.repo, epic.issue, { add: [epicLabel], remove: [] });
           issue.labels.push(epicLabel);
         }
       } catch (e) {
         let gone = false;
         try {
-          gone = await ifGone(epic.repo, e);
+          gone = !claiming && (await ifGone(epic.repo, e));
         } catch (probe) {
           e = probe; // the repo does not answer normally: its refusal below
         }
@@ -1643,6 +1674,15 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
           continue;
         }
         throw e;
+      } finally {
+        reserving.delete(epic.id);
+      }
+      if (!ours) {
+        if (hasRun(epic.id)) {
+          unreserve();
+          others.push(epic.id);
+        } else forget(epic.id);
+        continue;
       }
       if (!stillRunning(epic.id)) continue; // parked while GitHub was asked: it keeps where it was
       if (finishing) return void unreserve();
@@ -2081,6 +2121,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     const seen: SeenThisPoll = { prState: new Map(), openIssues: new Map() };
     rejected.clear();
     skipped.clear();
+    polledClaims.clear();
     longestWait = 0;
     try {
       // Fetch every repo before writing: a rate limit or a failing profile on any of them leaves the queue untouched.
@@ -2101,7 +2142,9 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
             const listed = open.filter(({ labels }) => hasLabel(labels, ready) || hasLabel(labels, triage));
             await refreshSlices(repo);
             await refreshPullRequests(repo, seen);
-            found.push(...listed.map(({ issue, title, labels }) => ({ repo, issue, title, labels })));
+            const claims = await github.listClaims(repo);
+            polledClaims.set(repo, claims);
+            found.push(...listed.filter(({ issue }) => !othersClaim(claims, issue)).map(({ issue, title, labels }) => ({ repo, issue, title, labels })));
           } catch (e) {
             if (!(e instanceof GitHubUnavailable) || endsPoll(e)) throw e;
             skip(repo, e);
@@ -2114,6 +2157,12 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       db.transaction((tx) => {
         // A reload may have removed a repo while the lists were read: nothing is queued for a repo that is not configured now.
         const configured = new Set(repos().map((r) => r.name));
+        // Queued or cancelled before this host saw the other's claim. A label still to write is left for its writer.
+        for (const [repo, claims] of polledClaims) {
+          for (const { id, issue } of tx.select({ id: epics.id, issue: epics.issue }).from(epics).where(and(eq(epics.repo, repo), inArray(epics.status, ['queued', 'cancelled']), eq(epics.labelPending, false))).all()) {
+            if (othersClaim(claims, issue) && !hasRun(id)) forget(id);
+          }
+        }
         for (const epic of found.filter(({ repo }) => configured.has(repo))) {
           const known = tx.select().from(epics).where(and(eq(epics.repo, epic.repo), eq(epics.issue, epic.issue))).get();
           const resumeStage = startsAtTriage(epic.labels) ? 'triage' as const : null;
@@ -2172,6 +2221,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     } finally {
       skipped.clear();
       polledLabels.clear();
+      polledClaims.clear();
       syncWatches();
     }
   }

@@ -55,10 +55,10 @@ export const request = z.union([
 ]);
 export type EngineRequest = z.infer<typeof request>;
 
-/** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'refreshEpic' | 'stopWhenFinished' | 'recoverEpic' | 'dismissEpic' | 'reload';
+/** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. `claims` is no request: the engine leaves alone an issue another host has claimed. */
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'refreshEpic' | 'stopWhenFinished' | 'recoverEpic' | 'dismissEpic' | 'reload' | 'claims';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'refreshEpic', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'refreshEpic', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload', 'claims'];
 
 
 /** What the socket does for the client: the same controls the interactive panel's keys use. */

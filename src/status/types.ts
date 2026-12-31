@@ -1,7 +1,7 @@
 import type { Labels } from '../orchestration/github.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import type { Slot } from '../storage/executions.ts';
-import type { needsHumanKinds, unansweredReasons } from '../storage/schema.ts';
+import type { cancelKinds, needsHumanKinds, unansweredReasons } from '../storage/schema.ts';
 
 /** The observations an epic went to ready for test with because no pass would answer them (glossary: Unanswered observations). */
 export type UnansweredObservations = { count: number; reason: (typeof unansweredReasons)[number] };
@@ -102,6 +102,8 @@ export type PanelFinished = {
   status: 'merged' | 'cancelled';
   /** null when merged. */
   cancelReason: string | null;
+  /** Why it was cancelled, as a word a client can tell apart; null when merged and on an epic cancelled before kinds existed. Absent from an older engine. */
+  cancelKind?: (typeof cancelKinds)[number] | null;
   /** The last execution of the epic. */
   executionId: string | null;
 };

@@ -16,6 +16,7 @@
     "stopWhenFinished",
     "recoverEpic",
     "dismissEpic",
-    "reload"
+    "reload",
+    "claims"
   ]
 }

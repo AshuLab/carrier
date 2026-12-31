@@ -107,6 +107,8 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
         public var status: Status
         /// The stored reason; nil when merged.
         public var cancelReason: String?
+        /// Why it was cancelled, as the engine names it ("taken": another host has the issue); nil when merged, from an older engine and on an epic cancelled before kinds existed. A string, so a kind this app does not know still decodes.
+        public var cancelKind: String?
         public var executionId: String?
         public var single: Bool?
 

@@ -55,6 +55,20 @@ private let agents = PanelSnapshot.Agents(
     }
 }
 
+@Test func aCancelledEpicSaysItsKindAndOneWithoutOrWithANewerKindStillDecodes() throws {
+    #expect(try decodeSnapshot(fixtureData()).finished.map(\.cancelKind) == [nil, "pr_closed"])
+    func decoded(_ kind: String?) throws -> String? {
+        let data = try edited { json in
+            var finished = json["finished"] as! [[String: Any]]
+            finished[1]["cancelKind"] = kind
+            json["finished"] = finished
+        }
+        return try decodeSnapshot(data).finished[1].cancelKind
+    }
+    #expect(try decoded(nil) == nil)
+    #expect(try decoded("moved") == "moved")
+}
+
 @Test func aMissingRequiredFieldNamesTheField() throws {
     #expect(throws: SnapshotError.missingField("paused")) { try decodeSnapshot(edited { $0["paused"] = nil }) }
     #expect(throws: SnapshotError.missingField("epics.0.issueUrl")) { try decodeSnapshot(edited { firstEpic(&$0) { $0["issueUrl"] = nil } }) }

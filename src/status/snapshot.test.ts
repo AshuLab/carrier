@@ -97,15 +97,17 @@ test('finished lists the merged and cancelled epics inside the window, newest fi
   const edge = now - 15 * day;
   const edgeEpic = add(1, 'merged', { finishedAt: edge, prNumber: 101, title: 'Edge', labels: ['solve:epic'] });
   add(2, 'merged', { finishedAt: edge - 1 });
-  add(3, 'cancelled', { finishedAt: now - day, cancelReason: 'final PR closed' });
-  add(4, 'merged', { finishedAt: now - 2 * day });
+  add(3, 'cancelled', { finishedAt: now - day, cancelReason: 'final PR closed', cancelKind: 'pr_closed' });
+  add(4, 'merged', { finishedAt: now - 2 * day, cancelKind: 'taken' });
+  add(6, 'cancelled', { finishedAt: now - 3 * day, cancelReason: 'before kinds existed' });
   add(5, 'merged', { finishedAt: null });
   for (const status of epicStates.filter((s) => s !== 'merged' && s !== 'cancelled')) add(10 + epicStates.indexOf(status), status, { finishedAt: now - 1000 });
   db.insert(executions).values({ executionId: 'exec-edge', epicId: edgeEpic.id, stage: 'ship', resultPath: '/r', startedAt: 1000 }).run();
   const s = snapshot(now);
-  expect(s.finished.map((f) => [f.issue, f.status])).toEqual([[3, 'cancelled'], [4, 'merged'], [1, 'merged']]);
-  expect(s.finished[0]).toEqual({ repo: 'acme/web', issue: 3, title: null, labels: [], prNumber: null, finishedAt: now - day, status: 'cancelled', cancelReason: 'final PR closed', executionId: null });
-  expect(s.finished[2]).toEqual({ repo: 'acme/web', issue: 1, title: 'Edge', labels: ['solve:epic'], prNumber: 101, finishedAt: edge, status: 'merged', cancelReason: null, executionId: 'exec-edge' });
+  expect(s.finished.map((f) => [f.issue, f.status])).toEqual([[3, 'cancelled'], [4, 'merged'], [6, 'cancelled'], [1, 'merged']]);
+  expect(s.finished[0]).toEqual({ repo: 'acme/web', issue: 3, title: null, labels: [], prNumber: null, finishedAt: now - day, status: 'cancelled', cancelReason: 'final PR closed', cancelKind: 'pr_closed', executionId: null });
+  expect(s.finished.slice(1, 3).map((f) => f.cancelKind)).toEqual([null, null]);
+  expect(s.finished[3]).toEqual({ repo: 'acme/web', issue: 1, title: 'Edge', labels: ['solve:epic'], prNumber: 101, finishedAt: edge, status: 'merged', cancelReason: null, cancelKind: null, executionId: 'exec-edge' });
   expect(s.done.map((d) => d.issue)).toEqual([epicStates.indexOf('ready_for_test') + 10]);
 });
 

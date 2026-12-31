@@ -52,7 +52,7 @@ test('the snapshot JSON equals apple/Tests/Fixtures/snapshot.json (UPDATE_FIXTUR
   db.insert(epicEvents).values({ epicId: shipped.id, at: 94_900, type: 'lead_completed', data: { headSha: 'f7a8b9c', approval: { submitted: true, url: 'https://github.com/acme/web/pull/77#pullrequestreview-1' } } }).run();
   add('acme/api', 31, 'ready_for_test', { finishedAt: 80_000, unansweredObservations: 2, unansweredReason: 'already_taken' });
   const merged = add('acme/web', 40, 'merged', { prNumber: 88, finishedAt: 98_000 });
-  add('acme/api', 41, 'cancelled', { finishedAt: 90_000, cancelReason: 'final PR closed without merge' });
+  add('acme/api', 41, 'cancelled', { finishedAt: 90_000, cancelReason: 'final PR closed without merge', cancelKind: 'pr_closed' });
   // Each came in through triage and was built without tickets.
   exec('exec-triage-13', inShip.id, 'triage', 500);
   exec('exec-triage-30', shipped.id, 'triage', 500);

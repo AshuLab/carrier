@@ -70,6 +70,8 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
             let core = try await connectAudioCore()
             defer { core.close() }
             try await core.delete(AudioCatalog.speakingID)
+            // the time it took is of the one that is gone
+            try? FileManager.default.removeItem(at: Self.mark(.init(model: model, language: nil)))
         } catch {
             throw DictationFailure.audioCore(error)
         }

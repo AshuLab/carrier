@@ -135,10 +135,10 @@ export function speechEngine({ client, microphone, speaker, preferences, locale 
   };
 
   return {
-    missingMegabytes: async (language) => {
-      const lacking = pair(await client.refresh(), language).filter(({ state }) => state.is === 'absent' || state.is === 'failed');
-      return Math.ceil(lacking.reduce((bytes, model) => bytes + model.bytes, 0) / 1_000_000);
-    },
+    missing: async (language) =>
+      pair(await client.refresh(), language)
+        .filter(({ state }) => state.is === 'absent' || state.is === 'failed')
+        .map(({ name, does, bytes }) => ({ name, does, bytes })),
     ready: async (language, downloading) => {
       const release = client.hold();
       const leave = client.subscribe(() => {

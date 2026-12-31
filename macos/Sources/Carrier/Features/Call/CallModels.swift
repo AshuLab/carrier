@@ -102,8 +102,16 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     /// Whether a call can start with nothing to download.
     func onDisk(_ language: CallLanguage, of model: CallVoiceModel? = nil) -> Bool { hears && Self.there(Self.choice(model ?? Self.chosen, language)) }
 
-    /// About how much a call would start to download now: not what is on its way, whoever asked for it.
-    func missingMegabytes(_ language: CallLanguage) -> Int {
+    /// A model a call still has to download, and about how much it is.
+    struct Missing: Equatable, Identifiable {
+        let name: String
+        let hears: Bool
+        let bytes: Int64
+        var id: String { name }
+    }
+
+    /// What a call would start to download now: not what is on its way, whoever asked for it.
+    func missing(_ language: CallLanguage) -> [Missing] {
         let voice = switch state(Self.chosen, language) {
         case .absent: true
         case .failed: Self.there(Self.choice(Self.chosen, language)) == false
@@ -113,7 +121,8 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         case .notDownloaded, .failed: true
         case .downloading, .downloaded: false
         }
-        return (ears ? Int((Self.ear.bytes ?? 0) / 1_000_000) : 0) + (voice ? Int(Self.chosen.download / 1_000_000) : 0)
+        return (ears ? [Missing(name: Self.ear.name, hears: true, bytes: Self.ear.bytes ?? 0)] : [])
+            + (voice ? [Missing(name: Self.chosen.name, hears: false, bytes: Self.chosen.download)] : [])
     }
 
     /// Why the last download or load of what a call uses failed.

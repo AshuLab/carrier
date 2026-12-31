@@ -29,9 +29,11 @@ export type CallAudio = {
   voice(): VoiceNow;
   close(): void;
 };
+/** A model a call still has to download. */
+export type MissingModel = { name: string; does: 'hears' | 'speaks'; bytes: number };
 export type CallEngine = {
-  /** What its models still have to download; 0 when they are on the disk. */
-  missingMegabytes(language: CallLanguage): Promise<number>;
+  /** The models it still has to download; none when they are on the disk. */
+  missing(language: CallLanguage): Promise<MissingModel[]>;
   /** Downloads and loads them; `downloading` hears how much is on the disk, from 0 to 1. */
   ready(language: CallLanguage, downloading?: (part: number) => void): Promise<void>;
   /** Asks for the microphone and begins to hear. */

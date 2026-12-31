@@ -29,10 +29,8 @@ extension CallController {
 
     /// The first call downloads its models: asked for before, with what a call does with what is said.
     func mayDownload() -> Bool {
-        let models = CallModels.shared
-        let size = Int64(models.missingMegabytes(language)) * 1_000_000
-        if size == 0 { return true }
-        return ask(Question(title: Copy.callsDownloadTitle(), message: Copy.callsDownloadMessage(size: size.formatted(.byteCount(style: .file)), language: dictationLanguageName(language.rawValue)), confirm: Copy.callsDownloadConfirm()), destructive: false)
+        let missing = CallModels.shared.missing(language)
+        return missing.isEmpty || confirms(callDownloadAlert(missing, language))
     }
 
     /// Opens the session on the model the page says.

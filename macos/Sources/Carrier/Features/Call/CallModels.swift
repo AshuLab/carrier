@@ -209,7 +209,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         do {
             let loaded = try await load.value
             let took = loadBegan[choice].map { Date().timeIntervalSince($0) } ?? 0
-            try Self.write(took, to: Self.mark(choice))
+            try Self.write(took, of: choice.model, to: Self.mark(choice))
             // another one was chosen meanwhile
             states[choice] = voice?.choice == choice ? .ready : nil
             return loaded
@@ -247,9 +247,14 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     }
 
     /// Its folder may not be there yet: Supertonic downloads into the audio core's.
-    static func write(_ took: Double, to mark: URL) throws {
-        try FileManager.default.createDirectory(at: mark.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data(String(format: "%.1f", took).utf8).write(to: mark)
+    /// Supertonic's says only how long it took, so one that cannot be written does not lose a voice that loaded; for the others it is what says the model is whole.
+    static func write(_ took: Double, of model: CallVoiceModel, to mark: URL) throws {
+        do {
+            try FileManager.default.createDirectory(at: mark.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(String(format: "%.1f", took).utf8).write(to: mark)
+        } catch where model == .supertonic {
+            callLog("how long the voice took to load could not be kept: \(error)")
+        }
     }
 
     /// Written when a model has loaded, with the seconds it took, so one half downloaded is not taken for a whole one.

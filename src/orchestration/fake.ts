@@ -50,6 +50,12 @@ export class FakeGitHub implements GitHub {
   calls = 0;
   /** Makes every call fail like Forge rejecting the orchestrator's profile. */
   authError: AuthError | null = null;
+  /** The host of each claim, by `repo#issue`; null for one that cannot be read. Two engines on one fake share them. */
+  claims: Record<string, string | null> = {};
+  /** Each makes one claim call fail while the rest works. */
+  listClaimsUnavailable: GitHubUnavailable | GitHubRejected | null = null;
+  createClaimUnavailable: GitHubUnavailable | GitHubRejected | null = null;
+  deleteClaimUnavailable: GitHubUnavailable | GitHubRejected | null = null;
   /** Every call that reached the port, failed or not. */
   attempts = 0;
 
@@ -151,6 +157,30 @@ export class FakeGitHub implements GitHub {
     this.styles[name] = style;
     (this.repoLabels[repo] ??= []).push(name);
     this.created.push(`${repo}:${name}`);
+  }
+
+  private guardClaim(repo: string, failure: GitHubUnavailable | GitHubRejected | null) {
+    this.guard(repo);
+    const found = this.unavailable ?? failure;
+    if (found) throw found;
+  }
+
+  async listClaims(repo: string) {
+    this.guardClaim(repo, this.listClaimsUnavailable);
+    return new Map(Object.entries(this.claims).filter(([key]) => key.startsWith(`${repo}#`)).map(([key, host]) => [Number(key.split('#')[1]), host]));
+  }
+
+  async createClaim(repo: string, issue: number, host: string) {
+    this.guardClaim(repo, this.createClaimUnavailable);
+    const key = `${repo}#${issue}`;
+    if (key in this.claims) return false;
+    this.claims[key] = host;
+    return true;
+  }
+
+  async deleteClaim(repo: string, issue: number) {
+    this.guardClaim(repo, this.deleteClaimUnavailable);
+    delete this.claims[`${repo}#${issue}`];
   }
 }
 

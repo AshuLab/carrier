@@ -53778,6 +53778,40 @@
         }
       }
     },
+    "phoneFleetCheckNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look for epics now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar epics ahora"
+          }
+        }
+      }
+    },
+    "phoneFleetChecked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asked GitHub for new epics."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se buscaron epics nuevos en GitHub."
+          }
+        }
+      }
+    },
     "phoneFleetConnecting %@": {
       "extractionState": "manual",
       "localizations": {
@@ -53876,6 +53910,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ya no está en Fleet"
+          }
+        }
+      }
+    },
+    "phoneFleetHosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosts with Fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosts con Fleet"
+          }
+        }
+      }
+    },
+    "phoneFleetHostsOne": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To start Fleet or change its settings, use Carrier on that host."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para iniciar Fleet o cambiar sus ajustes, usa Carrier en ese host."
+          }
+        }
+      }
+    },
+    "phoneFleetHostsSeveral": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They all take epics from the same queue. To start Fleet or change its settings, use Carrier on that host."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos toman epics de la misma cola. Para iniciar Fleet o cambiar sus ajustes, usa Carrier en ese host."
           }
         }
       }
@@ -54169,6 +54254,23 @@
         }
       }
     },
+    "phoneFleetRefused %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ did not do it: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no lo hizo: %2$@"
+          }
+        }
+      }
+    },
     "phoneFleetRepoLine": {
       "extractionState": "manual",
       "localizations": {
@@ -54260,6 +54362,74 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "phoneFleetRowIdle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada en marcha"
+          }
+        }
+      }
+    },
+    "phoneFleetRowNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin configurar"
+          }
+        }
+      }
+    },
+    "phoneFleetRowProblem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It has a problem"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiene un problema"
+          }
+        }
+      }
+    },
+    "phoneFleetRowStopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped. Start it in Carrier, on that host."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido. Inícialo en Carrier, en ese host."
           }
         }
       }

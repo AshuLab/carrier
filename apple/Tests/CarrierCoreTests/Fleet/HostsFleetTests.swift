@@ -54,9 +54,9 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
     #expect(list.waiting == 4 && fleet.waiting == 4)
 
     let studio = try #require(fleet.hosts.first { $0.connection.name == "Mac Studio" })
-    #expect(await studio.send(.pause))
+    #expect(await studio.send(.pause) == nil)
     #expect(await until { fleet.list().notices.map(\.title) == [Copy.phoneFleetPausedTitle(name: "Mac Studio")] })
-    #expect(await studio.send(.resume))
+    #expect(await studio.send(.resume) == nil)
     #expect(await until { fleet.list().notices.isEmpty })
     #expect(await fleet.checkNow() == [])
 }
@@ -156,4 +156,19 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
     #expect(await until { waiting(89, in: fleet) == nil })
     await studio.goOn(quota, .wait)
     #expect(await until { waiting(407, in: fleet)?.isWaiting == true }, "it waits for its quota")
+}
+
+@MainActor @Test func eachHostSaysHowItsFleetGoesAndARequestThatFailsSaysWhy() async throws {
+    let phone = try Phone(), fleet = phone.fleet()
+    defer { phone.end(fleet) }
+    fleet.foreground(true)
+    #expect(await until { fleet.rows.count == 2 })
+    let studio = try #require(fleet.hosts.first { $0.connection.name == "Mac Studio" })
+    #expect(fleet.rows.map(\.command) == [.pause, .pause])
+    #expect(await studio.send(.pause) == nil)
+    #expect(await until { fleet.rows.first { $0.id == studio.id }?.command == .resume })
+    #expect(fleet.rows.filter { $0.id != studio.id }.map(\.command) == [.pause], "of one host")
+    phone.hosts.stopAll()
+    #expect(await studio.send(.resume) == Copy.phoneFleetFailed(name: "Mac Studio"))
+    #expect(await until { fleet.rows.allSatisfy { $0.command == nil } }, "nothing is offered on a host that does not answer")
 }

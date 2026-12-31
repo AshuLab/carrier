@@ -216,4 +216,38 @@ import XCTest
         app.buttons["Continue"].tap()
         XCTAssertTrue(words("It goes on by itself.").waitForExistence(timeout: 15))
     }
+
+    func testAHostIsPausedFromTheSheetOfHosts() {
+        launch()
+        XCTAssertTrue(epic("Export reports to CSV").waitForExistence(timeout: 20))
+        app.buttons["Hosts with Fleet"].tap()
+        let pause = app.buttons["Pause, Work Mac"]
+        XCTAssertTrue(pause.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Pause, Mac Studio"].exists)
+        pause.tap()
+        XCTAssertTrue(app.buttons["Resume, Work Mac"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause, Mac Studio"].exists, "only that host")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        (shot.name, shot.lifetime) = ("hosts", .keepAlways)
+        add(shot)
+        app.buttons["Look for epics now"].tap()
+        XCTAssertTrue(words("Asked GitHub for new epics.").waitForExistence(timeout: 10))
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Fleet is paused on Work Mac"].waitForExistence(timeout: 5))
+    }
+
+    func testAHostsPageOpensItsEpics() {
+        launch()
+        XCTAssertTrue(epic("Export reports to CSV").waitForExistence(timeout: 20))
+        app.buttons["Menu"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Work Mac")).firstMatch.tap()
+        let fleet = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fleet, ")).firstMatch
+        XCTAssertTrue(fleet.waitForExistence(timeout: 10))
+        reach(fleet)
+        fleet.tap()
+        XCTAssertTrue(words("Work Mac only").waitForExistence(timeout: 10))
+        XCTAssertTrue(epic("Export reports to CSV").exists)
+        XCTAssertFalse(epic("Notice when the connection drops").exists)
+        XCTAssertTrue(app.tabBars.buttons["Fleet"].isHittable)
+    }
 }

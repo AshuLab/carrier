@@ -22129,6 +22129,46 @@ public enum Copy {
         String(localized: "phoneFleetOnGitHub", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneFleetHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetHostsSeveral(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetHostsSeveral", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetHostsOne(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetHostsOne", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetCheckNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetCheckNow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetChecked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetChecked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetRefused(name: String, reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetRefused \(name) \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetRowIdle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetRowIdle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetRowStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetRowStopped", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetRowNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetRowNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetRowProblem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetRowProblem", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneFleetNoReply(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneFleetNoReply \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }

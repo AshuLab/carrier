@@ -42,7 +42,7 @@ public struct FleetHost: Equatable, Sendable {
     }
 
     /// Fleet is used there: it runs, it ran, or it is set up and stopped.
-    var hasFleet: Bool { snapshot != nil || kept != nil || (mode == .off && setUp == true) }
+    public var hasFleet: Bool { snapshot != nil || kept != nil || (mode == .off && setUp == true) }
     var label: HostLabel { HostLabel(id: id, name: name, icon: icon, status: mode == .away ? .notAnswering : .connected) }
 }
 

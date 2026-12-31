@@ -65,6 +65,12 @@ What is written is kept by `EpicAnswers` for that host, epic and stop, in the ap
 An answer that did not arrive, or was refused, stays in the box with the reason.
 When the reply was lost, the box waits until the host lists the answer, or for a minute, before it lets the person send it again; the app never does it by itself.
 
+## The hosts
+
+The server button of the bar opens the hosts with Fleet (`FleetHostsSheet`): how it goes on each one (`FleetHostRow`), Pause or Resume with no question, and Look for epics now, which asks them all and names the ones that did not answer.
+A host with Fleet stopped, stopping or out of reach offers nothing; a request that fails says why and leaves the row as the host has it.
+A host's page has a Fleet row with the same words, which opens the list with that host's epics.
+
 ## On a wide screen
 
 On an iPad and an open iPhone Duo, Fleet in the sidebar's foot turns the sidebar into the same list (`FleetScreen` with `openBeside`), and again goes back to the sessions with the conversation as it was.

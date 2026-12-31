@@ -18,6 +18,9 @@ enum RemoteHostAnswer {
 /// request with an HTTP status, as `carrier server`'s gateway does when it refuses. It counts what it was asked.
 final class RemoteHostServer: @unchecked Sendable {
     private let listener: NWListener
+    private let uploads = FixtureUploads()
+    /// Where the files uploaded to it are (`<id>/<name>`, or `<id>.part/<name>` while one is not whole); `stop` removes it.
+    let pending = FileManager.default.temporaryDirectory.appendingPathComponent("remote-host-\(UUID().uuidString)").path
     private let queue = DispatchQueue(label: "remote-host-test-server")
     private let lock = NSLock()
     private var connections: [NWConnection] = []
@@ -181,6 +184,7 @@ final class RemoteHostServer: @unchecked Sendable {
         }
         listener.cancel()
         open.forEach { $0.cancel() }
+        try? FileManager.default.removeItem(atPath: pending)
     }
 
     private func say(_ connection: NWConnection, _ text: String) {
@@ -205,6 +209,11 @@ final class RemoteHostServer: @unchecked Sendable {
                         if request["offers"] as? Bool == true { offerListeners.insert(ObjectIdentifier(connection)) } else { offerListeners.remove(ObjectIdentifier(connection)) }
                     }
                     say(connection, ok(id, #"{"rev":1,"cursors":{}}"#))
+                    receive(connection)
+                    return
+                }
+                if let reply = uploads.reply(id, request, pending: pending) {
+                    say(connection, String(decoding: reply, as: UTF8.self).trimmingCharacters(in: .newlines))
                     receive(connection)
                     return
                 }

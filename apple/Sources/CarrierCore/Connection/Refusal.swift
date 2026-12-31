@@ -78,7 +78,7 @@ public struct Refusal: Equatable, Sendable {
         Self.connections.contains(self)
     }
 
-    static var connections: [Refusal] { [.hostNotRunning, .hostNotAnswering, .hostTookTooLong, .serverUnauthorized, .serverBlocked, .serverServiceDown, .carrierOlder, .appOlder] }
+    static var connections: [Refusal] { [.hostNotRunning, .hostNotAnswering, .hostTookTooLong, .serverUnauthorized, .serverBlocked, .serverServiceDown, .serverUnanswered, .carrierOlder, .appOlder] }
 
     /// For what only kept the words of a refusal.
     static func saysConnection(_ words: String) -> Bool { connections.contains { $0.shown() == words } }

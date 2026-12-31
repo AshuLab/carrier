@@ -6,4 +6,6 @@ extension Refusal {
     static let serverBlocked = Refusal(code: "app.server.blocked", text: "This server blocked this device.")
     static let serverHasNoService = Refusal(code: "app.server.noService", text: "The server has no such service. It may be older than this app.")
     static let serverServiceDown = Refusal(code: "app.server.serviceDown", text: "The server is up but that service is not running on it.")
+    /// It passes: whoever retries a closed connection retries this one.
+    static let serverUnanswered = Refusal(code: "app.server.unanswered", text: "The server could not check with Tailscale that this device is yours. Try again in a moment.")
 }

@@ -532,3 +532,55 @@ private func size(of data: Data) throws -> (Int, Int) {
     #expect(symbol("/a/b.pdf") == "doc.richtext" && symbol("/a/b.zip") == "doc.zipper" && symbol("/a/b.jpg") == "photo")
     #expect(symbol("/a/b.docx") == "doc" && symbol("/a/b") == "doc")
 }
+
+// MARK: over the kept connection of a remote host
+
+private func remoteClient(_ remote: RemoteHostServer) throws -> SessionsClient {
+    let url = try #require(URL(string: "\(remote.url)/sessions"))
+    return SessionsClient(address: { .webSocket(url: url, token: "") })
+}
+
+@Test func filesGoOverTheConnectionTheAppAlreadyHasOneAtATime() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.47.0"))
+    defer { remote.stop() }
+    let client = try remoteClient(remote)
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    _ = try await client.list(archived: false)
+    let open = Seen()
+    try await withThrowingTaskGroup(of: Void.self) { group in
+        for at in 0..<6 {
+            let url = folder.appendingPathComponent("\(at).zip")
+            try Data(count: attachmentChunkBytes + at).write(to: url)
+            group.addTask {
+                let done = try await client.uploadAttachment(url) { _ in
+                    open.add(Int64((try? FileManager.default.contentsOfDirectory(atPath: remote.pending).filter { $0.hasSuffix(".part") }.count) ?? 0))
+                }
+                #expect(FileManager.default.contents(atPath: done.path)?.count == attachmentChunkBytes + at)
+            }
+        }
+        try await group.waitForAll()
+    }
+    #expect(remote.accepted == 1 && remote.closed == 0)
+    #expect(open.all.allSatisfy { $0 <= 1 })
+}
+
+@Test func anUploadThatIsCancelledOrCannotBeReadLeavesTheConnectionOpenAndNothingOnTheHost() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.47.0"))
+    defer { remote.stop() }
+    let client = try remoteClient(remote)
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("big.zip")
+    try Data(count: attachmentChunkBytes * 40).write(to: url)
+    let (started, starting) = AsyncStream.makeStream(of: Void.self)
+    let upload = Task { try await client.uploadAttachment(url) { _ in starting.finish() } }
+    for await _ in started {}
+    upload.cancel()
+    await #expect(throws: CancellationError.self) { try await upload.value }
+    await #expect(throws: CocoaError.self) { try await client.uploadAttachment(folder.appendingPathComponent("gone.zip")) { _ in } }
+    for _ in 0..<1000 where try FileManager.default.contentsOfDirectory(atPath: remote.pending).isEmpty == false { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: remote.pending).isEmpty)
+    _ = try await client.list(archived: false)
+    #expect(remote.accepted == 1 && remote.closed == 0)
+}

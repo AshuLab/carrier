@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- In the Mac app's conversation, a new message or step no longer comes in over the one above it, a card that unfolds no longer covers what is under it for a moment, and the feed no longer jumps when something arrives while it moves to its end.
+
 ## [0.46.0] - 2026-12-29
 
 Carrier runs in the browser and as a desktop app, calls work from the iPhone, any agent that speaks ACP can chat, and `@` puts an agent to work on another of your hosts.

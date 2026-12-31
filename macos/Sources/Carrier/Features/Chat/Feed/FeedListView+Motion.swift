@@ -136,23 +136,30 @@ extension FeedListView {
         return Dictionary(uniqueKeysWithValues: near.compactMap { id in hosts[id].map { (id, $0.frame.minY - motion.offset) } })
     }
 
-    /// The rows are where they go already; they are drawn coming from where they were, and a new one fading in.
+    /// The rows are where they go already; they are drawn coming from where they were, and a new one with the row over it, fading in.
     func shift(from before: [String: CGFloat]) {
-        for (id, host) in hosts {
-            guard let layer = host.layer, host.frame.maxY > offset - pane, host.frame.minY < offset + 2 * pane else { continue }
+        let near = geometry.rows(from: offset - pane, to: offset + 2 * pane)
+        let last = near.last { before[geometry.ids[$0]] != nil }
+        var over: CGFloat = 0
+        for index in near {
+            let id = geometry.ids[index]
+            guard let host = hosts[id], let layer = host.layer else { continue }
+            var moved = over
             if let was = before[id] {
-                let moved = was - (host.frame.minY - offset)
-                guard abs(moved) > 0.5, abs(moved) < contentView.bounds.height else { continue }
-                let slide = CABasicAnimation(keyPath: "transform.translation.y")
-                (slide.fromValue, slide.toValue, slide.isAdditive) = (moved, 0, true)
-                slide.duration = 0.24
-                slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                layer.add(slide, forKey: nil)
-            } else if entries[id]?.fadesIn == true, host.frame.minY > (before.values.max() ?? .infinity) + offset {
+                moved = was - (host.frame.minY - offset)
+                // a row that was still sliding goes on with it, and so does the new one under it
+                over = moved + (layer.presentation()?.transform.m42 ?? 0)
+            } else if let last, index > last, entries[id]?.fadesIn == true {
                 let fade = CABasicAnimation(keyPath: "opacity")
                 (fade.fromValue, fade.toValue, fade.duration) = (0, 1, 0.28)
                 layer.add(fade, forKey: nil)
             }
+            guard abs(moved) > 0.5, abs(moved) < contentView.bounds.height else { continue }
+            let slide = CABasicAnimation(keyPath: "transform.translation.y")
+            (slide.fromValue, slide.toValue, slide.isAdditive) = (moved, 0, true)
+            slide.duration = 0.24
+            slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            layer.add(slide, forKey: nil)
         }
     }
 

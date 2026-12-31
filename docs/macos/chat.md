@@ -366,7 +366,8 @@ What floats over the end (the Message box dock) gets its height as room there (`
 Two cases go there at once: a session that opens with something in the dock, and an approval that comes with new output.
 The room does not count for being at the end: the button that goes there does not show while the dock covers the last lines.
 With Follow new output off the feed opens at its end and stays where it is, but a message sent still takes it to the end.
-Rows that move because of a change are drawn coming from where they were (0.24 s, Core Animation over rows that are already in place) and a new one fades in; with Reduce Motion neither happens.
+Rows that move because of a change are drawn coming from where they were (0.24 s, Core Animation over rows that are already in place) and a new one fades in, coming with the row over it so that they are never drawn one on the other; with Reduce Motion neither happens.
+A row that grows by itself, a step at each frame (a card that unfolds), moves the ones under it with its edge and no slide of their own, or they would come late and the card would cover them; the answer being written is the exception, as it grows by whole lines.
 The rows a pane above and below are made ahead, 5 ms at each turn of the run loop.
 While the person reads further up, a button over the message box goes back to the end and says how many answers came since (`FeedEndButton`).
 A new input of a row goes into `FeedRowContent`, which is what the list compares to know that the row changed.

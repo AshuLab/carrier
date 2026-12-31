@@ -180,7 +180,8 @@ final class FeedListView: NSScrollView {
             follow.letGo()
             held = place
         }
-        shifts = settled
+        // any other row that grows by itself is unfolding, a step at each frame: the ones under it go with its edge
+        if entries[id]?.isWritten == true { shifts = settled }
         document.needsLayout = true
     }
 
@@ -190,7 +191,7 @@ final class FeedListView: NSScrollView {
         guard placed != nil, arranging == false, contentView.bounds.width > 0 else { return }
         arranging = true
         defer { arranging = false }
-        let before = shifts && glide == nil && reducesMotion == false ? places() : nil
+        let before = shifts && reducesMotion == false ? places() : nil
         var y = wanted()
         for _ in 0..<12 {
             let missing = geometry.rows(from: y, to: y + contentView.bounds.height).map { geometry.ids[$0] }.filter { hosts[$0] == nil || geometry.isMeasured($0) == false }

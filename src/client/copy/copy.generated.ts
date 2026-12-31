@@ -8608,6 +8608,13 @@ export function chatForkFromHere(locale: string): string {
   }
 }
 
+export function chatForkWhenIdle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "You can fork when the agent is idle";
+    case 'es': return "Podrás hacer un fork cuando el agente termine";
+  }
+}
+
 export function chatReply(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Reply";

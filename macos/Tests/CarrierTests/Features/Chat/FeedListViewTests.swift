@@ -1,5 +1,6 @@
 import AppKit
 import CarrierCore
+import CarrierUI
 import SwiftUI
 import Testing
 @testable import Carrier
@@ -7,12 +8,19 @@ import Testing
 /// The heights the rows of a test take, which can change while they are shown.
 @MainActor @Observable private final class Heights {
     var of: [String: CGFloat] = [:]
+    /// What a row has open under it, which grows as an unfolding card does.
+    var unfolded: [String: CGFloat] = [:]
 }
 
 private struct TestRow: View {
     let id: String
     let heights: Heights
-    var body: some View { Color.clear.frame(height: heights.of[id] ?? 60) }
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: heights.of[id] ?? 60)
+            RevealLayout(progress: (heights.unfolded[id] ?? 0) / 1000) { Color.clear.frame(height: 1000) }
+        }
+    }
 }
 
 @MainActor private final class Rig {
@@ -69,6 +77,11 @@ private struct TestRow: View {
     var fromEnd: CGFloat { list.endOffset - list.offset }
     /// Where a row is under the header.
     func seen(_ id: String) -> CGFloat? { list.hosts[id].map { $0.frame.minY - list.seenTop } }
+
+    /// Where a row is drawn now under the top of the screen, with the slide it may be on.
+    func drawn(_ id: String) -> CGFloat? {
+        list.hosts[id].map { $0.frame.minY - list.offset + ($0.layer?.presentation()?.transform.m42 ?? 0) }
+    }
 
     /// Every row of the screen is drawn, at its own height and one under the other.
     var isWhole: Bool {
@@ -344,5 +357,178 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
         rig.ids.removeAll { $0 == "r49" || $0 == "r48" }
         rig.show()
         #expect(rig.list.hosts["r49"] == nil && abs(rig.fromEnd) < 1 && rig.isWhole)
+    }
+
+    // MARK: what is drawn on the way
+
+    /// Runs frames for `seconds` and calls `look` after each.
+    private func watch(_ rig: Rig, for seconds: Double, _ look: () -> Void) {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            rig.window.contentView!.layoutSubtreeIfNeeded()
+            CATransaction.flush()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.008))
+            look()
+        }
+    }
+
+    @Test(displayAwake) func rowsUnderOneThatUnfoldsStayAtItsEdge() throws {
+        let rig = opened(2)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        var worst: CGFloat = 0
+        var frames: Set<Int> = []
+        rig.list.pressed = ("r0", CACurrentMediaTime())
+        withAnimation(.smooth(duration: 0.4)) { rig.heights.unfolded["r0"] = 260 }
+        watch(rig, for: 0.8) {
+            guard let top = rig.drawn("r1"), let above = rig.list.hosts["r0"] else { return }
+            frames.insert(Int(above.frame.height))
+            worst = max(worst, abs(top - (above.frame.maxY - rig.list.offset + 12)))
+        }
+        #expect(worst < 2 && frames.count > 2, "off by \(worst)")
+    }
+
+    /// A card, open, with `steps` calls: at work on the last one, or done.
+    private func card(_ steps: Int, live: Bool = true) -> FeedEntry {
+        let events = (1...steps).flatMap { step in
+            let start = ChatEvent(id: 2 * step, at: 1000 * step, kind: "tool_start", callId: "c\(step)", tool: "Read", arg: "a\(step).ts")
+            return live && step == steps ? [start] : [start, ChatEvent(id: 2 * step + 1, at: 1000 * step + 500, kind: "tool_end", callId: "c\(step)")]
+        }
+        guard case .tools(_, let group)? = chatFeed(events).first else { return Rig.entry("none") }
+        return FeedEntry(id: "card", content: .row(FeedRowContent(row: .tools(id: "card", group), time: nil, summary: nil, pinned: false, agent: "", host: "", commands: [], offersWayOut: false, work: WorkState(live: live, waiting: false, since: 1000), forkAt: nil, mention: nil)))
+    }
+
+    // past four steps the oldest gives its place to the new one, and when the work ends all of them show
+    @Test(displayAwake) func aCardThatTakesInStepsNeitherCoversTheRowUnderItNorShrinksOnTheWay() throws {
+        let rig = opened(1)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        let heights = rig.heights
+        rig.list.surroundings.content = { entry in
+            guard case .row(let row) = entry.content, case .tools(let id, let group) = row.row else { return AnyView(TestRow(id: entry.id, heights: heights)) }
+            return AnyView(ChatToolGroupView(id: id, group: group, live: row.work.live, since: 1000, flipped: .constant([id])))
+        }
+        rig.list.update([card(2), Rig.entry("under")], opensAt: nil)
+        watch(rig, for: 0.5) {}
+        for (steps, live) in [(3, true), (5, true), (6, true), (7, true), (7, false)] {
+            let was = try #require(rig.list.hosts["card"]?.frame.height)
+            rig.list.update([card(steps, live: live), Rig.entry("under")], opensAt: nil)
+            var worst: CGFloat = 0
+            var least = was
+            watch(rig, for: 0.6) {
+                guard let top = rig.drawn("card"), let card = rig.list.hosts["card"], let under = rig.drawn("under") else { return }
+                least = min(least, card.frame.height)
+                worst = max(worst, abs(top + card.frame.height + 12 - under))
+            }
+            #expect(worst < 5 && least > was - 5, "\(steps) steps, live \(live): off by \(worst), from \(was) down to \(least)")
+        }
+    }
+
+    @Test(displayAwake) func olderRowsAreNotDrawnOverTheOneThePersonReads() throws {
+        let rig = opened(20)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        // the line that says older ones are read stays at the top, and they go in under it
+        let reading = FeedEntry(id: "older", content: .older(reading: true, failed: false))
+        rig.heights.of["older"] = 28
+        rig.list.update([reading] + rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        rig.scroll(by: -rig.list.offset)
+        watch(rig, for: 0.4) {}
+        rig.scroll(by: 20)
+        rig.heights.of["history"] = 300
+        rig.list.update([reading, Rig.entry("history")] + rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        var worst: CGFloat = 0
+        watch(rig, for: 0.4) {
+            guard let new = rig.drawn("history"), let read = rig.drawn("r0") else { return }
+            worst = max(worst, new + 312 - read)
+        }
+        #expect(worst < 2, "over it by \(worst)")
+    }
+
+    @Test(displayAwake) func whatGrowsAtOnceMakesTheRowsUnderItSlide() throws {
+        let rig = opened(2)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        rig.list.pressed = ("r0", CACurrentMediaTime())
+        let was = try #require(rig.drawn("r1"))
+        rig.heights.of["r0"] = 240
+        var seen: [CGFloat] = []
+        watch(rig, for: 0.4) { if let top = rig.drawn("r1") { seen.append(top - was) } }
+        #expect(seen.contains { $0 > 10 && $0 < 190 } && abs((seen.last ?? 0) - 200) < 1, "\(seen)")
+    }
+
+    @Test(displayAwake) func aNewRowComesInUnderTheLastOneAndNotOverIt() throws {
+        for height in [60, 300] as [CGFloat] {
+            let rig = opened(20)
+            rig.window.orderFrontRegardless()
+            defer { rig.window.orderOut(nil) }
+            rig.ids.append("new")
+            rig.heights.of["new"] = height
+            rig.list.update(rig.ids.map { Rig.entry($0) }, opensAt: nil)
+            var worst: CGFloat = 0
+            var faded = false
+            watch(rig, for: 0.4) {
+                guard let last = rig.drawn("r19"), let new = rig.drawn("new"), let host = rig.list.hosts["r19"] else { return }
+                worst = max(worst, last + host.frame.height + 12 - new)
+                if let shown = rig.list.hosts["new"]?.layer?.presentation()?.opacity, shown < 0.95 { faded = true }
+            }
+            #expect(worst < 2 && faded, "\(height): over it by \(worst), faded \(faded)")
+        }
+    }
+
+    @Test(displayAwake) func aRowThatComesInWhileTheOthersStillSlideGoesWithThem() throws {
+        let rig = opened(20)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        for (id, height) in [("a", 200), ("b", 120)] as [(String, CGFloat)] {
+            rig.ids.append(id)
+            rig.heights.of[id] = height
+            rig.list.update(rig.ids.map { Rig.entry($0) }, opensAt: nil)
+            if id == "a" { watch(rig, for: 0.06) {} }
+        }
+        var gaps: [CGFloat] = []
+        watch(rig, for: 0.4) {
+            guard let above = rig.drawn("a"), let new = rig.drawn("b") else { return }
+            gaps.append(new - above - 212)
+        }
+        // never over it; their two slides end apart, which opens the space between them for a moment
+        #expect((gaps.min() ?? -99) > -2 && (gaps.max() ?? 99) < 40, "\(gaps)")
+    }
+
+    @Test(displayAwake) func theRowsThatTakeThePlaceOfAnotherComeInUnderTheOneOverIt() throws {
+        let rig = opened(20)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        // "Thinking" goes, and the finished work and the first lines of the answer come at once
+        rig.ids = rig.ids.dropLast() + ["work", "answer"]
+        rig.heights.of["work"] = 34
+        rig.heights.of["answer"] = 220
+        rig.list.update(rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        var worst: CGFloat = 0
+        var frames = 0
+        watch(rig, for: 0.4) {
+            guard let above = rig.drawn("r18"), let height = rig.list.hosts["r18"]?.frame.height, let work = rig.drawn("work"), let answer = rig.drawn("answer") else { return }
+            frames += 1
+            worst = max(worst, abs(above + height + 12 - work), abs(work + 46 - answer))
+        }
+        #expect(worst < 2 && frames > 2, "off by \(worst)")
+    }
+
+    @Test(displayAwake) func whatComesInDuringAGlideDoesNotMakeItJump() throws {
+        let rig = opened(20)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        rig.scroll(by: -300)
+        watch(rig, for: 0.4) {}
+        rig.list.go(to: .end)
+        let before = try #require(rig.drawn("r19"))
+        rig.ids.append("new")
+        rig.heights.of["new"] = 250
+        rig.list.update(rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        CATransaction.flush()
+        let after = try #require(rig.drawn("r19"))
+        #expect(abs(before - after) < 60)
+        watch(rig, for: 0.8) {}
+        #expect(abs(rig.fromEnd) < 1)
     }
 }

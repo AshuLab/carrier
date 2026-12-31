@@ -13,6 +13,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Fleet's GitHub identity now needs write access to the contents of each repository; without it, Fleet starts nothing there.
 - `carrier doctor` says when that identity cannot write the mark: it writes a test one in each watched repository and deletes it.
 
+### Fixed
+
+- In the Mac app's conversation, a new message or step no longer comes in over the one above it, a card that unfolds or takes in a step no longer covers what is under it for a moment, and the feed no longer jumps when something arrives while it moves to its end.
+- The line under an answer no longer moves when you send a message: Fork stays in its place, dimmed while the agent works.
+- In an open card of the agent's work, a new step pushes the card's edge as it comes in, on the Mac and in a subagent's view on the iPhone and iPad.
+- The clock of the agent's work no longer starts at thousands of days for a moment after you send a message, on the Mac, iPhone and iPad.
+
 ## [0.46.0] - 2026-12-29
 
 Carrier runs in the browser and as a desktop app, calls work from the iPhone, any agent that speaks ACP can chat, and `@` puts an agent to work on another of your hosts.

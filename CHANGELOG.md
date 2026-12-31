@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Fleet's GitHub identity now needs write access to the contents of each repository; without it, Fleet starts nothing there.
 - `carrier doctor` says when that identity cannot write the mark: it writes a test one in each watched repository and deletes it.
 
+### Fixed
+
+- The Mac app uses less battery: the beating dot of the lists of processes, subagents and sessions no longer draws its list again at every frame, a turning icon stops when its work ends or the window is covered, and a closed Settings window no longer keeps its page running.
+
 ## [0.46.0] - 2026-12-29
 
 Carrier runs in the browser and as a desktop app, calls work from the iPhone, any agent that speaks ACP can chat, and `@` puts an agent to work on another of your hosts.

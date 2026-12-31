@@ -31,21 +31,6 @@ struct BackgroundSectionLine: View {
     }
 }
 
-/// The dot of a process that runs, and of the Running line: it beats, and with Reduce Motion it stands still.
-struct PulsingDot: View {
-    @Environment(\.pieceTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var beat = false
-
-    var body: some View {
-        Circle().fill(theme.accent).frame(width: 6, height: 6)
-            .opacity(beat ? 0.35 : 1)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: beat)
-            .onAppear { beat = reduceMotion == false }
-            .accessibilityHidden(true)
-    }
-}
-
 /// The mark of a row that ended: a check, a red warning triangle or a stop square.
 struct EndedMark: View {
     enum Kind { case completed, failed, stopped }

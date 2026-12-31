@@ -54,6 +54,20 @@ import Testing
     #expect(view.travelling == 0)
 }
 
+@MainActor @Test func theDotBeatsOnlyWhileItsWindowIsSeen() {
+    let view = DotView()
+    #expect(view.beating == false)
+    view.windowVisible = true
+    #expect(view.beating)
+    view.reduceMotion = true
+    #expect(view.beating == false)
+    view.reduceMotion = false
+    #expect(view.beating)
+    // a popover that closed takes the view out of its window
+    view.viewDidMoveToWindow()
+    #expect(view.beating == false)
+}
+
 @MainActor @Test func aLoopTakesNoClicks() {
     let view = GlowEdgeView()
     view.frame = NSRect(x: 0, y: 0, width: 100, height: 40)

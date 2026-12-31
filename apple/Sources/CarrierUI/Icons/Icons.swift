@@ -62,54 +62,55 @@ extension Label where Title == Text, Icon == Glyph {
 
 extension View {
     /// An icon that turns while `on`, as the SF Symbols' rotate effect did: an SVG has no symbol effects of its own. None of the four moves with Reduce Motion on.
-    public func glyphSpinning(_ on: Bool) -> some View { modifier(GlyphSpin(on: on)) }
+    public func glyphSpinning(_ on: Bool) -> some View { modifier(GlyphLoop(on: on, loop: GlyphSpin())) }
     /// An icon that bounces down while `on`.
-    public func glyphBouncing(_ on: Bool) -> some View { modifier(GlyphBounce(on: on)) }
+    public func glyphBouncing(_ on: Bool) -> some View { modifier(GlyphLoop(on: on, loop: GlyphBounce())) }
     /// An icon that gives a little kick each time `trigger` changes, as the SF Symbols' bounce did.
     public func glyphKick(_ trigger: some Equatable) -> some View { modifier(GlyphKick(trigger: trigger)) }
-    /// An icon that fades in and out while `on`. Only for something that lasts a moment: the animation does not stop while the window is hidden.
-    public func glyphPulsing(_ on: Bool) -> some View { modifier(GlyphPulse(on: on)) }
+    /// An icon that fades in and out while `on`. Only for something that lasts a moment: SwiftUI draws it, and one that lasts is a `LoopHostView`.
+    public func glyphPulsing(_ on: Bool) -> some View { modifier(GlyphLoop(on: on, loop: GlyphPulse())) }
+}
+
+/// Puts `loop` on an icon only while `on`, someone can see the window and Reduce Motion is off. It is taken off the view and not told to rest: a `repeatForever`
+/// that nobody can see, and at times one that was switched off, goes on drawing the whole window every frame.
+private struct GlyphLoop<Loop: ViewModifier>: ViewModifier {
+    let on: Bool
+    let loop: Loop
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(Viewing.self) private var viewing: Viewing?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if on, reduceMotion == false, viewing?.animates ?? true { content.modifier(loop) } else { content }
+    }
 }
 
 private struct GlyphSpin: ViewModifier {
-    let on: Bool
     @State private var turned = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let active = on && reduceMotion == false
-        content.rotationEffect(.degrees(active && turned ? 360 : 0))
-            .animation(active ? .linear(duration: 1).repeatForever(autoreverses: false) : .default, value: turned)
-            .onAppear { if active { turned = true } }
-            .onChange(of: active) { _, now in turned = now }
+        content.rotationEffect(.degrees(turned ? 360 : 0))
+            .animation(.linear(duration: 1).repeatForever(autoreverses: false), value: turned)
+            .onAppear { turned = true }
     }
 }
 
 private struct GlyphBounce: ViewModifier {
-    let on: Bool
     @State private var down = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let active = on && reduceMotion == false
-        content.offset(y: active && down ? 2 : 0)
-            .animation(active ? .easeInOut(duration: 0.5).repeatForever(autoreverses: true) : .default, value: down)
-            .onAppear { if active { down = true } }
-            .onChange(of: active) { _, now in down = now }
+        content.offset(y: down ? 2 : 0)
+            .animation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true), value: down)
+            .onAppear { down = true }
     }
 }
 
 private struct GlyphPulse: ViewModifier {
-    let on: Bool
     @State private var dim = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let active = on && reduceMotion == false
-        content.opacity(active && dim ? 0.35 : 1)
-            .animation(active ? .easeInOut(duration: 0.8).repeatForever(autoreverses: true) : .default, value: dim)
-            .onAppear { if active { dim = true } }
-            .onChange(of: active) { _, now in dim = now }
+        content.opacity(dim ? 0.35 : 1)
+            .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: dim)
+            .onAppear { dim = true }
     }
 }
 

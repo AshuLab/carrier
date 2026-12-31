@@ -18,6 +18,7 @@ final class FixtureEngine: @unchecked Sendable {
     /// Each epic as `timeline-epics.json` has them: its row (`active`, `queued`, `done` or `finished`), its `sessions`, its `reply` and the `events` of each session.
     private var epics: [[String: Any]]
     private var paused: Bool
+    private var work: DispatchSourceTimer?
     private let refuses: Bool
     private let capabilities: [String]
     var port: UInt16 { listener.port?.rawValue ?? 0 }
@@ -26,7 +27,7 @@ final class FixtureEngine: @unchecked Sendable {
 
     /// `epics` have their times as of now. `delay` is how long it takes to say hello.
     init(epics: [[String: Any]], paused: Bool = false, refuses: Bool = false, old: Bool = false, delay: TimeInterval = 0) throws {
-        (self.epics, self.paused, self.refuses) = (epics, paused, refuses)
+        (self.epics, self.paused, self.refuses) = (epics.map(Self.long), paused, refuses)
         capabilities = [
             "sessions", "events", "epic", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "resumeWithAnswer", "waitForQuota", "refreshEpic", "subscribe",
         ] + (old ? [] : ["claims"])
@@ -48,9 +49,47 @@ final class FixtureEngine: @unchecked Sendable {
         listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
         listener.start(queue: queue)
         guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
+        let work = DispatchSource.makeTimerSource(queue: queue)
+        work.schedule(deadline: .now() + 3, repeating: 3)
+        work.setEventHandler { [weak self] in self?.goOn() }
+        work.resume()
+        self.work = work
+    }
+
+    /// `epic` with the sessions at work long enough to scroll.
+    private static func long(_ epic: [String: Any]) -> [String: Any] {
+        var epic = epic
+        guard let live = epic["live"] as? [[String: Any]], var events = epic["events"] as? [String: Any] else { return epic }
+        for id in live.compactMap({ $0["executionId"] as? String }) {
+            guard var done = events[id] as? [[String: Any]], let last = done.last?["id"] as? Int else { continue }
+            done += (1...40).map { ["id": last + $0, "at": Date().epochMilliseconds, "kind": "say", "text": "Looked at part \($0) of the change."] }
+            events[id] = done
+        }
+        epic["events"] = events
+        return epic
+    }
+
+    /// The agents at work do one thing more, and whoever subscribed is told.
+    private func goOn() {
+        let told = lock.withLock { () -> [NWConnection] in
+            for at in epics.indices {
+                guard var live = epics[at]["live"] as? [[String: Any]], live.isEmpty == false, var events = epics[at]["events"] as? [String: Any] else { continue }
+                for agent in live.indices {
+                    guard let id = live[agent]["executionId"] as? String, var done = events[id] as? [[String: Any]], let last = done.last?["id"] as? Int else { continue }
+                    let (now, file) = (Date().epochMilliseconds, "src/list/page-\(done.count).ts")
+                    done.append(["id": last + 1, "at": now, "kind": "say", "text": "Reading \(file) before the next change."])
+                    events[id] = done
+                    live[agent]["last"] = ["kind": "tool_start", "text": "Read \(file)", "at": now] as [String: Any]
+                }
+                (epics[at]["live"], epics[at]["events"]) = (live, events)
+            }
+            return subscribed
+        }
+        told.forEach { say($0, ["event": "changed", "topic": "engine"]) }
     }
 
     func stop() {
+        work?.cancel()
         let connections = lock.withLock { () -> [NWConnection] in
             stopped = true
             return open

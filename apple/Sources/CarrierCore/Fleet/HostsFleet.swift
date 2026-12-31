@@ -11,6 +11,10 @@ import Observation
     private var keeper: SnapshotKeeper
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var askedSetUp = false
+    /// What is on screen of its epics.
+    @ObservationIgnored private var focus: EpicFocus?
+    /// The page that shows it: one that leaves does not stop what the next one reads.
+    @ObservationIgnored private var reader: UUID?
     /// Told when it heard something new.
     @ObservationIgnored var onHear: () -> Void = {}
     @ObservationIgnored private let configs: EngineConfigStore
@@ -39,9 +43,42 @@ import Observation
         listening = Task { [weak self] in
             for await state in states { self?.hear(state) }
         }
+        read()
+    }
+
+    /// Reads the epic a page shows, its sessions and the transcript that is open, until that page or the next one says otherwise.
+    public func show(_ focus: EpicFocus, by page: UUID) {
+        reader = page
+        read(focus)
+    }
+
+    public func hide(by page: UUID) {
+        guard reader == page else { return }
+        reader = nil
+        read(nil)
+    }
+
+    private func read(_ focus: EpicFocus?) {
+        guard focus != self.focus else { return }
+        self.focus = focus
+        epics.poller.show(focus)
+        read()
+    }
+
+    /// Whose bots the epics' agents are, from the host's settings file.
+    public func roles() async -> RoleIdentities {
+        _ = await configs.refresh(host: id, client: connection.client)
+        return RoleIdentities(config: configs.file(host: id))
+    }
+
+    private func read() {
+        let (engine, poller) = (connection.engine, epics.poller!)
+        poller.onShow = { engine.wakeTick() }
+        engine.setTick(focus == nil || listening == nil ? nil : { try poller.poll($0) })
     }
 
     func stop() {
+        connection.engine.setTick(nil)
         listening?.cancel()
         listening = nil
     }

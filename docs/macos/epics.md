@@ -4,7 +4,7 @@ An epic in the window: its timeline, its right panel, its resume card, its slice
 
 ## The timeline
 
-An epic's page is its header and its timeline, drawn from the bottom up (`CarrierCore/Epics/EpicTimeline.swift` decides the steps and every word, `Carrier/Features/Epics/EpicTimelineView.swift` draws them).
+An epic's page is its header and its timeline, drawn from the bottom up (`CarrierCore/Epics/EpicTimeline.swift` decides the steps and every word, `CarrierUI/Epics/EpicTimelineView.swift` draws them).
 What is to come is on top, each step saying what has to happen to reach it, the current step is large, and the done ones are folded to one line each with what they left, who worked and how long it took.
 A review and the fixes it asked for are one step ("Review 2", "2 changes, fixed").
 The current step says "review 2 of 5" and its time, and an epic stopped in needs-human stops at its step.
@@ -27,7 +27,7 @@ While Fleet is stopped, the step that was running is halfway (a pause on the lin
 
 ## The right panel
 
-It answers one question: how the epic is on GitHub now (`CarrierCore/Epics/EpicPanel.swift` decides every word, `Carrier/Features/Epics/EpicPanelView.swift` draws it).
+It answers one question: how the epic is on GitHub now (`CarrierCore/Epics/EpicPanel.swift` decides every word, `CarrierUI/Epics/EpicPanelView.swift` draws it).
 What happened, who did it and how long it took is the timeline's, so none of it is here.
 
 - **Pull request**: draft, open, merged, closed or not yet; its checks, with the first two that fail by name; whether it has conflicts, only while it is open; and how many files it changes.

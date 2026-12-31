@@ -1,13 +1,13 @@
-import AppKit
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
-/// The right panel of an epic: how it is on GitHub now (`epicPanel` decides every word).
-struct EpicPanelView: View {
+/// The side of an epic that is GitHub's: how it is on GitHub now (`epicPanel` decides every word).
+public struct EpicPanelView: View {
     let panel: EpicPanel
 
-    var body: some View {
+    public init(panel: EpicPanel) { self.panel = panel }
+
+    public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s22) {
                 section(Copy.epicsPanelPullRequest(), panel.state) {
@@ -54,10 +54,11 @@ struct EpicPanelView: View {
 
 private struct PanelRow: View {
     let row: EpicPanel.Row
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         if let link = row.url.flatMap(browserURL) {
-            Button { NSWorkspace.shared.open(link) } label: { content(link: true) }.buttonStyle(.plain).help(link.absoluteString)
+            Button { openURL(link) } label: { content(link: true) }.buttonStyle(.plain).help(link.absoluteString)
         } else {
             content(link: false).accessibilityElement(children: .combine)
         }

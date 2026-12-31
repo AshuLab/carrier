@@ -37140,6 +37140,62 @@ export function phoneFleetFailed(locale: string, args: { name: string }): string
   }
 }
 
+export function phoneFleetAwayTitle(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " has it and isn't answering";
+    case 'es': return args.name + " lo tiene y no responde";
+  }
+}
+
+export function phoneFleetAwayLine(locale: string, args: { ago: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "What you see is from " + args.ago + ".";
+    case 'es': return "Lo que ves es de " + args.ago + ".";
+  }
+}
+
+export function phoneFleetAwayGoesOn(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It may still be working. If that host was turned off, it goes on when it is back.";
+    case 'es': return "Puede que siga trabajando. Si ese host se apagó, continúa cuando vuelva.";
+  }
+}
+
+export function phoneFleetGoneTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No longer in Fleet";
+    case 'es': return "Ya no está en Fleet";
+  }
+}
+
+export function phoneFleetGoneLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No host has this epic now. Its issue on GitHub says what became of it.";
+    case 'es': return "Ningún host tiene este epic ahora. Su issue en GitHub dice qué pasó.";
+  }
+}
+
+export function phoneFleetOpenIssue(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open the issue";
+    case 'es': return "Abrir el issue";
+  }
+}
+
+export function phoneFleetOnGitHub(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "On GitHub";
+    case 'es': return "En GitHub";
+  }
+}
+
+export function phoneFleetSessionAway(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " isn't answering. The transcript can be read when it is back.";
+    case 'es': return args.name + " no responde. La transcripción se puede leer cuando vuelva.";
+  }
+}
+
 export function phoneMenuEpics(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
     case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic running", "other": formatNumber(locale, args.count) + " epics running" });

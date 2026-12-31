@@ -298,10 +298,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         let wasLooking = PollPace.shared.looking
         defer {
             // the window's list is read at once when it comes back in sight, not at the end of the pause
-            if wasLooking == false, PollPace.shared.looking {
-                MainActor.assumeIsolated { HostConnections.shared.refreshSessions() }
-                EngineLink.shared.refresh()
-            }
+            if wasLooking == false, PollPace.shared.looking { MainActor.assumeIsolated { HostConnections.shared.refreshSessions(); EngineLink.shared.refresh() } }
         }
         MainActor.assumeIsolated {
             Viewing.shared.update(

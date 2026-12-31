@@ -13,7 +13,6 @@ struct FleetScreen: View {
     @State private var showsFinished = false
     /// What could not be done, for the toast.
     @State private var failure: String?
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -21,8 +20,22 @@ struct FleetScreen: View {
             TimelineView(.everyMinute) { screen(servers.fleet.list(only: only, now: $0.date)) }
                 .modifier(pages)
                 .chatDestinations(servers: servers, list: list)
+                .epicDestinations(servers: servers, path: $path)
         }
         .opensChats($path)
+        .task { await openFixtureEpic() }
+    }
+
+    /// Fixture mode only: the epic `--fixture-epic` names, once its host said it has it.
+    private func openFixtureEpic() async {
+        guard servers.fixtureMode, path.isEmpty, let issue = servers.script.epic else { return }
+        func find() -> EpicRef? { servers.fleet.list().groups.flatMap(\.rows).first { $0.epic.issue == issue }?.epic }
+        while find() == nil, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+        guard let epic = find() else { return }
+        path.append(epic)
+        guard servers.script.epicAgent, let host = servers.fleet.host(epic.host) else { return }
+        while host.epics.data[epic]?.sessions == nil, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
+        if let agent = host.epics.data[epic]?.sessions?.sessions.first { path.append(EpicAgentRoute(epic: epic, agent: agent.executionId)) }
     }
 
     private func screen(_ fleet: FleetList) -> some View {
@@ -61,7 +74,7 @@ struct FleetScreen: View {
     }
 
     private func rows(_ group: FleetList.Group) -> some View {
-        ForEach(group.rows) { row in FleetRowView(row: row) { open(row) } }
+        ForEach(group.rows) { row in FleetRowView(row: row) { path.append(row.epic) } }
     }
 
     @ViewBuilder private func page(_ fleet: FleetList) -> some View {
@@ -85,10 +98,6 @@ struct FleetScreen: View {
     }
 
     private func whole(_ page: EmptyStateView) -> some View { Section { page.frame(maxWidth: .infinity) }.listRowBackground(Color.clear) }
-
-    private func open(_ row: FleetRow) {
-        if let url = URL(string: "https://github.com/\(row.epic.repo)/issues/\(row.epic.issue)") { openURL(url) }
-    }
 
     private func resume(_ id: String) {
         guard let host = servers.fleet.host(id) else { return }

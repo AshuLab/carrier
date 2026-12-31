@@ -22101,6 +22101,38 @@ public enum Copy {
         String(localized: "phoneFleetFailed \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneFleetAwayTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetAwayTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetAwayLine(ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetAwayLine \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetAwayGoesOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetAwayGoesOn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetGoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetGoneTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetGoneLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetGoneLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetOpenIssue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetOpenIssue", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetOnGitHub(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetOnGitHub", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetSessionAway(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetSessionAway \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneMenuEpics(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneMenuEpics \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }

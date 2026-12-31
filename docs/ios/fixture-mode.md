@@ -24,6 +24,7 @@ The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneSe
 - Mac Studio and Work Mac run Fleet: `FixtureEngine` answers behind their gateways from `Fixtures/fleet.json`, epics in every state in the shape of `apple/Tests/Fixtures/timeline-epics.json`, with their times moved to the launch.
   What is done to them (pause, resume, an answer) stays until the app closes.
   `--fixture-fleet <idle|none|paused|stopped|repo|old|connecting>` shows one case: nothing to do, no Fleet anywhere, the first host paused or refused a repository, the second one stopping 4 seconds in, too old for claims or still connecting.
+  `--fixture-epic <issue>` opens the page of that epic, and `--fixture-epic-agent` the session of its newest agent over it; the agents of the running ones do one thing more every 3 seconds.
 - `--fixture-no-projects` leaves every host with no project.
 - `--fixture-open call` shows a call with no sound and no host, walking through what it does; `--fixture-call <joining|hearing|thinking|speaking|asking|muted|stopped>` stays on one, `--fixture-call-words` shows what is said and `--fixture-call-write` the message box.
 - `--fixture-project-page <name>` opens the Projects tab on that project's page (the first project of that name), `--fixture-project-sessions` goes on into the list of its sessions and `--fixture-project-at disk` scrolls the page to Worktrees and disk, with no tapping.

@@ -31,3 +31,20 @@ Why the app joins them and no host knows another: [ADR 0128](../adr/app/0128-the
 - Hosts still connecting are named in a quiet line while the others show.
 
 A pull asks every host that runs Fleet to look at GitHub now.
+
+## An epic's page
+
+`EpicScreen` (`ios/Carrier/Fleet/EpicScreen.swift`) draws the Mac's own timeline, header and GitHub's side, which live in `CarrierUI/Epics`; what they say is decided in `CarrierCore/Epics`.
+
+- A row opens it by host, repository and issue (`EpicRef`), and `FleetEpic.page` finds who has it now: its host while that one has it past the queue, else whoever took it.
+  So an epic that another host takes from the queue goes on in the same page, with that host's name.
+  One that no host has any more says so, with a button to its issue.
+- With its host away the page shows what was kept, with nothing at work, and a notice says since when and that it may go on; with Fleet stopped there it is drawn as the Mac draws it, and the notice says to start it on that host.
+- The page on screen is what is read of its host (`HostFleet.show`): the epic, its sessions, and the events of the session that is open.
+  A page that leaves does not stop what the next one reads, and nothing is read in the background.
+- A done review opens on what it asked for and how each thing was settled (`FindingsCardView`), under who worked in it.
+- GitHub's side is a sheet behind the button of the bar.
+
+An agent opens its session (`EpicAgentScreen`), read only: the runs of `AgentSession` oldest first, a running one from its end, which it follows unless the person scrolled up, and a slice opens the work of its subagent.
+The whole transcript is read page by page from its start, so there is no older part to ask for.
+What is not in memory of a host that does not answer, or has Fleet stopped, is said in one line.

@@ -23,7 +23,7 @@ public func createFleetConfig(_ request: CreateEngineConfig, on host: SessionsHo
         return fleetCreateOutcome(refusal)
     } catch {
         // a host that is not there or does not answer in time is expected; anything else is not
-        if case ControlError.closed = error {} else if case ControlError.timeout = error {} else {
+        if (error as? ControlError)?.isNoAnswer != true {
             FileHandle.standardError.write(Data("carrier: creating engine.json failed: \(error)\n".utf8))
         }
         return .failed(ConversationModel.refusal(error))

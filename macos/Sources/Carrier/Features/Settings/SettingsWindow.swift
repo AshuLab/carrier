@@ -49,13 +49,18 @@ import SwiftUI
     private func remember() { AppPreferences().lastSettingsPage = page }
 }
 
-/// The one Settings window: made the first time it is asked for and kept, so it comes back where it was (its place, its size, its page).
+/// The one Settings window: made the first time it is asked for and kept, so it comes back where it was (its place, its size, its page and what was typed and not saved).
+/// A kept window goes on running its content when it is closed: `viewing` tells its pages whether someone can see it, for what repeats.
 @MainActor final class SettingsWindowController: NSObject, NSWindowDelegate {
     static let shared = SettingsWindowController()
     /// The smallest the content can be made: the split view's sidebar and a page that still reads. `contentMinSize` is not enough, the hosted split view lets the window go below it.
     static let minContent = NSSize(width: 950, height: 480)
     private(set) var window: NSWindow?
     private let navigator = SettingsNavigator()
+    private let viewing = Viewing()
+    /// Not `PollPace.shared`: the pace of the app is the main window's.
+    private let pace = PollPace()
+    private var watch: WindowVisibility?
 
     var isShown: Bool { window?.isVisible == true }
 
@@ -66,12 +71,14 @@ import SwiftUI
         self.window = window
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+        // watched again each time: it says the state now, whatever the closing left
+        watch = WindowVisibility(window) { [viewing, pace] in viewing.update(appActive: false, windowShown: $0, asleep: false, lowPower: false, pace: pace) }
     }
 
     func close() { window?.close() }
 
     private func makeWindow(model: PanelModel, over parent: NSWindow?) -> NSWindow {
-        let host = NSHostingController(rootView: SettingsRoot(model: model, navigator: navigator).themed())
+        let host = NSHostingController(rootView: SettingsRoot(model: model, navigator: navigator).themed().environment(viewing))
         // the split view's title and toolbar go to the window, and its content does not size it (as the main window's)
         host.sceneBridgingOptions = .all
         host.sizingOptions = []

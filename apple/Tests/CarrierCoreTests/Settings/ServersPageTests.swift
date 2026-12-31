@@ -142,7 +142,7 @@ private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0",
     #expect(hostReach(failedWith: ControlError.remote(.serverUnauthorized)) == .refused)
     #expect(hostReach(failedWith: ControlError.remote(.serverServiceDown)) == .sessionsDown)
     #expect(hostReach(failedWith: ControlError.remote(.serverBlocked)) == .blocked)
-    #expect(hostReach(failedWith: ControlError.timeout) == .unreachable && hostReach(failedWith: ControlError.closed) == .unreachable)
+    #expect(hostReach(failedWith: ControlError.timeout) == .unreachable && hostReach(failedWith: ControlError.closed) == .unreachable && hostReach(failedWith: ControlError.unanswered) == .unreachable)
 }
 
 @Test func aServerAddedIsEditedByNameAddressIconAndTokenAndStaysWhereItWas() throws {

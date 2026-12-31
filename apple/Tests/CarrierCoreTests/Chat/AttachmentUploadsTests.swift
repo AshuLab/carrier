@@ -275,6 +275,28 @@ private actor Gate {
     #expect(rig.box.files.last == history)
 }
 
+@MainActor @Test func anUploadLeftBehindThatFailsLateDoesNotTouchTheOneThatTookItsPlace() async throws {
+    let rig = try Rig()
+    defer { try? FileManager.default.removeItem(at: rig.folder) }
+    let gate = Gate()
+    let ended = LockedFlag()
+    rig.host.script = { _, _ in
+        await gate.wait()
+        defer { ended.set() }
+        throw ControlError.closed
+    }
+    rig.uploads.attach([try rig.file("a.txt")])
+    for _ in 0..<1000 where rig.host.uploads.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    let old = rig.host
+    rig.current.host = rig.other
+    rig.uploads.moved(from: old)
+    await rig.uploads.settled()
+    await gate.release()
+    for _ in 0..<1000 where ended.value == false { try await Task.sleep(for: .milliseconds(10)) }
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(rig.box.files.first?.problem == nil && rig.box.files.first?.copy != nil)
+}
+
 @MainActor @Test func aCopyTheHostMayHaveSweptIsUploadedAgainBeforeTheSendAndTheSendWaits() async throws {
     let rig = try Rig()
     defer { try? FileManager.default.removeItem(at: rig.folder) }
@@ -531,4 +553,148 @@ private func size(of data: Data) throws -> (Int, Int) {
     #expect(symbol("/a/IMG_1.MOV") == "film" && symbol("/a/b.mp4") == "film")
     #expect(symbol("/a/b.pdf") == "doc.richtext" && symbol("/a/b.zip") == "doc.zipper" && symbol("/a/b.jpg") == "photo")
     #expect(symbol("/a/b.docx") == "doc" && symbol("/a/b") == "doc")
+}
+
+// MARK: over the kept connection of a remote host
+
+private func remoteClient(_ remote: RemoteHostServer) throws -> SessionsClient {
+    let url = try #require(URL(string: "\(remote.url)/sessions"))
+    return SessionsClient(address: { .webSocket(url: url, token: "") })
+}
+
+@Test func filesGoOverTheConnectionTheAppAlreadyHasOneAtATime() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.47.0"))
+    defer { remote.stop() }
+    let client = try remoteClient(remote)
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    _ = try await client.list(archived: false)
+    let open = Seen()
+    try await withThrowingTaskGroup(of: Void.self) { group in
+        for at in 0..<6 {
+            let url = folder.appendingPathComponent("\(at).zip")
+            try Data(count: attachmentChunkBytes + at).write(to: url)
+            group.addTask {
+                let done = try await client.uploadAttachment(url) { _ in
+                    open.add(Int64((try? FileManager.default.contentsOfDirectory(atPath: remote.pending).filter { $0.hasSuffix(".part") }.count) ?? 0))
+                }
+                #expect(FileManager.default.contents(atPath: done.path)?.count == attachmentChunkBytes + at)
+            }
+        }
+        try await group.waitForAll()
+    }
+    #expect(remote.accepted == 1 && remote.closed == 0)
+    #expect(open.all.allSatisfy { $0 <= 1 })
+}
+
+@Test func anUploadThatIsCancelledOrCannotBeReadLeavesTheConnectionOpenAndNothingOnTheHost() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.47.0"))
+    defer { remote.stop() }
+    let client = try remoteClient(remote)
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let url = folder.appendingPathComponent("big.zip")
+    try Data(count: attachmentChunkBytes * 40).write(to: url)
+    let (started, starting) = AsyncStream.makeStream(of: Void.self)
+    let upload = Task { try await client.uploadAttachment(url) { _ in starting.finish() } }
+    for await _ in started {}
+    upload.cancel()
+    await #expect(throws: CancellationError.self) { try await upload.value }
+    await #expect(throws: CocoaError.self) { try await client.uploadAttachment(folder.appendingPathComponent("gone.zip")) { _ in } }
+    for _ in 0..<1000 where try FileManager.default.contentsOfDirectory(atPath: remote.pending).isEmpty == false { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: remote.pending).isEmpty)
+    _ = try await client.list(archived: false)
+    #expect(remote.accepted == 1 && remote.closed == 0)
+}
+
+/// A remote host the app is connected to, and files to send it.
+private struct RemoteRig {
+    let remote: RemoteHostServer
+    let client: SessionsClient
+    let folder: URL
+
+    init() async throws {
+        remote = try RemoteHostServer(.serving(version: "0.47.0"))
+        client = try remoteClient(remote)
+        folder = try temporaryFolder()
+        _ = try await client.list(archived: false)
+    }
+
+    func file(_ name: String, chunks: Int) throws -> URL {
+        let url = folder.appendingPathComponent(name)
+        try Data((0..<(attachmentChunkBytes * chunks)).map { UInt8(truncatingIfNeeded: $0 &* 31) }).write(to: url)
+        return url
+    }
+
+    func within(_ condition: () async -> Bool) async throws {
+        for _ in 0..<1000 where await condition() == false { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    var kept: [String] { (try? FileManager.default.contentsOfDirectory(atPath: remote.pending)) ?? [] }
+
+    func stop() {
+        remote.stop()
+        try? FileManager.default.removeItem(at: folder)
+    }
+}
+
+@Test func aFileWhoseConnectionBreaksHalfwayGoesAgainFromItsStart() async throws {
+    let rig = try await RemoteRig()
+    defer { rig.stop() }
+    rig.remote.setUploads(dropAtChunk: 3)
+    let url = try rig.file("a.zip", chunks: 4)
+    let seen = Seen()
+    let done = try await rig.client.uploadAttachment(url) { seen.add($0) }
+    #expect(try Data(contentsOf: URL(fileURLWithPath: done.path)) == Data(contentsOf: url))
+    let chunk = Int64(attachmentChunkBytes)
+    #expect(seen.all == [chunk, chunk * 2, chunk, chunk * 2, chunk * 3, chunk * 4] && rig.remote.accepted == 2)
+}
+
+@Test func anUploadCancelledWhileTheHostBeginsItIsTakenAway() async throws {
+    let rig = try await RemoteRig()
+    defer { rig.stop() }
+    rig.remote.setUploads(delay: 0.3)
+    let url = try rig.file("a.zip", chunks: 2)
+    let upload = Task { try await rig.client.uploadAttachment(url) { _ in } }
+    try await rig.within { rig.remote.asks("beginAttachment") == 1 }
+    upload.cancel()
+    await #expect(throws: CancellationError.self) { try await upload.value }
+    try await rig.within { rig.kept.isEmpty }
+    #expect(rig.kept.isEmpty && rig.remote.asks("putAttachmentChunk") == 0 && rig.remote.accepted == 1)
+}
+
+@Test func aFileThatWaitsItsTurnIsNotSentWhenItIsCancelledOrItsHostIsLetGo() async throws {
+    let rig = try await RemoteRig()
+    defer { rig.stop() }
+    rig.remote.setUploads(delay: 0.05)
+    let (first, second) = (try rig.file("a.zip", chunks: 200), try rig.file("b.zip", chunks: 1))
+    let link = rig.client.link
+    let running = Task { try await rig.client.uploadAttachment(first) { _ in } }
+    try await rig.within { rig.remote.asks("putAttachmentChunk") > 0 }
+    let cancelled = Task { try await rig.client.uploadAttachment(second) { _ in } }
+    let left = Task { try await rig.client.uploadAttachment(second) { _ in } }
+    try await rig.within { await link.uploads.waiting.count == 2 }
+    cancelled.cancel()
+    await link.letGo()
+    await #expect(throws: ControlError.closed) { try await running.value }
+    await #expect(throws: CancellationError.self) { try await cancelled.value }
+    await #expect(throws: ControlError.closed) { try await left.value }
+    #expect(rig.remote.asks("beginAttachment") == 1 && rig.remote.accepted == 1)
+}
+
+@Test func twoSlowReadsDuringAnUploadThatGoesOnDoNotEndItsConnection() async throws {
+    let rig = try await RemoteRig()
+    defer { rig.stop() }
+    rig.remote.setUploads(delay: 0.02)
+    let url = try rig.file("a.zip", chunks: 60)
+    let link = rig.client.link
+    let seen = Seen()
+    let upload = Task { try await rig.client.uploadAttachment(url) { seen.add($0) } }
+    for _ in 0..<2 {
+        await #expect(throws: ControlError.timeout) { let _: AnyReply = try await link.read("stall", timeout: 0.1) }
+        let before = seen.all.count
+        try await rig.within { seen.all.count >= before + 2 }
+    }
+    _ = try await upload.value
+    #expect(seen.all.count == 60 && rig.remote.accepted == 1)
 }

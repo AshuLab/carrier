@@ -36,6 +36,7 @@ private struct TestRow: View {
         ids = (0..<count).map { "r\($0)" }
         for (index, id) in ids.enumerated() { heights.of[id] = 40 + CGFloat((index * 97) % 300) }
         let heights = heights
+        list.reducesMotion = { false }
         list.surroundings.width = 500
         list.surroundings.content = { AnyView(TestRow(id: $0.id, heights: heights)) }
         list.geometry.gap = 12
@@ -84,9 +85,11 @@ private struct TestRow: View {
     }
 
     /// Every row of the screen is drawn, at its own height and one under the other.
-    var isWhole: Bool {
+    var isWhole: Bool { isWhole(but: nil) }
+    func isWhole(but other: String?) -> Bool {
         let rows = list.geometry.rows(from: list.offset, to: list.offset + list.contentView.bounds.height).map { list.geometry.ids[$0] }
         return rows.isEmpty == false && rows.allSatisfy { id in
+            if id == other { return true }
             guard let host = list.hosts[id] else { return false }
             return abs(host.frame.height - (heights.of[id] ?? 60)) < 1 && abs(host.frame.minY - (list.geometry.top(of: id) ?? -1)) < 1
         }
@@ -385,7 +388,8 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
             frames.insert(Int(above.frame.height))
             worst = max(worst, abs(top - (above.frame.maxY - rig.list.offset + 12)))
         }
-        #expect(worst < 2 && frames.count > 2, "off by \(worst)")
+        // the first step slides, by as much as it grew in that frame: less than the gap, so no row is covered
+        #expect(worst < rig.list.geometry.gap && frames.count > 2, "off by \(worst)")
     }
 
     /// A card, open, with `steps` calls: at work on the last one, or done.
@@ -420,8 +424,38 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
                 least = min(least, card.frame.height)
                 worst = max(worst, abs(top + card.frame.height + 12 - under))
             }
-            #expect(worst < 5 && least > was - 5, "\(steps) steps, live \(live): off by \(worst), from \(was) down to \(least)")
+            // the first step slides, as in an unfold
+            #expect(worst < rig.list.geometry.gap && least > was - 5, "\(steps) steps, live \(live): off by \(worst), from \(was) down to \(least)")
         }
+    }
+
+    /// The names of the views a host holds, for what a card draws only in one of its states.
+    private func views(in view: NSView) -> [String] { [String(describing: type(of: view))] + view.subviews.flatMap { views(in: $0) } }
+
+    @Test func theRunThatTakesThePlaceOfThinkingGoesOnInItsCard() async throws {
+        let rig = opened(5)
+        let model = ConversationModel(hosts: { _ in nil }, key: SessionKey(thisMac: "a1000000-0000-4000-8000-000000000001"))
+        rig.list.surroundings.content = { entry in
+            entry.isWork ? AnyView(FeedEntryView(entry: entry, model: model, cancelPreparation: {})) : AnyView(TestRow(id: entry.id, heights: rig.heights))
+        }
+        let thinking = FeedEntry(id: FeedItem.thinkingId, content: .row(FeedRowContent(
+            row: .tools(id: FeedItem.thinkingId, ToolGroup(calls: [])), time: nil, summary: nil, pinned: false, agent: "", host: "", commands: [], offersWayOut: false, work: WorkState(live: true, waiting: false, since: 1000), forkAt: nil, mention: nil)))
+        let before = rig.ids.map { Rig.entry($0) }
+        rig.list.update(before + [thinking], opensAt: nil)
+        rig.settle()
+        let host = try #require(rig.list.hosts[FeedItem.thinkingId])
+        let glow = try #require(views(in: host).first { $0.contains("Glow") })
+        rig.list.update(before + [card(1, live: false), Rig.entry("answer")], opensAt: nil)
+        rig.settle()
+        #expect(rig.list.hosts["card"] === host && rig.list.hosts[FeedItem.thinkingId] == nil && host.superview != nil)
+        // the glow is still there to fade, which a card made already ended never has
+        #expect(views(in: host).contains(glow))
+        #expect(rig.isWhole(but: "card") && abs(rig.fromEnd) < 1)
+        // a height that comes later is the run's
+        #expect(rig.list.geometry.isMeasured("card") && host.rootView.entry.id == "card")
+        try await Task.sleep(for: .seconds(1))
+        rig.settle()
+        #expect(views(in: host).contains(glow) == false)
     }
 
     @Test(displayAwake) func olderRowsAreNotDrawnOverTheOneThePersonReads() throws {
@@ -455,6 +489,25 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
         var seen: [CGFloat] = []
         watch(rig, for: 0.4) { if let top = rig.drawn("r1") { seen.append(top - was) } }
         #expect(seen.contains { $0 > 10 && $0 < 190 } && abs((seen.last ?? 0) - 200) < 1, "\(seen)")
+    }
+
+    @Test(displayAwake) func withReduceMotionTheRowsAreWhereTheyGoAtOnce() throws {
+        let rig = opened(20)
+        rig.list.reducesMotion = { true }
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        rig.scroll(by: -300)
+        rig.list.go(to: .end)
+        #expect(rig.list.glide == nil && abs(rig.fromEnd) < 1)
+        rig.ids.append("new")
+        rig.heights.of["new"] = 250
+        rig.list.update(rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        CATransaction.flush()
+        for id in ["r19", "new"] {
+            let host = try #require(rig.list.hosts[id])
+            let drawn = try #require(rig.drawn(id))
+            #expect(abs(drawn - (host.frame.minY - rig.list.offset)) < 1 && (host.layer?.presentation()?.opacity ?? 1) == 1, "\(id)")
+        }
     }
 
     @Test(displayAwake) func aNewRowComesInUnderTheLastOneAndNotOverIt() throws {

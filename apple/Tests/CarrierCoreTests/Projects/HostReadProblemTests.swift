@@ -10,6 +10,8 @@ private func problem(_ error: Error) -> HostReadProblem { HostReadProblem.readin
     #expect(problem(ControlError.remote(.hostNotAnswering)).kind == .notAnswering)
     #expect(problem(ControlError.closed).kind == .notAnswering)
     #expect(problem(ControlError.timeout).kind == .notAnswering)
+    #expect(problem(ControlError.unanswered) == HostReadProblem(kind: .notAnswering, text: Refusal.serverUnanswered.shown(bundle: english.bundle, locale: english.locale)))
+    #expect(FilesProblem.reading(ControlError.unanswered, atRoot: false) == .hostDown)
     #expect(problem(ControlError.remote(.hostNotAnswering)).text == Refusal.hostNotAnswering.shown(bundle: english.bundle, locale: english.locale))
 }
 

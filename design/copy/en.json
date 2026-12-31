@@ -517,6 +517,7 @@
   "text.app.server.noService": "The server has no such service. It may be older than this app.",
   "text.app.server.blocked": "This server blocked this device.",
   "text.app.server.serviceDown": "The server is up but that service is not running on it.",
+  "text.app.server.unanswered": "The server could not check with Tailscale that this device is yours. Try again in a moment.",
   "text.app.server.unauthorized": "The server did not accept the token. Check it in the server's settings.",
   "text.app.session.commandQueues": "A command cannot wait with another message; send or remove the queued one first",
   "text.app.session.folderGone": "Its folder was deleted, so it cannot go on",

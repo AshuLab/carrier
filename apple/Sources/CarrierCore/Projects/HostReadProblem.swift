@@ -24,7 +24,8 @@ public struct HostReadProblem: Equatable, Sendable {
             }
             return HostReadProblem(kind: .refused, text: refusal.shown(bundle: bundle, locale: locale))
         }
-        return HostReadProblem(kind: .notAnswering, text: Refusal.hostNotAnswering.shown(bundle: bundle, locale: locale))
+        let words: Refusal = error as? ControlError == .unanswered ? .serverUnanswered : .hostNotAnswering
+        return HostReadProblem(kind: .notAnswering, text: words.shown(bundle: bundle, locale: locale))
     }
 
     /// A host the host menu already says cannot be reached (its row's `tone` is `.bad`): `detail` is the reason that row gives, and it is not asked.

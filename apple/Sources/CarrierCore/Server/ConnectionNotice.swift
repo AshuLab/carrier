@@ -116,7 +116,7 @@ func downSince(_ held: Date?, reach: HostReach, now: Date) -> Date? {
 func isConnectionFailure(_ error: any Error) -> Bool {
     guard let error = error as? ControlError else { return false }
     switch error {
-    case .closed, .timeout: return true
+    case .closed, .timeout, .unanswered: return true
     case .badLine: return false
     case .remote(let refusal): return refusal.isConnection
     }

@@ -572,6 +572,10 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     #expect(await actions.clear([key("a"), key("b")]) == "Deleted 0 of 2 archived sessions. The sessions service is not answering")
     #expect(host.changes == ["delete a"])
+    // the same for one that cannot say whose device this is
+    host.refuse["a"] = ControlError.unanswered
+    _ = await actions.clear([key("a"), key("b")])
+    #expect(host.changes == ["delete a", "delete a"])
 }
 
 // The real client against the fixture host.

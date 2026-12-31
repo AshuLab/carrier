@@ -96,7 +96,7 @@ public final class WebSocketTransport: Transport, @unchecked Sendable {
         case 401: return ControlError.remote(.serverUnauthorized)
         case 403 where answer?.saysBlocked == true: return ControlError.remote(.serverBlocked)
         case 404: return ControlError.remote(.serverHasNoService)
-        case 503 where answer?.saysUnanswered == true: return ControlError.closed
+        case 503 where answer?.saysUnanswered == true: return ControlError.unanswered
         case 503: return ControlError.remote(.serverServiceDown)
         default: return ControlError.closed
         }

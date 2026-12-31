@@ -103,7 +103,9 @@ private func heard(_ home: Home, _ snapshot: PanelSnapshot) -> SnapshotKeeper {
     var snapshot = try fixture("snapshot.json")
     snapshot.epics[0].needsHumanOptions = [.init(title: "a", detail: "secret")]
     snapshot.epics[0].positions = .init(reviewer: .init(slot: "reviewer", name: nil, blockers: ["secret"]), author: nil, more: nil)
+    (snapshot.epics[0].needsHumanReason, snapshot.epics[0].needsHumanCode, snapshot.epics[0].needsHumanParams) = ("secret-reason", "epic.stop.agentNeedsHuman", ["reason": .string("secret-reason")])
     _ = heard(home, snapshot)
     let read = try #require(SnapshotKeeper(places: home.places).kept)
     #expect(read.epics[0].needsHumanOptions == nil && read.epics[0].positions == nil)
+    #expect(try String(contentsOfFile: home.places.fleetSnapshot, encoding: .utf8).contains("secret") == false)
 }

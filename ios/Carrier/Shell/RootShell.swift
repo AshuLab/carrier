@@ -53,6 +53,8 @@ struct RootShell: View {
         let place: PhoneTab
         let tab: PhoneTab
         let kept: NavigationPath
+        /// Settings under one of its pages, which had it as its root beside the sidebar.
+        var under: NavigationPath?
     }
 
     /// The sheet that picks where a new session runs, with the picker it lists.
@@ -240,7 +242,7 @@ struct RootShell: View {
             .environment(\.sideMenu, SideMenuOpener(attention: serverProblem) { menuOpen = true })
         }
         .keptPermissionsAlert()
-        .onChange(of: over.map { stack($0.tab).wrappedValue.isEmpty }) { _, left in if left == true { over = nil } }
+        .onChange(of: over.map { stack($0.tab).wrappedValue.isEmpty }) { _, left in if left == true { leftPage() } }
     }
 
     private func pages(_ path: Binding<NavigationPath>) -> MenuPages { MenuPages(servers: servers, list: list, picker: picker, checks: checks, path: path) }
@@ -253,6 +255,16 @@ struct RootShell: View {
             stack(on).wrappedValue = path
         }
         menuOpen = false
+    }
+
+    /// The person went back from a page of the side menu: what it was over comes back.
+    private func leftPage() {
+        guard let page = over else { return }
+        still {
+            over?.under = nil
+            if page.under == nil { over = nil }
+            stack(page.tab).wrappedValue = page.under ?? page.kept
+        }
     }
 
     /// Remote Hosts and Settings are beside the sidebar on a wide screen and over a tab on a narrow one, so as the screen changes their page moves with what it is showing.
@@ -274,7 +286,7 @@ struct RootShell: View {
             still {
                 tab = .sessions
                 guard path.isEmpty == false else { return }
-                over = MenuPage(place: place, tab: .sessions, kept: sessionsPath)
+                over = MenuPage(place: place, tab: .sessions, kept: sessionsPath, under: place == .settings && settingsPath.isEmpty == false ? NavigationPath([SettingsHome()]) : nil)
                 sessionsPath = path
             }
         }

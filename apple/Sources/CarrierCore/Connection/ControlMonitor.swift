@@ -43,7 +43,7 @@ public enum ConnectionState: Equatable, Sendable {
 }
 
 /// Keeps the state of Carrier current: asks for the snapshot when the engine says something changed and every `safety` seconds, or every `pollInterval` when the engine says nothing or there is no `wake`, tries to connect again
-/// every `retryInterval` while not. A notice is read at once unless the last read was less than the poll's wait ago, so an engine at work is read no more often than one that says nothing. `wake` cuts `wait` short. `address` is asked at each attempt, so a changed config file is followed. `run()` blocks, so it belongs on its own thread; `onChange` is called from it, once per
+/// every `retryInterval` while not, twice as long after each try that read nothing up to `retryCap`. A notice is read at once unless the last read was less than the poll's wait ago, so an engine at work is read no more often than one that says nothing. `wake` cuts `wait` short. `address` is asked at each attempt, so a changed config file is followed. `run()` blocks, so it belongs on its own thread; `onChange` is called from it, once per
 /// poll or attempt. `tick` is called after each snapshot on the same connection (the epic view's requests go there); a monitor that is not to
 /// `readsSnapshot` only ticks (`EngineLink`'s second connection, for the epic view, which the engine answers in order with the snapshots of its own). `wait` is how it sleeps: it returns false to end `run()`.
 public final class ControlMonitor {
@@ -52,6 +52,9 @@ public final class ControlMonitor {
     /// When set, how long to wait before the next snapshot, asked each time (the app's `PollPace`); `pollInterval` otherwise.
     private let pollEvery: (() -> TimeInterval)?
     private let retryInterval: TimeInterval
+    private let retryCap: () -> TimeInterval
+    /// Tries in a row that read nothing.
+    private var failures = 0
     private let wait: (TimeInterval) -> Bool
     private let wake: (() -> Void)?
     private let safety: () -> TimeInterval
@@ -77,6 +80,7 @@ public final class ControlMonitor {
         pollInterval: TimeInterval = 1,
         pollEvery: (() -> TimeInterval)? = nil,
         retryInterval: TimeInterval = 3,
+        retryCap: @escaping () -> TimeInterval = { 0 },
         wait: @escaping (TimeInterval) -> Bool,
         wake: (() -> Void)? = nil,
         safety: @escaping () -> TimeInterval = { PollPace.safetySeconds(looking: PollPace.shared.looking) },
@@ -89,6 +93,7 @@ public final class ControlMonitor {
         self.pollInterval = pollInterval
         self.pollEvery = pollEvery
         self.retryInterval = retryInterval
+        self.retryCap = retryCap
         self.wait = wait
         self.wake = wake
         self.safety = safety
@@ -101,8 +106,9 @@ public final class ControlMonitor {
     public func run() {
         var carriesOn = true
         repeat {
+            failures += 1
             carriesOn = autoreleasepool { connectAndPoll() }
-        } while carriesOn && wait(retryInterval)
+        } while carriesOn && wait(max(retryInterval, min(retryCap(), retryInterval * pow(2, Double(min(failures, 10) - 1)))))
     }
 
     /// One try: connect, then poll until the connection ends. Its own pool frees what a try that ends at once leaves (the hello of an
@@ -138,6 +144,7 @@ public final class ControlMonitor {
                     try tick(client)
                 }
                 hasRead = true
+                failures = 1
                 if try rest(client, pushes: pushes, since: readAt) == false { return false }
             }
         } catch let error as SnapshotError {

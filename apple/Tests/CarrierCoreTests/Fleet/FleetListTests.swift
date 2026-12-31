@@ -53,6 +53,13 @@ extension FleetList {
     fileprivate func issues(_ section: FleetSection) -> [Int] { rows(section).map(\.epic.issue) }
 }
 
+@Test func aHostThatIsStoppingDoesNotCountAmongTheOnesToAnswer() {
+    var stopping = snapshot([epic(1, kind: "agent_needs_human")])
+    #expect(list(studio(.running(stopping))).waiting == 1)
+    stopping.stopping = true
+    #expect(list(studio(.running(stopping))).waiting == 0)
+}
+
 @Test func theSectionsAreInOrderWithTheEmptyOnesLeftOut() {
     let one = snapshot([epic(1), epic(2, kind: "timeout", stopped: 9)], queue: [queued(3, ago: 4)], done: [ready(4, ago: 8)])
     let two = snapshot([epic(5), epic(6, kind: "agent_needs_human", stopped: 2)], queue: [queued(3, ago: 6), queued(7, ago: 9)], done: [ready(8, ago: 1)], finished: [ended(9, ago: 3, merged: true)])

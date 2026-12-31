@@ -11,6 +11,12 @@ import Observation
     private var keeper: SnapshotKeeper
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var askedSetUp = false
+    /// It said something since it was last listened to.
+    @ObservationIgnored private var heard = false
+    /// How far its clock is ahead of this device's, in milliseconds: what is compared with its times is told in them.
+    @ObservationIgnored private var ahead = 0
+    /// How long what it said before a pause passes for what it says now.
+    @ObservationIgnored var patience: Duration = .seconds(2)
     /// What is on screen of its epics.
     @ObservationIgnored private var focus: EpicFocus?
     /// The page that shows it: one that leaves does not stop what the next one reads.
@@ -41,12 +47,27 @@ import Observation
 
     func start() {
         guard listening == nil else { return }
+        heard = false
+        if case .running? = state { doubt() }
         let states = connection.engine.states()
         listening = Task { [weak self] in
             for await state in states { self?.hear(state) }
         }
         read()
     }
+
+    /// Back from the background: with no word from it soon, what it said before is old, and nothing is offered on it.
+    private func doubt() {
+        Task { [weak self, patience] in
+            try? await Task.sleep(for: patience)
+            guard let self, listening != nil, heard == false else { return }
+            state = .unreachable
+            onHear()
+        }
+    }
+
+    /// The time its clock says.
+    var now: Int { Date().epochMilliseconds + ahead }
 
     /// Reads the epic a page shows, its sessions and the transcript that is open, until that page or the next one says otherwise.
     public func show(_ focus: EpicFocus, by page: UUID) {
@@ -85,12 +106,14 @@ import Observation
         listening = nil
     }
 
-    private func hear(_ new: ConnectionState) {
+    func hear(_ new: ConnectionState) {
         defer { onHear() }
+        heard = true
         if state != new { state = new }
         switch new {
         case .running(let snapshot):
             keeper.hear(new)
+            ahead = snapshot.now - Date().epochMilliseconds
             epics.settleResuming(snapshot)
             answers.settle(snapshot, host: id) { [epics] in epics.data[$0]?.epic }
             askedSetUp = false
@@ -123,7 +146,7 @@ import Observation
     public func resume(_ epic: EpicRef, move: QuotaMove? = nil) async {
         epics.startResuming(epic)
         let result = await ask { resumeEpic(at: $0, repo: epic.repo, issue: epic.issue, move: move) }
-        epics.answeredResume(epic, refusal: resumeFailureWords(result, host: connection.name))
+        epics.answeredResume(epic, refusal: resumeFailureWords(result, host: connection.name), at: now)
     }
 
     /// Does what the person chose for an epic with no quota.
@@ -135,13 +158,13 @@ import Observation
             epics.answeredWait(epic, refusal: quotaFailureWords(result, waiting: true, host: connection.name))
         case .move(let move):
             let result = await ask { moveQuota(at: $0, repo: epic.repo, issue: epic.issue, move: move) }
-            epics.answeredResume(epic, refusal: quotaFailureWords(result, waiting: false, host: connection.name))
+            epics.answeredResume(epic, refusal: quotaFailureWords(result, waiting: false, host: connection.name), at: now)
         }
     }
 
     /// Sends what the box holds; nothing goes when it cannot.
     public func answer(_ epic: EpicRef, _ box: AnswerBox, to piece: AnswerPiece, of answers: EpicAnswers) async {
-        guard let answer = answers.begin(box, piece: piece, at: Date().epochMilliseconds) else { return }
+        guard let answer = answers.begin(box, piece: piece, at: now) else { return }
         let result = await ask { resumeEpic(at: $0, repo: epic.repo, issue: epic.issue, answer: answer) }
         answers.finished(epic, box, piece: piece, result: result, host: connection.name)
     }

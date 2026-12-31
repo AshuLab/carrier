@@ -341,7 +341,7 @@ function changeNotices(state: () => { now?: number }, revision: () => number, ev
  * must hold the instance lock: that is what makes any socket file already there a leftover of a crash, safe to replace.
  * A path that does not fit, or a socket that cannot open, is logged and Carrier goes on without it. `close()` is synchronous and removes the file.
  */
-export async function startControlServer({ stateDir, snapshot, revision = () => 0, startedAt, controls, stop, noticeEveryMs = 1000 }: { stateDir: string; snapshot: () => unknown; revision?: () => number; startedAt: number; controls: Controls; stop: () => Promise<void>; noticeEveryMs?: number }): Promise<{ close: () => void }> {
+export async function startControlServer({ stateDir, snapshot, revision = () => 0, startedAt, controls, stop, noticeEveryMs = 2000 }: { stateDir: string; snapshot: () => unknown; revision?: () => number; startedAt: number; controls: Controls; stop: () => Promise<void>; noticeEveryMs?: number }): Promise<{ close: () => void }> {
   const path = controlSocketIn(stateDir);
   const { fits, bytes } = socketPathFits(path);
   if (fits === false) {

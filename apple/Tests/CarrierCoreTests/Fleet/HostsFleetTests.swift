@@ -89,6 +89,27 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
     #expect(phone.files == ids.filter { $0 != gone.id.uuidString }.map { "\($0).json" })
 }
 
+@MainActor @Test func whatAHostSaidBeforeAPauseIsNotOfferedWhenItSaysNothingAfter() async throws {
+    // takes the connection and never says hello
+    let mute = TestServer { _ in Thread.sleep(forTimeInterval: 3) }
+    defer { mute.stop() }
+    let connection = HostConnection(
+        choice: .thisMac, address: HostAddress(remote: nil, local: { [path = mute.path] in .unix(path: path) }), links: { SessionsLink(address: $0, log: { _ in }) }, offerStore: .shared,
+        offersSafety: { _ in 20 })
+    let answers = EpicAnswers(defaults: UserDefaults(suiteName: "hosts-fleet-\(UUID().uuidString)")!, carrierFolder: "/tmp/no-carrier", host: { _ in nil })
+    let host = HostFleet(connection: connection, file: nil, configs: EngineConfigStore(), answers: answers)
+    var snapshot = try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json")))
+    snapshot.now = Date().epochMilliseconds + 3_600_000
+    host.hear(.running(snapshot))
+    #expect(abs(host.now - snapshot.now) < 5000, "its clock is an hour ahead")
+    host.patience = .milliseconds(50)
+    host.start()
+    defer { host.stop() }
+    #expect(host.value.mode == .running)
+    #expect(await until { host.value.mode == .away })
+    #expect(host.value.snapshot == snapshot, "what it said still shows")
+}
+
 @MainActor @Test func hostsWithNoFleetHaveNone() async throws {
     let phone = try Phone(.none), fleet = phone.fleet()
     defer { phone.end(fleet) }

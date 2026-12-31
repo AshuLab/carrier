@@ -7,7 +7,9 @@ Why the app joins them and no host knows another: [ADR 0128](../adr/app/0128-the
 
 - `HostsFleet` (`CarrierCore/Fleet/HostsFleet.swift`) has one `HostFleet` for each host the app shows, started and stopped with the scene.
   Each listens to its host's `EngineLink`, which reads the engine when it says that something changed, and less while the Fleet tab is not on screen (`watch`).
-- What each host last said is kept in `Application Support/Carrier/fleet/<host id>.json` (`SnapshotKeeper`, the Mac's own), with no agent's text in it.
+  Back from the background, a host that says nothing in 2 seconds is shown as one that does not answer: what it said before is old, and nothing is offered on it.
+  Its clock may not agree with the phone's, so what is compared with its times is told in its own (`HostFleet.now`).
+- What each host last said is kept in `Application Support/Carrier/fleet/<host id>.json` (`SnapshotKeeper`, the Mac's own), with no agent's text in it, nor why an epic stopped.
   Removing the host deletes its file.
 - A host with Fleet stopped and nothing kept is asked for its settings file once: that says whether Fleet is set up there at all.
 

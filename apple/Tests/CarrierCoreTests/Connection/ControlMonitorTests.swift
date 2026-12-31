@@ -30,6 +30,19 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
     #expect(seen.states == [.stopped])
 }
 
+@Test func theTriesOfAnEngineThatDoesNotAnswerGetFurtherApartUpToTheCap() {
+    func waits(cap: TimeInterval) -> [TimeInterval] {
+        var intervals: [TimeInterval] = []
+        ControlMonitor(
+            address: { .unix(path: "/tmp/no-carrier-\(UUID().uuidString.prefix(8)).sock") }, retryInterval: 3, retryCap: { cap },
+            wait: { intervals.append($0); return intervals.count < 7 }, log: { _ in }, onChange: { _ in }
+        ).run()
+        return intervals
+    }
+    #expect(waits(cap: 60) == [3, 6, 12, 24, 48, 60, 60])
+    #expect(waits(cap: 0) == Array(repeating: 3, count: 7))
+}
+
 @Test func aHigherProtocolSaysTheAppIsOlderAndSendsNothing() {
     var asked = false
     let server = TestServer { connection in

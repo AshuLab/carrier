@@ -107,7 +107,7 @@ An execution's output (`tail`) is asked by the epic poller, so it goes on the ep
   What the app says as "2m ago" moves with the reads, so in an engine that does nothing it is up to 20 s late.
 - **The pace** is `PollPace.seconds`: 2 s in front, 5 s otherwise, 10 s in Low Power Mode.
   It is how often an engine that says nothing (one from before the notices) is read, and the least there is between two reads of one that does, so an engine at work is not read more than before.
-  An engine that is not there is tried again every 3 seconds.
+  This Mac's engine, when it is not there, is tried again every 3 seconds; a remote one after 3, 6 and 12 seconds and then every 12, or up to every 60 while no page of Fleet is on screen.
 - **A remote engine** that its host says is not running is `stopped`, and a host that does not answer is `unreachable`: nobody knows what its engine does.
   A remote connection that worked and broke is told as neither until the next try finds out.
 - **The epic view has a connection of its own.** The engine answers each connection in order, and a `files` or an `epic` waits on git (up to its 5 s limit), so on the snapshot's connection it would hold the menu's state back, and past the app's own 5 s timeout it would read as the engine being stopped.

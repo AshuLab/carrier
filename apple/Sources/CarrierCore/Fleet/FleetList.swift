@@ -114,7 +114,7 @@ public struct FleetList: Equatable, Sendable {
     public init(_ hosts: [FleetHost], only: String? = nil, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) {
         let words = FleetWords(now: now.epochMilliseconds, several: hosts.count > 1, running: hosts.count { $0.mode == .running }, bundle: bundle, locale: locale)
         let entries = FleetEntry.joined(hosts)
-        waiting = entries.count { $0.section == .yourTurn && $0.host.mode == .running }
+        waiting = entries.count { $0.section == .yourTurn && $0.host.mode == .running && $0.host.snapshot?.isStopping == false }
         let kept = entries.filter { only == nil || $0.section == .queued || $0.host.id == only }
         groups = FleetSection.allCases.compactMap { section in
             let rows = kept.filter { $0.section == section }

@@ -49,6 +49,8 @@ public struct SnapshotKeeper {
         for index in snapshot.epics.indices {
             (snapshot.epics[index].lastError, snapshot.epics[index].blockerTitles) = (nil, nil)
             (snapshot.epics[index].positions, snapshot.epics[index].needsHumanOptions) = (nil, nil)
+            // the words of a stop may be the agent's or its tool's: its kind says enough
+            (snapshot.epics[index].needsHumanReason, snapshot.epics[index].needsHumanCode, snapshot.epics[index].needsHumanParams) = (nil, nil, nil)
             // Your turn orders the ones that wait by their last activity; a running one's moves all the time
             if snapshot.epics[index].status == .running { snapshot.epics[index].lastActivityAt = nil }
         }

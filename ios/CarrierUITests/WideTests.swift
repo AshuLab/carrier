@@ -181,6 +181,37 @@ import XCTest
         XCTAssertTrue(app.buttons["Remote Hosts"].firstMatch.exists)
     }
 
+    func testWhatAPageWasOverComesBackAfterTheDuoFolds() throws {
+        try launch()
+        try XCTSkipIf(XCUIDevice.shared.hinge == nil, "only a Duo folds")
+        row("Run the integration tests").tap()
+        XCTAssertTrue(title("Run the integration tests").waitForExistence(timeout: 10))
+        showList()
+        app.buttons["Remote Hosts"].firstMatch.tap()
+        row("Mac Studio").tap()
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.hinge?.angle = 0
+        Thread.sleep(forTimeInterval: 1.5)
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(title("Run the integration tests").waitForExistence(timeout: 5), "the chat it was over")
+        attach("19-folded-chat")
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 5), "and then the list")
+        XCUIDevice.shared.hinge?.angle = .pi
+        Thread.sleep(forTimeInterval: 1.5)
+        showList()
+        app.buttons["Settings"].firstMatch.tap()
+        row("Appearance").tap()
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.hinge?.angle = 0
+        Thread.sleep(forTimeInterval: 1.5)
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(row("Appearance").waitForExistence(timeout: 5), "Settings, from one of its pages")
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.hinge?.angle = .pi
+    }
+
     func testTheRoundButtonAddsAHostWithTheHostsOpen() throws {
         try launch()
         app.buttons["Remote Hosts"].firstMatch.tap()

@@ -213,7 +213,7 @@ struct MessageRowFooter: View {
             copy: { copy(text) }, copyPlain: answer ? { copy(plainText(of: text)) } : nil,
             // Reply on the whole message: its start is the quote (a selection quotes just what is selected)
             reply: canReply == false ? nil : { feed.reply(quoteExcerpt(ofMessage: plainForQuote(splitQuote(text).rest))) },
-            fork: forkAt.map { id in { feed.fork(at: id) } }
+            fork: forkAt.map { id in { feed.fork(at: id) } }, canFork: feed.model?.canFork ?? true
         )
     }
 

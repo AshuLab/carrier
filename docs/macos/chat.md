@@ -80,7 +80,7 @@ Once the run finishes, its line shows one icon for each kind of step (thought, r
 Each icon says its count ("2 files read") in its tooltip, and VoiceOver reads all the counts.
 A poll that fails shows its reason under the feed and is logged once; polling goes on.
 **Fork** is a button beside Copy in the footer of the last answer of each turn the host marks `forkable` ([a fork](../specs/session-fork.md)); like the rest of the footer it shows as Settings › Chat › Under an answer says (by default on hover, and it stays on the latest answer).
-No other message has it, and neither does a turn without the mark; it is there only while the session is idle (not working, waiting for an approval, being prepared or changing agent), (`ConversationModel.offeredForks`, `forkPoints`).
+No other message has it, and neither does a turn without the mark; it can be pressed only while the session is idle (not working, waiting for an approval, being prepared or changing agent), and otherwise it is dimmed and keeps its place, so the rest of the line does not move (`ConversationModel.canFork`, `forkPoints`).
 The host marks no turn of a child session.
 It holds a turn's end back while it takes the snapshot, so a session can read as idle a moment before the button appears.
 Choosing it asks for `fork` with the id of that `turn_end` and opens the new session (`ConversationModel.fork(at:)`); the source stays as it was.
@@ -367,7 +367,7 @@ Two cases go there at once: a session that opens with something in the dock, and
 The room does not count for being at the end: the button that goes there does not show while the dock covers the last lines.
 With Follow new output off the feed opens at its end and stays where it is, but a message sent still takes it to the end.
 Rows that move because of a change are drawn coming from where they were (0.24 s, Core Animation over rows that are already in place) and a new one fades in, coming with the row over it so that they are never drawn one on the other; with Reduce Motion neither happens.
-A row that grows by itself, a step at each frame (a card that unfolds), moves the ones under it with its edge and no slide of their own, or they would come late and the card would cover them; the answer being written is the exception, as it grows by whole lines.
+A row that grows a step at each frame (a card that unfolds, or takes in a new step) moves the ones under it with its edge and no slide of their own, or they would come late and the card would cover them; the answer being written, and a row that grows at once, make them slide.
 The rows a pane above and below are made ahead, 5 ms at each turn of the run loop.
 While the person reads further up, a button over the message box goes back to the end and says how many answers came since (`FeedEndButton`).
 A new input of a row goes into `FeedRowContent`, which is what the list compares to know that the row changed.

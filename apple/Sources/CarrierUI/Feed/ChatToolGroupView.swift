@@ -169,15 +169,20 @@ public struct ChatToolGroupView: View {
                 .buttonStyle(.plain)
             }
             ForEach(shown) { step in
-                switch step {
-                case .thought(let thought): ThoughtRowView(key: "\(id)/\(thought.id)", thought: thought, flipped: $flipped)
-                case .call(let call): CallRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
+                Group {
+                    switch step {
+                    case .thought(let thought): ThoughtRowView(key: "\(id)/\(thought.id)", thought: thought, flipped: $flipped)
+                    case .call(let call): CallRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
+                    }
                 }
+                .transition(reduceMotion ? .identity : .reveal)
             }
             #if os(iOS) // the subagents the run launched, with their steps under them (the Mac opens each in a view of its own)
             ForEach(group.subagents) { subagent in SubagentRowView(key: "\(id)/\(subagent.id)", subagent: subagent, flipped: $flipped) }
             #endif
         }
+        // a step that comes in pushes the card's edge, so what is under the card goes with it
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: shown.map(\.id))
     }
 
     private func toggle(_ key: String) { flip(key, in: $flipped) }

@@ -100,8 +100,8 @@ import Observation
     @ObservationIgnored var forking = false
     /// Told the id of the session a fork made, for the app to open it.
     @ObservationIgnored public var onForked: (@MainActor (String) -> Void)?
-    /// The rows that offer Fork now, with the `turn_end` each forks at: none unless the session is idle and not being prepared or switched.
-    public var offeredForks: [String: Int] { busy == false && working == false && switching == false && preparation == nil ? forkPoints : [:] }
+    /// Whether Fork can be pressed now: only while the session is idle and not being prepared or switched.
+    public var canFork: Bool { busy == false && working == false && switching == false && preparation == nil }
     /// The agent the person picked in the panel: the session changes to it when the next message is sent (`deliver`), not when it is picked, so
     /// choosing and changing one's mind costs nothing and the handoff goes out with the message it is for. nil is the session's own.
     public internal(set) var pendingAgent: String?

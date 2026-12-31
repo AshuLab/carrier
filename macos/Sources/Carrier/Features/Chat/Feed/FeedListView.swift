@@ -30,6 +30,8 @@ final class FeedListView: NSScrollView {
     var motion = FeedMotion()
     /// The row the person pressed, and when: what it grows by next is theirs.
     var pressed: (row: String, at: CFTimeInterval)?
+    /// When each row last grew by itself.
+    private var grew: [String: CFTimeInterval] = [:]
     var monitor: Any?
     lazy var pill = FeedPillHost(list: self)
 
@@ -146,6 +148,7 @@ final class FeedListView: NSScrollView {
     }
 
     func drop(_ id: String) {
+        grew[id] = nil
         hosts.removeValue(forKey: id)?.removeFromSuperview()
     }
 
@@ -180,8 +183,10 @@ final class FeedListView: NSScrollView {
             follow.letGo()
             held = place
         }
-        // any other row that grows by itself is unfolding, a step at each frame: the ones under it go with its edge
-        if entries[id]?.isWritten == true { shifts = settled }
+        // a row that grows a step at each frame is unfolding: the ones under it go with its edge, and slide only for what grows at once
+        let now = CACurrentMediaTime()
+        if entries[id]?.isWritten == true || now - (grew[id] ?? 0) > 0.1 { shifts = settled }
+        grew[id] = now
         document.needsLayout = true
     }
 

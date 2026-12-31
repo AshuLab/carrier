@@ -37189,6 +37189,20 @@ export function phoneFleetOnGitHub(locale: string): string {
   }
 }
 
+export function phoneFleetEmptyTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No epic open";
+    case 'es': return "Ningún epic abierto";
+  }
+}
+
+export function phoneFleetEmptyLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Pick one from the list.";
+    case 'es': return "Elige uno de la lista.";
+  }
+}
+
 export function phoneFleetSessionAway(locale: string, args: { name: string }): string {
   switch (languageOf(locale)) {
     case 'en': return args.name + " isn't answering. The transcript can be read when it is back.";

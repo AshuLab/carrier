@@ -48,3 +48,12 @@ A pull asks every host that runs Fleet to look at GitHub now.
 An agent opens its session (`EpicAgentScreen`), read only: the runs of `AgentSession` oldest first, a running one from its end, which it follows unless the person scrolled up, and a slice opens the work of its subagent.
 The whole transcript is read page by page from its start, so there is no older part to ask for.
 What is not in memory of a host that does not answer, or has Fleet stopped, is said in one line.
+
+## On a wide screen
+
+On an iPad and an open iPhone Duo, Fleet in the sidebar's foot turns the sidebar into the same list (`FleetScreen` with `openBeside`), and again goes back to the sessions with the conversation as it was.
+
+- The epic opens beside the list, in the place of the one before, and its row is marked (`HostsFleet.viewing`, which the page on screen sets).
+- The list and its filter are the shell's, and the epic's stack is the one of the Fleet tab, so folding, turning or resizing keeps both.
+- Where the sidebar covers the rest (under 750 pt) it stays while it turns into Fleet's list and back, and leaves when an epic is chosen.
+- GitHub's side is a column of the page from 820 pt of its width, and the sheet under that.

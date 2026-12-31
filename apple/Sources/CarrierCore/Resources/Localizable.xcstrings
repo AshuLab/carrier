@@ -53778,6 +53778,40 @@
         }
       }
     },
+    "phoneFleetEmptyLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick one from the list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige uno de la lista."
+          }
+        }
+      }
+    },
+    "phoneFleetEmptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No epic open"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún epic abierto"
+          }
+        }
+      }
+    },
     "phoneFleetFailed %@": {
       "extractionState": "manual",
       "localizations": {

@@ -11,9 +11,12 @@ struct RootShell: View {
     @State private var tab: PhoneTab
     @State private var sessionsPath = NavigationPath()
     @State private var fleetPath = NavigationPath()
+    /// The host whose epics Fleet keeps.
+    @State private var fleetOnly: String?
     @State private var projectsPath = NavigationPath()
     @State private var serversPath = NavigationPath()
     @State private var settingsPath = NavigationPath()
+    @State private var fleetSidebarPath = NavigationPath()
     /// Snoozed and Archive in the sidebar of a wide screen.
     @State private var sidebarPath = NavigationPath()
     @State private var columns = NavigationSplitViewVisibility.all
@@ -38,6 +41,7 @@ struct RootShell: View {
     @State private var picker: NewSessionPicker
     @Environment(AppLock.self) private var lock
     @Environment(\.pieceTheme) private var theme
+    private var icons: ShellIcons { ShellIcons(theme: theme) }
 
     private struct Calling: Identifiable {
         let id = UUID()
@@ -145,9 +149,15 @@ struct RootShell: View {
     /// A wide screen (iPad, an open iPhone Duo): the sessions stay at the left, as the Mac's sidebar, and the rest opens beside them. The tab and the stacks are the narrow screen's own, so folding the phone or narrowing the window keeps the place.
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            SessionsScreen(servers: servers, list: list, path: $sidebarPath, pages: pages($sidebarPath), openKey: openKey, openDraft: openDraft, openBeside: { show($0) })
+            Group {
+                if tab == .fleet {
+                    FleetScreen(servers: servers, list: list, path: $fleetSidebarPath, pages: pages($fleetSidebarPath), only: $fleetOnly, openBeside: { showEpic($0) })
+                } else {
+                    SessionsScreen(servers: servers, list: list, path: $sidebarPath, pages: pages($sidebarPath), openKey: openKey, openDraft: openDraft, openBeside: { show($0) })
+                }
+            }
                 .safeAreaBar(edge: .bottom, spacing: 0) {
-                    SidebarFoot(tab: $tab, serverProblem: serverProblem, icon: icon, actionIcon: actionIcon(adding: tab == .servers), act: act)
+                    SidebarFoot(tab: $tab, serverProblem: serverProblem, epicsWaiting: servers.fleet.waiting, icon: icons.tab, actionIcon: icons.action(adding: tab == .servers), act: act)
                 }
                 .navigationSplitViewColumnWidth(min: 300, ideal: 350, max: 420)
         } detail: {
@@ -164,7 +174,16 @@ struct RootShell: View {
                         .folderDestinations(servers: servers, list: list, open: { sessionsPath.append($0) })
                 }
                 .opensChats($sessionsPath)
-            case .fleet: FleetScreen(servers: servers, list: list, path: $fleetPath, pages: pages($fleetPath))
+            case .fleet:
+                NavigationStack(path: $fleetPath) {
+                    EmptyStateView(icon: .send, title: Copy.phoneFleetEmptyTitle(), line: Copy.phoneFleetEmptyLine())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .themedWindowBackground()
+                        .chatDestinations(servers: servers, list: list)
+                        .epicDestinations(servers: servers, path: $fleetPath, besideList: fleetPath.count <= 1)
+                        .modifier(pages($fleetPath))
+                }
+                .opensChats($fleetPath)
             case .projects: ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath, checks: checks)
             case .servers: ServersView(servers: servers, list: list, picker: picker, path: $serversPath, checks: checks, removing: $removing)
             case .settings: SettingsScreen(servers: servers, list: list, path: $settingsPath)
@@ -176,9 +195,10 @@ struct RootShell: View {
         .onGeometryChange(for: Bool.self) { $0.size.width < 750 } action: { covers in
             sidebarCovers = covers
             // with nothing open the list is what the person came for
-            columns = covers == false || (tab == .sessions && sessionsPath.isEmpty) ? .all : .detailOnly
+            columns = covers == false || (tab == .sessions && sessionsPath.isEmpty) || (tab == .fleet && fleetPath.isEmpty) ? .all : .detailOnly
         }
-        .onChange(of: tab) { if sidebarCovers { columns = .detailOnly } }
+        // Fleet is in the sidebar itself, so it stays while it turns into Fleet's list and back
+        .onChange(of: tab) { old, new in if sidebarCovers { columns = new == .fleet || (old == .fleet && new == .sessions) ? .all : .detailOnly } }
     }
 
     /// Opens a session beside the sidebar, in the place of what was there.
@@ -192,6 +212,12 @@ struct RootShell: View {
         if sidebarCovers { columns = .detailOnly }
     }
 
+    /// Opens an epic beside Fleet's list, in the place of what was there.
+    private func showEpic(_ epic: EpicRef) {
+        still { fleetPath = NavigationPath([epic]) }
+        if sidebarCovers { columns = .detailOnly }
+    }
+
     private var tabs: some View {
         SideMenu(open: $menuOpen, canOpen: stack(narrow).wrappedValue.isEmpty) {
             HostsMenu(
@@ -199,15 +225,15 @@ struct RootShell: View {
                 openHost: { openPage(.servers, NavigationPath([$0])) }, addHost: { addingServer = true }, openSettings: { openPage(.settings, NavigationPath([SettingsHome()])) })
         } page: {
             TabView(selection: selection) {
-                Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list, path: $sessionsPath, pages: pages($sessionsPath)) } label: { icon(.sessions) }
+                Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list, path: $sessionsPath, pages: pages($sessionsPath)) } label: { icons.tab(.sessions) }
                     .badge(list.waiting)
                     .accessibilityLabel(PhoneTab.sessions.label)
-                Tab(value: PhoneTab.fleet) { FleetScreen(servers: servers, list: list, path: $fleetPath, pages: pages($fleetPath)) } label: { icon(.fleet) }
+                Tab(value: PhoneTab.fleet) { FleetScreen(servers: servers, list: list, path: $fleetPath, pages: pages($fleetPath), only: $fleetOnly) } label: { icons.tab(.fleet) }
                     .badge(servers.fleet.waiting)
                     .accessibilityLabel(PhoneTab.fleet.label)
-                Tab(value: PhoneTab.projects) { ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath, checks: checks) } label: { icon(.projects) }
+                Tab(value: PhoneTab.projects) { ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath, checks: checks) } label: { icons.tab(.projects) }
                     .accessibilityLabel(PhoneTab.projects.label)
-                Tab(value: PhoneTab.action, role: .prominent) { Color.clear } label: { actionIcon(adding: false) }
+                Tab(value: PhoneTab.action, role: .prominent) { Color.clear } label: { icons.action(adding: false) }
                     .accessibilityLabel(PhoneTab.action.label)
             }
             .background(ActionTabGate(act: act))
@@ -329,25 +355,6 @@ struct RootShell: View {
             try? await Task.sleep(for: .milliseconds(500))
             await chat.send()
         }
-    }
-
-    /// An icon of the person's set at the size the system's bar draws its symbols.
-    private func icon(_ tab: PhoneTab) -> Image { Image(uiImage: art(tab.icon, side: 26)) }
-
-    /// The round button's icon: a plus, or beside Remote Hosts a server with a plus at its corner. The system colors it.
-    private func actionIcon(adding: Bool) -> Image {
-        guard adding else { return Image(uiImage: art(.plus, side: 26, bold: true)) }
-        let drawn = UIGraphicsImageRenderer(size: CGSize(width: 26, height: 26)).image { _ in
-            art(.server, side: 22).draw(at: .zero)
-            art(.plus, side: 12, bold: true).draw(at: CGPoint(x: 14, y: 14))
-        }
-        return Image(uiImage: drawn.withRenderingMode(.alwaysTemplate))
-    }
-
-    private func art(_ icon: AppIcon, side: CGFloat, bold: Bool = false) -> UIImage {
-        let source = IconImages.image(icon, set: theme.iconSet, weight: theme.iconWeight, bold: bold, pointSize: side)
-        let size = CGSize(width: side, height: side)
-        return UIGraphicsImageRenderer(size: size).image { _ in source.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
     }
 
     /// Goes to that host's page, or to the hosts when none is named.

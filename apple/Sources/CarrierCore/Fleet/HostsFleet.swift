@@ -113,6 +113,8 @@ import Observation
     public private(set) var hosts: [HostFleet] = []
     /// The epics that wait for the person and can be answered now: kept apart, so what shows only the number is not drawn again at each read.
     public private(set) var waiting = 0
+    /// The epic whose page is on screen.
+    public var viewing: EpicRef?
     @ObservationIgnored private let connections: HostConnections
     /// Where what each host last said is kept, a file for each; nil keeps it in memory.
     @ObservationIgnored private let folder: URL?

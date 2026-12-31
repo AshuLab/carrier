@@ -8,6 +8,8 @@ struct EpicScreen: View {
     let servers: PhoneServers
     @Binding var path: NavigationPath
     @State private var showsGitHub = false
+    /// The page has room for GitHub's side in a column.
+    @State private var roomy = false
     @State private var roles = RoleIdentities.none
     @Environment(\.openURL) private var openURL
 
@@ -26,36 +28,52 @@ struct EpicScreen: View {
         }
         .themedWindowBackground()
         .navigationBarTitleDisplayMode(.inline)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 820 } action: { roomy = $0 }
+        .onAppear { servers.fleet.viewing = asked }
     }
 
     private func page(_ epic: FleetEpic, now: Date) -> some View {
         let host = servers.fleet.host(epic.ref.host)
         let data = host?.epics.data[epic.ref]
-        return ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.s18) {
-                VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                    EpicHeaderView(header: epic.header(data?.epic, now: now))
-                    if servers.fleet.hosts.count > 1, epic.isQueued == false {
-                        HostPill(icon: HostGlyph(icon: epic.host.icon, size: 10), name: epic.host.name, answering: epic.host.mode != .away).padding(.leading, TimelineNode.side + TimelineNode.gap)
+        let panel = epicPanel(epic.subject, reply: data?.epic, off: epic.live == false, now: now.epochMilliseconds)
+        return HStack(spacing: Tokens.Space.none) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Tokens.Space.s18) {
+                    VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+                        EpicHeaderView(header: epic.header(data?.epic, now: now))
+                        if servers.fleet.hosts.count > 1, epic.isQueued == false {
+                            HostPill(icon: HostGlyph(icon: epic.host.icon, size: 10), name: epic.host.name, answering: epic.host.mode != .away).padding(.leading, TimelineNode.side + TimelineNode.gap)
+                        }
+                    }
+                    if let notice = epic.notice(now: now) { AlertView(epic.host.mode == .away ? .warning : .neutral, icon: epic.host.mode == .away ? .cloudOff : .power, title: notice.title, line: notice.line) }
+                    EpicTimelineView(subject: epic.subject, steps: epic.steps(data, roles: roles), reply: data?.epic, host: epic.ref.host, open: { path.append(EpicAgentRoute(epic: epic.ref, agent: $0)) }) { step in
+                        foot(step, epic, data)
                     }
                 }
-                if let notice = epic.notice(now: now) { AlertView(epic.host.mode == .away ? .warning : .neutral, icon: epic.host.mode == .away ? .cloudOff : .power, title: notice.title, line: notice.line) }
-                EpicTimelineView(subject: epic.subject, steps: epic.steps(data, roles: roles), reply: data?.epic, host: epic.ref.host, open: { path.append(EpicAgentRoute(epic: epic.ref, agent: $0)) }) { step in
-                    foot(step, epic, data)
-                }
+                .padding(Tokens.Space.s16)
+                .frame(maxWidth: 720).frame(maxWidth: .infinity)
             }
-            .padding(Tokens.Space.s16)
-            .frame(maxWidth: 720).frame(maxWidth: .infinity)
+            if roomy {
+                Divider()
+                VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                    Text(Copy.phoneFleetOnGitHub()).scaledFont(17, weight: .semibold).accessibilityAddTraits(.isHeader).padding([.horizontal, .top], Tokens.Space.s14)
+                    EpicPanelView(panel: panel)
+                }
+                .frame(width: 320)
+            }
         }
         .navigationTitle(epic.place)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showsGitHub = true } label: { Glyph(.gitPullRequest, size: 18) }.accessibilityLabel(Copy.phoneFleetOnGitHub())
+            if roomy == false {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showsGitHub = true } label: { Glyph(.gitPullRequest, size: 18) }.accessibilityLabel(Copy.phoneFleetOnGitHub())
+                }
             }
         }
         .sheet(isPresented: $showsGitHub) {
-            EpicGitHubSheet(panel: epicPanel(epic.subject, reply: data?.epic, off: epic.live == false, now: now.epochMilliseconds)).themed()
+            EpicGitHubSheet(panel: panel).themed()
         }
+        .onChange(of: roomy) { if roomy { showsGitHub = false } }
         .modifier(EpicReading(focus: epic.focus(data, agent: nil), servers: servers))
         .task(id: epic.live ? epic.ref.host : nil) { if epic.live, let host { roles = await host.roles() } }
     }
@@ -119,8 +137,9 @@ struct EpicReading: ViewModifier {
 
 extension View {
     /// The pages of an epic, for a stack that lists them.
-    func epicDestinations(servers: PhoneServers, path: Binding<NavigationPath>) -> some View {
-        navigationDestination(for: EpicRef.self) { EpicScreen(asked: $0, servers: servers, path: path).toolbarVisibility(.hidden, for: .tabBar) }
+    /// `besideList` is for an epic that is the first screen beside the sidebar: it has no list under it to go back to.
+    func epicDestinations(servers: PhoneServers, path: Binding<NavigationPath>, besideList: Bool = false) -> some View {
+        navigationDestination(for: EpicRef.self) { EpicScreen(asked: $0, servers: servers, path: path).id($0).toolbarVisibility(.hidden, for: .tabBar).navigationBarBackButtonHidden(besideList) }
             .navigationDestination(for: EpicAgentRoute.self) { EpicAgentScreen(route: $0, servers: servers, path: path).toolbarVisibility(.hidden, for: .tabBar) }
     }
 }

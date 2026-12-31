@@ -5734,6 +5734,8 @@
   "phoneFleetGoneLine": "Ningún host tiene este epic ahora. Su issue en GitHub dice qué pasó.",
   "phoneFleetOpenIssue": "Abrir el issue",
   "phoneFleetOnGitHub": "En GitHub",
+  "phoneFleetEmptyTitle": "Ningún epic abierto",
+  "phoneFleetEmptyLine": "Elige uno de la lista.",
   "phoneFleetSessionAway": "{name} no responde. La transcripción se puede leer cuando vuelva.",
   "phoneMenuEpics": "{count, plural, one {# epic en marcha} other {# epics en marcha}}",
   "phoneShareTitle": "Enviar a una sesión",

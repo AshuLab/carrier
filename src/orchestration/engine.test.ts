@@ -6469,3 +6469,97 @@ test('an epic of a repository that left the configuration is not claimed or canc
   expect(rows(one.db).map((e) => e.status)).toEqual(['ready_for_test', 'cancelled']);
   expect(Object.keys(github.claims)).toEqual(['AshuLab/a#2']);
 });
+
+test('a finished issue leaves no claim, and the other host takes it when it is ready again', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
+  const [one, two] = await hosts();
+  one.runner.behavior = () => ({ exit: 'hang' });
+  await one.pollNow();
+  github.ready = {};
+  github.issues['AshuLab/a#1'] = { state: 'closed', labels: [] };
+  const remove = github.deleteClaim.bind(github);
+  const stoppedFirst: number[] = [];
+  vi.spyOn(github, 'deleteClaim').mockImplementation((repo, issue) => {
+    stoppedFirst.push(one.runner.stopped.length);
+    return remove(repo, issue);
+  });
+  await one.pollNow();
+  await one.idle();
+  await one.pollNow();
+  expect(rows(one.db)).toMatchObject([{ status: 'cancelled', cancelKind: 'issue_closed' }]);
+  expect(github.claims).toEqual({});
+  expect(stoppedFirst).toEqual([1]);
+
+  github.issues['AshuLab/a#1'] = { state: 'open', labels: [defaultLabels.ready] };
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
+  await two.pollNow();
+  expect(launched(two)).toEqual(['1:ship']);
+  expect(github.claims).toEqual({ 'AshuLab/a#1': 'two' });
+});
+
+test('a claim goes when its epic is merged or cancelled, and stays while it has not ended, is another host\'s or has no row', async () => {
+  const [one] = await hosts(0);
+  seedEpic(one.db, 1, { status: 'merged' });
+  seedEpic(one.db, 2, { status: 'cancelled', cancelKind: 'issue_closed' });
+  seedEpic(one.db, 3, { status: 'needs_human' });
+  seedEpic(one.db, 4, { status: 'ready_for_test' });
+  seedEpic(one.db, 5, { status: 'queued' });
+  seedEpic(one.db, 6, { status: 'cancelled', cancelKind: 'taken' });
+  github.claims = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`AshuLab/a#${n}`, n === 6 ? 'two' : 'one']));
+  seedEpic(one.db, 8, { status: 'merged' });
+  github.claims['AshuLab/a#8'] = null; // a claim nobody can read
+  await one.pollNow();
+  expect(Object.keys(github.claims).sort()).toEqual(['AshuLab/a#3', 'AshuLab/a#4', 'AshuLab/a#5', 'AshuLab/a#6', 'AshuLab/a#7', 'AshuLab/a#8']);
+});
+
+test.each(['merged', 'closed'] as const)('a final pull request that is %s releases the claim', async (state) => {
+  const [one] = await hosts(0);
+  seedEpic(one.db, 1, { status: 'ready_for_test', prNumber: 50 });
+  pull(50, { state });
+  github.claims = { 'AshuLab/a#1': 'one' };
+  await one.pollNow();
+  expect(rows(one.db)).toMatchObject([{ status: state === 'merged' ? 'merged' : 'cancelled' }]);
+  expect(github.claims).toEqual({});
+});
+
+test('an issue claimed and not started loses its claim in the check that finds it is not ready', async () => {
+  const [one] = await hosts();
+  seedEpic(one.db, 1, { status: 'queued' });
+  github.claims = { 'AshuLab/a#1': 'one' };
+  github.issues['AshuLab/a#1'] = { state: 'open', labels: [] };
+  await one.pollNow();
+  expect(rows(one.db)).toMatchObject([{ status: 'cancelled', cancelKind: 'ready_removed' }]);
+  expect(github.claims).toEqual({});
+});
+
+test('a claim that could not be deleted is tried again at the next check, and holds up nothing', async () => {
+  const [one] = await hosts();
+  seedEpic(one.db, 1, { status: 'merged' });
+  github.claims = { 'AshuLab/a#1': 'one' };
+  github.ready = { 'AshuLab/a': [{ issue: 2, title: '' }] };
+  github.deleteClaimUnavailable = new GitHubUnavailable('network', 'down');
+  await one.pollNow();
+  expect(launched(one)).toEqual(['2:ship']);
+  expect(github.claims['AshuLab/a#1']).toBe('one');
+  expect(one.lastCheck('AshuLab/a')).toMatchObject({ ok: true });
+
+  github.deleteClaimUnavailable = null;
+  one.stop();
+  const again = await host('one'); // a restart: the same database, nothing kept in memory
+  await again.pollNow();
+  expect(github.claims).toEqual({ 'AshuLab/a#2': 'one' });
+});
+
+test('a live epic whose claim GitHub refuses shows why on its repository, and the others go on', async () => {
+  const [one] = await hosts();
+  seedEpic(one.db, 1, { status: 'running', stage: 'ship' });
+  github.ready = { 'AshuLab/b': [{ issue: 2, title: '' }] };
+  const create = github.createClaim.bind(github);
+  vi.spyOn(github, 'createClaim').mockImplementation(async (repo, issue, hostId) => {
+    if (repo === 'AshuLab/a') throw new GitHubRejected('GitHub answered HTTP 403: Resource not accessible', 403);
+    return create(repo, issue, hostId);
+  });
+  await one.pollNow();
+  expect(one.lastCheck('AshuLab/a')).toMatchObject({ ok: false, error: 'GitHub answered HTTP 403: Resource not accessible' });
+  expect(launched(one)).toEqual(['2:ship']);
+});

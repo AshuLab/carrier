@@ -68,6 +68,52 @@ import Testing
     #expect(view.beating == false)
 }
 
+private final class LoopProbe { var running = false }
+
+private struct ProbeLoop: ViewModifier {
+    let probe: LoopProbe
+    func body(content: Content) -> some View { content.onAppear { probe.running = true }.onDisappear { probe.running = false } }
+}
+
+/// The loop of an icon is in the view only while it is on and its window is seen: one that stays goes on drawing the window.
+@MainActor @Test func theLoopOfAnIconLeavesTheViewWhileItsWindowIsNotSeen() async throws {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 60, height: 60), styleMask: [.titled], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    let viewing = Viewing()
+    let pace = PollPace()
+    let probe = LoopProbe()
+    func show(on: Bool) -> some View { Glyph(.refresh).modifier(GlyphLoop(on: on, loop: ProbeLoop(probe: probe))).environment(viewing) }
+    func see(_ shown: Bool) { viewing.update(appActive: false, windowShown: shown, asleep: false, lowPower: false, pace: pace) }
+    func settles(_ running: Bool) async throws -> Bool {
+        for _ in 0..<100 where probe.running != running { try await Task.sleep(for: .milliseconds(20)) }
+        return probe.running == running
+    }
+    let host = NSHostingView(rootView: show(on: true))
+    window.contentView = host
+    window.orderBack(nil)
+    defer { window.close() }
+    // with Reduce Motion on in the Mac that runs this, no icon ever moves
+    let moves = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion == false
+    see(true)
+    #expect(try await settles(moves))
+    see(false)
+    #expect(try await settles(false))
+    see(true)
+    #expect(try await settles(moves))
+    host.rootView = show(on: false)
+    #expect(try await settles(false))
+}
+
+/// The Settings window is kept when it closes, so its pages rest on this saying that it closed.
+@MainActor @Test func aWindowThatClosesIsNotSeen() {
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 60, height: 60), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    var said: [Bool] = []
+    let watch = WindowVisibility(window) { said.append($0) }
+    withExtendedLifetime(watch) { window.close() }
+    #expect(said.count >= 2 && said.last == false)
+}
+
 @MainActor @Test func aLoopTakesNoClicks() {
     let view = GlowEdgeView()
     view.frame = NSRect(x: 0, y: 0, width: 100, height: 40)

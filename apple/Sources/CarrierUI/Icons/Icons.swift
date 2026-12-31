@@ -73,7 +73,7 @@ extension View {
 
 /// Puts `loop` on an icon only while `on`, someone can see the window and Reduce Motion is off. It is taken off the view and not told to rest: a `repeatForever`
 /// that nobody can see, and at times one that was switched off, goes on drawing the whole window every frame.
-private struct GlyphLoop<Loop: ViewModifier>: ViewModifier {
+struct GlyphLoop<Loop: ViewModifier>: ViewModifier {
     let on: Bool
     let loop: Loop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

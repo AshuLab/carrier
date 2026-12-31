@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- The Mac app uses less battery: the beating dot of the lists of processes, subagents and sessions no longer draws its list again at every frame, a turning icon stops when its work ends or the window is covered, and a closed Settings window no longer keeps its page running.
+- The Mac app uses less battery: the beating dot of the lists of processes, subagents and sessions no longer draws its list again at every frame, a turning icon stops when its work ends or its window is covered, and the Server page of Settings no longer looks again every few seconds while the window is closed, minimized or covered.
 - Attaching a file to a session on another host no longer fails with "The sessions service is not answering" when that host cannot check a new connection with Tailscale: the file goes over the connection the app already has.
 - When something you do on another host fails because that host cannot check with Tailscale whose device this is, the message in the Mac and iPhone apps says so instead of saying that the sessions service is not answering.
 - In the Mac app's conversation, a new message or step no longer comes in over the one above it, a card that unfolds or takes in a step no longer covers what is under it for a moment, and the feed no longer jumps when something arrives while it moves to its end.

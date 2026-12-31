@@ -73,7 +73,7 @@ The map says only what this Mac knows, never what other machines do among themse
 ## How it reads and acts
 
 - `ServerStatusModel` (`Carrier/Features/Settings/ServerStatusModel.swift`) asks the sessions service's socket (`HostProbe`) and, when it answers, lists its sessions.
-  The page asks again every three seconds while it is open; the sidebar's row asks when the window opens and when the app comes back to the front; both ask after Start and Stop.
+  The page asks again every three seconds while someone can see it (not with the window closed, minimized or covered); the sidebar's row asks when the window opens and when the app comes back to the front; both ask after Start and Stop.
 - Start is `SessionsHostStarter.startThisMac`, the start the app already does (with its alert when it cannot).
   Stop sends the service `stop` and waits up to 15 s for its socket to go, as the replacement of an older service does.
 - The words and the rules are pure functions in `CarrierCore/Settings/ServerPage.swift` (`serverStatus`, `serverBlockLine`, `serverStatusDetail`, `serverCompatibility`, ...), tested in `ServerPageTests` in both languages; the view is `ServerTab.swift`.

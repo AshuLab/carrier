@@ -23,6 +23,7 @@ struct ServerTabView: View {
     let place: SettingsPlace
     let go: (SettingsPlace) -> Void
     @ObservedObject var setup: SetupController
+    @Environment(Viewing.self) private var viewing: Viewing?
     private let model = ServerStatusModel.shared
     private let share = ServerShareModel.shared
     @State private var confirmingStop = false
@@ -32,6 +33,7 @@ struct ServerTabView: View {
 
     private var screen: ServerScreen? { place.path.first.flatMap(ServerScreen.init) }
     private var showsWhoIsThere: Bool { screen == .devices || screen == .map }
+    private var seen: Bool { viewing?.animates ?? true }
     private var versionsKey: String { "\(setup.carrier ?? "")|\(setup.settings.node)|\(setup.settings.path)|\(setup.detecting)" }
 
     var body: some View {
@@ -77,16 +79,16 @@ struct ServerTabView: View {
         }
         .id(screen)
         .preference(key: SettingsTitleKey.self, value: screen.map { SettingsTitle(text: $0.title, subtitle: subtitle($0, programs: summary.detail)) })
-        // the page looks again every few seconds while it is open; the task goes with the page
-        .task {
-            while Task.isCancelled == false {
+        // the page looks again every few seconds while someone can see it: the window is kept when it closes, and its tasks with it
+        .task(id: seen) {
+            while seen, Task.isCancelled == false {
                 await model.refresh()
                 try? await Task.sleep(for: .seconds(3))
             }
         }
         // who is connected changes under the person's eyes: the two screens that show it look at once and more often. By id, since a task keeps the place it started with
-        .task(id: showsWhoIsThere) {
-            while Task.isCancelled == false {
+        .task(id: [showsWhoIsThere, seen]) {
+            while seen, Task.isCancelled == false {
                 await share.refresh()
                 try? await Task.sleep(for: .seconds(showsWhoIsThere ? 3 : 10))
             }

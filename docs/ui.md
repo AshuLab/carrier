@@ -282,6 +282,12 @@ Takes: nothing.
 States: working (the spark turns a little and dims, 2.4 s a turn); still (a hidden window, Reduce Motion).
 Use for: the spark of thinking at the head of a tool group's line. One Core Animation animation on a layer (`SparkGlyph`). Not for: a spinner (that is `SpinningRing`).
 
+### PulsingDot
+Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/PulsingDot+macOS.swift` · Web: none
+Takes: nothing.
+States: running (the dot beats, 0.8 s each way); still (a hidden window, Reduce Motion).
+Use for: a process, a subagent or a session that runs, in the lists of the window's header. One Core Animation animation on a layer (`DotView`). Not for: a spinner (that is `SpinningRing`).
+
 ### SparkGlyph
 Kind: Feedback · File: `apple/Sources/CarrierUI/Feedback/Twinkle+macOS.swift` · Web: part of `Twinkle`
 Takes: `icon`, `size` (at the default text size: it follows the person's setting), `color`, `looking`.
@@ -663,7 +669,7 @@ Use for: the AppKit view that holds a `RingLayer` and stops it while nobody can 
 Kind: Meters · File: `apple/Sources/CarrierUI/Meters/LoopHostView+macOS.swift` · Web: none
 Takes: `windowVisible`, `reduceMotion`, `looking` (what `Viewing` says); a subclass says `setRunning` and `resolveColors`.
 States: running (the window can be seen, someone looks, Reduce Motion is off); still.
-Use for: the base of the AppKit views of a motion that loops (`GlowEdgeView`, `SweepView`, `SparkView`): the rule of the rings plus `Viewing`, the layers that take no clicks, and the loops that the self-test counts.
+Use for: the base of the AppKit views of a motion that loops (`GlowEdgeView`, `SweepView`, `SparkView`, `DotView`): the rule of the rings plus `Viewing`, the layers that take no clicks, and the loops that the self-test counts.
 The rings (`RingHostView`, `WorkingRingHostView`) are public and keep their own rule, which has no `Viewing`.
 Not for: a motion that SwiftUI must compute each frame (that is `MovingTimeline`).
 
@@ -679,7 +685,7 @@ Not for: a voice over time (a recording has its own drawing).
 Kind: Meters · File: `apple/Sources/CarrierUI/Meters/WindowVisibility.swift` · Web: none
 Takes: a window and a closure told whether it can be seen.
 States: none.
-Use for: the one place that watches a window's occlusion and closing for a view that loops (the rings and `LoopHostView`).
+Use for: the one place that watches a window's occlusion and closing for a view that loops (the rings and `LoopHostView`), and for the `Viewing` of the Settings window.
 Not for: deciding whether to animate (that is `ringAnimates`).
 
 ### SpinningGlyph
@@ -1103,7 +1109,7 @@ The icons of an account (`AccountIcon.symbol`) are SF Symbols, since the host of
 The components that take an icon (`IconButton`, `EmptyStateView`, `AlertView`, `ToolbarPillButton`, `Badge`, `FilterChip`, `SegmentedChoice`, `StateGlyph`…) take an `AppIcon`.
 What the model says of an icon (`EmptyState.icon`, `ToolKind.icon`, `FileCategory.symbol`, `stateSymbol`, `SendStep.icon`) is an `AppIcon` too, so the core stays free of the names of any set.
 An effect an SF Symbol had is a modifier of `Glyph`: `.glyphSpinning(_:)`, `.glyphBouncing(_:)`, `.glyphPulsing(_:)` and `.glyphKick(_:)`.
-None of them moves with Reduce Motion on, and `glyphPulsing` is only for what lasts a moment, since its animation does not stop while the window is hidden.
+None of them moves with Reduce Motion on, and the three that repeat are only for what lasts a moment, since SwiftUI draws the window at each frame of them; they stop while the window is hidden, where there is a `Viewing` (not in the dictation widget).
 An icon inside a `Text` is `Image(inline:)`.
 For an `NSImage` (a text attachment, a layer) use `IconImages.image(_:)` and `.tinted(_:)`; a layer reads `IconAppearance` in `updateNSView` so it is drawn again when the set changes.
 A fourth set is a folder of SVGs with its licence, a column in `iconNames` and a case of `IconSet`.
@@ -1290,5 +1296,7 @@ The widget of the global dictation (`DictationWidget.swift`) is a floating panel
 - A `contentShape` row with a gesture and a button inside is fine; two gestures on the same view are not.
 - A row that opens on `.onTapGesture` alone is invisible to the keyboard and to Full Keyboard Access: make it a `Button` (`.buttonStyle(.plain)`).
 - The window's size does not matter to a build that only compiles. **Open the app and look** at the state with a long value, a missing value, an error and the empty state.
-- A bare `TimelineView(.animation)` or `.periodic` keeps drawing with the window minimized. In the window use `MovingTimeline` for a motion SwiftUI must compute each frame (30 frames a second at most), a Core Animation layer (`LoopHostView`) for one that only repeats, and `TickingTimeline` for a clock: both stop while nobody can see the window (`Viewing`). The Settings window, the dictation widget and the previews outside the window have no `Viewing` and keep a plain timeline.
+- A bare `TimelineView(.animation)` or `.periodic` keeps drawing with the window minimized. In the window use `MovingTimeline` for a motion SwiftUI must compute each frame (30 frames a second at most), a Core Animation layer (`LoopHostView`) for one that only repeats, and `TickingTimeline` for a clock: both stop while nobody can see the window (`Viewing`). The Settings window has a `Viewing` of its own; the dictation widget and the previews outside the window have none and keep a plain timeline.
+- A SwiftUI `repeatForever` draws its window at the display's rate, goes on while that window is covered or closed, and may go on after its value is set back. Use a `LoopHostView`, or take the view that has it out of the tree (`GlyphLoop`).
+- A window that is kept when it closes goes on running its content's tasks and animations. Taking the content out loses what the person typed and did not save, so tell it instead: `SettingsWindowController` gives its pages a `Viewing` of their own, and a task that repeats takes it as its id (`ServerTabView`).
 - A plain `TextField` with no box of its own, in a line of words (the Add tag chip), draws its text a point lower at rest than while it is edited, so the words jump on focus. Draw the words at rest with a `Text` and let the field draw only while focused (`ProjectAddTagChip`).

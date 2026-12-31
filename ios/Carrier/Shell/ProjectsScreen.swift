@@ -19,8 +19,11 @@ struct ProjectsScreen: View {
     @Bindable var picker: NewSessionPicker
     @State private var filter = PhoneProjectFilter()
     @Binding var path: NavigationPath
+    /// What the side menu opens over the list.
+    private let pages: MenuPages
 
-    init(servers: PhoneServers, list: SessionsList, picker: NewSessionPicker, path: Binding<NavigationPath>) {
+    init(servers: PhoneServers, list: SessionsList, picker: NewSessionPicker, path: Binding<NavigationPath>, checks: ServerChecks) {
+        pages = MenuPages(servers: servers, list: list, picker: picker, checks: checks, path: path, projects: false)
         self.servers = servers
         self.list = list
         self.picker = picker
@@ -72,6 +75,7 @@ struct ProjectsScreen: View {
         .searchable(text: $picker.query, placement: .toolbar, prompt: Copy.projectsSearch())
         .searchMinimized()
         .toolbar { ToolbarItem(placement: .topBarTrailing) { ProjectsFilterMenu(filter: $filter, hosts: hosts) } }
+        .modifier(pages)
         .projectDestinations(servers: servers, list: list, picker: picker)
         .chatDestinations(servers: servers, list: list)
         .task(id: picker.answering) { await picker.refresh() }

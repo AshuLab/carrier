@@ -345,12 +345,12 @@ import XCTest
         XCTAssertEqual(box.value as? String, "Half a thought")
     }
 
-    func testTheRoundButtonOnSettingsPushesTheChatOnThatTabAndBackReturns() {
-        launch(tab: "settings")
+    func testTheRoundButtonOnProjectsPushesTheChatOnThatTabAndBackReturns() {
+        launch(tab: "projects")
         openPicker()
         pick("carrier")
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 10), "back on Settings")
+        XCTAssertTrue(app.staticTexts["Projects"].waitForExistence(timeout: 10), "back on Projects")
     }
 
     func testAServersPageOffersItsProjectsAlone() {

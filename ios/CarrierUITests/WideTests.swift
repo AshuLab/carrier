@@ -121,6 +121,36 @@ import XCTest
         XCTAssertTrue(feed.waitForExistence(timeout: 5), "a second tap goes back to the conversation")
     }
 
+    /// Folded, the page beside the sidebar is over Sessions, with the side menu under its root; opened again it is beside the sidebar.
+    func testAHostsPageAndSettingsStayWhenTheDuoFolds() throws {
+        try launch()
+        try XCTSkipIf(XCUIDevice.shared.hinge == nil, "only a Duo folds")
+        app.buttons["Remote Hosts"].firstMatch.tap()
+        row("Mac Studio").tap()
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 10))
+        changeScreen {
+            XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 5), "the host's page, folded")
+            attach("15-folded-host")
+        }
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 5), "and opened again")
+        showList()
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 5))
+        XCUIDevice.shared.hinge?.angle = 0
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 5), "Settings, folded")
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 5), "going back is Sessions, with its menu")
+        app.buttons["Menu"].tap()
+        XCTAssertTrue(app.buttons["Close the menu"].waitForExistence(timeout: 5))
+        attach("16-folded-menu")
+        XCUIDevice.shared.hinge?.angle = .pi
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertFalse(app.buttons["Close the menu"].exists, "no side menu beside the sidebar")
+        showList()
+        XCTAssertTrue(app.buttons["Remote Hosts"].firstMatch.exists)
+    }
+
     func testTheRoundButtonAddsAHostWithTheHostsOpen() throws {
         try launch()
         app.buttons["Remote Hosts"].firstMatch.tap()
@@ -272,5 +302,12 @@ import XCTest
         Thread.sleep(forTimeInterval: 1)
         try XCTSkipIf(app.frame.width < 930, "needs the width of a Pro Max")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch.exists)
+        app.buttons["Menu"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Close the menu"].waitForExistence(timeout: 5))
+        row("build-box").swipeUp()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(app.buttons["Settings"].firstMatch.isHittable, "Settings is after the hosts")
+        XCTAssertLessThanOrEqual(app.buttons["Add Remote Host"].firstMatch.frame.maxY, app.buttons["Settings"].firstMatch.frame.minY, "and over none of them")
+        attach("17-menu-on-its-side")
     }
 }

@@ -19,6 +19,8 @@ enum RemoteHostAnswer {
 final class RemoteHostServer: @unchecked Sendable {
     private let listener: NWListener
     private let uploads = FixtureUploads()
+    private var uploadDelay: TimeInterval = 0
+    private var dropsAtChunk: Int?
     /// Where the files uploaded to it are (`<id>/<name>`, or `<id>.part/<name>` while one is not whole); `stop` removes it.
     let pending = FileManager.default.temporaryDirectory.appendingPathComponent("remote-host-\(UUID().uuidString)").path
     private let queue = DispatchQueue(label: "remote-host-test-server")
@@ -96,6 +98,9 @@ final class RemoteHostServer: @unchecked Sendable {
         listener.start(queue: queue)
         guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
     }
+
+    /// Each request of an upload is answered `delay` later, and the connection of the chunk number `drop` (counted from 1, over every upload) ends with no answer.
+    func setUploads(delay: TimeInterval = 0, dropAtChunk drop: Int? = nil) { lock.withLock { (uploadDelay, dropsAtChunk) = (delay, drop) } }
 
     /// The protocol the hello says from the next connection on: a server that was updated.
     func set(protocolVersion: Int) { lock.withLock { speaks = protocolVersion } }
@@ -212,8 +217,11 @@ final class RemoteHostServer: @unchecked Sendable {
                     receive(connection)
                     return
                 }
+                let (delay, drop) = lock.withLock { (uploadDelay, command == "putAttachmentChunk" && asked[command] == dropsAtChunk) }
+                if drop { return connection.cancel() }
                 if let reply = uploads.reply(id, request, pending: pending) {
-                    say(connection, String(decoding: reply, as: UTF8.self).trimmingCharacters(in: .newlines))
+                    let text = String(decoding: reply, as: UTF8.self).trimmingCharacters(in: .newlines)
+                    queue.asyncAfter(deadline: .now() + delay) { [self] in say(connection, text) }
                     receive(connection)
                     return
                 }

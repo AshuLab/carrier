@@ -69,8 +69,11 @@ extension SessionsClient {
 extension SessionsLink {
     /// One file at a time, since the host takes few open uploads from a connection. A kept connection that turns out to be closed is opened again and the file goes from its start.
     func upload(_ file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> HostAttachment {
-        try await uploads.run {
-            try await self.connection.perform(self.address) { connection -> Result<HostAttachment, any Error> in
+        let farewell = await connection.farewells
+        return try await uploads.run {
+            // the host was let go while the file waited its turn
+            guard await self.connection.farewells == farewell else { throw ControlError.closed }
+            return try await self.connection.perform(self.address) { connection -> Result<HostAttachment, any Error> in
                 do { return .success(try await self.send(file, on: connection, progress: progress)) } catch {
                     if error is ControlError || error is CancellationError { throw error }
                     return .failure(error) // the file could not be read: thrown here, it would end the connection
@@ -90,6 +93,7 @@ extension SessionsLink {
                 try Task.checkCancellation()
                 guard let bytes = try reader.read(upToCount: Int(range.count)), Int64(bytes.count) == range.count else { throw CocoaError(.fileReadUnknown) }
                 let received: ReceivedChunk = try await exchange(connection, .put(id: begun.attachment, offset: range.lowerBound, data: bytes.base64EncodedString()))
+                await self.connection.answered(connection)
                 progress(received.received)
             }
             let done: FinishedAttachment = try await exchange(connection, .finish(id: begun.attachment))

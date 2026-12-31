@@ -151,7 +151,7 @@ public actor SessionsLink {
             var (update, failure) = await reader.readWithDrafts { try await self.listPage(archived: $0) }
             if Task.isCancelled { return }
             // one broken connection or slow answer is not yet a host that does not answer; a hello that ran out of its 15 s is told at once, or a dead host takes twice as long to be told
-            if retried == false, latest?.stale == false, now().timeIntervalSince(update.readAt) < 10, let error = failure as? ControlError, error == .closed || error == .timeout || error == .remote(.serverUnanswered) {
+            if retried == false, latest?.stale == false, now().timeIntervalSince(update.readAt) < 10, (failure as? ControlError)?.isNoAnswer == true {
                 retried = true
                 await pause(0.25)
                 continue

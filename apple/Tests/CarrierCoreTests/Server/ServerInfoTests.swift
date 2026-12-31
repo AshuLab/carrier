@@ -90,7 +90,7 @@ func aServerOnAProtocolTheAppDoesNotSpeakShowsTheDifferentVersionState(protocolV
     let client = WebSocketTransport(url: url(kept.url).appendingPathComponent("sessions"), token: "")
     defer { client.close() }
     var replies = client.messages.makeAsyncIterator()
-    await #expect(throws: ControlError.remote(.serverUnanswered)) { _ = try await replies.next() }
+    await #expect(throws: ControlError.unanswered) { _ = try await replies.next() }
 }
 
 @Test(arguments: [403, 500, 503])

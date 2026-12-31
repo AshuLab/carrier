@@ -246,8 +246,8 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         choice.model == .supertonic ? AudioCatalog.isThere(AudioCatalog.speakingID, hears: false, in: audioModelsRoot()) : exists(mark(choice))
     }
 
-    /// Its folder may not be there yet: Supertonic downloads into the audio core's, and only the others make this one.
-    nonisolated static func write(_ took: Double, to mark: URL) throws {
+    /// Its folder may not be there yet: Supertonic downloads into the audio core's.
+    static func write(_ took: Double, to mark: URL) throws {
         try FileManager.default.createDirectory(at: mark.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(String(format: "%.1f", took).utf8).write(to: mark)
     }

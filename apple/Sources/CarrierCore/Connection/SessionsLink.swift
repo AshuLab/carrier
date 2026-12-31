@@ -6,7 +6,7 @@ import Synchronization
 
 /// The app's one reader of a sessions service, over the connection its address says (local or remote).
 /// One connection is kept for what the app asks again and again (the sessions, a conversation's `events`, the hello's version), so a read
-/// opens no connection and a hello is read once; only requests that return at once go here (the host answers a connection one request at a time): anything that can take long (`send`, `resume`, `usage`, a clone) is an action and keeps its own connection (`SessionsClient`).
+/// opens no connection and a hello is read once; only requests that return at once go here (the host answers a connection one request at a time): anything that can take long (`send`, `resume`, `usage`, a clone) is an action and keeps its own connection (`SessionsClient`). A file goes here too, in chunks that return at once (`upload`).
 /// The sessions are read by one loop for everyone who listens (`sessions()`) and a miss is told once, here. The host is subscribed on this connection (to the sessions list while
 /// someone listens, and to each session a conversation `follow`s) and pushes a notice when something changed: the loop waits for one and reads when it comes, and otherwise reads every
 /// `PollPace.safetySeconds` (a notice is at most once). While the host is not pushing on the connection (it is new, it dropped or the host did not answer), the read waits at the pace of `PollPace` and backs off while the host does not answer.
@@ -56,6 +56,7 @@ public actor SessionsLink {
     private let nap = PollNap()
     let board: NoticeBoard
     private let subscribing = Serial()
+    let uploads = Serial()
     private let now: @Sendable () -> Date
     private let pace: @Sendable () -> TimeInterval
     private let looking: @Sendable () -> Bool
@@ -150,7 +151,7 @@ public actor SessionsLink {
             var (update, failure) = await reader.readWithDrafts { try await self.listPage(archived: $0) }
             if Task.isCancelled { return }
             // one broken connection or slow answer is not yet a host that does not answer; a hello that ran out of its 15 s is told at once, or a dead host takes twice as long to be told
-            if retried == false, latest?.stale == false, now().timeIntervalSince(update.readAt) < 10, let error = failure as? ControlError, error == .closed || error == .timeout {
+            if retried == false, latest?.stale == false, now().timeIntervalSince(update.readAt) < 10, (failure as? ControlError)?.isNoAnswer == true {
                 retried = true
                 await pause(0.25)
                 continue

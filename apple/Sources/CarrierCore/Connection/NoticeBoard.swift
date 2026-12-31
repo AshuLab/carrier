@@ -172,7 +172,7 @@ final class NoticeBoard: Sendable {
 /// must not overlap.
 actor Serial {
     private var busy = false
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private(set) var waiting: [CheckedContinuation<Void, Never>] = []
 
     func run<Value: Sendable>(_ work: @Sendable () async throws -> Value) async rethrows -> Value {
         if busy { await withCheckedContinuation { waiting.append($0) } }

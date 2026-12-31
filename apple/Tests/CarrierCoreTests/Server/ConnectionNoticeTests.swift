@@ -82,6 +82,7 @@ private func kind(_ servers: [ServerTrouble], only: String? = nil, tailscaleOn: 
     #expect(isConnectionFailure(ControlError.closed))
     #expect(isConnectionFailure(ControlError.timeout))
     #expect(isConnectionFailure(ControlError.remote(.serverUnauthorized)))
+    #expect(isConnectionFailure(ControlError.unanswered))
     #expect(isConnectionFailure(ControlError.badLine) == false)
     #expect(isConnectionFailure(ControlError.remote(.folderUnusable)) == false)
 }

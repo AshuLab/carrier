@@ -5,6 +5,11 @@ public enum ControlError: Error, Equatable {
     case timeout
     case badLine
     case remote(Refusal)
+    /// The server is up but its Tailscale did not say whose device this is: it passes, so it is no refusal.
+    case unanswered
+
+    /// Nobody answered what was asked, which may pass by itself.
+    var isNoAnswer: Bool { self == .closed || self == .timeout || self == .unanswered }
 }
 
 /// The highest protocol this app speaks, and `lowestSupportedProtocol` the lowest; a hello's is compared with them only through `protocolMatch`.

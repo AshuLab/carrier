@@ -172,6 +172,9 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'app.server.serviceDown': { variants: {
     '': { takes: {}, en: (locale, args) => "The server is up but that service is not running on it.", es: (locale, args) => "El servidor está activo pero ese servicio no está corriendo en él." },
   } },
+  'app.server.unanswered': { variants: {
+    '': { takes: {}, en: (locale, args) => "The server could not check with Tailscale that this device is yours. Try again in a moment.", es: (locale, args) => "El servidor no pudo comprobar con Tailscale que este dispositivo es tuyo. Prueba de nuevo en un momento." },
+  } },
   'app.server.unauthorized': { variants: {
     '': { takes: {}, en: (locale, args) => "The server did not accept the token. Check it in the server's settings.", es: (locale, args) => "El servidor no aceptó el token. Revísalo en los ajustes del servidor." },
   } },

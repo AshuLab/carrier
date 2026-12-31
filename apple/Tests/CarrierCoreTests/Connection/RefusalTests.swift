@@ -29,7 +29,7 @@ private func literals(in folder: String) throws -> [String: Set<String>] {
 let appRefusals: [Refusal] = [
     .folderGone, .commandQueues, .sessionHostGone, .hostNotRunning, .hostNotAnswering, .hostTookTooLong, .hostNotUnderstood,
     .folderUnusable, .sessionIdInvalid, .rangeInvalid, .fileInvalid, .epicInvalid, .executionInvalid, .projectNameEmpty, .projectNameTooLong, .projectNameBadStart,
-    .projectNameBadCharacters, .carrierOlder, .appOlder, .carrierNotFound, .configNotRun, .serverUnauthorized, .serverBlocked, .serverHasNoService, .serverServiceDown,
+    .projectNameBadCharacters, .carrierOlder, .appOlder, .carrierNotFound, .configNotRun, .serverUnauthorized, .serverBlocked, .serverHasNoService, .serverServiceDown, .serverUnanswered,
 ]
 
 @Test func everyCodeTheAppDecidesByOrTheFixtureHostAnswersIsInTheGoldenList() throws {

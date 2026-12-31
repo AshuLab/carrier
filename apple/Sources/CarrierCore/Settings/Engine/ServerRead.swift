@@ -25,7 +25,7 @@ public enum ServerRead<Value: Equatable & Sendable>: Equatable, Sendable {
     }
 
     static func failure(_ error: Error) -> ServerRead {
-        if case ControlError.remote = error {} else if case ControlError.closed = error {} else if case ControlError.timeout = error {} else {
+        if case ControlError.remote = error {} else if (error as? ControlError)?.isNoAnswer != true {
             FileHandle.standardError.write(Data("carrier: reading the server's settings: \(error)\n".utf8))
         }
         return .failed(ConversationModel.refusal(error))

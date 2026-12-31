@@ -83,14 +83,14 @@ func aServerOnAProtocolTheAppDoesNotSpeakShowsTheDifferentVersionState(protocolV
     await #expect(throws: ControlError.remote(.serverBlocked)) { _ = try await replies.next() }
 }
 
-@Test func aServerWhoseTailscaleDidNotAnswerIsAFailedConnectionAndNotARefusal() async throws {
+@Test func aServerWhoseTailscaleDidNotAnswerSaysSoAndNotThatItIsDown() async throws {
     let kept = try RemoteHostServer(.unanswered)
     defer { kept.stop() }
     #expect(await checkServer(url(kept.url), token: "", timeout: 2) == .noAnswer)
     let client = WebSocketTransport(url: url(kept.url).appendingPathComponent("sessions"), token: "")
     defer { client.close() }
     var replies = client.messages.makeAsyncIterator()
-    await #expect(throws: ControlError.closed) { _ = try await replies.next() }
+    await #expect(throws: ControlError.unanswered) { _ = try await replies.next() }
 }
 
 @Test(arguments: [403, 500, 503])

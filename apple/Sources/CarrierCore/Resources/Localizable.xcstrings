@@ -103462,6 +103462,23 @@
         }
       }
     },
+    "text.app.server.unanswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server could not check with Tailscale that this device is yours. Try again in a moment."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no pudo comprobar con Tailscale que este dispositivo es tuyo. Prueba de nuevo en un momento."
+          }
+        }
+      }
+    },
     "text.app.server.unauthorized": {
       "extractionState": "manual",
       "localizations": {

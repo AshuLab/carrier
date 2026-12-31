@@ -16,10 +16,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The Mac app uses less battery: the beating dot of the lists of processes, subagents and sessions no longer draws its list again at every frame, a turning icon stops when its work ends or the window is covered, and a closed Settings window no longer keeps its page running.
+- Attaching a file to a session on another host no longer fails with "The sessions service is not answering" when that host cannot check a new connection with Tailscale: the file goes over the connection the app already has.
+- When something you do on another host fails because that host cannot check with Tailscale whose device this is, the message in the Mac and iPhone apps says so instead of saying that the sessions service is not answering.
 - In the Mac app's conversation, a new message or step no longer comes in over the one above it, a card that unfolds or takes in a step no longer covers what is under it for a moment, and the feed no longer jumps when something arrives while it moves to its end.
 - The line under an answer no longer moves when you send a message: Fork stays in its place, dimmed while the agent works.
 - In an open card of the agent's work, a new step pushes the card's edge as it comes in, on the Mac and in a subagent's view on the iPhone and iPad.
 - The clock of the agent's work no longer starts at thousands of days for a moment after you send a message, on the Mac, iPhone and iPad.
+- In the Mac app, "Thinking" turns into the finished work smoothly: the glow fades, the words roll and a tick shows for a moment, and it is no longer replaced at once.
 
 ## [0.46.0] - 2026-12-29
 

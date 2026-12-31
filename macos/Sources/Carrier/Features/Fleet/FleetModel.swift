@@ -44,7 +44,7 @@ import Observation
         async let projectRows: Void = projects ? ProjectsModel.thisMac.refresh() : ()
         do { setup = try await client.engineSetup() } catch {
             // a host that does not answer or is older than the app is expected; the views say what is missing in words
-            if case ControlError.remote = error {} else if case ControlError.closed = error {} else if case ControlError.timeout = error {} else {
+            if case ControlError.remote = error {} else if case ControlError.closed = error {} else if case ControlError.timeout = error {} else if case ControlError.unanswered = error {} else {
                 FileHandle.standardError.write(Data("carrier: reading what Fleet's setup needs from the server: \(error)\n".utf8))
             }
         }

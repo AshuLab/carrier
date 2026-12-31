@@ -28,6 +28,8 @@ private final class KeepHost: SessionsHost, @unchecked Sendable {
     private let lock = NSLock()
     private var kept: [Saved] = []
     private var down = false
+    let failure: ControlError
+    init(failure: ControlError = .closed) { self.failure = failure }
     private var opening = false
     let upload = Gate()
     let open = Gate()
@@ -38,7 +40,7 @@ private final class KeepHost: SessionsHost, @unchecked Sendable {
         get { lock.withLock { down } }
         set { lock.withLock { down = newValue } }
     }
-    private func reach() throws { if unreachable { throw ControlError.closed } }
+    private func reach() throws { if unreachable { throw failure } }
 
     func uploadAttachment(_ file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> HostAttachment {
         await upload.wait()
@@ -171,8 +173,9 @@ private func file(_ name: String) throws -> URL {
     #expect(rebuilt.draft == "")
 }
 
-@MainActor @Test func aServerThatDropsWhileTheDraftIsReadSendsNothingUntilALaterReadGetsThrough() async throws {
-    let host = KeepHost()
+@MainActor @Test(arguments: [ControlError.closed, .timeout, .unanswered])
+func aServerThatDropsWhileTheDraftIsReadSendsNothingUntilALaterReadGetsThrough(failure: ControlError) async throws {
+    let host = KeepHost(failure: failure)
     host.unreachable = true
     let model = await draft(host)
     model.text = "Fix it"

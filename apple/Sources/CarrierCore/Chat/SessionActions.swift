@@ -170,7 +170,7 @@ public enum SessionRemovalKind: Sendable {
         for key in keys where silent.contains(key.host) == false {
             if let failed = await deleteConfirmedSession(key) {
                 if refusal == nil { refusal = failed }
-                if failed == ConversationModel.words(ControlError.closed) { silent.insert(key.host) }
+                if [ControlError.closed, .unanswered].map(ConversationModel.words).contains(failed) { silent.insert(key.host) }
             } else {
                 deleted += 1
             }

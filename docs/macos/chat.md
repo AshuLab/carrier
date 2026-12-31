@@ -250,7 +250,7 @@ The held message carries its files as paths under `sessions/pending` on the host
 A file is attached by dropping it on the message box, by pasting it, or with the + at the left of the box, which opens the system panel (files and folders, several at once) and refuses what a drop refuses.
 Each is an [AttachmentChip](../components/attachment-chip.md), in one row that scrolls sideways ([AttachmentRow](../components/attachment-row.md)).
 A file dropped on the message box (or a picture dragged in as data, written to a temporary file first) is uploaded at once to the host of the session, This Mac's own included: the app keeps no copy of it, and the code does not ask whether the host is this Mac.
-`AttachmentUploads` (`CarrierCore/Chat/AttachmentUploads.swift`, one for the draft and one for each conversation, owned by their models) makes the chip and starts the upload; `SessionsClient.uploadAttachment` sends the file over one connection of its own in chunks of 32 KiB ([the requests](../specs/sessions-service.md#attachments)) and answers the path the host keeps it at.
+`AttachmentUploads` (`CarrierCore/Chat/AttachmentUploads.swift`, one for the draft and one for each conversation, owned by their models) makes the chip and starts the upload; `SessionsClient.uploadAttachment` sends the file over the connection the app keeps with the host, one file at a time, in chunks of 32 KiB ([the requests](../specs/sessions-service.md#attachments)) and answers the path the host keeps it at.
 The message then names that path in the block "Attached files:", and the host moves the copy into the session when the message is sent.
 The chip is the file's from the drop to the send (its `id` does not change; its `path` becomes the host's):
 
@@ -258,10 +258,10 @@ The chip is the file's from the drop to the send (its `id` does not change; its 
   A small file passes through it in a blink.
 - When it is whole: the name over its size, as before.
   A click still opens the preview of the original on this Mac, as long as the original is there (a picture dragged in as data has no original left once it is uploaded, so its chip keeps the type's badge and cannot be previewed).
-- When it fails: the chip stays, in red, with the reason in words: the host's refusal ("The file is too big: the host keeps at most 25 MB", "The host holds too many files waiting for a message…"), "The sessions service is not answering", or "Could not upload" when this Mac could not read the file.
+- When it fails: the chip stays, in red, with the reason in words: the host's refusal ("The file is too big: the host keeps at most 25 MB", "The host holds too many files waiting for a message…"), "The sessions service is not answering", "The server could not check with Tailscale that this device is yours. Try again in a moment.", or "Could not upload" when this Mac could not read the file.
   Its retry button sends it again while the original is there.
   A file that fails is left out of the message, as a file that is too big, gone or Carrier's own always was.
-- Taking its × out while it goes cancels the upload (the host drops what it has when the connection closes) and, once it is whole, sends `discardAttachment` so the host's copy goes too.
+- Taking its × out while it goes cancels the upload and, whole or not, sends `discardAttachment` so the host's copy goes too.
   A copy that does not go (the host does not answer) is swept by the host after a day.
 - Send is off while any chip uploads, its tip says "Waiting for the files to finish uploading", and Enter does nothing; the box does not start a walk back through the sent messages (Up) while a file is going either.
 - A copy older than 12 hours (`AttachmentUploads.staleAfter`; the host sweeps after a day) is uploaded again from the original when Send is pressed, and the send waits for it: press Send again when the chips are done.
@@ -370,6 +370,7 @@ Rows that move because of a change are drawn coming from where they were (0.24 s
 A row that grows a step at each frame (a card that unfolds, or takes in a new step) moves the ones under it with its edge and no slide of their own, or they would come late and the card would cover them; the answer being written, and a row that grows at once, make them slide.
 The rows a pane above and below are made ahead, 5 ms at each turn of the run loop.
 While the person reads further up, a button over the message box goes back to the end and says how many answers came since (`FeedEndButton`).
+The card that says the agent is thinking, before its first step, is a row of its own (`FeedItem.thinkingId`); the run that takes its place goes on in the same view, so the card ends as any run does, with its glow fading and its tick, and is not made again already ended.
 A new input of a row goes into `FeedRowContent`, which is what the list compares to know that the row changed.
 The system's soft edge under the header is only for SwiftUI's scroll views, so the list fades its own top out with a mask.
 

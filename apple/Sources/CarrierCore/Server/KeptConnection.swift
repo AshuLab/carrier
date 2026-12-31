@@ -9,7 +9,7 @@ actor KeptConnection {
     private var current: (address: ServiceAddress, connection: ServiceConnection)?
     private var opening: (address: ServiceAddress, task: Task<ServiceConnection, Error>)?
     /// Bumped by each `letGo`: a request that began before it does not open another connection.
-    private var farewells = 0
+    private(set) var farewells = 0
     private var slow: (connection: ServiceConnection, since: ContinuousClock.Instant)?
 
     /// Runs `work` on the connection to `address`.
@@ -66,7 +66,8 @@ actor KeptConnection {
         reset()
     }
 
-    private func answered(_ connection: ServiceConnection) {
+    /// The connection gave an answer, so an earlier timeout on it says nothing any more. Long work says it at each reply.
+    func answered(_ connection: ServiceConnection) {
         if slow?.connection === connection { slow = nil }
     }
 

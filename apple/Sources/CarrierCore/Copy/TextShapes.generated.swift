@@ -48,6 +48,7 @@ app.request.sessionIdInvalid||=
 app.server.blocked||=
 app.server.noService||=
 app.server.serviceDown||=
+app.server.unanswered||=
 app.server.unauthorized||=
 app.session.commandQueues||=
 app.session.folderGone||=

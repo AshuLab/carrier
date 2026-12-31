@@ -256,6 +256,7 @@ extension ConversationModel {
         case ControlError.closed: .hostNotAnswering
         case ControlError.remote(let refusal): refusal
         case ControlError.timeout: .hostTookTooLong
+        case ControlError.unanswered: .serverUnanswered
         default: .hostNotUnderstood
         }
     }

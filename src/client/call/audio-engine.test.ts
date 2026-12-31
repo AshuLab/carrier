@@ -67,12 +67,13 @@ test('a hushed sentence sounds no more, a muted call hears nothing, and closing 
   expect([up().take('leave').stream, devices.done]).toEqual([stream, ['microphone', 'speaker']]);
 });
 
-test('what a call still lacks is told in megabytes', async () => {
+test('what a call still lacks is told model by model', async () => {
   const { client, engine, answer } = await opening();
   client.hold();
-  const missing = engine.missingMegabytes('es');
-  await answer('models', { models: [model('ears', 'hears', 'absent'), model('voice', 'speaks', 'absent')] });
-  expect(await missing).toBe(5);
+  const missing = engine.missing('es');
+  await answer('models', { models: [model('ears', 'hears', 'absent'), model('voice', 'speaks')] });
+  const { name, bytes } = model('ears', 'hears');
+  expect(await missing).toEqual([{ name, does: 'hears', bytes }]);
 });
 
 test('a call that waits for its models tells how much of them is on the disk', async () => {

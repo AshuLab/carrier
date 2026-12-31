@@ -5745,36 +5745,131 @@
         }
       }
     },
-    "callsDownloadMessage %@ %@": {
+    "callsDownloadHears": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier listens and speaks on this Mac with models of its own: about %1$@, downloaded once. The call is in %2$@, which you can change in Settings › Calls › Voice and models. The text of what you say goes to the provider you choose in Settings › Calls, which can read your sessions and write to them when you ask."
+            "value": "To hear you"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier escucha y habla en este Mac con modelos propios: unos %1$@, que se descargan una sola vez. La llamada es en %2$@, y se cambia en Ajustes › Llamadas › Voz y modelos. El texto de lo que dices va al proveedor que elijas en Ajustes › Llamadas, que puede leer tus sesiones y escribirles cuando se lo pidas."
+            "value": "Para escucharte"
           }
         }
       }
     },
-    "callsDownloadTitle": {
+    "callsDownloadOnce %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download the models of calls?"
+            "value": "For calls in %1$@, one time only."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Descargar los modelos de las llamadas?"
+            "value": "Para llamadas en %1$@, una sola vez."
+          }
+        }
+      }
+    },
+    "callsDownloadPrivacy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your voice is processed on this Mac. Only the text goes to your AI provider, which can read your sessions and write to them when you ask."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu voz se procesa en este Mac. Solo el texto va a tu proveedor de IA, que puede leer tus sesiones y escribir en ellas cuando se lo pidas."
+          }
+        }
+      }
+    },
+    "callsDownloadSpeaks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To speak to you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para hablarte"
+          }
+        }
+      }
+    },
+    "callsDownloadTitle %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Download voice model?"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Download voice models?"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "¿Descargar el modelo de voz?"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "¿Descargar los modelos de voz?"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

@@ -88,10 +88,10 @@ struct CallsTabView: View {
             SettingsGroup(title: "", card: false) {
                 AlertView(.error, line: Copy.callsModelsFailed(cause: cause), action: (Copy.dictationRetry(), { Task { await models.fetch(next) } }))
             }
-        } else if models.missingMegabytes(next) > 0 {
+        } else if case let missing = models.missing(next), missing.isEmpty == false {
             SettingsGroup(title: "", card: false) {
                 AlertView(
-                    .neutral, icon: .download, line: Copy.callsModelsMissing(size: formatModelSize(Int64(models.missingMegabytes(next)) * 1_000_000)),
+                    .neutral, icon: .download, line: Copy.callsModelsMissing(size: formatModelSize(missing.reduce(0) { $0 + $1.bytes })),
                     action: (Copy.dictationDownload(), { Task { await models.fetch(next) } }))
             }
         }

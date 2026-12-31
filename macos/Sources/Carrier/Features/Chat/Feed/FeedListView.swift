@@ -28,6 +28,8 @@ final class FeedListView: NSScrollView {
     var glide: FeedGlide?
     /// The last place, speed and moment the person moved the feed.
     var motion = FeedMotion()
+    /// The Mac's Reduce Motion; a test says its own, since the machine it runs on may have it on.
+    var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     /// The row the person pressed, and when: what it grows by next is theirs.
     var pressed: (row: String, at: CFTimeInterval)?
     /// When each row last grew by itself.
@@ -211,7 +213,7 @@ final class FeedListView: NSScrollView {
         guard placed != nil, arranging == false, contentView.bounds.width > 0 else { return }
         arranging = true
         defer { arranging = false }
-        let before = shifts && reducesMotion == false ? places() : nil
+        let before = shifts && reducesMotion() == false ? places() : nil
         var y = wanted()
         for _ in 0..<12 {
             let missing = geometry.rows(from: y, to: y + contentView.bounds.height).map { geometry.ids[$0] }.filter { hosts[$0] == nil || geometry.isMeasured($0) == false }

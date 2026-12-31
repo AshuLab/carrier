@@ -36,6 +36,7 @@ private struct TestRow: View {
         ids = (0..<count).map { "r\($0)" }
         for (index, id) in ids.enumerated() { heights.of[id] = 40 + CGFloat((index * 97) % 300) }
         let heights = heights
+        list.reducesMotion = { false }
         list.surroundings.width = 500
         list.surroundings.content = { AnyView(TestRow(id: $0.id, heights: heights)) }
         list.geometry.gap = 12
@@ -486,6 +487,20 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
         var seen: [CGFloat] = []
         watch(rig, for: 0.4) { if let top = rig.drawn("r1") { seen.append(top - was) } }
         #expect(seen.contains { $0 > 10 && $0 < 190 } && abs((seen.last ?? 0) - 200) < 1, "\(seen)")
+    }
+
+    @Test func withReduceMotionTheRowsAreWhereTheyGoAtOnce() throws {
+        let rig = opened(20)
+        rig.list.reducesMotion = { true }
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        rig.scroll(by: -300)
+        rig.list.go(to: .end)
+        #expect(rig.list.glide == nil && abs(rig.fromEnd) < 1)
+        rig.ids.append("new")
+        rig.heights.of["new"] = 250
+        rig.list.update(rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        for id in ["r19", "new"] { #expect(try #require(rig.list.hosts[id]?.layer).animationKeys() == nil, "\(id)") }
     }
 
     @Test(displayAwake) func aNewRowComesInUnderTheLastOneAndNotOverIt() throws {

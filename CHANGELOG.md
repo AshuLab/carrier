@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - In the Mac app's conversation, a new message or step no longer comes in over the one above it, a card that unfolds no longer covers what is under it for a moment, and the feed no longer jumps when something arrives while it moves to its end.
+- The clock of the agent's work no longer starts at thousands of days for a moment after you send a message, on the Mac, iPhone and iPad.
 
 ## [0.46.0] - 2026-12-29
 

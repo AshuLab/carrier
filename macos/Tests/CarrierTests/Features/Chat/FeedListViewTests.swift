@@ -426,6 +426,25 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
         #expect((gaps.min() ?? -99) > -2 && (gaps.max() ?? 99) < 40, "\(gaps)")
     }
 
+    @Test(displayAwake) func theRowsThatTakeThePlaceOfAnotherComeInUnderTheOneOverIt() throws {
+        let rig = opened(20)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        // "Thinking" goes, and the finished work and the first lines of the answer come at once
+        rig.ids = rig.ids.dropLast() + ["work", "answer"]
+        rig.heights.of["work"] = 34
+        rig.heights.of["answer"] = 220
+        rig.list.update(rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        var worst: CGFloat = 0
+        var frames = 0
+        watch(rig, for: 0.4) {
+            guard let above = rig.drawn("r18"), let height = rig.list.hosts["r18"]?.frame.height, let work = rig.drawn("work"), let answer = rig.drawn("answer") else { return }
+            frames += 1
+            worst = max(worst, abs(above + height + 12 - work), abs(work + 46 - answer))
+        }
+        #expect(worst < 2 && frames > 5, "off by \(worst)")
+    }
+
     @Test(displayAwake) func whatComesInDuringAGlideDoesNotMakeItJump() throws {
         let rig = opened(20)
         rig.window.orderFrontRegardless()

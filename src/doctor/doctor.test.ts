@@ -8,7 +8,8 @@ import { loadWithProviders } from '../config/testing.ts';
 import type { Config } from '../config/schema.ts';
 import { doctorCommand } from '../terminal/cli/commands/doctor.ts';
 import { agyLogin, cliLoggedIn, runDoctor, type Check, type DoctorDeps } from './doctor.ts';
-import { defaultLabels } from '../orchestration/github.ts';
+import { defaultLabels, GitHubRejected, GitHubUnavailable } from '../orchestration/github.ts';
+import { FakeGitHub } from '../orchestration/fake.ts';
 import { FakeSkills } from '../harnesses/fake-skills.ts';
 
 const folder = '/tmp/carrier-doctor';
@@ -46,6 +47,8 @@ const deps = (overrides: Partial<DoctorDeps> = {}): DoctorDeps => ({
   which: () => true,
   mint: async () => 'secret-token',
   listLabels: async () => ['solve:epic', 'solve:ready', 'solve:triage:needs-human', 'solve:triage:needs-shaping'],
+  createClaim: async () => true,
+  deleteClaim: async () => {},
   localModels: async () => [],
   loggedIn: async () => true,
   commandRuns: async () => true,
@@ -73,6 +76,7 @@ test('everything in place: all checks pass and no token reaches the report', asy
     'forge agent tassadar-agent can mint a token for AshuLab/carrier',
     'forge agent artanis-agent can read AshuLab/carrier',
     'AshuLab/carrier has the Solve labels',
+    'forge agent artanis-agent can claim issues in AshuLab/carrier',
     'AshuLab/carrier author can use the skill triage',
     'AshuLab/carrier author can use the skill sharpen',
     'AshuLab/carrier author can use the skill to-spec',
@@ -422,4 +426,51 @@ test('the doctor asks the Antigravity login of the account\'s own agy', async ()
 test('a repo without the triage labels, set up by an older Solve, is told which ones and how to get them', async () => {
   const check = failed(await doctor(config(), deps({ listLabels: async () => ['solve:epic', 'solve:ready'] })))[0];
   expect(check).toMatchObject({ detail: 'missing solve:triage:needs-human, solve:triage:needs-shaping', fixCode: 'doctor.fix.solveSetup' });
+});
+
+const claimsOn = (github: FakeGitHub, over: Partial<DoctorDeps> = {}) =>
+  deps({ createClaim: (_, repo) => github.createClaim(repo, 0, 'doctor'), deleteClaim: (_, repo) => github.deleteClaim(repo, 0), ...over });
+const claimCheck = async (d: DoctorDeps) => (await doctor(config(), d)).find((check) => check.name.includes('can claim issues'));
+
+test('a test claim is made and deleted, also one another doctor made, and the listing never has it', async () => {
+  const github = new FakeGitHub();
+  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'ok', repo: 'AshuLab/carrier', profiles: ['a'] });
+  expect(github.claims).toEqual({});
+  await github.createClaim('AshuLab/carrier', 0, 'another');
+  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'ok' });
+  expect(github.claims).toEqual({});
+});
+
+test.each([403, 404])('a write refused with HTTP %i says which repo needs which access', async (status) => {
+  const github = new FakeGitHub();
+  github.createClaimUnavailable = new GitHubRejected('refused', status);
+  github.deleteClaimUnavailable = github.createClaimUnavailable;
+  const check = await claimCheck(claimsOn(github));
+  expect(check).toMatchObject({ status: 'fail', detail: 'cannot write claims: it needs write access to the contents of AshuLab/carrier', detailCode: 'doctor.claimRefused', fixCode: 'doctor.fix.claimAccess' });
+});
+
+test.each(['rate_limited', 'server_error', 'timeout'] as const)('GitHub unavailable (%s) is not a missing permission, and the claim is deleted', async (kind) => {
+  const github = new FakeGitHub();
+  // The call that failed had created the ref.
+  github.claims['AshuLab/carrier#0'] = 'doctor';
+  github.createClaimUnavailable = new GitHubUnavailable(kind, 'x');
+  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'warn', detailCode: 'doctor.claimUnknown' });
+  expect(github.claims).toEqual({});
+});
+
+test('a test claim that cannot be deleted is reported with how to delete it', async () => {
+  const github = new FakeGitHub();
+  github.deleteClaimUnavailable = new GitHubUnavailable('network', 'x');
+  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'warn', detailCode: 'doctor.claimNotDeleted', fixCode: 'doctor.fix.deleteClaim' });
+  github.createClaimUnavailable = new GitHubRejected('GitHub answered HTTP 422: x', 422);
+  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'fail', detailCode: 'doctor.claimFailed' });
+  expect((await claimCheck(claimsOn(github)))?.fixCode).toBeUndefined(); // nothing was created
+  github.createClaimUnavailable = new GitHubUnavailable('timeout', 'x');
+  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'warn', detailCode: 'doctor.claimUnknown', fixCode: 'doctor.fix.deleteClaim' });
+});
+
+test('a repo that cannot be read gets no test claim', async () => {
+  const createClaim = vi.fn(async () => true);
+  await doctor(config(), deps({ createClaim, listLabels: async () => Promise.reject(new Error('404')) }));
+  expect(createClaim).not.toHaveBeenCalled();
 });

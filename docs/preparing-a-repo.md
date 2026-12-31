@@ -31,6 +31,13 @@ Codex installs it as in the [skills README](https://github.com/AshuLab/skills#in
 Carrier watches a repo only if it is a project of the app (an entry of `projects.json` whose `origin` is that repo): turn on the Carrier switch on its project's page, and a repo that is not a project is added as one first.
 A repo of `engine.json` with no project is refused, and the message says to add it as a project.
 
+## Several hosts on one repo
+
+Several hosts can watch one repo: the first that takes an issue claims it on GitHub and the others leave it alone ([ADR 0127](adr/orchestration/0127-a-host-claims-an-issue-with-a-git-ref-and-keeps-it-to-the-end.md)).
+Update every one of them: a host on an older version ignores the claims.
+A `~/.carrier` copied to another machine is the same host to the claims, so delete `server.id` in the copy.
+Never delete it on the machine that has epics running: it becomes another host, and cancels them ([troubleshooting](troubleshooting.md)).
+
 ## Where an epic's worktree lives
 
 Carrier cuts each epic its own worktree from the project's folder, in `~/.carrier/engine/worktrees/epic-<n>/<repo>/` (under `CARRIER_HOME` when you set it), detached at the fetched default branch, and `ship` works in it.
@@ -43,6 +50,12 @@ The lane worktrees of a parallel batch go where the Worktrees line of the repo's
 - The author and the reviewer are best on two different identities. Bots are the clean way: create a GitHub App per bot ([how](https://github.com/AshuLab/agent-forge/blob/main/docs/github-app.md)), install it on the owner of the repo, and register it with `agent-forge add`.
 - The App must be installed on the account or org that owns the repo. Forge picks the installation from the owner of the repo it is run in; Carrier does that for you.
 - Your own `gh` login can be either role, or both: if you cannot get a second identity (an organization whose owner will not install a bot), give the same one to both in `carrier init` (or `--author-profile gh --reviewer-profile gh`). The epic is then shared: what the roles publish is signed with the role, and both act with everything that login's token can do, the reviewer included. It needs `gh auth login`.
+
+## Write access for claims
+
+The identity Carrier writes with (`orchestratorProfile` in `engine.json`) needs write access to the repository's contents, because it claims each issue it takes with a git ref there.
+For a bot that is the Contents permission of its GitHub App set to "Read and write", approved on the installation.
+`carrier doctor` proves it by writing a test claim, `refs/carrier/claims/0`, and deleting it.
 
 ## Antigravity (`agy`) as a harness
 
@@ -58,4 +71,4 @@ The agents run on your machine with your permissions ([ADR 0004](adr/agents/0004
 carrier doctor
 ```
 
-It tells you if a tool is missing, if an identity cannot get a token for a repo, or if the repo is not reachable.
+It tells you if a tool is missing, if an identity cannot get a token for a repo, if the repo is not reachable, or if Carrier cannot write its claims there.

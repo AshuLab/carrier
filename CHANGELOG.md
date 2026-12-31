@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Fleet can watch the same repository from several hosts: the first one to take an issue marks it on GitHub and keeps it until it is merged or cancelled, and the others leave it alone.
+  Update every host that shares a repository before you rely on it, since an older Carrier does not look at the mark.
+  Fleet's GitHub identity now needs write access to the contents of each repository; without it, Fleet starts nothing there.
+- `carrier doctor` says when that identity cannot write the mark: it writes a test one in each watched repository and deletes it.
+
 ### Fixed
 
 - In the Mac app's conversation, a new message or step no longer comes in over the one above it, a card that unfolds or takes in a step no longer covers what is under it for a moment, and the feed no longer jumps when something arrives while it moves to its end.

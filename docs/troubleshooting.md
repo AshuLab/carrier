@@ -269,13 +269,25 @@ The session and its branch stay, and the next message brings a fresh folder back
   An epic cancelled before it started (its `ready` was taken off, or its issue was closed, before any agent ran) goes back to the queue when `ready` comes back, with the reason and everything else the cancel left cleared, and its events say it was requeued.
   An epic cancelled because its final PR was closed without a merge, because its issue no longer exists, or after an agent had worked on it stays cancelled: `ready` does nothing.
   If you want the work again, open a new epic.
+- **An epic ends as cancelled with `another host has the issue`.** Another host that watches the repo has the claim of that issue, so this one stopped its agent, wrote nothing on GitHub and left the work to it.
+  What was not committed or pushed here stays on the disk.
+  It goes back to the queue, from the beginning, when the claim is gone and the issue has `ready` again.
+  If no other host has it, the `server.id` of this machine changed: Carrier then takes its own earlier claims for another host's, and cancels every epic it had live.
+  Free each issue as in "An issue is held by a machine that never comes back", below.
 - **A repo shows as refused with `GitHub answered HTTP 404: Not Found`.** GitHub also answers 404 for a repo the token lost access to, so a 404 of the repo itself is never taken for a deleted issue.
   No epic of that repo is cancelled, the epics of the other repos are not touched, and Carrier tries the repo again at every check.
   Fix the name in `repos`, or give the orchestrator's identity access to the repo again (`carrier doctor` names the repo).
+- **`<identity> can claim issues in <repo>` fails or warns in `carrier doctor`.** A failure that says it cannot write claims means the identity of `orchestratorProfile` lacks write access to the repository's contents ([preparing a repo](preparing-a-repo.md#write-access-for-claims)).
+  A warning means GitHub did not answer, or the test claim could not be deleted: run it again, or delete it by hand with `git push origin --delete refs/carrier/claims/0`.
 - **An epic is not picked up.** It needs the `ready` label (`solve:ready` by default), the issue open, and a free slot (`maxConcurrentEpics`).
   A Solve older than 0.35.0 writes `solve:epic:ready`, which Carrier no longer reads by default: update Solve and run its setup again in the repo ([labels](configuration.md#labels)).
   Epics go first in, first out across all repos: by when they entered the queue (a resumed or requeued epic goes to the end of the line), asking GitHub for the oldest first.
   Check that the panel does not say `PAUSED` (`p` pauses and resumes taking epics), and press `c` to check GitHub now instead of waiting for the interval.
+- **An issue is held by a machine that never comes back.** With several hosts, the one that takes an issue claims it until its epic is merged or cancelled, and the others do not show it.
+  Nothing expires, so the issues of a machine that is gone, or whose `server.id` was deleted, stay taken until you delete the claim from a clone of the repository: `git push origin --delete refs/carrier/claims/<issue>`.
+  Then put `ready` back on the issue (or the triage label, when it was still being triaged): Fleet took it off when it started, and no host takes an issue without one.
+  Do it only when that machine is not working on the issue: otherwise two hosts work on it, on the same branches, until the first one checks again.
+  The new host starts from what was pushed.
 - **A repo was removed from the config.** When Carrier reloads (the app after a save, or `carrier reload`) or starts, its pending epics are parked as `repo_removed` with that reason, its active agent runs are stopped, and the epics are recovered where they were if you add the repo back (unless they were in `needs-human`).
 - **Ctrl+C, `q` or `carrier stop`.** (In `carrier watch`, `q` and Ctrl+C only leave: Carrier keeps running.) Stops the agents and keeps everything; the next start reconciles with GitHub and resumes. Known limit: without a container, stopping does not guarantee an agent's child processes die (Codex leaves its command process even on SIGTERM, Claude on SIGKILL; Antigravity cleans up on SIGTERM). If you see leftover `codex`, `claude` or `agy` processes, `pgrep -fl 'codex|claude|agy'` and kill them.
 - **A restart stops the agents the previous run left, and only those.** It recognises them as executions of its own database, so a live agent of another Carrier (another Carrier folder) on the same machine is never touched.

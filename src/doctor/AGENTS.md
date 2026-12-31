@@ -2,6 +2,7 @@
 
 - `doctor.ts`: the checks.
 - `fixes.ts`: the remedy for each failure.
+- The one write on GitHub is the claim check: it creates and deletes the claim of issue 0 in each repo it could read, as the orchestrator, because only a write proves the access.
 - `detect.ts`: the detector.
   Per harness, the binary found through `resolveBinary` with its version; per account, whether it is signed in; and the local servers that answer.
   It takes its machine as a port and creates no account.

@@ -70,6 +70,8 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
             let core = try await connectAudioCore()
             defer { core.close() }
             try await core.delete(AudioCatalog.speakingID)
+            // the time it took is of the one that is gone
+            try? FileManager.default.removeItem(at: Self.mark(.init(model: model, language: nil)))
         } catch {
             throw DictationFailure.audioCore(error)
         }
@@ -209,7 +211,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         do {
             let loaded = try await load.value
             let took = loadBegan[choice].map { Date().timeIntervalSince($0) } ?? 0
-            try Data(String(format: "%.1f", took).utf8).write(to: Self.mark(choice))
+            try Self.write(took, of: choice.model, to: Self.mark(choice))
             // another one was chosen meanwhile
             states[choice] = voice?.choice == choice ? .ready : nil
             return loaded
@@ -244,6 +246,17 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     /// Whether it is on disk: the core says so for its own, which others download and delete too.
     private static func there(_ choice: CallVoice.Choice) -> Bool {
         choice.model == .supertonic ? AudioCatalog.isThere(AudioCatalog.speakingID, hears: false, in: audioModelsRoot()) : exists(mark(choice))
+    }
+
+    /// Its folder may not be there yet: Supertonic downloads into the audio core's.
+    /// Supertonic's says only how long it took, so one that cannot be written does not lose a voice that loaded; for the others it is what says the model is whole.
+    static func write(_ took: Double, of model: CallVoiceModel, to mark: URL) throws {
+        do {
+            try FileManager.default.createDirectory(at: mark.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(String(format: "%.1f", took).utf8).write(to: mark)
+        } catch where model == .supertonic {
+            callLog("how long the voice took to load could not be kept: \(error)")
+        }
     }
 
     /// Written when a model has loaded, with the seconds it took, so one half downloaded is not taken for a whole one.

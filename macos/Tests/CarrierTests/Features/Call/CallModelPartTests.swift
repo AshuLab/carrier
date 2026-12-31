@@ -22,6 +22,27 @@ import Testing
     #expect(try left() == ["vad"])
 }
 
+/// Supertonic downloads into the audio core's folder, so nothing may have made the one of the marks.
+@MainActor @Test func theMarkOfAVoiceMakesItsFolder() throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: "call-marks-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let mark = root.appending(path: "call-models/ready-carrier.supertonic-3")
+    for took in [2.5, 3.0] {
+        try CallModels.write(took, of: .supertonic, to: mark)
+        #expect(try String(contentsOf: mark, encoding: .utf8) == String(format: "%.1f", took))
+    }
+}
+
+/// Only the marks that say a model is whole are needed: Supertonic is asked of the audio core.
+@MainActor @Test func aMarkThatCannotBeWrittenDoesNotLoseSupertonic() throws {
+    let file = FileManager.default.temporaryDirectory.appending(path: "call-marks-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: file) }
+    try Data().write(to: file) // a file where the folder goes
+    let mark = file.appending(path: "ready")
+    try CallModels.write(1, of: .supertonic, to: mark)
+    #expect(throws: (any Error).self) { try CallModels.write(1, of: .kokoro, to: mark) }
+}
+
 /// The recognizer a call downloaded for itself becomes dictation's, whole, and is not kept twice when dictation has one.
 @Test func theOldEarsOfACallBecomeDictations() throws {
     let root = FileManager.default.temporaryDirectory.appending(path: "call-ears-\(UUID().uuidString)")

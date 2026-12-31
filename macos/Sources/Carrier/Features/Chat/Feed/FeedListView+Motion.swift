@@ -86,8 +86,6 @@ struct FeedMotion {
 }
 
 extension FeedListView {
-    var reducesMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
-
     // MARK: going somewhere
 
     /// Takes the feed to a place with a glide: from far away it starts a pane short of it, and with Reduce Motion it is there at once.
@@ -99,7 +97,7 @@ extension FeedListView {
         still = nil
         let next = FeedGlide(to: target)
         let place = next.place(in: self)
-        guard reducesMotion == false, abs(place - offset) > 1 else {
+        guard reducesMotion() == false, abs(place - offset) > 1 else {
             glide = next
             return glided(next)
         }

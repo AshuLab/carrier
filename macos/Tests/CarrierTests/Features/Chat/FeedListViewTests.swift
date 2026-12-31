@@ -36,6 +36,7 @@ private struct TestRow: View {
         ids = (0..<count).map { "r\($0)" }
         for (index, id) in ids.enumerated() { heights.of[id] = 40 + CGFloat((index * 97) % 300) }
         let heights = heights
+        list.reducesMotion = { false }
         list.surroundings.width = 500
         list.surroundings.content = { AnyView(TestRow(id: $0.id, heights: heights)) }
         list.geometry.gap = 12
@@ -387,7 +388,8 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
             frames.insert(Int(above.frame.height))
             worst = max(worst, abs(top - (above.frame.maxY - rig.list.offset + 12)))
         }
-        #expect(worst < 2 && frames.count > 2, "off by \(worst)")
+        // the first step slides, by as much as it grew in that frame: less than the gap, so no row is covered
+        #expect(worst < rig.list.geometry.gap && frames.count > 2, "off by \(worst)")
     }
 
     /// A card, open, with `steps` calls: at work on the last one, or done.
@@ -422,7 +424,8 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
                 least = min(least, card.frame.height)
                 worst = max(worst, abs(top + card.frame.height + 12 - under))
             }
-            #expect(worst < 5 && least > was - 5, "\(steps) steps, live \(live): off by \(worst), from \(was) down to \(least)")
+            // the first step slides, as in an unfold
+            #expect(worst < rig.list.geometry.gap && least > was - 5, "\(steps) steps, live \(live): off by \(worst), from \(was) down to \(least)")
         }
     }
 
@@ -486,6 +489,25 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
         var seen: [CGFloat] = []
         watch(rig, for: 0.4) { if let top = rig.drawn("r1") { seen.append(top - was) } }
         #expect(seen.contains { $0 > 10 && $0 < 190 } && abs((seen.last ?? 0) - 200) < 1, "\(seen)")
+    }
+
+    @Test(displayAwake) func withReduceMotionTheRowsAreWhereTheyGoAtOnce() throws {
+        let rig = opened(20)
+        rig.list.reducesMotion = { true }
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        rig.scroll(by: -300)
+        rig.list.go(to: .end)
+        #expect(rig.list.glide == nil && abs(rig.fromEnd) < 1)
+        rig.ids.append("new")
+        rig.heights.of["new"] = 250
+        rig.list.update(rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        CATransaction.flush()
+        for id in ["r19", "new"] {
+            let host = try #require(rig.list.hosts[id])
+            let drawn = try #require(rig.drawn(id))
+            #expect(abs(drawn - (host.frame.minY - rig.list.offset)) < 1 && (host.layer?.presentation()?.opacity ?? 1) == 1, "\(id)")
+        }
     }
 
     @Test(displayAwake) func aNewRowComesInUnderTheLastOneAndNotOverIt() throws {

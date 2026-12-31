@@ -41,6 +41,7 @@ The app's lock covers it all (`list.covered` follows `lock.locked`).
 `Shell/SideMenu` lays the menu (`HostsMenu`) under the whole `TabView`, which slides to the right as a card with its bar, on an iPhone and a folded Duo.
 It opens with the button before the title of a tab's root page (`SideMenuItem`, put there by `screenTitle` and `projectsTitle` from the `sideMenu` environment) or with a drag from the left 24 pt, and closes with a tap or a drag on the page in sight, or VoiceOver's escape.
 A pushed page has neither, so its left edge goes back.
+A page of the menu that an iPhone Duo was showing as it folded is over the Sessions tab; going back from it brings back the chat that was open there, and Settings from one of its pages (`RootShell.leftPage`).
 
 - The drag is a UIKit pan (`MenuPan`): it refuses a touch away from the edge before it begins, so a row's swipe and a scroll are not touched, and only other pans wait for it.
   A long press must not wait: the pan fails only when the finger leaves, so the press would never come.

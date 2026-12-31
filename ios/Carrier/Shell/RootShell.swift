@@ -260,10 +260,15 @@ struct RootShell: View {
     /// The person went back from a page of the side menu: what it was over comes back.
     private func leftPage() {
         guard let page = over else { return }
-        still {
-            over?.under = nil
-            if page.under == nil { over = nil }
-            stack(page.tab).wrappedValue = page.under ?? page.kept
+        over = nil
+        let next = page.under ?? page.kept
+        guard next.isEmpty == false else { return }
+        Task {
+            // a stack drops what it is given while it still goes back
+            try? await Task.sleep(for: .milliseconds(600))
+            guard wide == false, over == nil, tab == page.tab, stack(page.tab).wrappedValue.isEmpty else { return }
+            if page.under != nil { over = MenuPage(place: page.place, tab: page.tab, kept: page.kept) }
+            stack(page.tab).wrappedValue = next
         }
     }
 

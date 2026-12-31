@@ -1,0 +1,142 @@
+import Foundation
+import Observation
+
+/// The Fleet of one host as the app reads it: what its engine says now, what it said last (kept on disk), and what is read of the epic on screen.
+@MainActor @Observable public final class HostFleet: Identifiable {
+    public nonisolated let id: String
+    public let connection: HostConnection
+    public private(set) var state: ConnectionState?
+    /// What is read of its epics while one is open.
+    public let epics: EpicStore
+    private var keeper: SnapshotKeeper
+    @ObservationIgnored private var listening: Task<Void, Never>?
+    @ObservationIgnored private var askedSetUp = false
+    /// Told when it heard something new.
+    @ObservationIgnored var onHear: () -> Void = {}
+    @ObservationIgnored private let configs: EngineConfigStore
+
+    init(connection: HostConnection, file: URL?, configs: EngineConfigStore) {
+        id = connection.id
+        self.connection = connection
+        self.configs = configs
+        epics = EpicStore(host: connection.id)
+        keeper = SnapshotKeeper(file: file, of: connection.id)
+    }
+
+    /// What the joined list is made of.
+    public var value: FleetHost {
+        FleetHost(
+            id: id, name: connection.name, icon: connection.icon, standing: ServerStanding(of: connection), state: state, kept: keeper.kept,
+            setUp: configs.read(host: id) == .unasked ? nil : configs.configExists(host: id))
+    }
+
+    /// The epics with an agent at work, for the side menu.
+    public var running: Int { if case .running(let snapshot)? = state { snapshot.runningEpics } else { 0 } }
+
+    func start() {
+        guard listening == nil else { return }
+        let states = connection.engine.states()
+        listening = Task { [weak self] in
+            for await state in states { self?.hear(state) }
+        }
+    }
+
+    func stop() {
+        listening?.cancel()
+        listening = nil
+    }
+
+    private func hear(_ new: ConnectionState) {
+        defer { onHear() }
+        if state != new { state = new }
+        switch new {
+        case .running(let snapshot):
+            keeper.hear(new)
+            epics.settleResuming(snapshot)
+            askedSetUp = false
+        case .stopped where keeper.kept == nil && askedSetUp == false:
+            // nothing ever ran there as far as this device knows: its file says whether Fleet is set up at all
+            askedSetUp = true
+            Task { [configs, id, client = connection.client] in _ = await configs.refresh(host: id, client: client) }
+        case .stopped, .unreachable, .incompatible: break
+        }
+    }
+
+    /// Sends `command` to its engine and reads it again; false when it did not get there or was refused.
+    public func send(_ command: Command) async -> Bool {
+        let address = connection.engineAddress
+        let sent = await Task.detached { (try? CarrierCore.send(command, to: address)) != nil }.value
+        connection.engine.refresh()
+        return sent
+    }
+}
+
+/// The Fleet of every host the person added: one `HostFleet` for each connection the app shows, started and stopped with the scene.
+@MainActor @Observable public final class HostsFleet {
+    public private(set) var hosts: [HostFleet] = []
+    /// The epics that wait for the person and can be answered now: kept apart, so what shows only the number is not drawn again at each read.
+    public private(set) var waiting = 0
+    @ObservationIgnored private let connections: HostConnections
+    /// Where what each host last said is kept, a file for each; nil keeps it in memory.
+    @ObservationIgnored private let folder: URL?
+    @ObservationIgnored private let configs: EngineConfigStore
+    @ObservationIgnored private var started = false
+    @ObservationIgnored private var watched = false
+
+    public init(connections: HostConnections, folder: URL?, configs: EngineConfigStore? = nil) {
+        (self.connections, self.folder, self.configs) = (connections, folder, configs ?? .shared)
+    }
+
+    /// Takes the hosts the app shows now: a new one starts, and one that went ends with what was kept of it.
+    public func sync() {
+        let next = connections.shown.map { connection in
+            hosts.first { $0.connection === connection }
+                ?? HostFleet(connection: connection, file: folder?.appendingPathComponent("\(connection.id).json"), configs: configs)
+        }
+        hosts.filter { host in next.contains { $0 === host } == false }.forEach { $0.stop() }
+        if next.map(\.id) != hosts.map(\.id) { hosts = next }
+        hosts.forEach { $0.onHear = { [weak self] in self?.count() } }
+        if started { hosts.forEach { $0.start() } }
+        hosts.forEach { $0.connection.engine.watch(watched) }
+        count()
+        forgetGone()
+    }
+
+    private func count() {
+        let now = list().waiting
+        if waiting != now { waiting = now }
+    }
+
+    private func forgetGone() {
+        guard let folder, let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
+        let known = Set(connections.connections.map { "\($0.id).json" })
+        for file in files where file.pathExtension == "json" && known.contains(file.lastPathComponent) == false { try? FileManager.default.removeItem(at: file) }
+    }
+
+    /// The scene is on screen, or went to the background: nothing is read there.
+    public func foreground(_ active: Bool) {
+        started = active
+        hosts.forEach { active ? $0.start() : $0.stop() }
+    }
+
+    /// Whether a page of Fleet is on screen; while none is, the hosts are read less.
+    public func watch(_ watched: Bool) {
+        self.watched = watched
+        hosts.forEach { $0.connection.engine.watch(watched) }
+    }
+
+    public func host(_ id: String) -> HostFleet? { hosts.first { $0.id == id } }
+
+    public func list(only: String? = nil, now: Date = Date()) -> FleetList { FleetList(hosts.map(\.value), only: only, now: now) }
+
+    /// Asks every host that runs Fleet to look at GitHub now, and gives back the names of the ones it did not reach.
+    @discardableResult public func checkNow() async -> [String] {
+        let running = hosts.filter { $0.value.mode == .running }
+        return await withTaskGroup(of: String?.self) { group in
+            for host in running { group.addTask { await host.send(.checkNow) ? nil : host.connection.name } }
+            var missed: [String] = []
+            for await name in group { if let name { missed.append(name) } }
+            return missed
+        }
+    }
+}

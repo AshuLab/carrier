@@ -138,6 +138,9 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
     /// Not the engine's: `ControlClient.snapshot()` says here that this engine can be asked to stop when finished.
     public var canStopWhenFinished: Bool?
 
+    /// Not the engine's: what its hello listed, which `ControlClient.snapshot()` says here for who has no connection of its own.
+    public var capabilities: Set<Capability>?
+
     public var isStopping: Bool { stopping == true }
 }
 

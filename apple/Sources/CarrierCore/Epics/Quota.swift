@@ -24,6 +24,11 @@ public struct QuotaCan: Equatable, Sendable {
     public init(wait: Bool = false, stage: Bool = false, otherReviewers: Bool = false) {
         (self.wait, self.stage, self.otherReviewers) = (wait, stage, otherReviewers)
     }
+
+    /// What an engine whose hello lists `capabilities` can be asked.
+    init(_ capabilities: Set<Capability>) {
+        self.init(wait: capabilities.contains(.waitForQuota), stage: capabilities.contains(.resumeFromStage), otherReviewers: capabilities.contains(.resumeReviewerOptions))
+    }
 }
 
 public struct QuotaPiece: Equatable {
@@ -139,8 +144,8 @@ public func goesOnLine(_ epic: PanelEpic, now: Int, time: TimeFormat = .stored()
 // MARK: requests
 
 /// Blocks: call it off the main thread.
-public func waitForQuota(socketPath: String, repo: String, issue: Int) -> ResumeResult {
-    guard let client = ControlClient.connect(path: socketPath, timeout: 45) else { return .stopped }
+public func waitForQuota(at address: ServiceAddress, repo: String, issue: Int) -> ResumeResult {
+    guard let client = ControlClient.connect(address, timeout: 45) else { return .stopped }
     defer { client.close() }
     do {
         _ = try client.hello()
@@ -152,15 +157,19 @@ public func waitForQuota(socketPath: String, repo: String, issue: Int) -> Resume
     }
 }
 
+public func waitForQuota(socketPath: String, repo: String, issue: Int) -> ResumeResult { waitForQuota(at: .unix(path: socketPath), repo: repo, issue: issue) }
+
 /// Goes on with another account. An author that ran out after pushing moved the head, which the engine takes only at review: the
 /// reviewer then looks at what was pushed. Blocks: call it off the main thread.
-public func moveQuota(socketPath: String, repo: String, issue: Int, move: QuotaMove) -> ResumeResult {
-    let result = resumeEpic(socketPath: socketPath, repo: repo, issue: issue, move: move)
+public func moveQuota(at address: ServiceAddress, repo: String, issue: Int, move: QuotaMove) -> ResumeResult {
+    let result = resumeEpic(at: address, repo: repo, issue: issue, move: move)
     guard move.from == "fix", case .refused(let refusal) = result, refusal.has("resume.pullRequestHeadChanged") else { return result }
     var reviewed = move
     reviewed.from = "review"
-    return resumeEpic(socketPath: socketPath, repo: repo, issue: issue, move: reviewed)
+    return resumeEpic(at: address, repo: repo, issue: issue, move: reviewed)
 }
+
+public func moveQuota(socketPath: String, repo: String, issue: Int, move: QuotaMove) -> ResumeResult { moveQuota(at: .unix(path: socketPath), repo: repo, issue: issue, move: move) }
 
 /// What the piece says when the wait or the move did not happen; nil when it did. The engine's own words say why a wait was refused.
 public func quotaFailureWords(_ result: ResumeResult, waiting: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> String? {

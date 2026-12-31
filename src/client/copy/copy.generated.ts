@@ -36944,6 +36944,209 @@ export function epicsPanelRead(locale: string, args: { when: string }): string {
   }
 }
 
+export function phoneFleetReadyToTest(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Ready to test";
+    case 'es': return "Listos para probar";
+  }
+}
+
+export function phoneFleetQueueFirst(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The first host with room takes it";
+    case 'es': return "Lo toma el primer servidor con lugar";
+  }
+}
+
+export function phoneFleetQueueOne(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Starts when there is room";
+    case 'es': return "Empieza cuando haya lugar";
+  }
+}
+
+export function phoneFleetQueueOff(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Starts when Fleet runs again";
+    case 'es': return "Empieza cuando Fleet vuelva a correr";
+  }
+}
+
+export function phoneFleetStatusFrom(locale: string, args: { ago: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Status from " + args.ago;
+    case 'es': return "Estado de " + args.ago;
+  }
+}
+
+export function phoneFleetAllHosts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "All remote hosts";
+    case 'es': return "Todos los servidores";
+  }
+}
+
+export function phoneFleetWaiting(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic needs you", "other": formatNumber(locale, args.count) + " epics need you" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic te necesita", "other": formatNumber(locale, args.count) + " epics te necesitan" });
+  }
+}
+
+export function phoneFleetConnecting(locale: string, args: { names: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Connecting to " + args.names + "…";
+    case 'es': return "Conectando con " + args.names + "…";
+  }
+}
+
+export function phoneFleetStoppedTitle(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet is stopped on " + args.name;
+    case 'es': return "Fleet está detenido en " + args.name;
+  }
+}
+
+export function phoneFleetStoppedLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Start it in Carrier, on that host.";
+    case 'es': return "Inícialo en Carrier, en ese servidor.";
+  }
+}
+
+export function phoneFleetPausedTitle(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet is paused on " + args.name;
+    case 'es': return "Fleet está en pausa en " + args.name;
+  }
+}
+
+export function phoneFleetPausedLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It finishes what it started and takes nothing new.";
+    case 'es': return "Termina lo que empezó y no toma nada nuevo.";
+  }
+}
+
+export function phoneFleetStoppingTitle(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet is stopping on " + args.name;
+    case 'es': return "Fleet se está deteniendo en " + args.name;
+  }
+}
+
+export function phoneFleetStoppingLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It stops when its agents finish, and takes nothing new.";
+    case 'es': return "Se detiene cuando terminen sus agentes y no toma nada nuevo.";
+  }
+}
+
+export function phoneFleetProblemTitle(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet has a problem on " + args.name;
+    case 'es': return "Fleet tiene un problema en " + args.name;
+  }
+}
+
+export function phoneFleetRepoTitle(locale: string, args: { name: string; repo: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " can't read " + args.repo;
+    case 'es': return args.name + " no puede leer " + args.repo;
+  }
+}
+
+export function phoneFleetReposTitle(locale: string, args: { name: string; count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " can't read " + pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " repository", "other": formatNumber(locale, args.count) + " repositories" });
+    case 'es': return args.name + " no puede leer " + pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " repositorio", "other": formatNumber(locale, args.count) + " repositorios" });
+  }
+}
+
+export function phoneFleetRepoLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Check GitHub's access on that host. It goes on with the others.";
+    case 'es': return "Revisa el acceso a GitHub en ese servidor. Sigue con los demás.";
+  }
+}
+
+export function phoneFleetOldTitle(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Update Carrier on " + args.name;
+    case 'es': return "Actualiza Carrier en " + args.name;
+  }
+}
+
+export function phoneFleetOldLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "This version can take an epic that another host already has.";
+    case 'es': return "Esta versión puede tomar un epic que ya tiene otro servidor.";
+  }
+}
+
+export function phoneFleetUnreadableTitle(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Can't read Fleet on " + args.name;
+    case 'es': return "No se puede leer Fleet en " + args.name;
+  }
+}
+
+export function phoneFleetUnreadableLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "This app and the Carrier there don't work together. Update the older one.";
+    case 'es': return "Esta app y el Carrier de ese servidor no son compatibles. Actualiza el más viejo.";
+  }
+}
+
+export function phoneFleetNoneTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No host has Fleet yet";
+    case 'es': return "Ningún servidor tiene Fleet todavía";
+  }
+}
+
+export function phoneFleetNoneLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Fleet builds and reviews your repositories' epics until they are ready to test. Set it up in Carrier, on the host where you want it.";
+    case 'es': return "Fleet construye y revisa los epics de tus repositorios hasta dejarlos listos para probar. Configúralo en Carrier, en el servidor donde quieras usarlo.";
+  }
+}
+
+export function phoneFleetIdleLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Label an issue solve:ready on GitHub and Fleet picks it up.";
+    case 'es': return "Pon la etiqueta solve:ready a un issue en GitHub y Fleet lo toma.";
+  }
+}
+
+export function phoneFleetNoneHere(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No epics on this host";
+    case 'es': return "No hay epics en este servidor";
+  }
+}
+
+export function phoneFleetNoneHereLine(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The filter leaves out the other hosts.";
+    case 'es': return "El filtro deja fuera a los demás servidores.";
+  }
+}
+
+export function phoneFleetFailed(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "That didn't reach " + args.name + ". Try again.";
+    case 'es': return "No le llegó a " + args.name + ". Vuelve a intentarlo.";
+  }
+}
+
+export function phoneMenuEpics(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic running", "other": formatNumber(locale, args.count) + " epics running" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic en marcha", "other": formatNumber(locale, args.count) + " epics en marcha" });
+  }
+}
+
 export function phoneShareTitle(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Send to a session";

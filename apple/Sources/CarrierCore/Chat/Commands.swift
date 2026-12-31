@@ -7,13 +7,15 @@ public enum Command: String {
 
 /// Sends one command on a connection of its own (the monitor's belongs to its thread) and waits for the reply.
 /// Blocking: call it off the main thread. `stop` is answered with ok first and the connection closes after.
-public func send(_ command: Command, socketPath: String) throws {
-    guard let client = ControlClient.connect(path: socketPath) else { throw ControlError.closed }
+public func send(_ command: Command, to address: ServiceAddress) throws {
+    guard let client = ControlClient.connect(address) else { throw ControlError.closed }
     defer { client.close() }
     // a stop reaches a Carrier left running from before an upgrade, whatever protocol it speaks; the rest only a Carrier of this app's
     if command == .stop { _ = try client.hello() } else { _ = try client.supportedHello() }
     _ = try client.request(command.rawValue)
 }
+
+public func send(_ command: Command, socketPath: String) throws { try send(command, to: .unix(path: socketPath)) }
 
 extension PanelSnapshot {
     /// The epics a stop would interrupt: the ones with an agent working. Those that need a person are idle.

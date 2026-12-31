@@ -11,18 +11,20 @@ final class FixtureGate: @unchecked Sendable {
     private var stopped = false
     private var infoReads = 0
     private let behind: NWEndpoint.Port
+    private var engine: FixtureEngine?
     private let token: String?
     private let info: Data
     var port: UInt16 { listener.port?.rawValue ?? 0 }
     /// How many `GET /info` were answered: the tests of a screen that must not look at it.
     var infoAsked: Int { lock.withLock { infoReads } }
 
-    /// `protocolVersion`, `serverId` and `version` are what `/info` answers; `behind` is the port of the fixture host's own WebSocket.
-    init(behind: UInt16, token: String?, protocolVersion: Int = 3, serverId: String, version: String = "fixture") throws {
+    /// `protocolVersion`, `serverId` and `version` are what `/info` answers; `behind` is the port of the fixture host's own WebSocket, and `engine` what `/engine` goes to.
+    init(behind: UInt16, engine: FixtureEngine? = nil, token: String?, protocolVersion: Int = 3, serverId: String, version: String = "fixture") throws {
         guard let port = NWEndpoint.Port(rawValue: behind) else { throw ControlError.badLine }
         self.behind = port
         self.token = token
-        info = try JSONSerialization.data(withJSONObject: ["protocol": protocolVersion, "serverId": serverId, "version": version, "services": ["engine": false, "sessions": true]] as [String: Any])
+        self.engine = engine
+        info = try JSONSerialization.data(withJSONObject: ["protocol": protocolVersion, "serverId": serverId, "version": version, "services": ["engine": engine != nil, "sessions": true]] as [String: Any])
         let parameters = NWParameters.tcp
         parameters.requiredInterfaceType = .loopback
         listener = try NWListener(using: parameters, on: .any)
@@ -44,7 +46,11 @@ final class FixtureGate: @unchecked Sendable {
         }
         listener.cancel()
         connections.forEach { $0.cancel() }
+        stopEngine()
     }
+
+    /// Fleet is stopped on that host, which goes on answering.
+    func stopEngine() { lock.withLock { defer { engine = nil }; return engine }?.stop() }
 
     /// Reads until the request's head is whole (a request is a few hundred bytes; a head that does not end in 16 KB is no request).
     private func readHead(_ connection: NWConnection, head: Data) {
@@ -69,7 +75,9 @@ final class FixtureGate: @unchecked Sendable {
             lock.withLock { infoReads += 1 }
             return finish(connection, status: "200 OK", body: info)
         }
-        pipe(connection, head: head)
+        guard lines.first?.hasPrefix("GET /engine ") == true else { return pipe(connection, to: behind, head: head) }
+        guard let port = lock.withLock({ engine?.port }).flatMap(NWEndpoint.Port.init(rawValue:)) else { return finish(connection, status: "503 Service Unavailable") }
+        pipe(connection, to: port, head: head)
     }
 
     private func finish(_ connection: NWConnection, status: String, body: Data = Data()) {
@@ -79,8 +87,8 @@ final class FixtureGate: @unchecked Sendable {
     }
 
     /// The upgrade goes to the host behind with the head already read, and what each side says after goes to the other.
-    private func pipe(_ connection: NWConnection, head: Data) {
-        let upstream = NWConnection(host: "127.0.0.1", port: behind, using: .tcp)
+    private func pipe(_ connection: NWConnection, to port: NWEndpoint.Port, head: Data) {
+        let upstream = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
         guard lock.withLock({ if stopped == false { open.append(upstream) }; return stopped == false }) else { return connection.cancel() }
         upstream.start(queue: queue)
         upstream.send(content: head, completion: .contentProcessed { _ in })

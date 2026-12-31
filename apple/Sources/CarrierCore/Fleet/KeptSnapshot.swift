@@ -5,7 +5,7 @@ import Foundation
 struct KeptSnapshot: VersionedState {
     static let currentSchemaVersion = 1
     var schemaVersion = currentSchemaVersion
-    /// The Carrier folder it was read in: a file copied from another one is not shown.
+    /// The Carrier folder it was read in, or on the iPhone the host it is of: a file of another one is not shown.
     var folder: String
     var snapshot: PanelSnapshot
 }
@@ -23,10 +23,13 @@ public struct SnapshotKeeper {
     /// The last snapshot heard, else the one on disk.
     public private(set) var kept: PanelSnapshot?
 
-    public init(places: CarrierPlaces) {
-        folder = places.folder
-        file = StateFile(fileURL: URL(fileURLWithPath: places.fleetSnapshot), label: "fleet-snapshot")
-        if case .loaded(let read) = file.loadResult(), read.folder == places.folder { kept = read.snapshot }
+    public init(places: CarrierPlaces) { self.init(file: URL(fileURLWithPath: places.fleetSnapshot), of: places.folder) }
+
+    /// The snapshot of `owner` in `file`; nil keeps it in memory only.
+    init(file url: URL?, of owner: String) {
+        folder = owner
+        file = StateFile(fileURL: url, label: "fleet-snapshot")
+        if case .loaded(let read) = file.loadResult(), read.folder == owner { kept = read.snapshot }
     }
 
     public mutating func hear(_ state: ConnectionState) {
@@ -42,7 +45,7 @@ public struct SnapshotKeeper {
     private func stored(_ snapshot: PanelSnapshot) -> PanelSnapshot {
         var snapshot = snapshot
         (snapshot.sessions, snapshot.engine, snapshot.watched, snapshot.problem, snapshot.nextCheckAt) = (nil, nil, nil, nil, nil)
-        (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, nil)
+        (snapshot.stopping, snapshot.canStopWhenFinished, snapshot.capabilities) = (nil, nil, nil)
         for index in snapshot.epics.indices {
             (snapshot.epics[index].lastError, snapshot.epics[index].blockerTitles) = (nil, nil)
             (snapshot.epics[index].positions, snapshot.epics[index].needsHumanOptions) = (nil, nil)
@@ -66,7 +69,7 @@ public struct SnapshotKeeper {
         case .stopped?, .unreachable?:
             guard var snapshot = kept else { return nil }
             (snapshot.problem, snapshot.nextCheckAt, snapshot.sessions) = (nil, nil, nil)
-            (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, nil)
+            (snapshot.stopping, snapshot.canStopWhenFinished, snapshot.capabilities) = (nil, nil, nil)
             return ShownSnapshot(snapshot: snapshot, off: true)
         }
     }

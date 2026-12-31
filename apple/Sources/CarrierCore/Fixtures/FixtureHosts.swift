@@ -17,10 +17,15 @@ public final class FixtureHosts: @unchecked Sendable {
     /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
     public struct Plan {
         public let thisMac: [[String: Any]]
+        let fleet: FixtureFleet
+        /// The epics of each host's engine, by the host's name; a host with none has no Fleet.
+        let fleets: [String: [[String: Any]]]
         let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any], harnessModels: [String: Any], settings: [String: Any], usage: [String: Any], serverId: String?, access: String?, book: [String: Any])]
 
         /// `generated` adds that many sessions to every host that answers, in a dozen projects and every state, for looking at a long list; `empty` leaves every host with none, for the empty list, and `noProjects` with no project.
-        public init(fixtures: String, generated: Int = 0, empty: Bool = false, noProjects: Bool = false) throws {
+        public init(fixtures: String, generated: Int = 0, empty: Bool = false, noProjects: Bool = false, fleet: FixtureFleet = .working) throws {
+            self.fleet = fleet
+            fleets = FixtureEngine.epics(in: fixtures, as: fleet)
             let path = fixtures + "/hosts.json"
             guard let file = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any], let hosts = file["hosts"] as? [[String: Any]]
             else { throw FixtureError.unreadable(path) }
@@ -92,11 +97,22 @@ public final class FixtureHosts: @unchecked Sendable {
     /// Starts each host's server and adds it to `registry`; throws when one cannot listen.
     public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
         var servers: [FixtureHostServer] = []
+        var engines = 0
         for (index, host) in plan.hosts.enumerated() {
             var url = Self.nobody
             if host.access != "down" {
                 let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, settings: host.settings, usage: host.usage, name: host.name, serverId: host.serverId, book: host.book, helloDelay: reading && index == 1 ? 4 : 0)
-                if let access = host.access { try server.placeGate(token: access == "token" ? Self.token : nil, serverId: host.serverId ?? "fixture-\(host.name)") }
+                if let access = host.access {
+                    // what `--fixture-fleet` shows is of one host, and the other goes on working
+                    let first = engines == 0
+                    let engine = try plan.fleets[host.name].map {
+                        try FixtureEngine(epics: $0, paused: plan.fleet == .paused && first, refuses: plan.fleet == .repo && first, old: plan.fleet == .old && first == false, delay: plan.fleet == .connecting && first == false ? 3600 : 0)
+                    }
+                    if engine != nil { engines += 1 }
+                    try server.placeGate(token: access == "token" ? Self.token : nil, serverId: host.serverId ?? "fixture-\(host.name)", engine: engine)
+                    // it ran, so what it said stays
+                    if plan.fleet == .stopped, engine != nil, first == false { DispatchQueue.global().asyncAfter(deadline: .now() + 4) { server.stopEngine() } }
+                }
                 servers.append(server)
                 url = server.url
             }
@@ -244,8 +260,11 @@ private final class FixtureHostServer: @unchecked Sendable {
         guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
     }
 
-    func placeGate(token: String?, serverId: String, version: String = "fixture") throws {
-        gate = try FixtureGate(behind: listener.port?.rawValue ?? 0, token: token, protocolVersion: protocolVersion, serverId: serverId, version: version)
+    /// Fleet stops there, and the host goes on answering.
+    func stopEngine() { gate?.stopEngine() }
+
+    func placeGate(token: String?, serverId: String, version: String = "fixture", engine: FixtureEngine? = nil) throws {
+        gate = try FixtureGate(behind: listener.port?.rawValue ?? 0, engine: engine, token: token, protocolVersion: protocolVersion, serverId: serverId, version: version)
     }
 
     func stop() {

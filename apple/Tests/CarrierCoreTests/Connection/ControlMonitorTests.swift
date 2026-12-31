@@ -78,7 +78,8 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 
     // waits: 1 after the first snapshot, 1 after the second, then the closed connection: 3
     let seen = observe(path: server.path, waits: 3)
-    let expected = try decodeSnapshot(fixture())
+    var expected = try decodeSnapshot(fixture())
+    expected.capabilities = []
     #expect(seen.states == [.running(expected), .running(expected), .stopped])
     #expect(seen.intervals == [1, 1, 3])
 }

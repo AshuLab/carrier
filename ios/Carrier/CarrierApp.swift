@@ -20,6 +20,7 @@ struct CarrierApp: App {
         // the WebSocket does not survive the background: the hosts are let go on leaving and read again, at once and on new connections, on coming back
         .onChange(of: phase, initial: true) {
             servers.connections.foreground(phase != .background)
+            servers.fleet.foreground(phase != .background)
             // who is looking sets how often an open conversation reads when nothing is announced (`ConversationModel`): never while the app is away
             Viewing.shared.update(appActive: phase == .active, windowShown: phase != .background, asleep: false, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
         }

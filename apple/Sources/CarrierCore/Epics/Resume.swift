@@ -103,10 +103,10 @@ public enum ResumeResult: Equatable {
     case unanswered
 }
 
-/// Asks the engine at `socketPath`. Blocks (the engine answers when the epic has started, up to thirty seconds): call it off the
+/// Asks the engine at `address`. Blocks (the engine answers when the epic has started, up to thirty seconds): call it off the
 /// main thread.
-public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: EpicAnswer? = nil, move: QuotaMove? = nil) -> ResumeResult {
-    guard let client = ControlClient.connect(path: socketPath, timeout: 45) else { return .stopped }
+public func resumeEpic(at address: ServiceAddress, repo: String, issue: Int, answer: EpicAnswer? = nil, move: QuotaMove? = nil) -> ResumeResult {
+    guard let client = ControlClient.connect(address, timeout: 45) else { return .stopped }
     defer { client.close() }
     var asked = false
     do {
@@ -118,6 +118,10 @@ public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: Epi
     } catch {
         return asked && answer != nil ? .unanswered : .stopped
     }
+}
+
+public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: EpicAnswer? = nil, move: QuotaMove? = nil) -> ResumeResult {
+    resumeEpic(at: .unix(path: socketPath), repo: repo, issue: issue, answer: answer, move: move)
 }
 
 /// What the card says when the epic was not resumed; nil when it was.

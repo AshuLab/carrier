@@ -58,7 +58,7 @@ public final class ControlClient {
     /// A line of the engine's own, which says something changed, came and was not taken yet.
     private var changed = false
 
-    private init(fd: Int32) { self.fd = fd }
+    init(fd: Int32) { self.fd = fd }
 
     var isRemote: Bool { bridge != nil }
     /// Why the remote connection ended, once it did; nil for a local one.
@@ -280,8 +280,9 @@ public final class ControlClient {
         // on a descriptor of its own: this one may be closed while the source still looks at it
         let copy = dup(fd)
         let source = DispatchSource.makeReadSource(fileDescriptor: copy, queue: .global(qos: .utility))
-        source.setEventHandler { [unowned source] in
-            source.cancel()
+        source.setEventHandler { [weak source] in
+            // whoever waited may have let it go as the line came
+            source?.cancel()
             heard()
         }
         source.setCancelHandler { Darwin.close(copy) }

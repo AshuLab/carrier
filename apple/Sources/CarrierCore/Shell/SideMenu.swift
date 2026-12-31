@@ -23,8 +23,13 @@ public func sideMenuHostsLine(_ standings: [ServerStanding], bundle: Bundle? = n
         : Copy.phoneMenuSomeConnected(connected: "\(connected)", total: "\(standings.count)", bundle: bundle, locale: locale)
 }
 
-/// The line of a host in the menu: how many sessions work on it, or what is wrong.
-public func sideMenuHostLine(_ standing: ServerStanding, host: String, sessions: [SessionRow], now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
+/// The line of a host in the menu: how many sessions work on it and how many `epics` its Fleet runs, or what is wrong.
+public func sideMenuHostLine(_ standing: ServerStanding, host: String, sessions: [SessionRow], epics: Int = 0, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
     guard case .connected = standing else { return standing.words(now: now, bundle: bundle, locale: locale) }
-    return Copy.phoneMenuWorking(count: sessions.count { $0.host == host && $0.archived == false && $0.status == .working }, bundle: bundle, locale: locale)
+    let working = sessions.count { $0.host == host && $0.archived == false && $0.status == .working }
+    let parts = [
+        working > 0 || epics == 0 ? Copy.phoneMenuWorking(count: working, bundle: bundle, locale: locale) : nil,
+        epics > 0 ? Copy.phoneMenuEpics(count: epics, bundle: bundle, locale: locale) : nil,
+    ]
+    return parts.compactMap { $0 }.joined(separator: " · ")
 }

@@ -24,9 +24,9 @@ The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the sa
 
 ## The shell
 
-`Shell/RootShell` is what the app shows once a server is added: a `TabView` of Sessions and Projects, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
+`Shell/RootShell` is what the app shows once a server is added: a `TabView` of Sessions, [Fleet](fleet.md) and Projects, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
 The bar, its size, its place and the glass lens that follows a finger dragged over it are the system's: the app draws none of it.
-The round button apart from the group is a third tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session (the project picker, a sheet at part of the screen; then the new session's chat on that tab's stack: [New session](new-session.md)).
+The round button apart from the group is a fourth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session (the project picker, a sheet at part of the screen; then the new session's chat on that tab's stack: [New session](new-session.md)).
 The bar shows five places and folds the rest, the round button included, into More, so the hosts and Settings are in [the side menu](#the-side-menu).
 The button never becomes the selected tab: SwiftUI has no tab that only acts, so `ActionTabGate` answers UIKit's `shouldSelectTab` with no and runs the action, else the button's empty page shows, black.
 The system's bar takes no menu on a long press of a tab, so there is none.
@@ -49,7 +49,7 @@ A pushed page has neither, so its left edge goes back.
 - The page is moved and never scaled, which would blur the glass of its bar.
 - With Reduce Motion it follows the finger and settles at once.
 
-The menu says how many hosts are connected and has a row for each: its tile, its name and `sideMenuHostLine` (the sessions working on it, or what is wrong), with Enter the token or Try again under the ones that need it, and Reconnect and Remove under a long press.
+The menu says how many hosts are connected and has a row for each: its tile, its name and `sideMenuHostLine` (the sessions working on it and the epics its Fleet runs, or what is wrong), with Enter the token or Try again under the ones that need it, and Reconnect and Remove under a long press.
 Add Remote Host is the onboarding's connect step (`OnboardingView(adding:)`) as a full cover, and Settings is at the foot.
 A host's page and Settings are pushed on the stack of the tab the person is in (`MenuPages`), under the menu that leaves, so going back returns there.
 The button carries a yellow dot while any host needs the person: a token, a block to lift or an update (`serversNeedAttention`, over each connection's `ServerStanding`), not one that does not answer, which may come back by itself.

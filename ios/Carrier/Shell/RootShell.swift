@@ -10,6 +10,7 @@ struct RootShell: View {
     @State private var list: SessionsList
     @State private var tab: PhoneTab
     @State private var sessionsPath = NavigationPath()
+    @State private var fleetPath = NavigationPath()
     @State private var projectsPath = NavigationPath()
     @State private var serversPath = NavigationPath()
     @State private var settingsPath = NavigationPath()
@@ -82,10 +83,22 @@ struct RootShell: View {
     }
 
     private var selection: Binding<PhoneTab> {
-        Binding(get: { tab == .projects ? .projects : .sessions }, set: { picked in
+        Binding(get: { narrow }, set: { picked in
             guard picked == .action else { return tab = picked }
             act()
         })
+    }
+
+    /// The tab an iPhone's bar shows; the places that are not one of its tabs are over Sessions.
+    private var narrow: PhoneTab { [.fleet, .projects].contains(tab) ? tab : .sessions }
+
+    /// The stack of a tab of the iPhone's bar.
+    private func stack(_ tab: PhoneTab) -> Binding<NavigationPath> {
+        switch tab {
+        case .fleet: $fleetPath
+        case .projects: $projectsPath
+        case .sessions, .servers, .settings, .action: $sessionsPath
+        }
     }
 
     /// A large iPhone on its side is wide but not tall, and keeps its tabs.
@@ -113,6 +126,8 @@ struct RootShell: View {
         .background { Color.clear.fullScreenCover(isPresented: $addingServer) { OnboardingView(servers: servers, adding: true) { addingServer = false }.themed() } }
         .removeConfirmation($removing)
         .onChange(of: wide, initial: true) { placePages() }
+        .onChange(of: servers.connections.shown.map(\.id), initial: true) { servers.fleet.sync() }
+        .onChange(of: tab == .fleet, initial: true) { servers.fleet.watch(tab == .fleet) }
         .sheet(item: $picking) { picking in
             NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
         }
@@ -149,6 +164,7 @@ struct RootShell: View {
                         .folderDestinations(servers: servers, list: list, open: { sessionsPath.append($0) })
                 }
                 .opensChats($sessionsPath)
+            case .fleet: FleetScreen(servers: servers, list: list, path: $fleetPath, pages: pages($fleetPath))
             case .projects: ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath, checks: checks)
             case .servers: ServersView(servers: servers, list: list, picker: picker, path: $serversPath, checks: checks, removing: $removing)
             case .settings: SettingsScreen(servers: servers, list: list, path: $settingsPath)
@@ -177,7 +193,7 @@ struct RootShell: View {
     }
 
     private var tabs: some View {
-        SideMenu(open: $menuOpen, canOpen: (tab == .projects ? projectsPath : sessionsPath).isEmpty) {
+        SideMenu(open: $menuOpen, canOpen: stack(narrow).wrappedValue.isEmpty) {
             HostsMenu(
                 servers: servers, list: list, checks: checks, open: menuOpen, removing: $removing,
                 openHost: { openPage(.servers, NavigationPath([$0])) }, addHost: { addingServer = true }, openSettings: { openPage(.settings, NavigationPath([SettingsHome()])) })
@@ -186,6 +202,9 @@ struct RootShell: View {
                 Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list, path: $sessionsPath, pages: pages($sessionsPath)) } label: { icon(.sessions) }
                     .badge(list.waiting)
                     .accessibilityLabel(PhoneTab.sessions.label)
+                Tab(value: PhoneTab.fleet) { FleetScreen(servers: servers, list: list, path: $fleetPath, pages: pages($fleetPath)) } label: { icon(.fleet) }
+                    .badge(servers.fleet.waiting)
+                    .accessibilityLabel(PhoneTab.fleet.label)
                 Tab(value: PhoneTab.projects) { ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath, checks: checks) } label: { icon(.projects) }
                     .accessibilityLabel(PhoneTab.projects.label)
                 Tab(value: PhoneTab.action, role: .prominent) { Color.clear } label: { actionIcon(adding: false) }
@@ -195,17 +214,17 @@ struct RootShell: View {
             .environment(\.sideMenu, SideMenuOpener(attention: serverProblem) { menuOpen = true })
         }
         .keptPermissionsAlert()
-        .onChange(of: over.map { $0.tab == .projects ? projectsPath.isEmpty : sessionsPath.isEmpty }) { _, left in if left == true { over = nil } }
+        .onChange(of: over.map { stack($0.tab).wrappedValue.isEmpty }) { _, left in if left == true { over = nil } }
     }
 
     private func pages(_ path: Binding<NavigationPath>) -> MenuPages { MenuPages(servers: servers, list: list, picker: picker, checks: checks, path: path) }
 
     /// Opens a page of the side menu over the tab the person is in, under the menu that leaves.
     private func openPage(_ place: PhoneTab, _ path: NavigationPath) {
-        let on: PhoneTab = tab == .projects ? .projects : .sessions
+        let on = narrow
         still {
             over = MenuPage(place: place, tab: on, kept: NavigationPath())
-            if on == .projects { projectsPath = path } else { sessionsPath = path }
+            stack(on).wrappedValue = path
         }
         menuOpen = false
     }
@@ -215,12 +234,12 @@ struct RootShell: View {
         menuOpen = false
         if wide {
             guard let page = over else { return }
-            let path = page.tab == .projects ? projectsPath : sessionsPath
+            let path = stack(page.tab).wrappedValue
             still {
                 over = nil
                 // Settings itself is the root there, and what was over it cannot be told apart from it
                 if page.place == .servers { serversPath = path } else { settingsPath = NavigationPath() }
-                if page.tab == .projects { projectsPath = page.kept } else { sessionsPath = page.kept }
+                stack(page.tab).wrappedValue = page.kept
                 tab = page.place
             }
         } else if tab == .settings || tab == .servers {
@@ -278,10 +297,9 @@ struct RootShell: View {
     private func push(_ route: some Hashable) {
         if wide { return show(route) }
         switch tab {
-        case .sessions, .action: sessionsPath.append(route)
+        case .sessions, .action, .servers, .settings: sessionsPath.append(route)
+        case .fleet: fleetPath.append(route)
         case .projects: projectsPath.append(route)
-        // a narrow screen has neither as a tab
-        case .servers, .settings: sessionsPath.append(route)
         }
     }
 

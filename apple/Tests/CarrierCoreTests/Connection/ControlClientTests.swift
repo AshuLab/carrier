@@ -327,7 +327,9 @@ private let snapshotFixture = testPaths().fixtures.appendingPathComponent("snaps
 
     let client = try #require(ControlClient.connect(path: server.path))
     _ = try client.hello()
-    #expect(try client.snapshot() == decodeSnapshot(good))
+    var read = try decodeSnapshot(good)
+    read.capabilities = client.capabilities
+    #expect(try client.snapshot() == read)
     #expect(client.repliesParsedOnce == 1)
     #expect(throws: SnapshotError.missingField("slots")) { try client.snapshot() }
 }

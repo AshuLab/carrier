@@ -1,10 +1,14 @@
 import Foundation
 
-public struct EpicRef: Hashable {
+/// An epic of one host: two hosts may know the same issue.
+public struct EpicRef: Hashable, Sendable {
+    /// `ServerChoice.id`.
+    public var host: String
     public var repo: String
     public var issue: Int
 
-    public init(repo: String, issue: Int) {
+    public init(host: String = ServerChoice.thisMacID, repo: String, issue: Int) {
+        self.host = host
         self.repo = repo
         self.issue = issue
     }

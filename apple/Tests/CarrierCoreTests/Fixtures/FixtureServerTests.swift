@@ -90,6 +90,9 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     ControlMonitor(socketPath: { server.socketPath }, wait: { _ in false }, log: { _ in }, onChange: { states.append($0) }).run()
     var snapshot = try decodeSnapshot(golden("snapshot.json"))
     (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, true)
+    let client = try #require(ControlClient.connect(path: server.socketPath))
+    _ = try client.hello()
+    snapshot.capabilities = client.capabilities
     #expect(states == [.running(snapshot)])
     #expect(states[0].menuLine(bundle: english.bundle, locale: english.locale) == "Fleet running · \(snapshot.epics.count) \(snapshot.epics.count == 1 ? "epic" : "epics") · \(snapshot.slots.busy)/\(snapshot.slots.total) slots")
 }

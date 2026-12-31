@@ -96,6 +96,9 @@ final class HostAddress: Sendable {
         usage = UsageStore(host: client)
     }
 
+    /// Where its engine is, for a request on a connection of its own.
+    var engineAddress: ServiceAddress { address.current.sibling(.engine) }
+
     /// The key of a session of this host (docs/adr/server/0077).
     public func key(for sessionId: String) -> SessionKey { SessionKey(host: id, id: sessionId) }
 

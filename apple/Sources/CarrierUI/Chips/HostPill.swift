@@ -7,8 +7,9 @@ public struct HostPill<Icon: View>: View {
     let icon: Icon
     let name: String
     let answering: Bool
-    /// The widest the name goes before it ends in an ellipsis.
-    private var nameWidth: CGFloat { 96 }
+    /// The widest the name goes before it ends in an ellipsis: it grows with the text, as far as a phone's row has room.
+    @ScaledMetric(relativeTo: .caption) private var scaledWidth: CGFloat = 96
+    private var nameWidth: CGFloat { min(scaledWidth, 230) }
 
     public init(icon: Icon, name: String, answering: Bool = true) {
         self.icon = icon

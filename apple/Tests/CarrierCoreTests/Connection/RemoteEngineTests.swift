@@ -235,3 +235,20 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     link.finish()
     #expect(await until { again.ended && door.connections == 0 })
 }
+
+@Test func aLineThatComesAsTheWaitEndsIsNoCrash() throws {
+    var pair: [Int32] = [0, 0]
+    try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0)
+    defer { Darwin.close(pair[1]) }
+    let client = ControlClient(fd: pair[0])
+    defer { client.close() }
+    // there is always something to read, so the source fires while it is let go
+    try #require(Darwin.write(pair[1], "x", 1) == 1)
+    for _ in 0..<150_000 {
+        client.onLine {}.cancel()
+        // each holds a descriptor until its cancel is done, and the other tests need some
+        let next = dup(pair[1])
+        Darwin.close(next)
+        if next < 0 || next > 200 { usleep(1000) }
+    }
+}

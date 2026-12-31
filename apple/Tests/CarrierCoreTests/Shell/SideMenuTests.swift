@@ -31,9 +31,12 @@ import Testing
         SessionRow(id: id, host: host, title: id, workspace: "w", agent: "claude", state: state, updatedAt: now, archived: archived)
     }
     let rows = [row("one"), row("two"), row("idle", state: .idle), row("other", host: "b"), row("archived", archived: true)]
-    func line(_ standing: ServerStanding, _ host: String) -> String { sideMenuHostLine(standing, host: host, sessions: rows, now: now, bundle: english.bundle, locale: english.locale) }
+    func line(_ standing: ServerStanding, _ host: String, epics: Int = 0) -> String { sideMenuHostLine(standing, host: host, sessions: rows, epics: epics, now: now, bundle: english.bundle, locale: english.locale) }
     #expect(line(up, "a") == "2 sessions working")
     #expect(line(up, "b") == "1 session working")
     #expect(line(up, "c") == "Nothing running")
+    #expect(line(up, "b", epics: 2) == "1 session working · 2 epics running")
+    #expect(line(up, "c", epics: 1) == "1 epic running")
+    #expect(line(.needsToken, "a", epics: 1) == "Needs a token")
     #expect(line(.needsToken, "a") == "Needs a token")
 }

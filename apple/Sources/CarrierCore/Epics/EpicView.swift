@@ -45,7 +45,7 @@ extension PanelSnapshot {
 // MARK: pipeline
 
 /// Why a stuck epic is stuck, for the colour it is drawn in: a person's input, or something that failed.
-public enum Attention: Equatable {
+public enum Attention: Equatable, Sendable {
     case input, error
     /// nil kind and kinds the app does not know are `.input`: a person has to act either way.
     public init(kind: String?) {

@@ -21989,6 +21989,122 @@ public enum Copy {
         String(localized: "epicsPanelRead \(when)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneFleetReadyToTest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetReadyToTest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetQueueFirst(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetQueueFirst", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetQueueOne(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetQueueOne", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetQueueOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetQueueOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetStatusFrom(ago: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetStatusFrom \(ago)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetAllHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetAllHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetWaiting(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetWaiting \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetConnecting(names: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetConnecting \(names)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetStoppedTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetStoppedTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetStoppedLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetStoppedLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetPausedTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetPausedTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetPausedLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetPausedLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetStoppingTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetStoppingTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetStoppingLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetStoppingLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetProblemTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetProblemTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetRepoTitle(name: String, repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetRepoTitle \(name) \(repo)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetReposTitle(name: String, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetReposTitle \(name) \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetRepoLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetRepoLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetOldTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetOldTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetOldLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetOldLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetUnreadableTitle(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetUnreadableTitle \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetUnreadableLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetUnreadableLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetNoneTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetNoneTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetNoneLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetNoneLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetIdleLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetIdleLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetNoneHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetNoneHere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetNoneHereLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetNoneHereLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetFailed(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetFailed \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneMenuEpics(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMenuEpics \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneShareTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneShareTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

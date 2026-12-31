@@ -33,6 +33,14 @@ import Testing
         #expect(size([]).height == size([.buttons, .time, .details]).height)
     }
 
+    @Test func forkKeepsItsPlaceWhileItCannotBePressed() {
+        func line(_ canFork: Bool) -> some View {
+            MessageFooter(parts: [.buttons, .details], facts: facts, agent: "claude", host: "local", actions: MessageFooterActions(copy: {}, fork: {}, canFork: canFork)).fixedSize().background(Color.white)
+        }
+        #expect(NSHostingView(rootView: line(true)).fittingSize == NSHostingView(rootView: line(false)).fittingSize)
+        #expect(ImageRenderer(content: line(true)).nsImage?.tiffRepresentation != ImageRenderer(content: line(false)).nsImage?.tiffRepresentation)
+    }
+
     @Test func theLineOfATurnWithNoAnswerHasNoButtons() {
         #expect(size(.line, withActions: false).height == 24)
     }

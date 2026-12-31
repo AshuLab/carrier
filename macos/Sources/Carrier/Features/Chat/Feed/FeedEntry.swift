@@ -63,7 +63,6 @@ extension ConversationModel {
         let open = openOutcome(rows)
         let working = FeedWorking(feed: feed, began: turnStart, waiting: pendingApprovals(rows).isEmpty == false, busy: busy, preparing: preparing)
         let agents = rowAgents(feed, now: agent)
-        let forks = offeredForks
         let commands = shownCommands
         let pinned = pinnedAnswer(in: feed)
         let places = groups.map { (entry: entry(of: $0), place: preparationGroupPlace(of: $0, in: feed)) }
@@ -73,7 +72,7 @@ extension ConversationModel {
             entries.append(FeedEntry(id: row.id, content: .row(FeedRowContent(
                 row: row, time: times[row.id], summary: closing[row.id], pinned: row.id == pinned, agent: agents[row.id] ?? agent, host: key.host, commands: commands,
                 offersWayOut: row.id == open && refusedText == nil && takesMessages && archived == false,
-                work: WorkState(live: row.id == working.run, waiting: working.waiting, since: working.began), forkAt: forks[row.id], mention: mention(of: row.id)
+                work: WorkState(live: row.id == working.run, waiting: working.waiting, since: working.began), forkAt: forkPoints[row.id], mention: mention(of: row.id)
             ))))
             entries += places.filter { $0.place == .after(row.id) }.map(\.entry)
         }

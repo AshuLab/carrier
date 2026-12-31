@@ -30,6 +30,8 @@ final class FeedListView: NSScrollView {
     var motion = FeedMotion()
     /// The row the person pressed, and when: what it grows by next is theirs.
     var pressed: (row: String, at: CFTimeInterval)?
+    /// When each row last grew by itself.
+    private var grew: [String: CFTimeInterval] = [:]
     var monitor: Any?
     lazy var pill = FeedPillHost(list: self)
 
@@ -146,6 +148,7 @@ final class FeedListView: NSScrollView {
     }
 
     func drop(_ id: String) {
+        grew[id] = nil
         hosts.removeValue(forKey: id)?.removeFromSuperview()
     }
 
@@ -180,7 +183,11 @@ final class FeedListView: NSScrollView {
             follow.letGo()
             held = place
         }
-        shifts = settled
+        // a row that grows a step at each frame is unfolding: the ones under it go with its edge, and slide only for what grows at once
+        // shortcut: told by the time between two measures, so a frame over 0.1 s in an unfold makes them slide once; tell the list what unfolds if it is ever seen
+        let now = CACurrentMediaTime()
+        if entries[id]?.isWritten == true || now - (grew[id] ?? 0) > 0.1 { shifts = settled }
+        grew[id] = now
         document.needsLayout = true
     }
 
@@ -190,7 +197,7 @@ final class FeedListView: NSScrollView {
         guard placed != nil, arranging == false, contentView.bounds.width > 0 else { return }
         arranging = true
         defer { arranging = false }
-        let before = shifts && glide == nil && reducesMotion == false ? places() : nil
+        let before = shifts && reducesMotion == false ? places() : nil
         var y = wanted()
         for _ in 0..<12 {
             let missing = geometry.rows(from: y, to: y + contentView.bounds.height).map { geometry.ids[$0] }.filter { hosts[$0] == nil || geometry.isMeasured($0) == false }

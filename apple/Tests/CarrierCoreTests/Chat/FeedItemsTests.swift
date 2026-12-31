@@ -181,3 +181,8 @@ private func group(_ id: Int, _ kind: PreparationGroup.Kind) -> PreparationGroup
     #expect(messageDiagrams(in: text) == ["A", "B", "C"])
     #expect(messageDiagrams(in: "no diagrams").isEmpty)
 }
+
+@Test func aTurnWhoseStartIsNotKnownYetCountsFromNow() {
+    #expect(ToolGroup(calls: []).liveTimer(now: 1_798_727_000_000).primaryMs == 0)
+    #expect(ToolGroup(calls: []).liveTimer(now: 1_798_727_000_000, turnStart: 1_798_726_998_000).primaryMs == 2000)
+}

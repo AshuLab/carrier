@@ -122,7 +122,8 @@ public struct ToolGroup: Equatable {
     /// while the agent is thinking. The turn counts from `turnStart`, from the run's start when the feed gives none. While subagents run the
     /// own time is the longest-running one's: that is what the line waits on.
     public func liveTimer(now: Int, turnStart: Int? = nil) -> LiveTimer {
-        let turn = max(0, now - (turnStart ?? startedAt))
+        // the agent can be known to work before the message that began the turn is read: there is nothing to count from yet
+        let turn = max(0, now - (turnStart ?? (startedAt > 0 ? startedAt : now)))
         if let first = subagents.filter({ $0.status == .running }).map(\.startedAt).min() {
             let own = max(0, now - first)
             return LiveTimer(primaryMs: own, turnMs: turn > own ? turn : nil, slow: false)

@@ -143,6 +143,7 @@ A status that names a later record means that record changed part or all of this
 - [0096](app/0096-the-text-of-the-conversation-is-drawn-with-textkit-2-and-the-apps-own-layout-fragments.md) - The text of the conversation is drawn with TextKit 2 and the app's own layout fragments (proposed)
 - [0098](app/0098-the-preparation-of-a-session-is-a-group-of-the-conversations-log-under-the-first-message-and-stays-after-the-agent-answers.md) - The preparation of a session is a group of the conversation's log, under the first message, and it stays after the agent answers (accepted; amends [0018](sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md))
 - [0112](app/0112-the-macs-feed-is-a-list-of-our-own-that-measures-and-places-its-rows-in-one-pass.md) - The Mac's feed is a list of our own that measures and places its rows in one pass (proposed)
+- [0128](app/0128-the-app-joins-the-fleet-of-every-host-and-no-host-knows-another.md) - The app joins the Fleet of every host, and no host knows another (proposed; follows [0078](server/0078-the-sidebar-shows-the-sessions-of-every-host.md) and [0127](orchestration/0127-a-host-claims-an-issue-with-a-git-ref-and-keeps-it-to-the-end.md))
 
 ## server
 

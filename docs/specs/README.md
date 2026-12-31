@@ -139,3 +139,4 @@ Specs of one area that build on each other are listed oldest first.
 - [apple-package](apple-package.md): the core and the pieces of the Mac app in a package that the iPhone app shares. Spec, #2017.
 - [iphone-app](iphone-app.md): the first iPhone app: the sessions of every host, their chat and their approvals. Spec, epic #2036.
 - [iphone-connection-notices](iphone-connection-notices.md): one notice for each screen when a host does not answer, and what an empty screen says. Implemented.
+- [fleet-on-iphone](fleet-on-iphone.md): the epics of every host in one list on the iPhone, the iPad and the Duo, and what a person can answer from there. Spec.

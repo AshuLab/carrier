@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Update every host that shares a repository before you rely on it, since an older Carrier does not look at the mark.
   Fleet's GitHub identity now needs write access to the contents of each repository; without it, Fleet starts nothing there.
 - `carrier doctor` says when that identity cannot write the mark: it writes a test one in each watched repository and deletes it.
+- Fleet is on the iPhone, the iPad and the iPhone Duo, in its own tab: the epics of every host you added in one list, each with its host's name when there are several.
+  An epic opens with its steps, GitHub's checks and its pull request, and from there you answer its question or resume it.
+  You can also pause, resume and check each host's Fleet.
+- In the iPhone app, a side menu has your hosts and Settings: the button at the left of the title opens it, or a drag from the left edge.
 
 ### Fixed
 

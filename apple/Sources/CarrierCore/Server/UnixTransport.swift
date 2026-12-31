@@ -35,6 +35,11 @@ public final class UnixTransport: Transport, @unchecked Sendable {
             Darwin.close(fd)
             throw ControlError.closed
         }
+        return over(fd: fd)
+    }
+
+    /// The transport over a connected socket, which it closes when it is released.
+    static func over(fd: Int32) -> UnixTransport {
         let (stream, continuation) = AsyncThrowingStream<Data, Error>.makeStream()
         let transport = UnixTransport(fd: fd, messages: stream)
         continuation.onTermination = { [weak transport] _ in transport?.close() }

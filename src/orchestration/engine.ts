@@ -1663,7 +1663,30 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
         else await taken(epic);
       } catch (e) {
         if (endsPoll(e) || !(e instanceof GitHubUnavailable || e instanceof GitHubRejected)) throw e;
-        log.warn('could not claim a live epic, trying again at the next check', { repo: epic.repo, issue: epic.issue, error: e.message });
+        if (e instanceof GitHubRejected) refuse(epic.repo, e); // no write access, say: it stays held, so the repo shows why
+        else log.warn('could not claim a live epic, trying again at the next check', { repo: epic.repo, issue: epic.issue, error: e.message });
+      }
+    }
+  }
+
+  // The claims this host holds of epics that ended here, with their agents gone and their labels written: another host may start the issue the moment a claim goes.
+  // A claim with no row is kept: a `server.id` copied to another folder is this host too, and there the issue may be running.
+  const claimsToRelease = () =>
+    [...polledClaims].flatMap(([repo, claims]) => {
+      const ours = [...claims].filter(([, holder]) => holder === hostId).map(([issue]) => issue);
+      if (ours.length === 0) return [];
+      return db.select({ id: epics.id, repo: epics.repo, issue: epics.issue }).from(epics).where(and(eq(epics.repo, repo), inArray(epics.issue, ours), inArray(epics.status, ['merged', 'cancelled']), eq(epics.labelPending, false))).orderBy(asc(epics.id)).all()
+        .filter(({ id }) => !db.select().from(executions).where(and(eq(executions.epicId, id), eq(executions.status, 'running'))).get());
+    });
+
+  async function releaseClaims(ended: ReturnType<typeof claimsToRelease>) {
+    for (const { repo, issue } of ended) {
+      polledClaims.get(repo)?.delete(issue); // `claim()` trusts what was listed
+      try {
+        await github.deleteClaim(repo, issue);
+      } catch (e) {
+        if (endsPoll(e) || !(e instanceof GitHubUnavailable || e instanceof GitHubRejected)) throw e;
+        log.warn('could not delete the claim of an ended epic, trying again at the next check', { repo, issue, error: e.message });
       }
     }
   }
@@ -2259,6 +2282,8 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
       await fillSlots();
       const ended = endedToClean();
       if (ended.length > 0) await cleanUpEnded(ended);
+      const released = claimsToRelease(); // last: what this check ended is released by it
+      if (released.length > 0) await releaseClaims(released);
       error = null;
       return Math.max(settings().pollIntervalMs, longestWait);
     } catch (e) {

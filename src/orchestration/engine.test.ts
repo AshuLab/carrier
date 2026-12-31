@@ -6370,3 +6370,102 @@ test('each check lists the claims of a repository once', async () => {
   await one.pollNow();
   expect(list.mock.calls).toEqual([['AshuLab/a'], ['AshuLab/b']]);
 });
+
+test('a host that died between reserving and claiming claims the epic before it launches it, once', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
+  const db = openDatabase(join(dir, 'one.db'));
+  seedEpic(db, 1, { status: 'running', stage: null });
+  db.$client.close();
+  github.createClaimUnavailable = new GitHubUnavailable('network', 'down');
+  const [one] = await hosts();
+  await one.pollNow();
+  expect(one.runner.tasks).toEqual([]);
+  expect(rows(one.db)).toMatchObject([{ status: 'running' }]);
+
+  github.createClaimUnavailable = null;
+  await one.pollNow();
+  await one.pollNow();
+  expect(launched(one)).toEqual(['1:ship']);
+  expect(github.claims['AshuLab/a#1']).toBe('one');
+});
+
+test('a host that died between claiming and writing SQLite launches the issue once', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
+  github.claims = { 'AshuLab/a#1': 'one' };
+  const [one] = await hosts();
+  await one.pollNow();
+  await one.pollNow();
+  expect(launched(one)).toEqual(['1:ship']);
+});
+
+test('every live epic with no claim has this host\'s after a check, and one queued that never ran does not', async () => {
+  const [one] = await hosts(0);
+  seedEpic(one.db, 1, { status: 'queued' });
+  seedExecution(one.db, 'e1', 1, { status: 'interrupted' });
+  seedEpic(one.db, 2, { status: 'needs_human' });
+  seedEpic(one.db, 3, { status: 'ready_for_test' });
+  seedEpic(one.db, 4, { status: 'queued' });
+  await one.pollNow();
+  expect(github.claims).toEqual({ 'AshuLab/a#1': 'one', 'AshuLab/a#2': 'one', 'AshuLab/a#3': 'one' });
+});
+
+test('of two hosts on the same live epic the first to claim goes on, and the other launches nothing, writes nothing and records it as taken', async () => {
+  const [one, two] = await hosts();
+  for (const engine of [one, two]) {
+    seedEpic(engine.db, 1, { status: 'running', stage: 'ship' });
+    seedExecution(engine.db, 'e1', 1, { status: 'interrupted' });
+  }
+  const labels = vi.spyOn(github, 'setLabels');
+  two.runner.behavior = () => ({ exit: 'hang' });
+  await two.pollNow();
+  labels.mockClear();
+  await one.pollNow();
+  await one.pollNow();
+  expect(rows(one.db)).toMatchObject([{ status: 'cancelled', cancelKind: 'taken', cancelReason: 'another host has the issue', labelPending: false }]);
+  expect(one.runner.tasks).toEqual([]);
+  expect(labels).not.toHaveBeenCalled();
+  expect(workspaces.cleanedUp.map((c) => c.epic)).toEqual([1]); // the only way anything goes from the disk, and it keeps unsaved work
+  expect(rows(two.db)).toMatchObject([{ status: 'running' }]);
+  expect(github.claims).toEqual({ 'AshuLab/a#1': 'two' });
+});
+
+test('an agent running here stops when another host has the issue, and what it ends with changes nothing', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
+  const [one] = await hosts();
+  one.runner.behavior = () => ({ exit: 'hang' });
+  await one.pollNow();
+
+  github.claims['AshuLab/a#1'] = 'two';
+  const labels = vi.spyOn(github, 'setLabels');
+  await one.pollNow();
+  await one.idle();
+  expect(one.runner.stopped).toHaveLength(1);
+  expect(rows(one.db)).toMatchObject([{ status: 'cancelled', cancelKind: 'taken' }]);
+  expect(one.db.select().from(executions).all()).toMatchObject([{ status: 'interrupted' }]);
+  expect(labels).not.toHaveBeenCalled();
+
+  // Still the other's, `ready` back: it stays out. Released: it starts again, from the beginning.
+  await one.pollNow();
+  expect(rows(one.db)).toMatchObject([{ status: 'cancelled' }]);
+  delete github.claims['AshuLab/a#1'];
+  github.issues['AshuLab/a#1'] = { state: 'open', labels: [defaultLabels.ready] };
+  await one.pollNow();
+  expect(rows(one.db)).toMatchObject([{ status: 'running', stage: 'ship', cancelKind: null, cancelReason: null }]);
+  expect(launched(one)).toEqual(['1:ship', '1:ship']);
+});
+
+test('an epic of a repository that left the configuration is not claimed or cancelled, and claims that cannot be read cancel nothing', async () => {
+  const [one] = await hosts(0);
+  seedEpic(one.db, 1, { repo: 'AshuLab/gone', status: 'ready_for_test' });
+  seedEpic(one.db, 2, { status: 'needs_human' });
+  github.claims = { 'AshuLab/gone#1': 'two', 'AshuLab/a#2': 'two' };
+  github.listClaimsUnavailable = new GitHubUnavailable('network', 'down');
+  await one.pollNow();
+  expect(rows(one.db).map((e) => e.status)).toEqual(['ready_for_test', 'needs_human']);
+
+  github.listClaimsUnavailable = null;
+  delete github.claims['AshuLab/gone#1'];
+  await one.pollNow();
+  expect(rows(one.db).map((e) => e.status)).toEqual(['ready_for_test', 'cancelled']);
+  expect(Object.keys(github.claims)).toEqual(['AshuLab/a#2']);
+});

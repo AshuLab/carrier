@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, max, notInArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, max } from 'drizzle-orm';
 import type { EffectiveRepoConfig } from '../config/resolve.ts';
 import type { Db } from '../storage/db.ts';
 import { epics } from '../storage/schema.ts';
@@ -19,7 +19,7 @@ export function queuePosition(tx: Db | Tx, now: number) {
 // happen in one write transaction, so two connections to the same file can never reserve the
 // same epic or exceed the limit. Only queued epics are picked, so a running one is never reserved again.
 // No wait for a choice: the epic starts at once, each role on its configured option.
-export function reserve(db: Db, { maxConcurrent, now, repos, except = [] }: { maxConcurrent: number; now: number; repos: EffectiveRepoConfig[]; except?: number[] }) {
+export function reserve(db: Db, { maxConcurrent, now, repos }: { maxConcurrent: number; now: number; repos: EffectiveRepoConfig[] }) {
   return db.transaction(
     (tx) => {
       const running = tx.select({ n: count() }).from(epics).where(eq(epics.status, 'running')).get()!.n;
@@ -27,7 +27,7 @@ export function reserve(db: Db, { maxConcurrent, now, repos, except = [] }: { ma
       const next = tx
         .select()
         .from(epics)
-        .where(and(eq(epics.status, 'queued'), inArray(epics.repo, repos.map((r) => r.name)), notInArray(epics.id, except)))
+        .where(and(eq(epics.status, 'queued'), inArray(epics.repo, repos.map((r) => r.name))))
         .orderBy(...queueOrder)
         .get();
       if (!next) return null;

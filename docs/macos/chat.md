@@ -370,6 +370,7 @@ Rows that move because of a change are drawn coming from where they were (0.24 s
 A row that grows a step at each frame (a card that unfolds, or takes in a new step) moves the ones under it with its edge and no slide of their own, or they would come late and the card would cover them; the answer being written, and a row that grows at once, make them slide.
 The rows a pane above and below are made ahead, 5 ms at each turn of the run loop.
 While the person reads further up, a button over the message box goes back to the end and says how many answers came since (`FeedEndButton`).
+The card that says the agent is thinking, before its first step, is a row of its own (`FeedItem.thinkingId`); the run that takes its place goes on in the same view, so the card ends as any run does, with its glow fading and its tick, and is not made again already ended.
 A new input of a row goes into `FeedRowContent`, which is what the list compares to know that the row changed.
 The system's soft edge under the header is only for SwiftUI's scroll views, so the list fades its own top out with a mask.
 

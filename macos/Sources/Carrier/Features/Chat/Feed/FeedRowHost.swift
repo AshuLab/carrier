@@ -13,13 +13,13 @@ import SwiftUI
 struct FeedHostedRow: View {
     let entry: FeedEntry
     let surroundings: FeedSurroundings
-    let measured: (CGFloat) -> Void
+    let measured: (String, CGFloat) -> Void
 
     var body: some View {
         surroundings.content(entry)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured(entry.id, $0) }
             .padding(.horizontal, Tokens.Space.s40)
             .frame(maxWidth: surroundings.width)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

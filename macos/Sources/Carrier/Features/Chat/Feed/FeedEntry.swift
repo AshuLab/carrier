@@ -8,7 +8,6 @@ struct FeedEntry: Identifiable, Equatable {
         case older(reading: Bool, failed: Bool)
         case row(FeedRowContent)
         case preparation(PreparationGroup, failed: Bool, refusal: String?)
-        case thinking(WorkState)
         case problem(String)
     }
 
@@ -18,11 +17,15 @@ struct FeedEntry: Identifiable, Equatable {
     /// Whether the row is one the person reads, to be kept under their eye while others change.
     var isRead: Bool {
         switch content {
-        case .row, .preparation: true
-        case .older, .thinking, .problem: false
+        case .row, .preparation: isThinking == false
+        case .older, .problem: false
         }
     }
 
+    /// The card of the agent's work before its first step.
+    var isThinking: Bool { id == FeedItem.thinkingId }
+    /// A run of the agent's work.
+    var isWork: Bool { if case .tools? = said { true } else { false } }
     /// What the row says, without how its work stands.
     var said: FeedRow? { if case .row(let content) = content { content.row } else { nil } }
     /// The person's message.
@@ -36,6 +39,7 @@ struct FeedEntry: Identifiable, Equatable {
         switch content.row {
         case .user(let id, _): return id == "outgoing"
         case .line, .decided, .handedOver, .handedBack, .page, .turnEnd: return true
+        case .tools: return isThinking
         default: return false
         }
     }
@@ -76,7 +80,13 @@ extension ConversationModel {
             ))))
             entries += places.filter { $0.place == .after(row.id) }.map(\.entry)
         }
-        if working.thinking { entries.append(FeedEntry(id: FeedItem.thinkingId, content: .thinking(WorkState(live: true, waiting: working.waiting, since: working.began)))) }
+        // a row like the run's own, so the run that takes its place goes on with the same card (`FeedListView.runAfterThinking`)
+        if working.thinking {
+            entries.append(FeedEntry(id: FeedItem.thinkingId, content: .row(FeedRowContent(
+                row: .tools(id: FeedItem.thinkingId, ToolGroup(calls: [])), time: nil, summary: nil, pinned: false, agent: agent, host: key.host, commands: commands,
+                offersWayOut: false, work: WorkState(live: true, waiting: working.waiting, since: working.began), forkAt: nil, mention: nil
+            ))))
+        }
         if let failure { entries.append(FeedEntry(id: "problem", content: .problem(failure))) }
         return entries
     }
@@ -111,8 +121,6 @@ struct FeedEntryView: View {
         case .preparation(let group, let failed, let refusal):
             PreparationGroupView(group: group, failed: failed, refusal: refusal, retry: { Task { await model.retryPreparation() } }, cancel: cancelPreparation)
                 .padding(.top, Tokens.Space.s4)
-        case .thinking(let work):
-            ChatToolGroupView(id: FeedItem.thinkingId, group: ToolGroup(calls: []), live: true, waiting: work.waiting, since: work.since, flipped: $model.flipped)
         case .problem(let text):
             ProblemNotice(text: text, failed: true)
         }

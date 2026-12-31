@@ -36,6 +36,7 @@ A repo of `engine.json` with no project is refused, and the message says to add 
 Several hosts can watch one repo: the first that takes an issue claims it on GitHub and the others leave it alone ([ADR 0127](adr/orchestration/0127-a-host-claims-an-issue-with-a-git-ref-and-keeps-it-to-the-end.md)).
 Update every one of them: a host on an older version ignores the claims.
 A `~/.carrier` copied to another machine is the same host to the claims, so delete `server.id` in the copy.
+Never delete it on the machine that has epics running: it becomes another host, and cancels them ([troubleshooting](troubleshooting.md)).
 
 ## Where an epic's worktree lives
 

@@ -31,6 +31,7 @@ export const refusals: Record<string, (target: string, params?: TextParams) => s
   'resume.extraRoundsNeedReviewLimit': (target) => `--extra-rounds grants more reviews to an epic that stopped on the review limit, and ${target} stopped for another reason.`,
   'resume.sideNeedsDisagreement': (target) => `Only an epic stopped on a disagreement takes a side, and ${target} stopped for another reason.`,
   'resume.sideTakesNoStage': () => 'A side already says where the epic goes on: send it without a stage.',
+  'resume.takenByAnotherHost': (target) => `Another host has ${target} now, so nothing was changed. It goes on there.`,
   'resume.notOnQuota': (target) => `${target} is not stopped on its quota, so there is no window to wait for.`,
   'resume.quotaTimeUnknown': () => 'The provider did not say when the window comes back, so there is nothing to wait for.',
   'resume.savedWhileStopping': () => 'Saved. Carrier is stopping, and the epic goes on when it runs again: there is nothing to send again.',

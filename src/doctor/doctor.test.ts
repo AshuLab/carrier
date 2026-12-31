@@ -463,7 +463,10 @@ test('a test claim that cannot be deleted is reported with how to delete it', as
   github.deleteClaimUnavailable = new GitHubUnavailable('network', 'x');
   expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'warn', detailCode: 'doctor.claimNotDeleted', fixCode: 'doctor.fix.deleteClaim' });
   github.createClaimUnavailable = new GitHubRejected('GitHub answered HTTP 422: x', 422);
-  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'fail', detailCode: 'doctor.claimFailed', fixCode: 'doctor.fix.deleteClaim' });
+  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'fail', detailCode: 'doctor.claimFailed' });
+  expect((await claimCheck(claimsOn(github)))?.fixCode).toBeUndefined(); // nothing was created
+  github.createClaimUnavailable = new GitHubUnavailable('timeout', 'x');
+  expect(await claimCheck(claimsOn(github))).toMatchObject({ status: 'warn', detailCode: 'doctor.claimUnknown', fixCode: 'doctor.fix.deleteClaim' });
 });
 
 test('a repo that cannot be read gets no test claim', async () => {

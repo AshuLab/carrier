@@ -1624,11 +1624,13 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
   }
   const othersClaim = (claims: Map<number, string | null>, issue: number) => claims.has(issue) && claims.get(issue) !== hostId;
   // Whether the issue is this host's to go on with; with `take`, a free one is claimed. A claim nobody can read is another host's.
+  // One that GitHub says exists and does not list says nothing of whose it is: asked again at the next check, never taken for another host's.
   async function claim(repo: string, issue: number, take: boolean): Promise<boolean> {
     if (polledClaims.get(repo)?.get(issue) === hostId) return true;
     if (take && (await github.createClaim(repo, issue, hostId))) return true;
     const claims = await github.listClaims(repo);
-    return take ? claims.get(issue) === hostId : !othersClaim(claims, issue);
+    if (take && !claims.has(issue)) throw new GitHubUnavailable('network', `the claim of ${repo}#${issue} exists and is not listed yet`);
+    return !othersClaim(claims, issue);
   }
 
   // Another host has the issue: what runs here stops and nothing is written on GitHub. The new epoch ends the continuations the epic had, as parking does.
@@ -1801,6 +1803,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
       db.update(epics).set({ status: epic.removedFrom!, removedFrom: null, removedReason: null }).where(eq(epics.id, epic.id)).run();
       db.insert(epicEvents).values({ epicId: epic.id, at: now, type: 'repo_restored', data: { to: epic.removedFrom } }).run();
       restored.push(epic.id);
+      unclaimed.add(epic.id); // another host may have taken it while it was parked
     }
     return { stopped: Promise.all(stops), restored };
   }
@@ -1938,7 +1941,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
       await ending.get(id); // a repo back before its runs ended continues from them once they have
       if (stillRunning(id)) {
         const repo = fresh(id).repo;
-        if (rejected.has(repo)) continue; // GitHub refused the repo this cycle: it waits in `restoring` for the next
+        if (rejected.has(repo) || unclaimed.has(id)) continue; // GitHub refused the repo this cycle, or its claim is not known yet: it waits in `restoring` for the next
         // A refusal is that repo's, as anywhere else in the cycle: the entry stays (the recovery did not happen) and the others go on.
         if (!(await forRepo(repo, () => unlessGone(id, () => recoverEpic(id))))) continue;
       }
@@ -2460,6 +2463,15 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
         }
         if (refusal) throw refusal;
       }
+      // Before anything is stored or written: `ready` on another host's issue would resume it there, without what was asked here.
+      let claims;
+      try {
+        claims = await github.listClaims(repo);
+      } catch (e) {
+        if (e instanceof GitHubUnavailable || e instanceof AuthError) throw new ResumeRefused('github.unavailable', 'github unavailable');
+        throw e;
+      }
+      if (othersClaim(claims, issue)) throw new ResumeRefused('resume.takenByAnotherHost', 'taken by another host');
       // Saved with the epic before the label goes on: a restart of the engine, or a check that finds the label later, takes the same stage. Any resume sets it, so an old ask never lingers.
       // The rounds granted go with it, counted from the round the epic is at; a resume that grants none leaves the cap as it was.
       // It also takes the wake-up's time away now: a poll that probes while the label is put must not resume the epic itself over what was asked here.

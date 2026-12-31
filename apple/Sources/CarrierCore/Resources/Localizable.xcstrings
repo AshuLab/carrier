@@ -107148,6 +107148,23 @@
         }
       }
     },
+    "text.resume.takenByAnotherHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another host has this issue now, so nothing was changed. It goes on there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora otro host tiene este issue, así que no se cambió nada. Sigue en ese host."
+          }
+        }
+      }
+    },
     "text.session.action.failed %@ %@": {
       "extractionState": "manual",
       "localizations": {

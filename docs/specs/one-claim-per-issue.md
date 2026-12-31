@@ -108,7 +108,7 @@ Every host that shares a repository has to be updated, and the release notes and
 
 - The apps: Fleet on the iPhone, the iPad and the Duo, and the list with every host's epics. They come next and use this.
 - Passing an issue from one host to another, by a person or by itself.
-- A machine that never comes back, or whose `server.id` was deleted: its issues stay taken and no other host shows them. The guide gives the way out, which is deleting the ref by hand: `git push origin --delete refs/carrier/claims/<issue>`.
+- A machine that never comes back, or whose `server.id` was deleted: its issues stay taken and no other host shows them. The guide gives the way out, which is deleting the ref by hand, `git push origin --delete refs/carrier/claims/<issue>`, and putting `solve:ready` (or the triage label) back on the issue.
 - Sharing the slices of one epic between hosts.
 - A comment on the issue that says which host took it.
 - Balancing the work between hosts: the first with a free slot takes it.

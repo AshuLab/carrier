@@ -313,8 +313,8 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
       await deps.deleteClaim(config, repo, folder);
     } catch (error) {
       log.error('could not delete the test claim', error, { repo });
-      // An identity that cannot write created none.
-      if (refused === false) undeleted = message(error);
+      // Only a create that went through or got no answer can have left one.
+      if (failure === undefined || failure instanceof GitHubUnavailable) undeleted = message(error);
     }
     const byHand = undeleted === undefined ? undefined : fixes.deleteClaim(repo);
     if (refused) return report({ name, status: 'fail', ...said({ code: 'doctor.claimRefused', text: `cannot write claims: it needs write access to the contents of ${repo}`, params: { repo } }), ...remedy(fixes.claimAccess(repo)), ...about });

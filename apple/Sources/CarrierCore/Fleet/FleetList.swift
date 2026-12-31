@@ -139,13 +139,14 @@ public struct FleetList: Equatable, Sendable {
 }
 
 /// An epic of one host, before the words.
-private struct FleetEntry {
+struct FleetEntry {
     let host: FleetHost
     let subject: EpicSubject
     let section: FleetSection
     /// When it came to be as it is (ms since epoch): what tells the newest of two, and the order of a section.
     let at: Int
-    var key: String { "\(subject.repo)#\(subject.issue)".lowercased() }
+    var key: String { Self.key(EpicRef(repo: subject.repo, issue: subject.issue)) }
+    static func key(_ epic: EpicRef) -> String { "\(epic.repo)#\(epic.issue)".lowercased() }
 
     private var isCancelled: Bool { if case .ended(let epic) = subject { epic.status == .cancelled } else { false } }
 
@@ -174,7 +175,7 @@ private struct FleetEntry {
         return order.compactMap { best[$0] }
     }
 
-    private static func entries(_ host: FleetHost) -> [FleetEntry] {
+    static func entries(_ host: FleetHost) -> [FleetEntry] {
         guard let snapshot = host.snapshot else { return [] }
         let active = snapshot.epics.map { epic in
             let stopped = epic.finishedAt ?? epic.lastActivityAt ?? epic.stageSince

@@ -49,7 +49,7 @@ struct SubagentScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s12) {
                 if let brief = work.brief { briefCard(brief) }
-                ForEach(visibleFlow(work.items, mode: .collapsed, showsReasoning: showsReasoning)) { item in view(of: item) }
+                ForEach(visibleFlow(work.items, mode: .collapsed, showsReasoning: showsReasoning)) { FlowItemRow(item: $0, key: "sub", flipped: $flipped) }
                 if let result = work.result { resultCard(result) }
             }
             .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s12)
@@ -58,21 +58,6 @@ struct SubagentScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             DockNotice(icon: .lock, title: Copy.chatSubagentReadOnly(), line: nil, action: (Copy.chatSubagentBackToChat(), { popScreens(route.levels) }))
                 .padding(.horizontal, Tokens.Space.s12).padding(.bottom, Tokens.Space.s6)
-        }
-    }
-
-    @ViewBuilder private func view(of item: FlowItem) -> some View {
-        switch item {
-        case .message(let id, let text):
-            PhoneMarkdownView(text: text, key: "sub-\(id)")
-        case .note(_, let text):
-            Text(text).scaledFont(13).foregroundStyle(.secondary)
-        case .error(_, let text):
-            Text(text).scaledFont(14).foregroundStyle(.red)
-        case .tools(let id, let group, let live):
-            ChatToolGroupView(id: "sub-\(id)", group: group, live: live, flipped: $flipped).environment(\.feedRowId, "sub-\(id)")
-        case .skill, .slice:
-            EmptyView()
         }
     }
 

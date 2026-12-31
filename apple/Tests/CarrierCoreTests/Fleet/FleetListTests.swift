@@ -164,3 +164,61 @@ extension FleetList {
     let half = list(studio(.running(snapshot([epic(1)]))), box(nil))
     #expect(half.page == .list && half.connecting == ["linux-box"])
 }
+
+// One epic's page.
+
+private func page(_ issue: Int, of host: String = "studio", _ hosts: FleetHost...) -> FleetEpic? {
+    if case .epic(let epic) = FleetEpic.page(EpicRef(host: host, repo: "acme/web", issue: issue), in: hosts) { epic } else { nil }
+}
+
+@Test func anEpicsPageFollowsItToTheHostThatTookIt() throws {
+    let queue = studio(.running(snapshot(queue: [queued(3, ago: 4)])))
+    #expect(try #require(page(3, queue)).ref.host == "studio")
+    #expect(try #require(page(3, queue, box(.running(snapshot([epic(3)]))))).ref.host == "box", "another host took it from the queue")
+    let taken = studio(.running(snapshot(finished: [ended(3, ago: 1, cancelled: "taken")])))
+    #expect(try #require(page(3, taken, box(.running(snapshot([epic(3)]))))).ref.host == "box")
+    // two hosts have it: the page stays with the one it was opened from
+    #expect(try #require(page(3, studio(.running(snapshot([epic(3)]))), box(.running(snapshot([epic(3, started: 1)]))))).ref.host == "studio")
+}
+
+@Test func anEpicNobodyHasIsGoneAndOneOfAHostStillConnectingIsRead() {
+    func outcome(_ host: FleetHost) -> String {
+        switch FleetEpic.page(EpicRef(host: "studio", repo: "acme/web", issue: 3), in: [host]) {
+        case .epic: "epic"
+        case .reading: "reading"
+        case .gone: "gone"
+        }
+    }
+    #expect(outcome(studio(.running(snapshot()))) == "gone")
+    #expect(outcome(studio(nil)) == "reading")
+    #expect(outcome(box(.running(snapshot()))) == "gone", "its host was removed")
+}
+
+@Test func anEpicsPageSaysWhatIsWrongWithItsHost() throws {
+    let kept = snapshot([epic(1), epic(2, kind: "agent_needs_human")], done: [ready(4, ago: 8)])
+    let later = now.addingTimeInterval(14 * 60)
+    func words(_ epic: FleetEpic) -> [String] { epic.notice(now: later, bundle: english.bundle, locale: english.locale).map { [$0.title, $0.line] } ?? [] }
+
+    let away = try #require(page(1, studio(.unreachable, kept: kept)))
+    #expect(words(away) == ["Mac Studio has it and isn't answering", "What you see is from 14 min ago. It may still be working. If that host was turned off, it goes on when it is back."])
+    let header = away.header(nil, now: later, bundle: english.bundle, locale: english.locale)
+    #expect(header.state == .waiting && header.status == "Status from 14 min ago")
+    #expect(away.live == false)
+
+    let off = try #require(page(1, studio(.stopped, kept: kept)))
+    #expect(words(off) == ["Fleet is stopped on Mac Studio", "Start it in Carrier, on that host."])
+    #expect(words(try #require(page(4, studio(.unreachable, kept: kept)))) == [], "it is over, whatever its host does")
+    #expect(words(try #require(page(1, studio(.running(kept))))) == [])
+}
+
+@Test func theStepsOfAHostOutOfSightDoNotSayItStopped() throws {
+    let kept = snapshot([epic(1), epic(2, kind: "agent_needs_human")])
+    let sessions: SessionsReply = decoded(#"{"sessions":[{"executionId":"a","stage":"review","round":2,"role":"reviewer","status":"running","startedAt":1,"agent":{"harness":"codex","model":"gpt-5"}}]}"#)
+    func steps(_ issue: Int, _ state: ConnectionState) throws -> [TimelineStep] {
+        try #require(page(issue, studio(state, kept: kept))).steps(EpicData(sessions: sessions), bundle: english.bundle, locale: english.locale)
+    }
+    #expect(try steps(1, .running(kept)).contains { $0.state == .current && $0.agents.first?.working == true })
+    #expect(try steps(1, .stopped).contains { $0.state == .halfway && $0.agents.first?.says != nil })
+    #expect(try steps(1, .unreachable).contains { $0.state == .waiting && $0.agents.first?.says == nil && $0.agents.first?.working == false })
+    #expect(try steps(2, .unreachable).contains { $0.line == Copy.fleetOffNeedsYou(bundle: english.bundle, locale: english.locale) } == false)
+}

@@ -1,5 +1,4 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 // The findings of a review round as one work card (docs/ui.md, "The review findings card"; the mockup is "Proposed" of
@@ -9,7 +8,7 @@ import SwiftUI
 /// The review's verdict as the header, then a row per finding: its kind in a word, its id, what it says, its mark, the whole row a link to
 /// the discussion. Under an approval the findings are suggestions, and wait folded. It shows in the reviewer's session, with the
 /// verification as its foot, and, with the marks the next round verified, in the fixer's.
-struct FindingsCardView: View {
+public struct FindingsCardView: View {
     let card: FindingsCard
     /// Who wrote the review, for the header; nil in the fixer's session, where the findings are not its own.
     let reviewer: String?
@@ -20,10 +19,14 @@ struct FindingsCardView: View {
     /// Opened by the person; kept here, so a card the lazy feed recycles folds again.
     @State private var suggestionsOpen = false
 
+    public init(card: FindingsCard, reviewer: String?, verification: ResultCard.CI? = nil, evidenceOpen: Bool = false, toggleEvidence: @escaping () -> Void = {}) {
+        (self.card, self.reviewer, self.verification, self.evidenceOpen, self.toggleEvidence) = (card, reviewer, verification, evidenceOpen, toggleEvidence)
+    }
+
     /// An approved review's rows are suggestions: they wait behind one line.
     private var foldsRows: Bool { card.verdict == .ready && card.rows.isEmpty == false }
 
-    var body: some View {
+    public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             header
                 .accessibilityElement(children: .ignore)
@@ -70,11 +73,14 @@ struct FindingsCardView: View {
             Text(card.title).fontWeight(.semibold).lineLimit(1).layoutPriority(1)
             Text(card.summary).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 8)
+            // a phone has no room for it: the step or the session around the card says it
+            #if os(macOS)
             Text(roundText).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
+            #endif
             if let number = card.prNumber { PullRequestChip(number: number, dot: nil, url: card.prURL).layoutPriority(1) }
         }
         .scaledFont(12.5)
-        .padding(.horizontal, Tokens.Space.s10).frame(height: 30)
+        .padding(.horizontal, Tokens.Space.s10).frame(minHeight: 30)
     }
 
     /// The one line an approval's suggestions wait behind.
@@ -84,7 +90,7 @@ struct FindingsCardView: View {
             Spacer(minLength: 8)
             CardChevron(open: suggestionsOpen, width: 12)
         }
-        .padding(.horizontal, Tokens.Space.s12).frame(height: 32).frame(maxWidth: .infinity)
+        .padding(.horizontal, Tokens.Space.s12).frame(minHeight: 32).frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .hoverFill()
     }
@@ -95,7 +101,7 @@ struct FindingsCardView: View {
             Spacer(minLength: 8)
             CardChevron(open: evidenceOpen)
         }
-        .padding(.horizontal, Tokens.Space.s10).frame(height: 30).frame(maxWidth: .infinity)
+        .padding(.horizontal, Tokens.Space.s10).frame(minHeight: 30).frame(maxWidth: .infinity)
         .contentShape(Rectangle())
     }
 }

@@ -85,4 +85,64 @@ import XCTest
         launch(["--fixture-fleet", "none"])
         XCTAssertTrue(app.staticTexts["No host has Fleet yet"].waitForExistence(timeout: 20))
     }
+
+    private func keep(_ name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        (picture.name, picture.lifetime) = (name, .keepAlways)
+        add(picture)
+    }
+
+    private func text(_ start: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch }
+
+    func testAnEpicsPageShowsWhatItsAgentDoesAndGitHubsSide() {
+        launch()
+        let row = epic("Search inside a session")
+        XCTAssertTrue(epic("Export reports to CSV").waitForExistence(timeout: 20))
+        for _ in 0..<4 where row.exists == false || row.isHittable == false { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.navigationBars["carrier #402"].waitForExistence(timeout: 5))
+        let action = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "src/list/page-")).firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 15))
+        let first = action.label
+        expectation(for: NSPredicate(format: "label != %@", first), evaluatedWith: action)
+        waitForExpectations(timeout: 15)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Review 1")).firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "The focus is lost on the way back")).firstMatch.waitForExistence(timeout: 5), "what the review asked for")
+        app.swipeUp()
+        keep("review")
+        app.buttons["On GitHub"].tap()
+        XCTAssertTrue(app.staticTexts["Pull request"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Slices"].exists)
+        keep("github")
+    }
+
+    func testAnAgentsSessionFollowsItsEndAndStaysWhereThePersonIs() {
+        launch(["--fixture-epic", "402", "--fixture-epic-agent"])
+        XCTAssertTrue(app.staticTexts["This session is read-only."].waitForExistence(timeout: 20))
+        func lines(_ start: String) -> XCUIElementQuery {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", start, start))
+        }
+        let newest = lines("Reading src/list/page-")
+        XCTAssertTrue(newest.firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(newest.element(boundBy: newest.count - 1).isHittable, "it opens at its end")
+        _ = XCTWaiter.wait(for: [expectation(description: "more lines than fit")], timeout: 10)
+        XCTAssertTrue(newest.element(boundBy: newest.count - 1).isHittable, "it follows")
+        XCTAssertFalse(lines("Looked at part 10").firstMatch.isHittable, "what came before is above")
+        app.swipeDown(velocity: .slow)
+        app.swipeDown(velocity: .slow)
+        let read = lines("Looked at part 2").firstMatch
+        XCTAssertTrue(read.waitForExistence(timeout: 5))
+        let at = read.frame.minY
+        _ = XCTWaiter.wait(for: [expectation(description: "two more lines")], timeout: 7)
+        XCTAssertEqual(read.frame.minY, at, accuracy: 2, "it stays")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["carrier #402"].waitForExistence(timeout: 5))
+    }
+
+    func testAnEpicWhoseHostStopsAnsweringSaysSo() {
+        launch(["--fixture-epic", "398", "--fixture-host-down"])
+        XCTAssertTrue(text("Mac Studio has it and isn't answering").waitForExistence(timeout: 30))
+        launch(["--fixture-epic", "402", "--fixture-fleet", "stopped"])
+        XCTAssertTrue(app.staticTexts["Fleet is stopped on Work Mac"].waitForExistence(timeout: 30))
+    }
 }

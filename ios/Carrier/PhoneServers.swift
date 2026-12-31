@@ -96,6 +96,9 @@ struct FixtureScript {
     /// `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed|call|calls|projects>` opens on that screen, `--fixture-server <name>` says which server's page (the first by default).
     private(set) var open: ServersView.Screen?
     private(set) var openName: String?
+    /// `--fixture-epic <issue>` opens that epic over the Fleet tab, and `--fixture-epic-agent` the session of its newest agent over it.
+    var epic: Int?
+    var epicAgent = false
     /// `--fixture-tab <sessions|fleet|projects|servers|settings>` opens the app there; on an iPhone `servers` opens the side menu and `settings` its page over Sessions.
     private(set) var tab: PhoneTab?
     /// `--fixture-new <picker|folder|new-project|write|branch|agent>` opens New session on that screen over the list (`folder` and `new-project` on the first server), `--fixture-project <name>` says which project (carrier by default), `--fixture-text <words>` writes the first message,
@@ -150,6 +153,8 @@ struct FixtureScript {
         enter = value("--fixture-enter")
         open = value("--fixture-open").flatMap(ServersView.Screen.init(rawValue:))
         openName = value("--fixture-server")
+        epic = value("--fixture-epic").flatMap(Int.init)
+        epicAgent = arguments.contains("--fixture-epic-agent")
         tab = value("--fixture-tab").flatMap(PhoneTab.init(rawValue:)) ?? (arguments.contains("--fixture-project-page") ? .projects : nil)
         newSession = value("--fixture-new")
         project = value("--fixture-project")

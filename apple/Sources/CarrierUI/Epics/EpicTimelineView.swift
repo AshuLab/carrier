@@ -1,28 +1,28 @@
-import AppKit
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// The epic timeline, drawn from the bottom up: what is to come on top, the current step large, the done ones folded to one line each
 /// (`CarrierCore/Epics/EpicTimeline.swift` decides every word).
-struct EpicTimelineView: View {
-    /// The smoke check reports it.
-    static let layout = "timeline, no pinned headers"
-
+public struct EpicTimelineView<Foot: View>: View {
     let subject: EpicSubject
     let steps: [TimelineStep]
-    var reply: EpicReply?
-    var resume: (card: ResumeCard, store: EpicStore)?
-    /// The question of a stopped epic, which the box under it answers.
-    var answer: AnswerPiece?
-    /// The choices of an epic stopped on its quota.
-    var quota: QuotaPiece?
-    /// Opens the session of an agent, by execution id.
+    let reply: EpicReply?
+    /// The host that has the epic, whose accounts the agents ran on.
+    let host: String
     let open: (String) -> Void
+    let foot: (TimelineStep) -> Foot
+    @Environment(\.openURL) private var openURL
     /// The done steps the person opened.
     @State private var opened: Set<Int> = []
 
-    var body: some View {
+    /// `open` opens the session of an agent, by execution id; `foot` is what a step ends in: the question of a stopped one, what a done review asked for.
+    public init(
+        subject: EpicSubject, steps: [TimelineStep], reply: EpicReply? = nil, host: String, open: @escaping (String) -> Void, @ViewBuilder foot: @escaping (TimelineStep) -> Foot
+    ) {
+        (self.subject, self.steps, self.reply, self.host, self.open, self.foot) = (subject, steps, reply, host, open, foot)
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             ForEach(steps.reversed()) { step in
                 HStack(alignment: .top, spacing: TimelineNode.gap) {
@@ -65,7 +65,10 @@ struct EpicTimelineView: View {
             label: step.spoken, open: open, foldable: step.rows.isEmpty == false,
             toggle: { opened.formSymmetricDifference([step.id]) }, summary: step.line, title: step.title
         ) {
-            agents(step)
+            VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+                agents(step)
+                foot(step)
+            }
         }
         .foldTrailing {
             HStack(spacing: Tokens.Space.s8) {
@@ -86,7 +89,7 @@ struct EpicTimelineView: View {
             if let line = step.line { Text(line).scaledFont(14).fixedSize(horizontal: false, vertical: true) }
             if let note = step.note { AnswerSavedNote(text: note) }
             if step.state == .ready, let url = epicHeader(subject, reply: reply).prURL.flatMap(browserURL) {
-                Button { NSWorkspace.shared.open(url) } label: { Label(Copy.epicsTimelineOpenPr(), icon: .gitPullRequest) }
+                Button { openURL(url) } label: { Label(Copy.epicsTimelineOpenPr(), icon: .gitPullRequest) }
                     .buttonStyle(CarrierButtonStyle(.primary)).labelStyle(.titleAndIcon)
             }
             if step.rows.isEmpty == false {
@@ -94,23 +97,7 @@ struct EpicTimelineView: View {
             } else if step.state == .current, case .active(let epic) = subject, isStarting(epic) {
                 StartingView(epic: epic, reply: reply)
             }
-            if case .stopped = step.state { stop(step) }
-            // waiting for its quota it asks nothing; Resume stays for whoever does not want to wait
-            if step.state == .waiting, let resume, resume.card.showsButton {
-                ResumeCardView(card: resume.card, store: resume.store, epic: EpicRef(repo: subject.repo, issue: subject.issue), quietWords: Copy.epicsQuotaWaitingLine())
-            }
-        }
-    }
-
-    /// A stopped step ends in the question and its box, the quota piece, or the resume card.
-    @ViewBuilder private func stop(_ step: TimelineStep) -> some View {
-        let epic = EpicRef(repo: subject.repo, issue: subject.issue)
-        if let answer {
-            AnswerPieceView(piece: answer, epic: epic, agents: step.agents, resume: resume).id("\(epic.repo)#\(epic.issue) \(answer.stop)")
-        } else if let quota {
-            QuotaPieceView(piece: quota, epic: epic, agents: step.agents, resume: resume).id("\(epic.repo)#\(epic.issue) \(quota.stop)")
-        } else if let resume {
-            ResumeCardView(card: resume.card, store: resume.store, epic: epic)
+            foot(step)
         }
     }
 
@@ -120,25 +107,30 @@ struct EpicTimelineView: View {
                 if index > 0 { Divider() }
                 switch row {
                 case .you(let answer): TimelineAnswerView(answer: answer).padding(.vertical, Tokens.Space.s12)
-                case .agent(let agent): TimelineAgentView(agent: agent) { open(agent.id) }.padding(.vertical, Tokens.Space.s12)
+                case .agent(let agent): TimelineAgentView(agent: agent, host: host) { open(agent.id) }.padding(.vertical, Tokens.Space.s12)
                 }
             }
         }
     }
 }
 
-struct AnswerSavedNote: View {
+public struct AnswerSavedNote: View {
     let text: String
 
-    var body: some View { Text(text).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+    public init(text: String) { self.text = text }
+
+    public var body: some View { Text(text).scaledFont(11.5).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
 }
 
 /// The mark of the account, its name, the model, the effort and the GitHub identity: only what is set.
-struct AgentIdentityLine: View {
+public struct AgentIdentityLine: View {
     let agent: TimelineAgent
+    let host: String
 
-    var body: some View {
-        let account = agent.account.map { ProviderIdentityStore.shared.shortName(of: $0, host: HostConnections.shared.thisMac.id) } ?? agentName(agent.harness)
+    public init(agent: TimelineAgent, host: String) { (self.agent, self.host) = (agent, host) }
+
+    public var body: some View {
+        let account = agent.account.map { ProviderIdentityStore.shared.shortName(of: $0, host: host) } ?? agentName(agent.harness)
         HStack(spacing: Tokens.Space.s6) {
             mark.accessibilityHidden(true)
             Text(account).fontWeight(.medium)
@@ -156,9 +148,8 @@ struct AgentIdentityLine: View {
 
     /// The account's mark, or its tool's.
     @ViewBuilder private var mark: some View {
-        // the epic's sessions are This Mac's engine's, and so are their accounts
         if let account = agent.account {
-            AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: agentName(agent.harness), size: 14)
+            AccountMark(account: account, host: host, icon: agentName(agent.harness), size: 14)
         } else {
             ProviderMark(name: agentName(agent.harness), size: 14)
         }
@@ -170,14 +161,14 @@ struct AgentIdentityLine: View {
 }
 
 /// The mark of a step on the line.
-struct TimelineNode: View {
-    static let side: CGFloat = 20
+public struct TimelineNode: View {
+    public static let side: CGFloat = 20
     /// From the marks to the words, in the header too.
-    static let gap = Tokens.Space.s16
+    public static let gap = Tokens.Space.s16
 
     let state: TimelineStep.State
 
-    var body: some View {
+    public var body: some View {
         ZStack {
             switch state {
             case .done: disc(.green, .check)
@@ -230,6 +221,7 @@ private struct TimelineLine: View {
 /// Who worked and what it said, the whole of it the button that opens its session; while it works, one card under it with its latest action.
 private struct TimelineAgentView: View {
     let agent: TimelineAgent
+    let host: String
     let toggle: () -> Void
     @State private var hovered = false
 
@@ -253,7 +245,7 @@ private struct TimelineAgentView: View {
                 if let time = agent.time { Text(time).scaledFont(12).foregroundStyle(.secondary) }
                 CardChevron(open: false)
             }
-            AgentIdentityLine(agent: agent)
+            AgentIdentityLine(agent: agent, host: host)
             if let says = agent.says, says.isEmpty == false {
                 Text(says).scaledFont(13.5).lineLimit(2).help(says).padding(.top, Tokens.Space.s2)
             }
@@ -290,10 +282,12 @@ private struct TimelineAgentView: View {
 }
 
 /// What the person answered, among the agents of its step.
-struct TimelineAnswerView: View {
+public struct TimelineAnswerView: View {
     let answer: TimelineAnswer
 
-    var body: some View {
+    public init(answer: TimelineAnswer) { self.answer = answer }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s3) {
             Text(Copy.epicsAnswerYou()).scaledFont(13.5, weight: .semibold)
             if let side = answer.side { Text(side).scaledFont(13.5, weight: .medium) }

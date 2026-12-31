@@ -16,7 +16,7 @@ extension View {
     /// The Mac's lines are exactly this tall; the iPhone's are at least this tall and grow with the text size, so the largest Dynamic Type does not cut a word.
     func foldHeight(_ height: CGFloat) -> some View {
         #if os(iOS) // iOS only: text that follows Dynamic Type needs room to grow
-        padding(.vertical, Tokens.Space.s6).frame(minHeight: height)
+        padding(.vertical, Tokens.Space.s6).frame(minHeight: height).fixedSize(horizontal: false, vertical: true)
         #else
         frame(height: height)
         #endif

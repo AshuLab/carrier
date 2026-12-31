@@ -53710,6 +53710,57 @@
         }
       }
     },
+    "phoneFleetAwayGoesOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It may still be working. If that host was turned off, it goes on when it is back."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede que siga trabajando. Si ese host se apagó, continúa cuando vuelva."
+          }
+        }
+      }
+    },
+    "phoneFleetAwayLine %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you see is from %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que ves es de %1$@."
+          }
+        }
+      }
+    },
+    "phoneFleetAwayTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has it and isn't answering"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ lo tiene y no responde"
+          }
+        }
+      }
+    },
     "phoneFleetConnecting %@": {
       "extractionState": "manual",
       "localizations": {
@@ -53740,6 +53791,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "No le llegó a %1$@. Vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "phoneFleetGoneLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No host has this epic now. Its issue on GitHub says what became of it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún host tiene este epic ahora. Su issue en GitHub dice qué pasó."
+          }
+        }
+      }
+    },
+    "phoneFleetGoneTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer in Fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya no está en Fleet"
           }
         }
       }
@@ -53859,6 +53944,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actualiza Carrier en %1$@"
+          }
+        }
+      }
+    },
+    "phoneFleetOnGitHub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On GitHub"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En GitHub"
+          }
+        }
+      }
+    },
+    "phoneFleetOpenIssue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the issue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el issue"
           }
         }
       }
@@ -54073,6 +54192,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "phoneFleetSessionAway %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ isn't answering. The transcript can be read when it is back."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no responde. La transcripción se puede leer cuando vuelva."
           }
         }
       }

@@ -63,7 +63,7 @@ public struct SnapshotKeeper {
         switch state {
         case .running(let snapshot)?: return ShownSnapshot(snapshot: snapshot, off: false)
         case .incompatible?, nil: return nil
-        case .stopped?:
+        case .stopped?, .unreachable?:
             guard var snapshot = kept else { return nil }
             (snapshot.problem, snapshot.nextCheckAt, snapshot.sessions) = (nil, nil, nil)
             (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, nil)

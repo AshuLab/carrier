@@ -93,8 +93,8 @@ The Sessions home and the Archive are in [sessions](sessions.md), a conversation
 
 ## How the app reads the engine
 
-`EngineLink` (`CarrierCore/Connection/EngineLink.swift`) is the one reader of the engine's control socket for what the app asks again and again.
-The menu and the window both listen to it (`states()`), and one `ControlMonitor` reads the snapshot for all of them, so the engine builds and serializes one `snapshot` at each pace and not one for the menu and another for the window.
+`EngineLink` (`CarrierCore/Connection/EngineLink.swift`) is the one reader of an engine for what the app asks again and again: This Mac's (`shared`) over its control socket, and a remote host's (`HostConnection.engine`) over its WebSocket, with the same requests.
+The menu and the window both listen to it (`states()`), and one `ControlMonitor` reads the snapshot for all of them, so the engine builds and serializes one `snapshot` at each read and not one for the menu and another for the window.
 Every other request (pause, resume, check now, reload, available repos, resume epic) is an action and keeps one connection per request, as before.
 An execution's output (`tail`) is asked by the epic poller, so it goes on the epic connection below.
 
@@ -102,16 +102,22 @@ An execution's output (`tail`) is asked by the epic poller, so it goes on the ep
   A listener that comes later is given the last state at once, and one that does not keep up is given only the newest.
 - **Nothing old is told as current.** A connection that breaks is told as `stopped` (again at each retry while the engine is away), and that replaces the running state for whoever listens next; when the last listener leaves the last state is dropped, and a read that was under way then is not told to the next one.
 - **The window opens on a read of its own.** It is given the last state at once and `refresh()` ends the wait, so a fresh read follows within milliseconds and the last one, up to 5 s old (10 in Low Power Mode), is not what stays on screen.
-- **The pace** is `PollPace.seconds`, as for the sessions service: 2 s in front, 5 s otherwise, 10 s in Low Power Mode.
+- **The engine says when something changed** (`subscribe`, [ADR 0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md)) and the app reads then, on both connections.
+  A notice may be lost, so it also reads every 20 s while someone can see the window and every 60 s otherwise, and when the person comes back to it.
+  What the app says as "2m ago" moves with the reads, so in an engine that does nothing it is up to 20 s late.
+- **The pace** is `PollPace.seconds`: 2 s in front, 5 s otherwise, 10 s in Low Power Mode.
+  It is how often an engine that says nothing (one from before the notices) is read, and the least there is between two reads of one that does, so an engine at work is not read more than before.
   An engine that is not there is tried again every 3 seconds.
+- **A remote engine** that its host says is not running is `stopped`, and a host that does not answer is `unreachable`: nobody knows what its engine does.
+  A remote connection that worked and broke is told as neither until the next try finds out.
 - **The epic view has a connection of its own.** The engine answers each connection in order, and a `files` or an `epic` waits on git (up to its 5 s limit), so on the snapshot's connection it would hold the menu's state back, and past the app's own 5 s timeout it would read as the engine being stopped.
   The window sets its poll (`setTick`) when it opens, which opens the second connection with its own hello, and takes it away when it closes, which closes it.
   Only one poll runs at a time: a window that closes and opens again waits for the poll of before to end (`EpicPoller` is for one thread).
   The poll still runs only while someone can see the window, or an epic was just asked for.
 - **Older and newer engines** are handled as before: the requests of the epic view are sent only when the hello of that connection lists them, and an engine of another protocol is `incompatible` for everyone.
 
-A window open and the app in front is two connections to the engine (the state, the epic view) and one snapshot every 2 s, where it was two connections and two snapshots.
-`EngineLinkTests` runs the link against a scripted engine that counts connections and requests; `FixtureServer` counts them for the engine's socket too (`engineRequests`, `engineConnections`).
+A window open and the app in front is two connections to the engine (the state, the epic view) and one snapshot for each change, 2 s apart at the least.
+`RemoteEngineTests` runs the link against `FixtureServer` over a WebSocket and over its socket, and `EngineLinkTests` against a scripted engine that counts connections and requests; `FixtureServer` counts them for the engine's socket too (`engineRequests`, `engineConnections`).
 
 ## An epic's view
 

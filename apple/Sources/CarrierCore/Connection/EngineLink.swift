@@ -4,11 +4,11 @@ import Synchronization
 // The app's reads of the engine (docs/macos/app-shell.md#how-the-app-reads-the-engine): one connection for the state, however many ask for it,
 // and the window's epic requests on a second one while it is open.
 
-/// The app's one reader of the engine's control socket.
+/// The app's one reader of one engine: This Mac's (`shared`) over its control socket, or a remote host's over its WebSocket (`HostConnection.engine`).
 /// The menu and the window both want the engine's state: `states()` gives it to each, and one `ControlMonitor` reads it for them all, so the engine builds
 /// and serializes one `snapshot` a read and not one per listener. The first listener starts the reads and the last one stops them; one that comes later is
 /// given the last state at once, and `refresh` reads again now and not at the end of the wait (the window shows the last state, then the read it asked for).
-/// The wait is the app's `PollPace`, which follows who is looking; a connection that breaks is told as `.stopped` (again on each try, every `retry` seconds, while the engine is away).
+/// An engine that says when something changed is read then and on a slow safety read; the wait for one that does not is the app's `PollPace`, which follows who is looking. A connection that breaks is told as `.stopped` (again on each try, every `retry` seconds, while the engine is away).
 ///
 /// The engine answers each connection in order, and a `files` or an `epic` waits on git for as long as seconds, so the epic view's requests do not share the
 /// connection of the snapshots: they would hold the menu's state back (and past the client's timeout, which reads as the engine being stopped).
@@ -24,11 +24,13 @@ public final class EngineLink: @unchecked Sendable {
         /// Set while the state is being read: the flag of the monitor's thread, which ends it.
         var reading: StopFlag?
         var tick: ((ControlClient) throws -> Void)?
+        var watched = true
         /// Set while the epic view's connection is open.
         var epic: StopFlag?
     }
 
-    private let path: () -> String
+    private let address: () -> ServiceAddress
+    private let safety: () -> TimeInterval
     private let pace: () -> TimeInterval
     private let retry: TimeInterval
     private let log: (String) -> Void
@@ -38,11 +40,21 @@ public final class EngineLink: @unchecked Sendable {
     /// Test seam: runs in `states()` right before the newcomer is told the last state, where that is done.
     var beforeReplay: (() -> Void)?
 
-    public init(
+    public convenience init(
         path: @escaping () -> String, pace: @escaping () -> TimeInterval = { PollPace.shared.seconds }, retry: TimeInterval = 3,
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }
     ) {
-        self.path = path
+        self.init(address: { .unix(path: path()) }, pace: pace, retry: retry, log: log)
+    }
+
+    /// `safety` is the wait between two reads of an engine that says when something changed.
+    public init(
+        address: @escaping () -> ServiceAddress, pace: @escaping () -> TimeInterval = { PollPace.shared.seconds }, retry: TimeInterval = 3,
+        safety: @escaping () -> TimeInterval = { PollPace.safetySeconds(looking: PollPace.shared.looking) },
+        log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }
+    ) {
+        self.address = address
+        self.safety = safety
         self.pace = pace
         self.retry = retry
         self.log = log
@@ -70,10 +82,46 @@ public final class EngineLink: @unchecked Sendable {
         return stream
     }
 
-    /// Reads the state now and not at the end of the wait.
+    /// Reads the state and the open epic now and not at the end of the wait.
     public func refresh() {
-        let reading = state.withLock { $0.reading }
-        reading?.wake()
+        let flags = state.withLock { [$0.reading, $0.epic] }
+        flags.forEach { $0?.wake() }
+    }
+
+    /// Runs the tick now: what is on screen is another epic.
+    public func wakeTick() { state.withLock { $0.epic }?.wake() }
+
+    /// Whether what shows the engine is on screen: while it is not, an engine that says nothing is read every `unwatchedSeconds`, and one that does no more often than that.
+    public func watch(_ watched: Bool) {
+        let changed = state.withLock { state in
+            defer { state.watched = watched }
+            return state.watched != watched
+        }
+        if changed, watched { refresh() }
+    }
+
+    static let unwatchedSeconds: TimeInterval = 20
+
+    private func wait() -> TimeInterval { state.withLock { $0.watched } ? pace() : max(pace(), Self.unwatchedSeconds) }
+
+    /// Ends the connections and opens others for whoever listens: the address changed, or the socket may have died unseen.
+    public func reconnect() {
+        let (old, reading, epic) = state.withLock { state -> ([StopFlag?], StopFlag?, StopFlag?) in
+            let old = [state.reading, state.epic]
+            state.reading = state.reading == nil ? nil : StopFlag()
+            state.epic = state.epic == nil ? nil : StopFlag()
+            return (old, state.reading, state.epic)
+        }
+        old.forEach { $0?.set() }
+        if let reading { Thread.detachNewThread { self.read(until: reading) } }
+        if let epic { Thread.detachNewThread { self.readEpic(until: epic) } }
+    }
+
+    /// The host is gone: everyone who listens is told it ended, and the connections close.
+    public func finish() {
+        setTick(nil)
+        let listeners = state.withLock { Array($0.listeners.values) }
+        listeners.forEach { $0.finish() }
     }
 
     /// Sets what the window asks of the engine at each pass (its epic's requests), or takes it away with nil when it closes. Set, it runs on a
@@ -108,7 +156,7 @@ public final class EngineLink: @unchecked Sendable {
 
     private func read(until stop: StopFlag) {
         ControlMonitor(
-            socketPath: path, pollEvery: pace, retryInterval: retry, wait: stop.wait, log: log,
+            address: address, pollEvery: { [self] in wait() }, retryInterval: retry, wait: stop.wait, wake: stop.wake, safety: safety, log: log,
             onChange: { [self] in publish($0, from: stop) }
         ).run()
     }
@@ -119,7 +167,7 @@ public final class EngineLink: @unchecked Sendable {
         guard stop.isSet == false else { return }
         // what this connection reports of the engine is the other one's to tell
         ControlMonitor(
-            socketPath: path, pollEvery: pace, retryInterval: retry, wait: stop.wait, log: { [log] in log("epic connection: \($0)") }, readsSnapshot: false,
+            address: address, pollEvery: pace, retryInterval: retry, wait: stop.wait, wake: stop.wake, safety: safety, log: { [log] in log("epic connection: \($0)") }, readsSnapshot: false,
             tick: { [self] client in try state.withLock { $0.tick }?(client) }, onChange: { _ in }
         ).run()
     }

@@ -105,6 +105,33 @@ private func quotaMove(roles: [String], to option: String, epic: PanelEpic, can:
     return move
 }
 
+/// Another account a failed epic can be resumed on.
+public struct ResumeAccount: Equatable, Identifiable {
+    public var id: String { option }
+    /// The engine's name for it.
+    public var option: String
+    /// What the person calls it.
+    public var name: String
+    public var move: QuotaMove
+}
+
+/// The other accounts an epic that failed can start again on, for the role that failed; none for an epic that did not fail, or one its host says no accounts of.
+public func resumeAccounts(_ epic: PanelEpic, can: QuotaCan, name: (String) -> String) -> [ResumeAccount] {
+    guard epic.status == .needsHuman, epic.isWaiting == false, Attention(kind: epic.needsHumanKind) == .error || epic.needsHumanKind == "usage_limit", let options = epic.options else { return [] }
+    let role = options.failed ?? (epic.lead == true ? "lead" : epic.stage == .review ? "reviewer" : "author")
+    let used = switch role {
+    case "author": options.author
+    case "reviewer": options.reviewer
+    case "lead": options.lead
+    default: options.extraReviewers?[role] ?? nil
+    }
+    // the sheet says it starts again from the build: no stage goes with it
+    let whole = QuotaCan(otherReviewers: can.otherReviewers)
+    return options.names.filter { $0 != used }.compactMap { option in
+        quotaMove(roles: [role], to: option, epic: epic, can: whole).map { ResumeAccount(option: option, name: name(option), move: $0) }
+    }
+}
+
 // MARK: words
 
 private func quotaDay(_ at: Int, now: Int, time: TimeFormat) -> (kind: Copy.EpicsQuotaAt, day: String) {
@@ -172,7 +199,7 @@ public func moveQuota(at address: ServiceAddress, repo: String, issue: Int, move
 public func moveQuota(socketPath: String, repo: String, issue: Int, move: QuotaMove) -> ResumeResult { moveQuota(at: .unix(path: socketPath), repo: repo, issue: issue, move: move) }
 
 /// What the piece says when the wait or the move did not happen; nil when it did. The engine's own words say why a wait was refused.
-public func quotaFailureWords(_ result: ResumeResult, waiting: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+public func quotaFailureWords(_ result: ResumeResult, waiting: Bool, host: String? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     if waiting, case .refused(let refusal) = result, refusal.has("epic.unknown") == false { return refusal.shown(bundle: bundle, locale: locale) }
-    return resumeFailureWords(result, bundle: bundle, locale: locale)
+    return resumeFailureWords(result, host: host, bundle: bundle, locale: locale)
 }

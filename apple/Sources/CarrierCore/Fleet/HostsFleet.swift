@@ -19,10 +19,12 @@ import Observation
     @ObservationIgnored var onHear: () -> Void = {}
     @ObservationIgnored private let configs: EngineConfigStore
 
-    init(connection: HostConnection, file: URL?, configs: EngineConfigStore) {
+    @ObservationIgnored private let answers: EpicAnswers
+
+    init(connection: HostConnection, file: URL?, configs: EngineConfigStore, answers: EpicAnswers) {
         id = connection.id
         self.connection = connection
-        self.configs = configs
+        (self.configs, self.answers) = (configs, answers)
         epics = EpicStore(host: connection.id)
         keeper = SnapshotKeeper(file: file, of: connection.id)
     }
@@ -90,6 +92,7 @@ import Observation
         case .running(let snapshot):
             keeper.hear(new)
             epics.settleResuming(snapshot)
+            answers.settle(snapshot, host: id) { [epics] in epics.data[$0]?.epic }
             askedSetUp = false
         case .stopped where keeper.kept == nil && askedSetUp == false:
             // nothing ever ran there as far as this device knows: its file says whether Fleet is set up at all
@@ -105,6 +108,41 @@ import Observation
         let sent = await Task.detached { (try? CarrierCore.send(command, to: address)) != nil }.value
         connection.engine.refresh()
         return sent
+    }
+
+    /// Starts a stopped epic again, on another account with `move`.
+    public func resume(_ epic: EpicRef, move: QuotaMove? = nil) async {
+        epics.startResuming(epic)
+        let result = await ask { resumeEpic(at: $0, repo: epic.repo, issue: epic.issue, move: move) }
+        epics.answeredResume(epic, refusal: resumeFailureWords(result, host: connection.name))
+    }
+
+    /// Does what the person chose for an epic with no quota.
+    public func goOn(_ epic: EpicRef, _ action: QuotaPiece.Choice.Action) async {
+        epics.startResuming(epic)
+        switch action {
+        case .wait:
+            let result = await ask { waitForQuota(at: $0, repo: epic.repo, issue: epic.issue) }
+            epics.answeredWait(epic, refusal: quotaFailureWords(result, waiting: true, host: connection.name))
+        case .move(let move):
+            let result = await ask { moveQuota(at: $0, repo: epic.repo, issue: epic.issue, move: move) }
+            epics.answeredResume(epic, refusal: quotaFailureWords(result, waiting: false, host: connection.name))
+        }
+    }
+
+    /// Sends what the box holds; nothing goes when it cannot.
+    public func answer(_ epic: EpicRef, _ box: AnswerBox, to piece: AnswerPiece, of answers: EpicAnswers) async {
+        guard let answer = answers.begin(box, piece: piece, at: Date().epochMilliseconds) else { return }
+        let result = await ask { resumeEpic(at: $0, repo: epic.repo, issue: epic.issue, answer: answer) }
+        answers.finished(epic, box, piece: piece, result: result, host: connection.name)
+    }
+
+    /// The engine answers when the epic has started, which may take it half a minute: it waits out of the way of the other tasks.
+    private func ask(_ request: @escaping @Sendable (ServiceAddress) -> ResumeResult) async -> ResumeResult {
+        let address = connection.engineAddress
+        let result = await withCheckedContinuation { done in DispatchQueue.global().async { done.resume(returning: request(address)) } }
+        connection.engine.refresh()
+        return result
     }
 }
 
@@ -122,7 +160,15 @@ import Observation
     @ObservationIgnored private var started = false
     @ObservationIgnored private var watched = false
 
-    public init(connections: HostConnections, folder: URL?, configs: EngineConfigStore? = nil) {
+    /// What is being written for the epics of every host.
+    public let answers: EpicAnswers
+
+    /// `defaults` keeps the answers being written.
+    public init(connections: HostConnections, folder: URL?, defaults: UserDefaults = .standard, configs: EngineConfigStore? = nil) {
+        answers = EpicAnswers(
+            defaults: defaults, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()),
+            host: { [connections] epic in connections.connection(for: epic.host)?.client }
+        )
         (self.connections, self.folder, self.configs) = (connections, folder, configs ?? .shared)
     }
 
@@ -130,7 +176,7 @@ import Observation
     public func sync() {
         let next = connections.shown.map { connection in
             hosts.first { $0.connection === connection }
-                ?? HostFleet(connection: connection, file: folder?.appendingPathComponent("\(connection.id).json"), configs: configs)
+                ?? HostFleet(connection: connection, file: folder?.appendingPathComponent("\(connection.id).json"), configs: configs, answers: answers)
         }
         hosts.filter { host in next.contains { $0 === host } == false }.forEach { $0.stop() }
         if next.map(\.id) != hosts.map(\.id) { hosts = next }
@@ -147,6 +193,7 @@ import Observation
     }
 
     private func forgetGone() {
+        answers.keep(hosts: Set(connections.connections.map(\.id)))
         guard let folder, let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
         let known = Set(connections.connections.map { "\($0.id).json" })
         for file in files where file.pathExtension == "json" && known.contains(file.lastPathComponent) == false { try? FileManager.default.removeItem(at: file) }

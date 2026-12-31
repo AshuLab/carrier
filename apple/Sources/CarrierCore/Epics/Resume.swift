@@ -124,8 +124,8 @@ public func resumeEpic(socketPath: String, repo: String, issue: Int, answer: Epi
     resumeEpic(at: .unix(path: socketPath), repo: repo, issue: issue, answer: answer, move: move)
 }
 
-/// What the card says when the epic was not resumed; nil when it was.
-public func resumeFailureWords(_ result: ResumeResult, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+/// What the card says when the epic was not resumed; nil when it was. `host`: the name of another host that has it, which may have taken a request it did not answer.
+public func resumeFailureWords(_ result: ResumeResult, host: String? = nil, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     switch result {
     case .resumed: nil
     // the engine's words for a file say it all
@@ -133,7 +133,7 @@ public func resumeFailureWords(_ result: ResumeResult, bundle: Bundle? = nil, lo
     case .refused(let refusal):
         refusal.code.flatMap(ResumeRefusal.init(rawValue:))?.words(bundle: bundle, locale: locale)
             ?? Copy.epicsResumeFailed(reason: refusal.shown(bundle: bundle, locale: locale), bundle: bundle, locale: locale)
-    case .stopped: Copy.epicsResumeStopped(bundle: bundle, locale: locale)
+    case .stopped: host.map { Copy.phoneFleetNoReply(name: $0, bundle: bundle, locale: locale) } ?? Copy.epicsResumeStopped(bundle: bundle, locale: locale)
     case .unanswered: Copy.epicsAnswerChecking(bundle: bundle, locale: locale)
     case .unsupported: Copy.epicsResumeUnsupported(bundle: bundle, locale: locale)
     }

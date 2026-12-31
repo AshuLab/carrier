@@ -209,6 +209,13 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     /// The accounts the epic can restart on, by the names the engine knows them by.
     public struct Options: Codable, Equatable, Sendable {
         public var names: [String]
+        /// The one each role runs on; nil when the engine does not say.
+        public var author: String?
+        public var reviewer: String?
+        public var lead: String?
+        public var extraReviewers: [String: String?]?
+        /// The role of the session that stopped it (`author`, `reviewer`, `lead` or an extra reviewer's key), in an epic with several reviewers.
+        public var failed: String?
     }
 
     public var repo: String

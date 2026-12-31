@@ -2,58 +2,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The frame of what a stopped epic asks: its mark, title and line, over the content. Minimized it is one line.
-struct AskFrame<Content: View>: View {
-    let title: String
-    let subtitle: String
-    let icon: AppIcon
-    let minimized: Bool
-    let minimize: (Bool) -> Void
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        Group {
-            if minimized { line } else { full }
-        }
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.attention.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(Color.attention.opacity(0.3), lineWidth: 1))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
-    }
-
-    private var line: some View {
-        Button { minimize(false) } label: {
-            HStack(spacing: Tokens.Space.s10) {
-                Glyph(icon, size: 14, bold: true).foregroundStyle(Color.attention).accessibilityHidden(true)
-                Text(title).scaledFont(13, weight: .semibold).lineLimit(1)
-                Spacer(minLength: Tokens.Space.s8)
-                Glyph(.chevronUp, size: 12).foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, Tokens.Space.s12)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Copy.chatApprovalShow(title: title))
-    }
-
-    private var full: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-            HStack(alignment: .top, spacing: Tokens.Space.s10) {
-                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                    Text(title).scaledFont(14, weight: .semibold).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                    Text(subtitle).scaledFont(11).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                IconButton(icon: .chevronDown, name: Copy.chatApprovalMinimize(), size: .mini) { minimize(true) }
-            }
-            content
-        }
-        .padding(Tokens.Space.s12)
-        .onExitCommand { minimize(true) }
-    }
-}
-
 /// The question of a stopped epic and the chat's message box, one piece (`CarrierCore/Epics/EpicAnswer.swift` decides what it says and
 /// what is sent). Minimized it is one line.
 struct AnswerPieceView: View {

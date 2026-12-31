@@ -37189,6 +37189,27 @@ export function phoneFleetOnGitHub(locale: string): string {
   }
 }
 
+export function phoneFleetNoReply(locale: string, args: { name: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " did not answer. Look at the epic before you try again.";
+    case 'es': return args.name + " no respondió. Mira el epic antes de volver a intentarlo.";
+  }
+}
+
+export function phoneFleetAccount(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Account";
+    case 'es': return "Cuenta";
+  }
+}
+
+export function phoneFleetSameAccount(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The same account";
+    case 'es': return "La misma cuenta";
+  }
+}
+
 export function phoneFleetEmptyTitle(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "No epic open";

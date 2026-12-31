@@ -60,11 +60,53 @@ public struct FleetEpic {
         }
     }
 
-    public func steps(_ data: EpicData?, roles: RoleIdentities = .none, bundle: Bundle? = nil, locale: Locale = .current) -> [TimelineStep] {
+    /// What the person can do about an epic that stopped.
+    public struct Stop {
+        /// The question it asks, or the disagreement to decide.
+        public var answer: AnswerPiece?
+        /// The choices of one with no quota.
+        public var quota: QuotaPiece?
+        public var resume: ResumeCard
+        /// The other accounts of its host it can be resumed on.
+        public var accounts: [ResumeAccount]
+    }
+
+    /// nil for an epic that is not stopped, and for one whose host cannot be asked now. `store`: what its engine says it takes; `name`: what the person calls an account of that host.
+    public func stop(_ store: EpicStore?, data: EpicData?, name: (String) -> String, bundle: Bundle? = nil, locale: Locale = .current) -> Stop? {
+        guard live, let store, let active, let resume = resumeCard(active, canResume: store.canResume, stopping: stopping, bundle: bundle, locale: locale) else { return nil }
+        return Stop(
+            answer: answerPiece(active, sessions: data?.sessions, canAnswer: store.canAnswer, running: true, bundle: bundle, locale: locale),
+            quota: quotaPiece(active, can: store.quota, running: stopping == false, now: snapshot.now, name: name, bundle: bundle, locale: locale),
+            resume: resume, accounts: resume.showsButton ? resumeAccounts(active, can: store.quota, name: name) : []
+        )
+    }
+
+    /// The answers of the epic, with what was sent from here and its host does not list yet.
+    public struct Answered {
+        public var answers: [EpicReply.Answer] = []
+        /// This stop has its answer, although its host still says it is stopped.
+        public var done = false
+        public var note: String?
+
+        public init() {}
+    }
+
+    @MainActor public func answered(_ data: EpicData?, in answers: EpicAnswers) -> Answered {
+        var answered = Answered()
+        answered.answers = answers.answers(ref, reply: data?.epic)
+        if let active, active.status == .needsHuman {
+            let stop = answerStop(active)
+            (answered.done, answered.note) = (answers.answered(ref, stop: stop), answers.note(ref, stop: stop))
+        }
+        return answered
+    }
+
+    public func steps(_ data: EpicData?, roles: RoleIdentities = .none, stop: Stop? = nil, answered: Answered = Answered(), bundle: Bundle? = nil, locale: Locale = .current) -> [TimelineStep] {
         let known = live
         var steps = epicTimeline(
             subject, sessions: data?.sessions, reply: data?.epic, live: known ? snapshot.sessions?.filter { $0.repo == ref.repo && $0.issue == ref.issue } ?? [] : [],
-            slots: known && stopping == false ? snapshot.slots : nil, roles: roles, off: known == false, stopping: stopping, now: snapshot.now, bundle: bundle, locale: locale
+            slots: known && stopping == false ? snapshot.slots : nil, roles: roles, answers: answered.answers,
+            answering: stop?.answer != nil && answered.done == false, choosing: stop?.quota != nil, answered: answered.done, note: answered.note, off: known == false, stopping: stopping, now: snapshot.now, bundle: bundle, locale: locale
         )
         guard host.mode == .away else { return steps }
         // it was not stopped, only out of sight

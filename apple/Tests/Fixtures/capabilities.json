@@ -17,6 +17,7 @@
     "recoverEpic",
     "dismissEpic",
     "reload",
-    "claims"
+    "claims",
+    "subscribe"
   ]
 }

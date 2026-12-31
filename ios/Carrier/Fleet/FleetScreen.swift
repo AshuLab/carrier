@@ -9,7 +9,10 @@ struct FleetScreen: View {
     @Binding var path: NavigationPath
     /// What the side menu opens over the list.
     let pages: MenuPages
-    @State private var only: String?
+    /// The host whose epics the list keeps; the shell's, so a host's page can choose it.
+    @Binding var only: String?
+    /// Set when the list is the sidebar of a wide screen: an epic opens beside it and not over it.
+    var openBeside: ((EpicRef) -> Void)?
     @State private var showsFinished = false
     /// What could not be done, for the toast.
     @State private var failure: String?
@@ -23,7 +26,7 @@ struct FleetScreen: View {
                 .epicDestinations(servers: servers, path: $path)
         }
         .opensChats($path)
-        .task { await openFixtureEpic() }
+        .task { if sidebar == false { await openFixtureEpic() } }
     }
 
     /// Fixture mode only: the epic `--fixture-epic` names, once its host said it has it.
@@ -37,6 +40,14 @@ struct FleetScreen: View {
         while host.epics.data[epic]?.sessions == nil, Task.isCancelled == false { try? await Task.sleep(for: .milliseconds(100)) }
         if let agent = host.epics.data[epic]?.sessions?.sessions.first { path.append(EpicAgentRoute(epic: epic, agent: agent.executionId)) }
     }
+
+    private var sidebar: Bool { openBeside != nil }
+
+    private func open(_ epic: EpicRef) {
+        if let openBeside { openBeside(epic) } else { path.append(epic) }
+    }
+
+    private func isOpen(_ row: FleetRow) -> Bool { servers.fleet.viewing.map { $0.repo == row.epic.repo && $0.issue == row.epic.issue } ?? false }
 
     private func screen(_ fleet: FleetList) -> some View {
         ThemedList {
@@ -59,11 +70,11 @@ struct FleetScreen: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .sessionsListStyle(sidebar: sidebar)
         .listSectionSpacing(Tokens.Space.s12)
         .smoothly(value: fleet.groups)
         .connectionCapsuleAbove(servers)
-        .projectsTitle(Copy.fleetName(), subtitle: only.flatMap { id in fleet.filterable.first { $0.id == id } }.map { Copy.phoneFilterOnly(what: $0.name) })
+        .modifier(FleetTitle(subtitle: only.flatMap { id in fleet.filterable.first { $0.id == id } }.map { Copy.phoneFilterOnly(what: $0.name) }, sidebar: sidebar))
         .toolbar {
             if fleet.filterable.isEmpty == false { ToolbarItem(placement: .topBarTrailing) { FleetFilterMenu(only: $only, hosts: fleet.filterable) } }
         }
@@ -74,7 +85,7 @@ struct FleetScreen: View {
     }
 
     private func rows(_ group: FleetList.Group) -> some View {
-        ForEach(group.rows) { row in FleetRowView(row: row) { path.append(row.epic) } }
+        ForEach(group.rows) { row in FleetRowView(row: row) { open(row.epic) }.sidebarRow(sidebar, open: sidebar && isOpen(row)) }
     }
 
     @ViewBuilder private func page(_ fleet: FleetList) -> some View {
@@ -107,6 +118,25 @@ struct FleetScreen: View {
     private func checkNow() async {
         let missed = await servers.fleet.checkNow()
         if missed.isEmpty == false { failure = Copy.phoneFleetFailed(name: missed.formatted()) }
+    }
+}
+
+/// The title with what the filter keeps under it, large on a phone and at the sidebar's size beside an epic.
+private struct FleetTitle: ViewModifier {
+    let subtitle: String?
+    let sidebar: Bool
+
+    func body(content: Content) -> some View {
+        if sidebar {
+            content.screenTitle(Copy.fleetName(), size: 24).safeAreaInset(edge: .top, spacing: 0) {
+                if let subtitle {
+                    Text(subtitle).scaledFont(13).foregroundStyle(.secondary).lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Tokens.Space.s20).padding(.bottom, Tokens.Space.s4)
+                }
+            }
+        } else {
+            content.projectsTitle(Copy.fleetName(), subtitle: subtitle)
+        }
     }
 }
 

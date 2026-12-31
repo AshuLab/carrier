@@ -5734,6 +5734,8 @@
   "phoneFleetGoneLine": "No host has this epic now. Its issue on GitHub says what became of it.",
   "phoneFleetOpenIssue": "Open the issue",
   "phoneFleetOnGitHub": "On GitHub",
+  "phoneFleetEmptyTitle": "No epic open",
+  "phoneFleetEmptyLine": "Pick one from the list.",
   "phoneFleetSessionAway": "{name} isn't answering. The transcript can be read when it is back.",
   "phoneMenuEpics": "{count, plural, one {# epic running} other {# epics running}}",
   "phoneShareTitle": "Send to a session",

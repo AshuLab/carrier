@@ -22129,6 +22129,14 @@ public enum Copy {
         String(localized: "phoneFleetOnGitHub", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneFleetEmptyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetEmptyTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneFleetEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneFleetEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneFleetSessionAway(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneFleetSessionAway \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -350,12 +350,12 @@ extension View {
         if open { listRowBackground(Color.openRow).accessibilityAddTraits(.isSelected) } else { self }
     }
 
-    @ViewBuilder fileprivate func sessionsListStyle(sidebar: Bool) -> some View {
+    @ViewBuilder func sessionsListStyle(sidebar: Bool) -> some View {
         if sidebar { listStyle(.sidebar) } else { listStyle(.insetGrouped) }
     }
 
     /// A row of the sidebar has no card, as the Mac's: only the session open beside the list has a fill.
-    @ViewBuilder fileprivate func sidebarRow(_ sidebar: Bool, open: Bool) -> some View {
+    @ViewBuilder func sidebarRow(_ sidebar: Bool, open: Bool) -> some View {
         if sidebar {
             listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: Tokens.Space.s4, leading: Tokens.Space.s12, bottom: Tokens.Space.s4, trailing: Tokens.Space.s12))

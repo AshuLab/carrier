@@ -121,6 +121,36 @@ import XCTest
         XCTAssertTrue(feed.waitForExistence(timeout: 5), "a second tap goes back to the conversation")
     }
 
+    /// Fleet turns the sidebar into its list, and its epic opens beside it.
+    func testFleetTurnsTheSidebarIntoItsListAndBack() throws {
+        try launch()
+        row("Route changes on Linux").tap()
+        XCTAssertTrue(feed.waitForExistence(timeout: 10))
+        showList()
+        let fleet = app.buttons["Fleet"].firstMatch
+        XCTAssertEqual(fleet.value as? String, "4 epics need you")
+        fleet.tap()
+        let asked = "Notice when the connection drops"
+        XCTAssertTrue(row(asked + ",").waitForExistence(timeout: 20))
+        XCTAssertFalse(row("Route changes on Linux,").exists, "the sessions made room")
+        attach("16-fleet")
+        row(asked + ",").tap()
+        XCTAssertTrue(app.staticTexts[asked].firstMatch.waitForExistence(timeout: 10))
+        attach("17-fleet-epic")
+        showList()
+        XCTAssertTrue(isMarked(asked + ","), "the open epic is marked")
+        changeScreen {
+            if XCUIDevice.shared.hinge != nil { XCTAssertFalse(app.tabBars.firstMatch.isHittable, "folded, the epic is still over the list") }
+            attach("18-fleet-turned")
+        }
+        XCTAssertTrue(app.staticTexts[asked].firstMatch.waitForExistence(timeout: 10), "the epic stays")
+        showList()
+        app.buttons["Fleet"].firstMatch.tap()
+        XCTAssertTrue(feed.waitForExistence(timeout: 5), "again goes back to the conversation")
+        showList()
+        XCTAssertTrue(isMarked("Route changes on Linux"))
+    }
+
     /// Folded, the page beside the sidebar is over Sessions, with the side menu under its root; opened again it is beside the sidebar.
     func testAHostsPageAndSettingsStayWhenTheDuoFolds() throws {
         try launch()

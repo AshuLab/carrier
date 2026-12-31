@@ -33,6 +33,8 @@ public struct FeedActions: Equatable {
     public func retry() { if let model { Task { await model.retry() } } }
     /// Whether there is a message box for a quote to go to: a provider run, an archived session and most calls have none.
     @MainActor public var canReply: Bool { model.map { hasBox && $0.takesMessages && $0.archived == false } ?? isSample }
+    /// Whether Fork can be pressed now, where it is offered.
+    @MainActor public var canFork: Bool { model?.canFork ?? isSample }
     /// The words become the quote the next message replies to, and with an agent they are handed to it.
     @MainActor public func reply(_ words: String, asking agent: ChatAgent? = nil) { model?.reply(to: words, asking: agent) }
     /// A click on the quote of a reply: goes to the words it quotes and lights them up.

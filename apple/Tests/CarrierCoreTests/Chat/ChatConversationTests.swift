@@ -2052,7 +2052,7 @@ func theMainThreadsCostOfAChangeDoesNotGrowWithTheHistory() async {
 /// What the conversation view's body reads of the model for the feed: when one of these changes the view is evaluated again. A property the body starts to read is added here.
 @MainActor private func readFeedAsTheConversationViewDoes(_ model: ConversationModel) {
     _ = (model.rows, model.loaded, model.steps, model.preparation, model.busy, model.working, model.times, model.mentions, model.agent, model.shownCommands, model.shownOptions)
-    _ = (model.offeredForks, model.refusedText, model.sentTags, model.failure, model.archived, model.refusal, model.openSubagent, model.subagents, model.processesCard, model.folder, model.live)
+    _ = (model.forkPoints, model.refusedText, model.sentTags, model.failure, model.archived, model.refusal, model.openSubagent, model.subagents, model.processesCard, model.folder, model.live)
 }
 
 /// Whether `change` woke whoever read `read`.
@@ -2230,21 +2230,22 @@ private func ended(_ id: Int, forkable: Bool) -> ChatEvent {
 
 private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "user", text: "q\(id)") }
 
-@MainActor @Test func forkIsOfferedOnlyWhileTheSessionIsIdle() async {
+@MainActor @Test func forkCanBePressedOnlyWhileTheSessionIsIdle() async {
     let host = ScriptedHost()
     host.events = [asked(1), say(2)]
     host.state = .idle
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
     // the host holds the end of a turn back while it takes its snapshot: idle with no mark yet offers nothing
-    #expect(model.offeredForks.isEmpty)
+    #expect(model.forkPoints.isEmpty)
     host.events.append(ended(3, forkable: true))
     await model.poll()
-    #expect(model.offeredForks == ["e2": 3])
+    #expect(model.forkPoints == ["e2": 3] && model.canFork)
     for state in [SessionRecord.State.working, .waitingApproval, .preparing] {
         host.state = state
         await model.poll()
-        #expect(model.offeredForks.isEmpty)
+        // the button keeps its place, and cannot be pressed
+        #expect(model.forkPoints == ["e2": 3] && model.canFork == false)
     }
 }
 

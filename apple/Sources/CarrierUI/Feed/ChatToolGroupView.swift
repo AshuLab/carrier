@@ -158,26 +158,33 @@ public struct ChatToolGroupView: View {
     private var timeline: some View {
         let all = steps
         // live, only the last four are drawn so the card does not push the feed while the agent works; the rest is one tap away
-        let capped = live && all.count > 4 && flipped.contains("\(id)/earlier") == false
-        let shown = capped ? Array(all.suffix(4)) : all
+        let long = live && all.count > 4
+        let asked = flipped.contains("\(id)/earlier")
+        let shown = Set((long && asked == false ? Array(all.suffix(4)) : all).map(\.id))
         return VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            if live, all.count > 4 {
+            Unfold(open: long) {
                 Button { toggle("\(id)/earlier") } label: {
-                    Text(capped ? Copy.chatToolEarlierSteps(count: all.count - 4) : Copy.chatToolHideEarlier()).foldFont(11.5).foregroundStyle(.tertiary)
+                    Text(asked == false ? Copy.chatToolEarlierSteps(count: all.count - 4) : Copy.chatToolHideEarlier()).foldFont(11.5).foregroundStyle(.tertiary)
                         .padding(.leading, Tokens.Space.s24).frame(height: 22).contentShape(Rectangle()).fingerTall()
                 }
                 .buttonStyle(.plain)
             }
-            ForEach(shown) { step in
-                switch step {
-                case .thought(let thought): ThoughtRowView(key: "\(id)/\(thought.id)", thought: thought, flipped: $flipped)
-                case .call(let call): CallRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
+            // a step that gives its place to a new one folds as the new one comes in: out of the tree at once, the card would jump
+            ForEach(all) { step in
+                Unfold(open: shown.contains(step.id)) {
+                    switch step {
+                    case .thought(let thought): ThoughtRowView(key: "\(id)/\(thought.id)", thought: thought, flipped: $flipped)
+                    case .call(let call): CallRowView(key: "\(id)/\(call.id)", call: call, flipped: $flipped)
+                    }
                 }
+                .transition(reduceMotion ? .identity : .reveal)
             }
             #if os(iOS) // the subagents the run launched, with their steps under them (the Mac opens each in a view of its own)
             ForEach(group.subagents) { subagent in SubagentRowView(key: "\(id)/\(subagent.id)", subagent: subagent, flipped: $flipped) }
             #endif
         }
+        // a step that comes in pushes the card's edge, so what is under the card goes with it
+        .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: all.map(\.id))
     }
 
     private func toggle(_ key: String) { flip(key, in: $flipped) }

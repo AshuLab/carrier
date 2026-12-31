@@ -10754,6 +10754,23 @@
         }
       }
     },
+    "chatForkWhenIdle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can fork when the agent is idle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podrás hacer un fork cuando el agente termine"
+          }
+        }
+      }
+    },
     "chatForkedTitle": {
       "extractionState": "manual",
       "localizations": {

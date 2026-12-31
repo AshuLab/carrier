@@ -11,12 +11,15 @@ public struct MessageFooterActions {
     public var copyPlain: (() -> Void)?
     public var reply: (() -> Void)?
     public var fork: (() -> Void)?
+    /// Whether Fork can be pressed now; when it cannot it is dimmed and keeps its place.
+    public var canFork: Bool
 
-    public init(copy: @escaping () -> Void, copyPlain: (() -> Void)? = nil, reply: (() -> Void)? = nil, fork: (() -> Void)? = nil) {
+    public init(copy: @escaping () -> Void, copyPlain: (() -> Void)? = nil, reply: (() -> Void)? = nil, fork: (() -> Void)? = nil, canFork: Bool = true) {
         self.copy = copy
         self.copyPlain = copyPlain
         self.reply = reply
         self.fork = fork
+        self.canFork = canFork
     }
 }
 
@@ -81,7 +84,7 @@ public struct MessageFooter<Stamp: View>: View {
         HStack(spacing: Tokens.Space.s14) {
             slot(shown) { copyControl(actions) }
             if let reply = actions.reply { slot(shown) { replyControl(reply) } }
-            if let fork = actions.fork { slot(shown) { forkControl(fork) } }
+            if let fork = actions.fork { slot(shown) { forkControl(fork, enabled: actions.canFork) } }
         }
     }
 
@@ -125,11 +128,12 @@ public struct MessageFooter<Stamp: View>: View {
             .help(Copy.chatReplyToMessage()).accessibilityLabel(Copy.chatReplyToMessage())
     }
 
-    private func forkControl(_ run: @escaping () -> Void) -> some View {
+    private func forkControl(_ run: @escaping () -> Void, enabled: Bool) -> some View {
         Button(action: run) { face(.gitBranch, tint: .secondary) }
             .buttonStyle(.carrier(.bare)).fixedSize()
+            .disabled(enabled == false)
             .onHover { controlHover(.fork, $0) }
-            .help(Copy.chatForkFromHere()).accessibilityLabel(Copy.chatForkFromHere())
+            .help(enabled ? Copy.chatForkFromHere() : Copy.chatForkWhenIdle()).accessibilityLabel(Copy.chatForkFromHere()).accessibilityHint(enabled ? "" : Copy.chatForkWhenIdle())
     }
 
     // MARK: details

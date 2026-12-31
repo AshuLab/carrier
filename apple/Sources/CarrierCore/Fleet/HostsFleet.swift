@@ -102,12 +102,21 @@ import Observation
         }
     }
 
-    /// Sends `command` to its engine and reads it again; false when it did not get there or was refused.
-    public func send(_ command: Command) async -> Bool {
-        let address = connection.engineAddress
-        let sent = await Task.detached { (try? CarrierCore.send(command, to: address)) != nil }.value
+    /// Sends `command` to its engine and reads it again; what to tell the person when it did not get there or was refused, nil when it was done.
+    public func send(_ command: Command) async -> String? {
+        let (address, name) = (connection.engineAddress, connection.name)
+        let failure: String? = await Task.detached {
+            do {
+                try CarrierCore.send(command, to: address)
+                return nil
+            } catch ControlError.remote(let refusal) {
+                return Copy.phoneFleetRefused(name: name, reason: refusal.shown())
+            } catch {
+                return Copy.phoneFleetFailed(name: name)
+            }
+        }.value
         connection.engine.refresh()
-        return sent
+        return failure
     }
 
     /// Starts a stopped epic again, on another account with `move`.
@@ -215,11 +224,14 @@ import Observation
 
     public func list(only: String? = nil, now: Date = Date()) -> FleetList { FleetList(hosts.map(\.value), only: only, now: now) }
 
-    /// Asks every host that runs Fleet to look at GitHub now, and gives back the names of the ones it did not reach.
+    /// How Fleet goes on each host that has it.
+    public var rows: [FleetHostRow] { hosts.map(\.value).filter(\.hasFleet).map { FleetHostRow($0) } }
+
+    /// Asks every host that runs Fleet to look at GitHub now, and gives back the names of the ones that did not.
     @discardableResult public func checkNow() async -> [String] {
         let running = hosts.filter { $0.value.mode == .running }
         return await withTaskGroup(of: String?.self) { group in
-            for host in running { group.addTask { await host.send(.checkNow) ? nil : host.connection.name } }
+            for host in running { group.addTask { await host.send(.checkNow) == nil ? nil : host.connection.name } }
             var missed: [String] = []
             for await name in group { if let name { missed.append(name) } }
             return missed

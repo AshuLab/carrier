@@ -37189,6 +37189,76 @@ export function phoneFleetOnGitHub(locale: string): string {
   }
 }
 
+export function phoneFleetHosts(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Hosts with Fleet";
+    case 'es': return "Hosts con Fleet";
+  }
+}
+
+export function phoneFleetHostsSeveral(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "They all take epics from the same queue. To start Fleet or change its settings, use Carrier on that host.";
+    case 'es': return "Todos toman epics de la misma cola. Para iniciar Fleet o cambiar sus ajustes, usa Carrier en ese host.";
+  }
+}
+
+export function phoneFleetHostsOne(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "To start Fleet or change its settings, use Carrier on that host.";
+    case 'es': return "Para iniciar Fleet o cambiar sus ajustes, usa Carrier en ese host.";
+  }
+}
+
+export function phoneFleetCheckNow(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Look for epics now";
+    case 'es': return "Buscar epics ahora";
+  }
+}
+
+export function phoneFleetChecked(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Asked GitHub for new epics.";
+    case 'es': return "Se buscaron epics nuevos en GitHub.";
+  }
+}
+
+export function phoneFleetRefused(locale: string, args: { name: string; reason: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.name + " did not do it: " + args.reason;
+    case 'es': return args.name + " no lo hizo: " + args.reason;
+  }
+}
+
+export function phoneFleetRowIdle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Nothing running";
+    case 'es': return "Nada en marcha";
+  }
+}
+
+export function phoneFleetRowStopped(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Stopped. Start it in Carrier, on that host.";
+    case 'es': return "Detenido. Inícialo en Carrier, en ese host.";
+  }
+}
+
+export function phoneFleetRowNone(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Not set up";
+    case 'es': return "Sin configurar";
+  }
+}
+
+export function phoneFleetRowProblem(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "It has a problem";
+    case 'es': return "Tiene un problema";
+  }
+}
+
 export function phoneFleetNoReply(locale: string, args: { name: string }): string {
   switch (languageOf(locale)) {
     case 'en': return args.name + " did not answer. Look at the epic before you try again.";

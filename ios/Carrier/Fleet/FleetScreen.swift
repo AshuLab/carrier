@@ -14,6 +14,7 @@ struct FleetScreen: View {
     /// Set when the list is the sidebar of a wide screen: an epic opens beside it and not over it.
     var openBeside: ((EpicRef) -> Void)?
     @State private var showsFinished = false
+    @State private var showsHosts = false
     /// What could not be done, for the toast.
     @State private var failure: String?
 
@@ -76,8 +77,14 @@ struct FleetScreen: View {
         .connectionCapsuleAbove(servers)
         .modifier(FleetTitle(subtitle: only.flatMap { id in fleet.filterable.first { $0.id == id } }.map { Copy.phoneFilterOnly(what: $0.name) }, sidebar: sidebar))
         .toolbar {
+            if servers.fleet.rows.isEmpty == false {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showsHosts = true } label: { Glyph(.server, size: 18) }.accessibilityLabel(Copy.phoneFleetHosts())
+                }
+            }
             if fleet.filterable.isEmpty == false { ToolbarItem(placement: .topBarTrailing) { FleetFilterMenu(only: $only, hosts: fleet.filterable) } }
         }
+        .sheet(isPresented: $showsHosts) { FleetHostsSheet(fleet: servers.fleet).themed() }
         .refreshable { await checkNow() }
         .failureToast($failure)
         // the host the filter keeps went away
@@ -112,7 +119,7 @@ struct FleetScreen: View {
 
     private func resume(_ id: String) {
         guard let host = servers.fleet.host(id) else { return }
-        Task { if await host.send(.resume) == false { failure = Copy.phoneFleetFailed(name: host.connection.name) } }
+        Task { if let said = await host.send(.resume) { failure = said } }
     }
 
     private func checkNow() async {

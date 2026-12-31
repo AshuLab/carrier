@@ -222,3 +222,23 @@ private func page(_ issue: Int, of host: String = "studio", _ hosts: FleetHost..
     #expect(try steps(1, .unreachable).contains { $0.state == .waiting && $0.agents.first?.says == nil && $0.agents.first?.working == false })
     #expect(try steps(2, .unreachable).contains { $0.line == Copy.fleetOffNeedsYou(bundle: english.bundle, locale: english.locale) } == false)
 }
+
+// MARK: the hosts with Fleet
+
+@Test func aHostsRowSaysHowItsFleetGoesAndWhatCanBeAsked() {
+    func row(_ host: FleetHost) -> FleetHostRow { FleetHostRow(host, bundle: english.bundle, locale: english.locale) }
+    func said(_ host: FleetHost) -> String { row(host).line }
+    let busy = snapshot([epic(1), epic(2), epic(3, kind: "timeout")])
+    #expect(said(studio(.running(busy))) == "1 epic needs you · 2 epics running")
+    #expect(row(studio(.running(busy))).command == .pause && row(studio(.running(busy))).attention)
+    #expect(said(studio(.running(snapshot()))) == "Nothing running" && row(studio(.running(snapshot()))).attention == false)
+    let paused = row(studio(.running(snapshot([epic(1)], paused: true))))
+    #expect(paused.line == "Paused · 1 epic running" && paused.command == .resume)
+    var stopping = snapshot([epic(1)])
+    stopping.stopping = true
+    #expect(said(studio(.running(stopping))) == "Stopping · 1 epic running" && row(studio(.running(stopping))).command == nil)
+    let stopped = row(studio(.stopped, kept: busy))
+    #expect(stopped.line == "Stopped. Start it in Carrier, on that host." && stopped.command == nil)
+    #expect(said(studio(.stopped, setUp: false)) == "Not set up" && said(studio(.stopped)) == "Checking…")
+    #expect(said(studio(.unreachable, kept: busy)) == "Not answering" && row(studio(.unreachable, kept: busy)).command == nil)
+}

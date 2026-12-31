@@ -49,7 +49,7 @@ Everything that changed: [changelog](CHANGELOG.md).
   It never has more permission than the session that asks.
   Claude and Codex can do this; the other agents only chat.
 - **Fleet.** Label an epic on GitHub and one agent builds it while others review it, with nobody watching ([below](#fleet-from-a-ready-epic-to-a-tested-one)).
-- **iPhone and iPad.** A native app that reaches your machines over Tailscale: see which session needs you, answer its permissions, keep the conversation going and send it a screenshot from the share sheet ([below](#iphone-and-ipad)).
+- **iPhone and iPad.** A native app that reaches your machines over Tailscale: see which session needs you, answer its permissions, follow and answer Fleet's epics, keep the conversation going and send it a screenshot from the share sheet ([below](#iphone-and-ipad)).
 - **Terminal and files.** Carrier's own [terminal](docs/macos/terminal.md), where each command is a block, with tabs and splits, and a read-only [file explorer](docs/macos/files.md) with each session's changes.
 - **Calls.** Press Call and talk to an operator that looks after your sessions, in English, Spanish or French, and with two of its three voice models also in German, Italian, Portuguese or Russian.
   Ask how they are going, have it start one or pass your answer to another, and hear when one ends, fails or needs you ([calls](docs/macos/calls.md)).

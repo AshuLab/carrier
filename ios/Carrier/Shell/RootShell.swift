@@ -120,7 +120,7 @@ struct RootShell: View {
         .environment(\.wideLayout, wide)
         .environment(\.chatHandover, conversations)
         .onChange(of: list.viewing) { if let now = list.viewing { shown = now } }
-        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, addProject: addProject, startSession: startSession, newChat: { newChat($0) }, forgetDraft: forgetDraft, forgetSessionDraft: { conversations.discardDraft(of: $0) }, call: { calling = Calling(record: $0) }))
+        .environment(\.shell, ShellActions(openServers: openServers, openFleet: openFleet, newSession: { newSession(only: $0) }, addProject: addProject, startSession: startSession, newChat: { newChat($0) }, forgetDraft: forgetDraft, forgetSessionDraft: { conversations.discardDraft(of: $0) }, call: { calling = Calling(record: $0) }))
         // held by a view that stays: the page it starts from, and all of `split` and `tabs`, are made again when the phone folds, and that would hang up
         .background {
             Color.clear.fullScreenCover(item: $calling) { calling in
@@ -354,6 +354,17 @@ struct RootShell: View {
         if script.send {
             try? await Task.sleep(for: .milliseconds(500))
             await chat.send()
+        }
+    }
+
+    /// Fleet's list with one host's epics; with a single host there is nothing to leave out.
+    private func openFleet(_ id: String) {
+        fleetOnly = servers.fleet.rows.count > 1 ? id : nil
+        still {
+            // the page may be over Fleet itself
+            if over?.tab == .fleet { over = nil }
+            fleetPath = NavigationPath()
+            tab = .fleet
         }
     }
 

@@ -5,6 +5,8 @@ import SwiftUI
 struct ShellActions {
     /// Opens that server's page, or the hosts with no id: the side menu, or Remote Hosts on a wide screen.
     var openServers: (String?) -> Void = { _ in }
+    /// Opens Fleet with that host's epics.
+    var openFleet: (String) -> Void = { _ in }
     /// Opens the sheet that picks where a new session runs, with one server's projects alone when its id is given.
     var newSession: (String?) -> Void = { _ in }
     /// Opens that sheet on a server's folders or on its new project, for a server with no projects yet.

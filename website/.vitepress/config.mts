@@ -264,7 +264,7 @@ export default defineConfig({
           items: [
             { text: 'Build and install the app', link: '/iphone/start/install' },
             { text: 'Set up on first launch', link: '/iphone/start/first-launch' },
-            { text: 'The four tabs', link: '/iphone/start/tour' },
+            { text: 'Find your way around', link: '/iphone/start/tour' },
             { text: 'On an iPad or an iPhone Duo', link: '/iphone/start/wide-screen' },
           ],
         },
@@ -289,6 +289,15 @@ export default defineConfig({
             { text: 'Start a session', link: '/iphone/sessions/start-a-session' },
             { text: 'Where it runs', link: '/iphone/sessions/where-it-runs' },
             { text: 'Drafts', link: '/iphone/sessions/drafts' },
+          ],
+        },
+        {
+          text: 'Fleet',
+          collapsed: false,
+          items: [
+            { text: 'Follow Fleet from the phone', link: '/iphone/fleet/follow-epics' },
+            { text: 'Answer or resume an epic', link: '/iphone/fleet/answer-and-resume' },
+            { text: 'Pause and resume Fleet', link: '/iphone/fleet/hosts' },
           ],
         },
         {

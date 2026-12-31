@@ -34,10 +34,11 @@ import Testing
     }
 
     @Test func forkKeepsItsPlaceWhileItCannotBePressed() {
-        func width(_ canFork: Bool) -> CGFloat {
-            NSHostingView(rootView: MessageFooter(parts: [.buttons, .details], facts: facts, agent: "claude", host: "local", actions: MessageFooterActions(copy: {}, fork: {}, canFork: canFork)).fixedSize()).fittingSize.width
+        func line(_ canFork: Bool) -> some View {
+            MessageFooter(parts: [.buttons, .details], facts: facts, agent: "claude", host: "local", actions: MessageFooterActions(copy: {}, fork: {}, canFork: canFork)).fixedSize().background(Color.white)
         }
-        #expect(width(true) == width(false))
+        #expect(NSHostingView(rootView: line(true)).fittingSize == NSHostingView(rootView: line(false)).fittingSize)
+        #expect(ImageRenderer(content: line(true)).nsImage?.tiffRepresentation != ImageRenderer(content: line(false)).nsImage?.tiffRepresentation)
     }
 
     @Test func theLineOfATurnWithNoAnswerHasNoButtons() {

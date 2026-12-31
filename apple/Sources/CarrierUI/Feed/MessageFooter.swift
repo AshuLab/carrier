@@ -84,7 +84,7 @@ public struct MessageFooter<Stamp: View>: View {
         HStack(spacing: Tokens.Space.s14) {
             slot(shown) { copyControl(actions) }
             if let reply = actions.reply { slot(shown) { replyControl(reply) } }
-            if let fork = actions.fork { slot(shown) { forkControl(fork).disabled(actions.canFork == false) } }
+            if let fork = actions.fork { slot(shown) { forkControl(fork, enabled: actions.canFork) } }
         }
     }
 
@@ -128,11 +128,12 @@ public struct MessageFooter<Stamp: View>: View {
             .help(Copy.chatReplyToMessage()).accessibilityLabel(Copy.chatReplyToMessage())
     }
 
-    private func forkControl(_ run: @escaping () -> Void) -> some View {
+    private func forkControl(_ run: @escaping () -> Void, enabled: Bool) -> some View {
         Button(action: run) { face(.gitBranch, tint: .secondary) }
             .buttonStyle(.carrier(.bare)).fixedSize()
+            .disabled(enabled == false)
             .onHover { controlHover(.fork, $0) }
-            .help(Copy.chatForkFromHere()).accessibilityLabel(Copy.chatForkFromHere())
+            .help(enabled ? Copy.chatForkFromHere() : Copy.chatForkWhenIdle()).accessibilityLabel(Copy.chatForkFromHere()).accessibilityHint(enabled ? "" : Copy.chatForkWhenIdle())
     }
 
     // MARK: details

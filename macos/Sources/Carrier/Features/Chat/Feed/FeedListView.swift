@@ -184,6 +184,7 @@ final class FeedListView: NSScrollView {
             held = place
         }
         // a row that grows a step at each frame is unfolding: the ones under it go with its edge, and slide only for what grows at once
+        // shortcut: told by the time between two measures, so a frame over 0.1 s in an unfold makes them slide once; tell the list what unfolds if it is ever seen
         let now = CACurrentMediaTime()
         if entries[id]?.isWritten == true || now - (grew[id] ?? 0) > 0.1 { shifts = settled }
         grew[id] = now

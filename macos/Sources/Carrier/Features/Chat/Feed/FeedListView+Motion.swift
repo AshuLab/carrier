@@ -136,23 +136,26 @@ extension FeedListView {
         return Dictionary(uniqueKeysWithValues: near.compactMap { id in hosts[id].map { (id, $0.frame.minY - motion.offset) } })
     }
 
-    /// The rows are where they go already; they are drawn coming from where they were, and a new one with the row over it, fading in.
+    /// The rows are where they go already; they are drawn coming from where they were, and a new one at the end with the row over it, fading in.
     func shift(from before: [String: CGFloat]) {
         let near = geometry.rows(from: offset - pane, to: offset + 2 * pane)
         let last = near.last { before[geometry.ids[$0]] != nil }
-        var over: CGFloat = 0
+        var slideAbove: CGFloat = 0
         for index in near {
             let id = geometry.ids[index]
             guard let host = hosts[id], let layer = host.layer else { continue }
-            var moved = over
+            var moved: CGFloat = 0
             if let was = before[id] {
                 moved = was - (host.frame.minY - offset)
                 // a row that was still sliding goes on with it, and so does the new one under it
-                over = moved + (layer.presentation()?.transform.m42 ?? 0)
-            } else if let last, index > last, entries[id]?.fadesIn == true {
-                let fade = CABasicAnimation(keyPath: "opacity")
-                (fade.fromValue, fade.toValue, fade.duration) = (0, 1, 0.28)
-                layer.add(fade, forKey: nil)
+                slideAbove = moved + (layer.presentation()?.transform.m42 ?? 0)
+            } else if let last, index > last {
+                moved = slideAbove
+                if entries[id]?.fadesIn == true {
+                    let fade = CABasicAnimation(keyPath: "opacity")
+                    (fade.fromValue, fade.toValue, fade.duration) = (0, 1, 0.28)
+                    layer.add(fade, forKey: nil)
+                }
             }
             guard abs(moved) > 0.5, abs(moved) < contentView.bounds.height else { continue }
             let slide = CABasicAnimation(keyPath: "transform.translation.y")

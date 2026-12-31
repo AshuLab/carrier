@@ -5049,6 +5049,10 @@ public enum Copy {
         String(localized: "chatForkFromHere", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatForkWhenIdle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatForkWhenIdle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatReply(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatReply", bundle: bundle ?? carrierResources, locale: locale)
     }

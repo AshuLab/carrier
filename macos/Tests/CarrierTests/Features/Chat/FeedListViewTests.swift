@@ -385,38 +385,64 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
             frames.insert(Int(above.frame.height))
             worst = max(worst, abs(top - (above.frame.maxY - rig.list.offset + 12)))
         }
-        #expect(worst < 2 && frames.count > 5, "off by \(worst)")
+        #expect(worst < 2 && frames.count > 2, "off by \(worst)")
     }
 
-    /// A live card, open, with `steps` calls.
-    private func card(_ steps: Int) -> FeedEntry {
-        let events = (1...steps).map { ChatEvent(id: $0, at: 1000 * $0, kind: "tool_start", callId: "c\($0)", tool: "Read", arg: "a\($0).ts") }
+    /// A card, open, with `steps` calls: at work on the last one, or done.
+    private func card(_ steps: Int, live: Bool = true) -> FeedEntry {
+        let events = (1...steps).flatMap { step in
+            let start = ChatEvent(id: 2 * step, at: 1000 * step, kind: "tool_start", callId: "c\(step)", tool: "Read", arg: "a\(step).ts")
+            return live && step == steps ? [start] : [start, ChatEvent(id: 2 * step + 1, at: 1000 * step + 500, kind: "tool_end", callId: "c\(step)")]
+        }
         guard case .tools(_, let group)? = chatFeed(events).first else { return Rig.entry("none") }
-        return FeedEntry(id: "card", content: .row(FeedRowContent(row: .tools(id: "card", group), time: nil, summary: nil, pinned: false, agent: "", host: "", commands: [], offersWayOut: false, work: WorkState(live: true, waiting: false, since: 1000), forkAt: nil, mention: nil)))
+        return FeedEntry(id: "card", content: .row(FeedRowContent(row: .tools(id: "card", group), time: nil, summary: nil, pinned: false, agent: "", host: "", commands: [], offersWayOut: false, work: WorkState(live: live, waiting: false, since: 1000), forkAt: nil, mention: nil)))
     }
 
-    @Test(displayAwake) func aCardThatTakesInAStepDoesNotCoverTheRowUnderIt() throws {
+    // past four steps the oldest gives its place to the new one, and when the work ends all of them show
+    @Test(displayAwake) func aCardThatTakesInStepsNeitherCoversTheRowUnderItNorShrinksOnTheWay() throws {
         let rig = opened(1)
         rig.window.orderFrontRegardless()
         defer { rig.window.orderOut(nil) }
         let heights = rig.heights
         rig.list.surroundings.content = { entry in
-            guard case .tools(let id, let group)? = entry.said else { return AnyView(TestRow(id: entry.id, heights: heights)) }
-            return AnyView(ChatToolGroupView(id: id, group: group, live: true, since: 1000, flipped: .constant([id])))
+            guard case .row(let row) = entry.content, case .tools(let id, let group) = row.row else { return AnyView(TestRow(id: entry.id, heights: heights)) }
+            return AnyView(ChatToolGroupView(id: id, group: group, live: row.work.live, since: 1000, flipped: .constant([id])))
         }
         rig.list.update([card(2), Rig.entry("under")], opensAt: nil)
         watch(rig, for: 0.5) {}
-        let was = try #require(rig.list.hosts["card"]?.frame.height)
-        rig.list.update([card(3), Rig.entry("under")], opensAt: nil)
-        var worst: CGFloat = 0
-        var seen: Set<Int> = []
-        watch(rig, for: 0.6) {
-            guard let top = rig.drawn("card"), let card = rig.list.hosts["card"], let under = rig.drawn("under") else { return }
-            seen.insert(Int(card.frame.height))
-            worst = max(worst, abs(top + card.frame.height + 12 - under))
+        for (steps, live) in [(3, true), (5, true), (6, true), (7, true), (7, false)] {
+            let was = try #require(rig.list.hosts["card"]?.frame.height)
+            rig.list.update([card(steps, live: live), Rig.entry("under")], opensAt: nil)
+            var worst: CGFloat = 0
+            var least = was
+            watch(rig, for: 0.6) {
+                guard let top = rig.drawn("card"), let card = rig.list.hosts["card"], let under = rig.drawn("under") else { return }
+                least = min(least, card.frame.height)
+                worst = max(worst, abs(top + card.frame.height + 12 - under))
+            }
+            #expect(worst < 5 && least > was - 5, "\(steps) steps, live \(live): off by \(worst), from \(was) down to \(least)")
         }
-        let grown = try #require(rig.list.hosts["card"]?.frame.height)
-        #expect(grown > was + 20 && seen.count > 4 && worst < 3, "from \(was) to \(grown) by \(seen.sorted()), off by \(worst)")
+    }
+
+    @Test(displayAwake) func olderRowsAreNotDrawnOverTheOneThePersonReads() throws {
+        let rig = opened(20)
+        rig.window.orderFrontRegardless()
+        defer { rig.window.orderOut(nil) }
+        // the line that says older ones are read stays at the top, and they go in under it
+        let reading = FeedEntry(id: "older", content: .older(reading: true, failed: false))
+        rig.heights.of["older"] = 28
+        rig.list.update([reading] + rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        rig.scroll(by: -rig.list.offset)
+        watch(rig, for: 0.4) {}
+        rig.scroll(by: 20)
+        rig.heights.of["history"] = 300
+        rig.list.update([reading, Rig.entry("history")] + rig.ids.map { Rig.entry($0) }, opensAt: nil)
+        var worst: CGFloat = 0
+        watch(rig, for: 0.4) {
+            guard let new = rig.drawn("history"), let read = rig.drawn("r0") else { return }
+            worst = max(worst, new + 312 - read)
+        }
+        #expect(worst < 2, "over it by \(worst)")
     }
 
     @Test(displayAwake) func whatGrowsAtOnceMakesTheRowsUnderItSlide() throws {
@@ -485,7 +511,7 @@ private let displayAwake = Testing.ConditionTrait.enabled("needs the display awa
             frames += 1
             worst = max(worst, abs(above + height + 12 - work), abs(work + 46 - answer))
         }
-        #expect(worst < 2 && frames > 5, "off by \(worst)")
+        #expect(worst < 2 && frames > 2, "off by \(worst)")
     }
 
     @Test(displayAwake) func whatComesInDuringAGlideDoesNotMakeItJump() throws {

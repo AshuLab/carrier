@@ -5830,13 +5830,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "Download voice model?"
+                      "value": "Download the call model?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "Download voice models?"
+                      "value": "Download the call models?"
                     }
                   }
                 }
@@ -5858,13 +5858,13 @@
                   "one": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "¿Descargar el modelo de voz?"
+                      "value": "¿Descargar el modelo para llamar?"
                     }
                   },
                   "other": {
                     "stringUnit": {
                       "state": "translated",
-                      "value": "¿Descargar los modelos de voz?"
+                      "value": "¿Descargar los modelos para llamar?"
                     }
                   }
                 }

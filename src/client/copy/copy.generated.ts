@@ -2863,8 +2863,8 @@ export function callsDeleteBusy(locale: string): string {
 
 export function callsDownloadTitle(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "Download voice model?", "other": "Download voice models?" });
-    case 'es': return pluralOf(locale, args.count, { "one": "¿Descargar el modelo de voz?", "other": "¿Descargar los modelos de voz?" });
+    case 'en': return pluralOf(locale, args.count, { "one": "Download the call model?", "other": "Download the call models?" });
+    case 'es': return pluralOf(locale, args.count, { "one": "¿Descargar el modelo para llamar?", "other": "¿Descargar los modelos para llamar?" });
   }
 }
 

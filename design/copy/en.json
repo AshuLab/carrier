@@ -405,7 +405,7 @@
   "callsListeningModel": "Listening model",
   "callsDeleteModelMessage": "It frees {size} on this Mac. The next call that needs it downloads it again.",
   "callsDeleteBusy": "Not during a call or while a model loads",
-  "callsDownloadTitle": "{count, plural, one {Download voice model?} other {Download voice models?}}",
+  "callsDownloadTitle": "{count, plural, one {Download the call model?} other {Download the call models?}}",
   "callsDownloadOnce": "For calls in {language}, one time only.",
   "callsDownloadHears": "To hear you",
   "callsDownloadSpeaks": "To speak to you",

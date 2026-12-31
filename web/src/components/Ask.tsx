@@ -42,9 +42,14 @@ export function AskProvider({ children }: { children: ReactNode }) {
           <form className="contents" onSubmit={submit}>
             <AlertDialogHeader>
               <AlertDialogTitle>{question?.title}</AlertDialogTitle>
-              {question?.detail && <AlertDialogDescription className="wrap-anywhere whitespace-pre-line">{question.detail}</AlertDialogDescription>}
+              {question?.detail && (
+                // what is under the detail is read aloud with it: a list cannot be inside a paragraph
+                <AlertDialogDescription className="w-full wrap-anywhere whitespace-pre-line" render={question.more ? <div /> : undefined}>
+                  {question.detail}
+                  {question.more}
+                </AlertDialogDescription>
+              )}
             </AlertDialogHeader>
-            {question?.more}
             {question?.text !== undefined && <Input name="words" type={question.from === undefined ? 'text' : 'datetime-local'} min={question.from} required={question.from !== undefined} aria-label={question.title} defaultValue={question.text} autoFocus onFocus={({ target }) => question.from === undefined && target.select()} />}
             <AlertDialogFooter className={question?.other && 'sm:flex-col-reverse'}>
               <AlertDialogCancel type="button">{copy.alertCancel(navigator.language)}</AlertDialogCancel>

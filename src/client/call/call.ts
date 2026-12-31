@@ -1,5 +1,6 @@
 import { SILENCE } from '../audio/bands.ts';
 import { audioChoice } from '../audio/choices.ts';
+import { sizeWords } from '../audio/size.ts';
 import { store } from '../base/store.ts';
 import type { ConversationStore } from '../chat/conversation.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
@@ -36,7 +37,7 @@ export function downloadQuestion(missing: MissingModel[], language: string, loca
   return {
     title: copy.callsDownloadTitle(locale, { count: missing.length }),
     once: copy.callsDownloadOnce(locale, { language: new Intl.DisplayNames(locale, { type: 'language' }).of(language) ?? language }),
-    models: missing.map(({ name, does, bytes }) => ({ name, use: does === 'hears' ? copy.callsDownloadHears(locale) : copy.callsDownloadSpeaks(locale), size: `${Math.ceil(bytes / 1_000_000)} MB` })),
+    models: missing.map(({ name, does, bytes }) => ({ name, use: does === 'hears' ? copy.callsDownloadHears(locale) : copy.callsDownloadSpeaks(locale), size: sizeWords(bytes, locale) })),
     privacy: copy.callsDownloadPrivacy(locale),
   };
 }

@@ -131,7 +131,7 @@ test('a download that is not wanted starts nothing, and an engine that fails say
     asked = downloadWords(question);
     return false;
   });
-  expect(asked).toMatch(/^Download voice models\?\n\nFor calls in \w+, one time only\.\n• Ears · To hear you · 632 MB\n• Voice · To speak to you · 90 MB\n\nYour voice /);
+  expect(asked).toMatch(/^Download the call models\?\n\nFor calls in \w+, one time only\.\n• Ears · To hear you · 631 MB\n• Voice · To speak to you · 90 MB\n\nYour voice /);
   expect(calls.state().phase).toBe('off');
   expect(all.claude.opened).toHaveLength(before);
 

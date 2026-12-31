@@ -59,10 +59,10 @@ extension SessionsClient {
         try await link.upload(file, progress: progress)
     }
 
-    /// Takes an uploaded file away from the host, whole or not; a file that is not there is no error.
+    /// Takes an uploaded file away from the host, whole or not; a file that is not there is no error. On a connection of its own: the host may be one that was let go, whose kept connection must not open again.
     public func discardAttachment(_ id: String) async throws {
         let request = AttachmentRequest.discard(id: id)
-        let _: AnyReply = try await link.read(request.command, fields: try request.fields)
+        let _: AnyReply = try await sessionsRequest(address(), request.command, fields: try request.fields)
     }
 }
 
@@ -71,6 +71,7 @@ extension SessionsLink {
     func upload(_ file: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> HostAttachment {
         let farewell = await connection.farewells
         return try await uploads.run {
+            try Task.checkCancellation()
             // the host was let go while the file waited its turn
             guard await self.connection.farewells == farewell else { throw ControlError.closed }
             return try await self.connection.perform(self.address) { connection -> Result<HostAttachment, any Error> in

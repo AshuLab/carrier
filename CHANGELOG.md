@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Attaching a file to a session on another host no longer fails with "The sessions service is not answering" when that host cannot check a new connection with Tailscale: the file goes over the connection the app already has.
-- When a host cannot check with Tailscale whose device this is, the Mac and iPhone apps say so instead of saying that the sessions service is not answering.
+- When something you do on another host fails because that host cannot check with Tailscale whose device this is, the message in the Mac and iPhone apps says so instead of saying that the sessions service is not answering.
 - In the Mac app's conversation, a new message or step no longer comes in over the one above it, a card that unfolds or takes in a step no longer covers what is under it for a moment, and the feed no longer jumps when something arrives while it moves to its end.
 - The line under an answer no longer moves when you send a message: Fork stays in its place, dimmed while the agent works.
 - In an open card of the agent's work, a new step pushes the card's edge as it comes in, on the Mac and in a subagent's view on the iPhone and iPad.

@@ -2,7 +2,7 @@ import Foundation
 
 /// The sessions service over a connection, local (its Unix socket) or remote (its WebSocket) as its address says (docs/adr/server/0069). What the app reads over
 /// and over (`list`, `events`, the hello's version and the updates of the sessions) goes through the one connection `SessionsLink` keeps for the address;
-/// everything else is an action, one connection per call. A host that is not there, or goes away mid-call, is `ControlError.closed`; an error reply is `.remote`.
+/// everything else is an action, one connection per call, except the upload of a file, which takes the kept one too. A host that is not there, or goes away mid-call, is `ControlError.closed`; an error reply is `.remote`.
 public struct SessionsClient: SessionsHost {
     /// Read at each request: the Carrier folder is worked out again at each connection.
     let address: () -> ServiceAddress

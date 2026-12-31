@@ -104,9 +104,9 @@ import Foundation
                 let uploaded = try await target.uploadAttachment(url) { sent in Task { @MainActor in uploads.sent(sent, of: id) } }
                 // cancelled after its last reply (the chip went, or the box moved to another host): the copy is of no use
                 if Task.isCancelled { uploads.discard(HostCopy(id: uploaded.id, at: uploads.now()), on: target) } else { uploads.finished(id, uploaded, on: target) }
-            } catch is CancellationError {
-                return
             } catch {
+                // whatever ended it: the chip went, or belongs to a newer upload
+                if error is CancellationError || Task.isCancelled { return }
                 self?.failed(id, error)
             }
         }

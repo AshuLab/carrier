@@ -275,6 +275,28 @@ private actor Gate {
     #expect(rig.box.files.last == history)
 }
 
+@MainActor @Test func anUploadLeftBehindThatFailsLateDoesNotTouchTheOneThatTookItsPlace() async throws {
+    let rig = try Rig()
+    defer { try? FileManager.default.removeItem(at: rig.folder) }
+    let gate = Gate()
+    let ended = LockedFlag()
+    rig.host.script = { _, _ in
+        await gate.wait()
+        defer { ended.set() }
+        throw ControlError.closed
+    }
+    rig.uploads.attach([try rig.file("a.txt")])
+    for _ in 0..<1000 where rig.host.uploads.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    let old = rig.host
+    rig.current.host = rig.other
+    rig.uploads.moved(from: old)
+    await rig.uploads.settled()
+    await gate.release()
+    for _ in 0..<1000 where ended.value == false { try await Task.sleep(for: .milliseconds(10)) }
+    try await Task.sleep(for: .milliseconds(100))
+    #expect(rig.box.files.first?.problem == nil && rig.box.files.first?.copy != nil)
+}
+
 @MainActor @Test func aCopyTheHostMayHaveSweptIsUploadedAgainBeforeTheSendAndTheSendWaits() async throws {
     let rig = try Rig()
     defer { try? FileManager.default.removeItem(at: rig.folder) }
@@ -655,7 +677,7 @@ private struct RemoteRig {
     cancelled.cancel()
     await link.letGo()
     await #expect(throws: ControlError.closed) { try await running.value }
-    await #expect(throws: (any Error).self) { try await cancelled.value }
+    await #expect(throws: CancellationError.self) { try await cancelled.value }
     await #expect(throws: ControlError.closed) { try await left.value }
     #expect(rig.remote.asks("beginAttachment") == 1 && rig.remote.accepted == 1)
 }

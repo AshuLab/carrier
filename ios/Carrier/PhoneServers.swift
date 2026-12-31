@@ -30,7 +30,9 @@ import Observation
     init() {
         let registry = ServerRegistry.shared
         let folder = URL.applicationSupportDirectory.appendingPathComponent("Carrier")
-        fleet = HostsFleet(connections: connections, folder: fixtureMode ? nil : folder.appendingPathComponent("fleet"))
+        let fixtureDefaults = UserDefaults(suiteName: "dev.ashulab.carrier.ios.fixture") ?? .standard
+        if fixtureMode { fixtureDefaults.removePersistentDomain(forName: "dev.ashulab.carrier.ios.fixture") }
+        fleet = HostsFleet(connections: connections, folder: fixtureMode ? nil : folder.appendingPathComponent("fleet"), defaults: fixtureMode ? fixtureDefaults : .standard)
         defer { fleet.sync() }
         guard fixtureMode else {
             let places = CarrierPlaces(folder: folder.path)
@@ -41,8 +43,6 @@ import Observation
             shareKeeper = ShareKeeper(registry: registry)
             return
         }
-        let fixtureDefaults = UserDefaults(suiteName: "dev.ashulab.carrier.ios.fixture") ?? .standard
-        fixtureDefaults.removePersistentDomain(forName: "dev.ashulab.carrier.ios.fixture")
         sidebarStore = SidebarStore(defaults: fixtureDefaults)
         registry.use(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), thisMac: false)
         do {

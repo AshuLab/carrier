@@ -8,6 +8,7 @@ public struct EpicHeaderView: View {
     /// GitHub's mark on the repository's chip.
     let mark: Image?
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(header: EpicHeader, mark: Image? = nil) { (self.header, self.mark) = (header, mark) }
 
@@ -15,7 +16,7 @@ public struct EpicHeaderView: View {
         HStack(alignment: .top, spacing: TimelineNode.gap) {
             HeaderGlyph(state: header.state, attention: header.attention)
             VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                Text(header.title).font(.title2.weight(.bold)).lineLimit(2)
+                Text(header.title).font(.title2.weight(.bold)).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 FlowLayout(spacing: Tokens.Space.s8) {
                     StatePill(state: header.state, attention: header.attention, text: header.status, help: header.reason)
                     if let url = URL(string: "https://github.com/\(header.repo)") {

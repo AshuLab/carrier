@@ -53693,6 +53693,23 @@
         }
       }
     },
+    "phoneFleetAccount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta"
+          }
+        }
+      }
+    },
     "phoneFleetAllHosts": {
       "extractionState": "manual",
       "localizations": {
@@ -53876,6 +53893,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pon la etiqueta solve:ready a un issue en GitHub y Fleet lo toma."
+          }
+        }
+      }
+    },
+    "phoneFleetNoReply %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ did not answer. Look at the epic before you try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no respondió. Mira el epic antes de volver a intentarlo."
           }
         }
       }
@@ -54226,6 +54260,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "phoneFleetSameAccount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La misma cuenta"
           }
         }
       }

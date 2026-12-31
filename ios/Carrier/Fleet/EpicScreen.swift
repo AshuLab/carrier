@@ -36,6 +36,8 @@ struct EpicScreen: View {
         let host = servers.fleet.host(epic.ref.host)
         let data = host?.epics.data[epic.ref]
         let panel = epicPanel(epic.subject, reply: data?.epic, off: epic.live == false, now: now.epochMilliseconds)
+        let stop = epic.stop(host?.epics, data: data) { host?.connection.offers?.shortName(of: $0) ?? $0 }
+        let answered = epic.answered(data, in: servers.fleet.answers)
         return HStack(spacing: Tokens.Space.none) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Tokens.Space.s18) {
@@ -46,13 +48,14 @@ struct EpicScreen: View {
                         }
                     }
                     if let notice = epic.notice(now: now) { AlertView(epic.host.mode == .away ? .warning : .neutral, icon: epic.host.mode == .away ? .cloudOff : .power, title: notice.title, line: notice.line) }
-                    EpicTimelineView(subject: epic.subject, steps: epic.steps(data, roles: roles), reply: data?.epic, host: epic.ref.host, open: { path.append(EpicAgentRoute(epic: epic.ref, agent: $0)) }) { step in
-                        foot(step, epic, data)
+                    EpicTimelineView(subject: epic.subject, steps: epic.steps(data, roles: roles, stop: stop, answered: answered), reply: data?.epic, host: epic.ref.host, open: { path.append(EpicAgentRoute(epic: epic.ref, agent: $0)) }) { step in
+                        foot(step, epic, data, stop: answered.done ? nil : stop)
                     }
                 }
                 .padding(Tokens.Space.s16)
                 .frame(maxWidth: 720).frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
             if roomy {
                 Divider()
                 VStack(alignment: .leading, spacing: Tokens.Space.none) {
@@ -78,17 +81,15 @@ struct EpicScreen: View {
         .task(id: epic.live ? epic.ref.host : nil) { if epic.live, let host { roles = await host.roles() } }
     }
 
-    @ViewBuilder private func foot(_ step: TimelineStep, _ epic: FleetEpic, _ data: EpicData?) -> some View {
+    @ViewBuilder private func foot(_ step: TimelineStep, _ epic: FleetEpic, _ data: EpicData?, stop: FleetEpic.Stop?) -> some View {
         switch step.state {
         case .done:
             if case .review(let round) = step.kind, let card = findingsCard(data?.epic, stage: "fix", round: round) ?? findingsCard(data?.epic, stage: "review", round: round) {
                 FindingsCardView(card: card, reviewer: nil)
             }
-        case .stopped:
-            if epic.live, let active = epic.active, let card = resumeCard(active, canResume: false, stopping: epic.stopping) {
-                AlertView(card.attention.alert, title: card.title, line: [card.words, card.detail].compactMap { $0 }.joined(separator: "\n"))
-            }
-        case .current, .toCome, .ready, .cancelled, .queued, .waiting, .halfway: EmptyView()
+        case .stopped, .waiting:
+            if let stop, let host = servers.fleet.host(epic.ref.host) { EpicStopView(step: step, epic: epic.ref, stop: stop, host: host, answers: servers.fleet.answers) }
+        case .current, .toCome, .ready, .cancelled, .queued, .halfway: EmptyView()
         }
     }
 }

@@ -212,3 +212,31 @@ private func snapshot(_ epics: [PanelEpic]) throws -> PanelSnapshot {
     #expect(resumeEpic(socketPath: leaving.path, repo: "acme/web", issue: 12, answer: EpicAnswer(text: "x")) == .unanswered)
     #expect(resumeEpic(socketPath: "/tmp/no-such.sock", repo: "acme/web", issue: 12, answer: EpicAnswer(text: "x")) == .stopped)
 }
+
+@Test func aFailedEpicOffersTheOtherAccountsForTheRoleThatFailed() throws {
+    func epic(_ kind: String, stage: PanelEpic.Stage = .ship, options: String) throws -> PanelEpic {
+        var epic = PanelEpic(
+            repo: "acme/web", issue: 12, status: .needsHuman, stage: stage, round: nil, maxReviews: 5, blockers: 0, stageSince: 100,
+            lastActivityAt: nil, issueUrl: "https://github.com/acme/web/issues/12", prUrl: nil, lastError: nil, needsHumanReason: nil, slices: nil, executionId: nil
+        )
+        (epic.needsHumanKind, epic.options) = (kind, try JSONDecoder().decode(PanelEpic.Options.self, from: Data(options.utf8)))
+        return epic
+    }
+    let can = QuotaCan(stage: true, otherReviewers: true)
+    func moves(_ epic: PanelEpic, _ can: QuotaCan) -> [QuotaMove] { resumeAccounts(epic, can: can, name: { $0 }).map(\.move) }
+    let two = #"{"names":["claude","codex","work"],"author":"claude","reviewer":"codex"}"#
+    // from the build, whatever stage it failed in: no stage goes with it
+    #expect(try moves(epic("timeout", options: two), can) == [QuotaMove(author: "codex"), QuotaMove(author: "work")])
+    #expect(try moves(epic("timeout", stage: .review, options: two), can) == [QuotaMove(reviewer: "claude"), QuotaMove(reviewer: "work")])
+    #expect(try moves(epic("agent_needs_human", options: two), can).isEmpty, "a question is answered, not moved")
+    let several = #"{"names":["claude","codex"],"author":"claude","reviewer":"codex","extraReviewers":{"security":"claude","docs":null},"lead":"codex","failed":"security"}"#
+    #expect(try moves(epic("reviewers_failed", stage: .review, options: several), can) == [QuotaMove(extraReviewers: ["security": "codex"])])
+    #expect(try moves(epic("reviewers_failed", stage: .review, options: several), QuotaCan()).isEmpty, "an engine that does not take it")
+    #expect(try moves(epic("timeout", options: #"{"names":["claude"],"author":"claude","reviewer":null}"#), can).isEmpty)
+}
+
+@Test func anotherHostIsNamedWhenItDoesNotAnswerAndSaysWhenAThirdHasTheEpic() {
+    func words(_ result: ResumeResult) -> String? { resumeFailureWords(result, host: "Mac Studio", bundle: english.bundle, locale: english.locale) }
+    #expect(words(.stopped) == "Mac Studio did not answer. Look at the epic before you try again.")
+    #expect(words(.refused(Refusal(code: "resume.takenByAnotherHost", text: "taken")))?.contains("Another host has this issue now") == true)
+}

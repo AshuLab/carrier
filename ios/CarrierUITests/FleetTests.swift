@@ -145,4 +145,75 @@ import XCTest
         launch(["--fixture-epic", "402", "--fixture-fleet", "stopped"])
         XCTAssertTrue(app.staticTexts["Fleet is stopped on Work Mac"].waitForExistence(timeout: 30))
     }
+
+    private func words(_ words: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)).firstMatch }
+
+    private func reach(_ element: XCUIElement) {
+        for _ in 0..<5 where element.isHittable == false { app.swipeUp() }
+    }
+
+    func testAnAnswerIsWrittenAndSentAndTheEpicGoesOn() {
+        launch(["--fixture-epic", "412"])
+        let option = app.buttons["At the top, and reading goes on"]
+        XCTAssertTrue(option.waitForExistence(timeout: 30))
+        reach(option)
+        option.tap()
+        XCTAssertTrue(option.isSelected)
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)", "Another answer, or a detail about the one you chose", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
+        reach(field)
+        field.tap()
+        field.typeText("Keep the button")
+        XCTAssertTrue(words("Send or clear what you wrote before you resume.").waitForExistence(timeout: 5), "resuming would drop it")
+        // it is still there after the page is left
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(epic("Notice when the connection drops").waitForExistence(timeout: 10))
+        epic("Notice when the connection drops").tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, "Keep the button")
+        reach(app.buttons["Send"])
+        app.buttons["Send"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 15))
+        let triage = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triage")).firstMatch
+        XCTAssertTrue(triage.waitForExistence(timeout: 10))
+        triage.tap()
+        XCTAssertTrue(words("Keep the button").waitForExistence(timeout: 10), "the answer is in the timeline")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertEqual(app.tabBars.buttons["Fleet"].value as? String, "3 items", "one less waits")
+    }
+
+    func testADisagreementIsDecidedWithOneSide() {
+        launch(["--fixture-epic", "388"])
+        let side = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Go with the builder")).firstMatch
+        XCTAssertTrue(side.waitForExistence(timeout: 30))
+        reach(side)
+        side.tap()
+        reach(app.buttons["Send"])
+        app.buttons["Send"].tap()
+        XCTAssertTrue(side.waitForNonExistence(timeout: 15))
+    }
+
+    func testAFailedEpicIsResumedOnAnotherAccount() {
+        launch(["--fixture-epic", "89"])
+        XCTAssertTrue(app.buttons["Resume"].waitForExistence(timeout: 30))
+        reach(app.buttons["Resume"])
+        app.buttons["Resume"].tap()
+        XCTAssertTrue(app.navigationBars["Resume this epic?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(words("The epic starts again from the build").exists)
+        XCTAssertTrue(words("codex").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.collectionViews.staticTexts["claude-work"].exists, "the one it failed on is the same account")
+        words("codex").tap()
+        app.navigationBars["Resume this epic?"].buttons["Resume"].tap()
+        XCTAssertTrue(app.staticTexts["Retries exhausted"].waitForNonExistence(timeout: 15))
+    }
+
+    func testAnEpicWithNoQuotaWaitsForIt() {
+        launch(["--fixture-epic", "407"])
+        let wait = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wait until")).firstMatch
+        XCTAssertTrue(wait.waitForExistence(timeout: 30))
+        reach(app.buttons["Continue"])
+        XCTAssertFalse(app.buttons["Continue"].isEnabled)
+        wait.tap()
+        app.buttons["Continue"].tap()
+        XCTAssertTrue(words("It goes on by itself.").waitForExistence(timeout: 15))
+    }
 }

@@ -97,3 +97,63 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
     #expect(await until { fleet.hosts.first?.value.setUp == false && fleet.hosts.first?.state == .stopped })
     #expect(fleet.list().groups.isEmpty)
 }
+
+// MARK: what is asked of the host that has a stopped epic
+
+@MainActor private func waiting(_ issue: Int, in fleet: HostsFleet) -> PanelEpic? {
+    fleet.hosts.lazy.compactMap { host -> PanelEpic? in if case .running(let snapshot)? = host.state { snapshot.epics.first { $0.issue == issue && $0.status == .needsHuman } } else { nil } }.first
+}
+
+@MainActor @Test func anAnswerWithAFileReachesTheHostOfTheEpicAndTheEpicGoesOn() async throws {
+    let phone = try Phone(), fleet = phone.fleet()
+    defer { phone.end(fleet) }
+    fleet.foreground(true)
+    #expect(await until { waiting(412, in: fleet) != nil })
+    let host = try #require(fleet.hosts.first { $0.connection.name == "Mac Studio" }), epic = try #require(waiting(412, in: fleet))
+    let ref = EpicRef(host: host.id, repo: epic.repo, issue: epic.issue)
+    let piece = try #require(answerPiece(epic, sessions: nil, canAnswer: true, running: true))
+    let box = fleet.answers.box(ref, stop: piece.stop)
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("answer-\(UUID().uuidString).txt")
+    try Data("abc".utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    box.option = piece.options.first?.title
+    box.uploads.attach([file])
+    #expect(await until { box.files.count == 1 && box.files.first?.uploading == nil })
+    #expect(box.files.first?.problem == nil && box.files.first?.copy != nil, "it went up through the sessions service of that host")
+    await host.answer(ref, box, to: piece, of: fleet.answers)
+    #expect(fleet.answers.answered(ref, stop: piece.stop) && box.problem == nil)
+    #expect(await until { waiting(412, in: fleet) == nil }, "the epic goes on")
+    #expect(waiting(388, in: fleet) != nil, "no other does")
+}
+
+@MainActor @Test func anAnswerThatDoesNotArriveKeepsWhatWasWrittenAndNamesTheHost() async throws {
+    let phone = try Phone(), fleet = phone.fleet()
+    defer { phone.end(fleet) }
+    fleet.foreground(true)
+    #expect(await until { waiting(412, in: fleet) != nil })
+    let host = try #require(fleet.hosts.first { $0.connection.name == "Mac Studio" }), epic = try #require(waiting(412, in: fleet))
+    let ref = EpicRef(host: host.id, repo: epic.repo, issue: epic.issue), piece = try #require(answerPiece(epic, sessions: nil, canAnswer: true, running: true))
+    let box = fleet.answers.box(ref, stop: piece.stop)
+    box.text = "At the top"
+    phone.hosts.stopAll()
+    await host.answer(ref, box, to: piece, of: fleet.answers)
+    #expect(box.text == "At the top" && box.phase == .idle && box.canSend)
+    #expect(box.problem == Copy.phoneFleetNoReply(name: "Mac Studio"))
+}
+
+@MainActor @Test func aFailedEpicAndOneWithNoQuotaGoOnInTheirHost() async throws {
+    let phone = try Phone(), fleet = phone.fleet()
+    defer { phone.end(fleet) }
+    fleet.foreground(true)
+    #expect(await until { waiting(89, in: fleet) != nil && waiting(407, in: fleet) != nil })
+    let (work, studio) = (try #require(fleet.hosts.first { $0.connection.name == "Work Mac" }), try #require(fleet.hosts.first { $0.connection.name == "Mac Studio" }))
+    let failed = EpicRef(host: work.id, repo: "acme/web", issue: 89), quota = EpicRef(host: studio.id, repo: "acme/docs", issue: 407)
+    // asked of the host that does not have it
+    await studio.resume(EpicRef(host: studio.id, repo: "acme/web", issue: 89))
+    #expect(studio.epics.resumeRefusals.values.first == Copy.epicsResumeRefusedUnknown())
+    await work.resume(failed, move: QuotaMove(author: "codex"))
+    #expect(work.epics.resumeRefusals.isEmpty)
+    #expect(await until { waiting(89, in: fleet) == nil })
+    await studio.goOn(quota, .wait)
+    #expect(await until { waiting(407, in: fleet)?.isWaiting == true }, "it waits for its quota")
+}

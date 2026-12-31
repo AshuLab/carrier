@@ -49,6 +49,22 @@ An agent opens its session (`EpicAgentScreen`), read only: the runs of `AgentSes
 The whole transcript is read page by page from its start, so there is no older part to ask for.
 What is not in memory of a host that does not answer, or has Fleet stopped, is said in one line.
 
+## What a stopped epic asks
+
+`FleetEpic.stop` says what the person can do about it, from what the engine of its host lists, and `EpicStopView` (`ios/Carrier/Fleet/EpicStopView.swift`) draws it under the step it stopped in.
+There is nothing to do while that host does not answer or has Fleet stopped.
+
+- A question or a disagreement has its options, the phone's message box and, under them, Resume without answering.
+  Resume waits while something is written, since it would drop it.
+- With no quota, the choices are to wait, when it is known until when, or to go on with another account of that host.
+- Anything else is a card with why it stopped and Resume.
+- Resume says what will happen in a sheet first, and for an epic that failed offers the other accounts of its host for the role that failed (`resumeAccounts`).
+
+Every request goes to the engine of the epic's host (`HostFleet.resume`, `goOn` and `answer`), and a file to the `pending` folder of that host through its sessions service, as in a chat.
+What is written is kept by `EpicAnswers` for that host, epic and stop, in the app's preferences: it goes when it is sent, when the epic goes on and when the host is removed.
+An answer that did not arrive, or was refused, stays in the box with the reason.
+When the reply was lost, the box waits until the host lists the answer, or for a minute, before it lets the person send it again; the app never does it by itself.
+
 ## On a wide screen
 
 On an iPad and an open iPhone Duo, Fleet in the sidebar's foot turns the sidebar into the same list (`FleetScreen` with `openBeside`), and again goes back to the sessions with the conversation as it was.

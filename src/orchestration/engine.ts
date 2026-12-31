@@ -219,20 +219,23 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
   const polledClaims = new Map<string, Map<number, string | null>>();
   // Epics reserved and not yet known to be this host's: nothing else writes their label or launches them.
   const reserving = new Set<number>();
+  // Live epics not known to have this host's claim: nothing of them is launched, retried or labelled until a check makes sure.
+  const unclaimed = new Set<number>();
   const configured = (repo: string) => repos().some((r) => r.name === repo);
 
   // Mirrors the epic's status on its issue: its labels, none of the other owned ones, and no `ready` in any status (a queued epic is not written here).
   // Only the labels the issue has are removed, one request each.
   const applyLabels = async (epic: Epic) => {
     const { id, repo, issue, status } = epic;
-    if (stopping || suspended || reserving.has(id) || !fresh(id) || parked(id) || !configured(repo)) return; // labelPending stays true: the next run reflects it
+    if (stopping || suspended || reserving.has(id) || unclaimed.has(id) || !fresh(id) || parked(id) || !configured(repo)) return; // labelPending stays true: the next run reflects it
+    const epoch = epochOf(id);
     await ensureLabels(repo);
-    if (parked(id) || !configured(repo)) return; // the repo left the configuration while its labels were read: GitHub is not touched for it
+    if (epochOf(id) !== epoch || parked(id) || !configured(repo)) return; // the repo left the configuration, or another host has the issue: GitHub is not touched for it
     const wanted = wantedLabels(epic);
     const key = `${repo}#${issue}`;
     // The agent of a triage or a refine writes labels while it runs, so what was read before it says nothing of the `ready` it may have left.
     const present = (isPreparation(fresh(id).stage) ? undefined : polledLabels.get(key)) ?? (await github.getIssue(repo, issue)).labels;
-    if (parked(id) || !configured(repo)) return;
+    if (epochOf(id) !== epoch || parked(id) || !configured(repo)) return;
     const { ready, triage } = settings().labels;
     // While a triage or a refine runs, `ready` is its answer and not a person's request: it stays until the route is read (ADR 0113).
     const { status: statusNow, stage: stageNow } = fresh(id);
@@ -414,7 +417,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
   // Running epics with no stage: the start failed (GitHub was down while the author's session was rebuilt). Each starts now, on the options already saved.
   async function resumeStarts() {
     if (stopping || suspended) return;
-    const pending = db.select().from(epics).where(and(eq(epics.status, 'running'), isNull(epics.stage))).orderBy(asc(epics.id)).all().filter(({ id }) => !reserving.has(id));
+    const pending = db.select().from(epics).where(and(eq(epics.status, 'running'), isNull(epics.stage))).orderBy(asc(epics.id)).all().filter(({ id }) => !reserving.has(id) && !unclaimed.has(id));
     const epochsRead = pending.map((epic) => epochOf(epic.id));
     for (const [i, epic] of pending.entries()) await forRepo(epic.repo, () => (epic.resumeStage ? launchResumed(epic, epic.resumeStage, epochsRead[i]!) : launch(epic, 'ship', epochsRead[i])));
   }
@@ -601,7 +604,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
     if (stopping || suspended || paused || finishing) return;
     const configured = repos().map((r) => r.name);
     const due = db.select().from(epics).where(and(eq(epics.status, 'needs_human'), eq(epics.needsHumanKind, 'usage_limit'), isNotNull(epics.resumeAt), lte(epics.resumeAt, clock.now()), inArray(epics.repo, configured))).orderBy(asc(epics.id)).all();
-    for (const epic of due) await isolating(epic.id, epic.repo, () => wakeOne(epic));
+    for (const epic of due.filter(({ id }) => !unclaimed.has(id))) await isolating(epic.id, epic.repo, () => wakeOne(epic));
   }
 
   // The reason of an epic whose wake-up was refused: the clause that promised it is replaced, found by the stored `when`, never by the words. A reason with no code (from before them) keeps its words.
@@ -978,6 +981,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
     };
     if (stopping || !unchanged(epic.id, epoch) || setAside(epic.id, stage, reviewedCommit ?? null)) return; // the repo may have left the configuration (and come back) while the workspace was prepared, or the round was repeated on another head
     if (finishing) return later(); // the one place every run starts from
+    if (unclaimed.has(epic.id)) return; // the recovery launches it once it has its claim
     if (switched) db.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: 'session_rebuilt', data: { stage, from: before!.option, to: optionNow, pr: pr ?? null } }).run();
     db.insert(executions)
       .values({ executionId, epicId: epic.id, stage, reviewer: slot, harness: task.harness, model: task.model, provider: task.provider ?? null, option: task.option ?? null, configDir: task.configDir ?? null, workspace, round: epic.round, headSha: reviewedCommit ?? null, resultPath, startedAt: clock.now() })
@@ -1125,7 +1129,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
   };
   async function retry(epicId: number, slot: Slot | null): Promise<void> {
     const key = retryKey(epicId, slot);
-    if (stopping || suspended || retrying.has(key)) return;
+    if (stopping || suspended || unclaimed.has(epicId) || retrying.has(key)) return;
     retrying.add(key);
     try {
       const epic = fresh(epicId);
@@ -1525,10 +1529,11 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
   async function finish(epic: Epic, end: { status: 'merged' | 'cancelled'; reason: string; cancelKind?: CancelKind }, labelPending = true) {
     const ended = db.update(epics)
       .set({ status: end.status, needsHumanOptions: null, ...(end.status === 'cancelled' && { cancelReason: end.reason, cancelKind: end.cancelKind ?? null }), finishedAt: clock.now(), labelPending, resumeAt: null })
-      .where(and(eq(epics.id, epic.id), inArray(epics.status, ['running', 'needs_human', 'ready_for_test']))) // parked while GitHub was asked: `repo_removed` stays
+      .where(and(eq(epics.id, epic.id), inArray(epics.status, ['queued', 'running', 'needs_human', 'ready_for_test']))) // parked while GitHub was asked: `repo_removed` stays
       .returning()
       .get();
     if (!ended) return;
+    unclaimed.delete(epic.id);
     db.insert(epicEvents).values({ epicId: epic.id, at: clock.now(), type: `epic_${end.status}`, data: { reason: end.reason } }).run();
     const running = db.select().from(executions).where(and(eq(executions.epicId, epic.id), eq(executions.status, 'running'))).all();
     await Promise.all(running.map(({ executionId }) => active.get(executionId)?.stop()));
@@ -1588,7 +1593,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
       .where(and(eq(executions.status, 'finished'), isNull(callerResults.executionId)))
       .orderBy(asc(executions.startedAt))
       .all();
-    for (const { execution } of pending) await isolating(execution.epicId, fresh(execution.epicId).repo, () => settle(execution));
+    for (const { execution } of pending.filter(({ execution }) => !unclaimed.has(execution.epicId))) await isolating(execution.epicId, fresh(execution.epicId).repo, () => settle(execution));
   }
 
   // SQLite is the authority: a label that did not reach GitHub is retried here.
@@ -1611,6 +1616,8 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
   function forget(id: number) {
     db.transaction((tx) => {
       tx.delete(answers).where(eq(answers.epicId, id)).run();
+      tx.delete(epicSlices).where(eq(epicSlices.epicId, id)).run(); // the id may be given to another epic
+      tx.delete(epicReviewThreads).where(eq(epicReviewThreads.epicId, id)).run();
       tx.delete(epicEvents).where(eq(epicEvents.epicId, id)).run();
       tx.delete(epics).where(eq(epics.id, id)).run();
     });
@@ -1624,12 +1631,48 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
     return take ? claims.get(issue) === hostId : !othersClaim(claims, issue);
   }
 
+  // Another host has the issue: what runs here stops and nothing is written on GitHub. The new epoch ends the continuations the epic had, as parking does.
+  async function taken(epic: Epic) {
+    epochs.set(epic.id, epochOf(epic.id) + 1);
+    restarts.delete(epic.id);
+    closeAnswers(db, epic.id, clock.now());
+    await finish(epic, { status: 'cancelled', reason: 'another host has the issue', cancelKind: 'taken' }, false);
+  }
+
+  // What has to have a claim: every epic that started here and has not ended. One queued that never ran is claimed when it starts.
+  const liveEpics = () =>
+    db.select().from(epics).where(and(inArray(epics.status, ['queued', 'running', 'needs_human', 'ready_for_test']), inArray(epics.repo, repos().map((r) => r.name)))).orderBy(asc(epics.id)).all()
+      .filter((epic) => epic.status !== 'queued' || hasRun(epic.id));
+
+  // Each live epic of a repo whose claims were read gets this host's claim when it has none, and ends here when another host has it.
+  async function keepClaims() {
+    for (const epic of liveEpics()) {
+      const claims = polledClaims.get(epic.repo);
+      if (!claims || reserving.has(epic.id)) continue;
+      if (claims.get(epic.issue) === hostId) {
+        unclaimed.delete(epic.id);
+        continue;
+      }
+      unclaimed.add(epic.id);
+      try {
+        // One that ended on GitHub meanwhile is not claimed just to end: the check ends it.
+        if (!claims.has(epic.issue) && (await unlessGone(epic.id, () => endOf(github, epic, { prState: undefined, issueOpen: false }))) !== null) continue;
+        const mine = await claim(epic.repo, epic.issue, true);
+        if (!configured(epic.repo)) continue;
+        if (mine) unclaimed.delete(epic.id);
+        else await taken(epic);
+      } catch (e) {
+        if (endsPoll(e) || !(e instanceof GitHubUnavailable || e instanceof GitHubRejected)) throw e;
+        log.warn('could not claim a live epic, trying again at the next check', { repo: epic.repo, issue: epic.issue, error: e.message });
+      }
+    }
+  }
+
   // Starts the oldest queued epics until the concurrency limit or the queue is exhausted.
   async function fillSlots() {
-    const others: number[] = []; // another host's, with runs here: they keep their place and this turn goes past them
     for (;;) {
       if (stopping || suspended || paused || finishing) return;
-      const epic = reserve(db, { maxConcurrent: settings().maxConcurrentEpics, now: clock.now(), repos: repos().filter((r) => !rejected.has(r.name) && !skipped.has(r.name)), except: others });
+      const epic = reserve(db, { maxConcurrent: settings().maxConcurrentEpics, now: clock.now(), repos: repos().filter((r) => !rejected.has(r.name) && !skipped.has(r.name)) });
       if (!epic) return;
       reserving.add(epic.id);
       const epoch = epochOf(epic.id);
@@ -1678,12 +1721,11 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
         reserving.delete(epic.id);
       }
       if (!ours) {
-        if (hasRun(epic.id)) {
-          unreserve();
-          others.push(epic.id);
-        } else forget(epic.id);
+        if (hasRun(epic.id)) await taken(epic);
+        else forget(epic.id);
         continue;
       }
+      unclaimed.delete(epic.id);
       if (!stillRunning(epic.id)) continue; // parked while GitHub was asked: it keeps where it was
       if (finishing) return void unreserve();
       polledLabels.set(`${epic.repo}#${epic.issue}`, issue.labels); // the freshest read: the label write that follows removes only what is there
@@ -1743,6 +1785,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
   // Continues one running epic from where it was: what the restart or a repo coming back found it in.
   // True when it did something (launched, settled or parked the epic), false when the epic's state is one a recovery does not move.
   async function recoverEpic(id: number): Promise<boolean> {
+    if (unclaimed.has(id)) return false;
     const epic = fresh(id);
     // A review stage goes on from the last execution of each reviewer's slot, so each is recovered on its own; any other stage, from the epic's newest
     // (a review that has none yet is the stage the author's last execution handed over).
@@ -1895,6 +1938,11 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
       db.update(executions).set({ status: 'interrupted', finishedAt: clock.now() }).where(eq(executions.executionId, executionId)).run();
     }
     void reconcileRepos().stopped.catch((e) => log.error('stopping the runs of a removed repo failed', e));
+    // Claims before anything is launched or labelled: the process may have died before claiming, or another host has the issue.
+    const live = liveEpics();
+    for (const { id } of live) unclaimed.add(id);
+    for (const repo of new Set(live.map((epic) => epic.repo))) await forRepo(repo, async () => polledClaims.set(repo, await github.listClaims(repo)));
+    await keepClaims();
     const running = db.select({ id: epics.id }).from(epics).where(eq(epics.status, 'running')).orderBy(asc(epics.id)).all();
     const epochsRead = new Map(running.map(({ id }) => [id, epochOf(id)]));
     for (const { id } of running) {
@@ -2188,8 +2236,9 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
             const keeps = known.resumeStage ? !preparing : answered?.stage === 'ship' && (known.stage ?? 'ship') === 'ship';
             const leadRound = answered && answered.side === null && (known.resumeStage === 'lead' || known.resumeStage === 'fix') && known.leadRound !== null ? { leadRound: known.needsHumanKind === 'lead_limit' ? 1 : known.leadRound } : {};
             tx.update(epics).set(goesOn ? { ...restart(queuedAt), resumeStage: preparing } : keeps ? { ...requeueKeeping(queuedAt), ...leadRound } : restart(queuedAt)).where(eq(epics.id, known.id)).run();
-          } else if (known.status === 'cancelled' && requeueable.includes(known.cancelKind as CancelKind) && !tx.select({ id: executions.executionId }).from(executions).where(eq(executions.epicId, known.id)).get()) {
-            // Cancelled before it started (no execution yet) and `ready` is back: no work was lost, so it goes back in the line with nothing of the cancel left on it.
+          } else if (known.status === 'cancelled' && (known.cancelKind === 'taken' || (requeueable.includes(known.cancelKind) && !tx.select({ id: executions.executionId }).from(executions).where(eq(executions.epicId, known.id)).get()))) {
+            // `ready` is back on one cancelled before it started (no work was lost), or on one another host had and has no more (found only then):
+            // it goes back in the line with nothing of the cancel left on it.
             const queuedAt = queuePosition(tx, clock.now());
             tx.update(epics).set({ ...restart(queuedAt), resumeStage, cancelReason: null, cancelKind: null, cleanedAt: null }).where(eq(epics.id, known.id)).run();
             tx.insert(epicEvents).values({ epicId: known.id, at: queuedAt, type: 'requeued', data: { kind: known.cancelKind, reason: known.cancelReason } }).run();
@@ -2197,6 +2246,7 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
         }
       });
       await stopEnded(seen);
+      await keepClaims();
       await wakeUp();
       // After the probe: a suspended engine makes no GitHub call, and a restored epic's recovery makes some. After stopEnded: an epic whose PR
       // was merged or closed while its repo was parked ends there and is not launched just to be stopped.

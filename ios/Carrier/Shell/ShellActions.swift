@@ -3,7 +3,7 @@ import SwiftUI
 
 /// What the screens inside a tab ask of the app's shell (the tabs): they cannot reach it, so they call these.
 struct ShellActions {
-    /// Goes to the Remote Hosts tab, on that server's page when an id is given.
+    /// Opens that server's page, or the hosts with no id: the side menu, or Remote Hosts on a wide screen.
     var openServers: (String?) -> Void = { _ in }
     /// Opens the sheet that picks where a new session runs, with one server's projects alone when its id is given.
     var newSession: (String?) -> Void = { _ in }

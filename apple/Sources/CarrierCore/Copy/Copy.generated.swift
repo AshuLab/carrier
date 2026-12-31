@@ -20806,6 +20806,30 @@ public enum Copy {
         String(localized: "phoneServersLabel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func phoneMenuOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMenuOpen", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneMenuClose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMenuClose", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneMenuAllConnected(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMenuAllConnected \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneMenuSomeConnected(connected: String, total: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMenuSomeConnected \(connected) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneMenuWorking(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMenuWorking \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func phoneMenuEnterToken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "phoneMenuEnterToken", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func phoneHostsNeedAttention(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "phoneHostsNeedAttention", bundle: bundle ?? carrierResources, locale: locale)
     }

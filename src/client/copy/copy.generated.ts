@@ -34914,6 +34914,48 @@ export function phoneServersLabel(locale: string): string {
   }
 }
 
+export function phoneMenuOpen(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Menu";
+    case 'es': return "Menú";
+  }
+}
+
+export function phoneMenuClose(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Close the menu";
+    case 'es': return "Cerrar el menú";
+  }
+}
+
+export function phoneMenuAllConnected(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " host connected", "other": formatNumber(locale, args.count) + " hosts connected" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " servidor conectado", "other": formatNumber(locale, args.count) + " servidores conectados" });
+  }
+}
+
+export function phoneMenuSomeConnected(locale: string, args: { connected: string; total: string }): string {
+  switch (languageOf(locale)) {
+    case 'en': return args.connected + " of " + args.total + " connected";
+    case 'es': return args.connected + " de " + args.total + " conectados";
+  }
+}
+
+export function phoneMenuWorking(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "=0": "Nothing running", "one": formatNumber(locale, args.count) + " session working", "other": formatNumber(locale, args.count) + " sessions working" });
+    case 'es': return pluralOf(locale, args.count, { "=0": "Nada en marcha", "one": formatNumber(locale, args.count) + " sesión trabajando", "other": formatNumber(locale, args.count) + " sesiones trabajando" });
+  }
+}
+
+export function phoneMenuEnterToken(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Enter the token";
+    case 'es': return "Poner el token";
+  }
+}
+
 export function phoneHostsNeedAttention(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Needs attention";
@@ -36127,15 +36169,15 @@ export function phoneHiddenTitle(locale: string, args: { count: number }): strin
 
 export function phoneHiddenLine(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "Its sessions are left out of this list. Show it in Remote Hosts.", "other": "Their sessions are left out of this list. Show one in Remote Hosts." });
-    case 'es': return pluralOf(locale, args.count, { "one": "Sus sesiones quedan fuera de esta lista. Muéstralo en Servidores remotos.", "other": "Sus sesiones quedan fuera de esta lista. Muestra uno en Servidores remotos." });
+    case 'en': return pluralOf(locale, args.count, { "one": "Its sessions are left out of this list. Show it from its page.", "other": "Their sessions are left out of this list. Show one from its page." });
+    case 'es': return pluralOf(locale, args.count, { "one": "Sus sesiones quedan fuera de esta lista. Muéstralo desde su página.", "other": "Sus sesiones quedan fuera de esta lista. Muestra uno desde su página." });
   }
 }
 
 export function phoneHiddenAction(locale: string): string {
   switch (languageOf(locale)) {
-    case 'en': return "Open Remote Hosts";
-    case 'es': return "Abrir Servidores remotos";
+    case 'en': return "See the hosts";
+    case 'es': return "Ver los servidores";
   }
 }
 

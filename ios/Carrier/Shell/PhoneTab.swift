@@ -1,7 +1,7 @@
 import CarrierCore
 import CarrierUI
 
-/// The app's four tabs, in the order the bar draws them, and `action`, its round button, which is never selected.
+/// The app's places, and `action`, its round button, which is never selected. An iPhone's bar has Sessions and Projects, and the other two are in its side menu; on a wide screen the sidebar's foot has them all.
 enum PhoneTab: String, CaseIterable, Identifiable {
     case sessions, projects, servers, settings, action
 

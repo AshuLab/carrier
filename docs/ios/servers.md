@@ -15,7 +15,7 @@ The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the sa
   `Tailscale.isOn` looks for a `utun` interface with an address of Tailscale's ranges (`isTailscaleAddress`), every 2 seconds while the screen shows: it is a guess, since iOS tells an app nothing of another's VPN, so it never blocks Scan code, and off the pill opens Tailscale.
   It has not been proven on a physical iPhone.
 - Scan code (`ScannerScreen`, VisionKit's `DataScannerViewController` under a frame and a beam) asks for the camera then and never at launch; a refusal, or no scanner (the Simulator), leaves the address form with a line that says so.
-- Type the address instead is `ServerStep` over `ServerEntryModel`, which calls `CarrierCore`'s `ServerEntry` (typed address or a server code's link plus an optional token: add, update the same server id, ask for a token, no answer, different version); the Remote Hosts tab's add step is the same form with its own Scan code button.
+- Type the address instead is `ServerStep` over `ServerEntryModel`, which calls `CarrierCore`'s `ServerEntry` (typed address or a server code's link plus an optional token: add, update the same server id, ask for a token, no answer, different version); the Add Remote Host step is the same form with its own Scan code button.
   A pasted `carrier://` link works in the address field.
 - A host that asks for a token and one that does not answer are screens of their own (`TokenScreen`, `NothingAnsweredScreen`); the other problems are cards of the address form.
 - Connected: the mark arrives from the right, and only then the rings spread, the words come and the numbers count up (`ConnectedStep`): the active sessions, the projects, the agents found and the latest session that needs the person, each left out while the host has not said it (`CarrierCore`'s `ConnectedSummary`).
@@ -24,16 +24,36 @@ The foot (`OnboardingFoot`) is on every screen: the 50 pt glass button at the sa
 
 ## The shell
 
-`Shell/RootShell` is what the app shows once a server is added: a `TabView` of four tabs, Sessions, Projects, Remote Hosts and Settings, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
+`Shell/RootShell` is what the app shows once a server is added: a `TabView` of Sessions and Projects, each with its own navigation stack, in the system's Liquid Glass tab bar with icons only (VoiceOver has their words).
 The bar, its size, its place and the glass lens that follows a finger dragged over it are the system's: the app draws none of it.
-The round button apart from the group is a fifth tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session on Sessions, Projects and Settings (the project picker, a sheet at part of the screen; then the new session's chat on that tab's stack: [New session](new-session.md)), and Add Remote Host (the server icon with a +) on Remote Hosts, where it opens Add Remote Host (`OnboardingView(adding:)`) as a full cover.
+The round button apart from the group is a third tab with `role: .prominent` that is never selected (the selection's setter runs its action instead): New session (the project picker, a sheet at part of the screen; then the new session's chat on that tab's stack: [New session](new-session.md)).
+The bar shows five places and folds the rest, the round button included, into More, so the hosts and Settings are in [the side menu](#the-side-menu).
 The button never becomes the selected tab: SwiftUI has no tab that only acts, so `ActionTabGate` answers UIKit's `shouldSelectTab` with no and runs the action, else the button's empty page shows, black.
 The system's bar takes no menu on a long press of a tab, so there is none.
-Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), and Remote Hosts a "!" while any host needs the person: a token, a block to lift or an update (`serversNeedAttention`, over each connection's `ServerStanding`), not one that does not answer, which may come back by itself; both badges are orange (`UITabBarAppearance`).
+Sessions carries the count of the sessions that need the person (`SessionsList.waiting`), in orange (`UITabBarAppearance`).
 The system colors the round button, which takes no tint.
 A page pushed over a tab's root (a chat, Snoozed, Archive, a project, a host's page and what it pushes) hides the bar with `toolbarVisibility(.hidden, for: .tabBar)`, so a new destination needs that line.
-The shell owns the one `SessionsList` and starts it, the New session sheet and each tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` goes to the Remote Hosts tab and, with an id, to that host's page; `newSession(only)` and `startSession(start)` are [New session](new-session.md)'s).
+The shell owns the one `SessionsList` and starts it, the New session sheet and each tab's path; a screen inside a tab asks the shell through `ShellActions` (`openServers(id)` opens that host's page or, with no id, the side menu; `newSession(only)` and `startSession(start)` are [New session](new-session.md)'s).
 The app's lock covers it all (`list.covered` follows `lock.locked`).
+
+### The side menu
+
+`Shell/SideMenu` lays the menu (`HostsMenu`) under the whole `TabView`, which slides to the right as a card with its bar, on an iPhone and a folded Duo.
+It opens with the button before the title of a tab's root page (`SideMenuItem`, put there by `screenTitle` and `projectsTitle` from the `sideMenu` environment) or with a drag from the left 24 pt, and closes with a tap or a drag on the page in sight, or VoiceOver's escape.
+A pushed page has neither, so its left edge goes back.
+
+- The drag is a UIKit pan (`MenuPan`): it refuses a touch away from the edge before it begins, so a row's swipe and a scroll are not touched, and only other pans wait for it.
+  A long press must not wait: the pan fails only when the finger leaves, so the press would never come.
+- What decides is `CarrierCore`'s `sideMenuTakesDrag` and `sideMenuEndsOpen` (where it would be a moment after the finger leaves).
+  A drag that takes the menu while it settles starts from what is on screen (`Shown`), not from the value the animation goes to.
+- The page is moved and never scaled, which would blur the glass of its bar.
+- With Reduce Motion it follows the finger and settles at once.
+
+The menu says how many hosts are connected and has a row for each: its tile, its name and `sideMenuHostLine` (the sessions working on it, or what is wrong), with Enter the token or Try again under the ones that need it, and Reconnect and Remove under a long press.
+Add Remote Host is the onboarding's connect step (`OnboardingView(adding:)`) as a full cover, and Settings is at the foot.
+A host's page and Settings are pushed on the stack of the tab the person is in (`MenuPages`), under the menu that leaves, so going back returns there.
+The button carries a yellow dot while any host needs the person: a token, a block to lift or an update (`serversNeedAttention`, over each connection's `ServerStanding`), not one that does not answer, which may come back by itself.
+When the screen becomes wide the page moves beside the sidebar, and back over Sessions when it becomes narrow (`RootShell.placePages`); of Settings, only its first page.
 
 ### On a wide screen
 
@@ -46,7 +66,7 @@ A sheet that is open while the layout changes closes or starts over.
 
 - The sidebar is `SessionsScreen` with `openBeside`: rows with no card, the open session or draft marked (`openKey`, `openDraft`), Snoozed and Archive pushed inside it, and the search always shown under the title.
 - Its foot (`SidebarFoot`) opens Projects, Remote Hosts and Settings beside the list, and a second tap goes back to the conversation.
-  The round button is New session, or Add Remote Host while Remote Hosts is open, as in the tabs.
+  The round button is New session, or Add Remote Host while Remote Hosts is open.
 - Under 750 pt of width the sidebar comes over the conversation and leaves when something is chosen.
 - While the sidebar is out of sight, a chat's bar says how many other sessions need the person (`WaitingBeside`), and a tap on it opens the sidebar.
   Its value is set on the split view: set inside the detail column, it does not reach a pushed chat.
@@ -70,8 +90,7 @@ Then the header (a 64 pt tile, the name, a dot for how the server stands, the se
 Its only request that changes anything is Check again, which asks the server to measure (`ProjectRefsModel.checkAgain`, as the Mac's); opening the page only reads the figures the server has.
 The data is `ProjectsModel` of the project's server, the same one the picker holds and follows (`NewSessionPicker.projectsModel(for:)`), so the phone has one for each server and no second model; the list stops following the servers' notices when the tab goes.
 Left for the Mac for now: Reveal in Finder, Actions, Clean up, Fleet watching, Remove from Carrier, the tag editor and every edit of a New sessions setting.
-Settings (`SettingsScreen`) holds the Security group and nothing else; its title and search button are those of the other tabs, and a search that matches no word of the group says so.
-The Remote Hosts tab has an empty top bar.
+Settings (`SettingsList`) has the Mac's pages that mean something on the device, the Security group and the app's version at the end; its title and search button are those of the tabs, and a search that matches nothing says so.
 
 ## Remote Hosts
 
@@ -81,10 +100,10 @@ The WebSocket does not survive the background: the app calls `HostConnections.fo
 Coming back, each host's old connection is replaced and not reused; how a socket that died unseen is found otherwise is in [the Mac's sessions](../macos/sessions.md#how-the-app-reads-the-sessions-service).
 Screens read each connection's own state and `updates()` and never the transport, so what brings a change (the WebSocket now, a push later) can change without them.
 
-The Remote Hosts tab (`Servers/`, `ServersView`) has the title on the tab's title row (`screenTitle`, as Sessions) and no line under it.
+On an iPhone the hosts are in [the side menu](#the-side-menu); on a wide screen they are a page beside the sidebar (`Servers/`, `ServersView`), with the title on the title row (`screenTitle`, as Sessions) and no line under it.
 It lists every host with its tile (`ServerTile`: the icon in the color the person gave it, a dot for the state), name and then address and version, or what is wrong (in orange only when the person has to act, else grey).
 While a host does not answer, needs a token or needs an update, those are a "Needs attention" group on top and the rest "Connected"; with none there are no headers.
-A pull looks at every host again, a swipe from the left reconnects one, a swipe from the right removes it after a confirmation, and the app's version is at the end; a host is added with the tab bar's round button: the onboarding's connect step (`OnboardingView(adding:)`) as a full view, with its address, token and no-answer screens, a close button and no dots, closing once the host is added.
+A pull looks at every host again, a swipe from the left reconnects one, a swipe from the right removes it after a confirmation; a host is added with the sidebar's round button: the onboarding's connect step (`OnboardingView(adding:)`) as a full view, with its address, token and no-answer screens, a close button and no dots, closing once the host is added.
 The state is `CarrierCore`'s `ServerStanding` (the connection's reach, which says "needs an update" for a hello on another protocol, `HostConnection.answeredAt` for "Not answering · 2 min ago").
 
 A host opens `ServerPage`, which keeps color for what needs the person.
@@ -131,8 +150,8 @@ A host that wants a token (401, for example a rotated one) shows `TokenCard` on 
 A host that blocked this device (403) says so on its page, in the sessions list and in onboarding, with what to press on the host, and never asks for a token.
 A server on a protocol the app does not speak shows `VersionNeededCard` (which side to update, and the command for the server) and is not talked to beyond its hello.
 `ServiceConnection.open` refuses a hello whose protocol `protocolMatch` rejects before anything is asked, so the connection's reach is `HostReach.differentVersion` (`HostConnection.versionCheck`) with no `/info` look and no extra round trip when the app comes back.
-The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the Remote Hosts tab, a host's page) and fills in the versions.
-The Security group (`SecurityGroup`: Require Face ID and After, with a line under) is the Settings tab's; turning Require Face ID off asks for Face ID first.
+The reader asks again at its back-off, so an updated server is found by itself, and Reconnect asks at once; the `/info` read stays where a person acts (onboarding, the hosts, a host's page) and fills in the versions.
+The Security group (`SecurityGroup`: Require Face ID and After, with a line under) is in Settings; turning Require Face ID off asks for Face ID first.
 
 ## Settings
 

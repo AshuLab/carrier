@@ -1,6 +1,6 @@
 import XCTest
 
-/// The Remote Hosts tab (`docs/ios/servers.md`, Remote Hosts): the list with the ones that need something on top, a host's page and its groups, what Edit host refuses and Network. Walked on the fixture servers
+/// The side menu and the hosts (`docs/ios/servers.md`): how it opens and closes, what it opens, a host's page and its groups, what Edit host refuses and Network. Walked on the fixture servers
 /// (`--fixture-open`). How to run it is in `ios/AGENTS.md` (UI tests).
 @MainActor final class RemoteHostsTests: XCTestCase {
     private var app = XCUIApplication()
@@ -20,28 +20,96 @@ import XCTest
         return element.exists
     }
 
-    /// The round button never becomes the selected tab, so what it opens is on screen at once: the onboarding's connect step, which closes back to the list.
-    func testTheRoundButtonOpensTheConnectStepAndClosingItReturnsToTheList() {
-        launch(["--fixture-tab", "servers"])
-        let add = app.buttons["Add Remote Host"].firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 20))
-        add.tap()
+    private var menuButton: XCUIElement { app.buttons["Menu"].firstMatch }
+    private var closeMenu: XCUIElement { app.buttons["Close the menu"].firstMatch }
+
+    /// Drags as a finger does, in points from the left of the screen.
+    private func drag(from start: CGFloat, to end: CGFloat, y: CGFloat = 0.5, slowly: Bool = true) {
+        let corner = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: y))
+        corner.withOffset(CGVector(dx: start, dy: 0)).press(forDuration: 0.05, thenDragTo: corner.withOffset(CGVector(dx: end, dy: 0)), withVelocity: slowly ? .slow : .fast, thenHoldForDuration: slowly ? 0.2 : 0)
+    }
+
+    private func isOpen(_ open: Bool, _ why: String) {
+        XCTAssertTrue(closeMenu.waitForExistence(timeout: open ? 5 : 1) == open || (open == false && closeMenu.waitForNonExistence(timeout: 3)), why)
+        Thread.sleep(forTimeInterval: 0.5)
+    }
+
+    func testTheMenuOpensWithItsButtonAndAddsAHost() {
+        launch(["--fixture-tab", "sessions"])
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 20))
+        keep("closed")
+        menuButton.tap()
+        isOpen(true, "the button opens it")
+        XCTAssertTrue(element("Mac Studio").isHittable)
+        XCTAssertTrue(element("connected").exists, "how many hosts are connected")
+        keep("menu")
+        app.buttons["Add Remote Host"].tap()
         XCTAssertTrue(app.buttons["Scan code"].waitForExistence(timeout: 5))
         app.buttons["Type the address instead"].tap()
         XCTAssertTrue(app.staticTexts["Type the address your host shows."].waitForExistence(timeout: 5))
         app.buttons["Back"].firstMatch.tap()
         app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Remote Hosts"].waitForExistence(timeout: 5))
+        isOpen(true, "back on the menu")
+        closeMenu.tap()
+        isOpen(false, "a tap on the page closes it")
+        XCTAssertTrue(menuButton.isHittable)
     }
 
-    func testTheListPutsWhatNeedsAttentionFirst() {
-        launch(["--fixture-tab", "servers"])
-        XCTAssertTrue(app.staticTexts["Remote Hosts"].waitForExistence(timeout: 20), "the title")
-        let attention = element("Needs attention"), connected = element("Connected, 2")
-        XCTAssertTrue(attention.waitForExistence(timeout: 20))
-        XCTAssertTrue(connected.waitForExistence(timeout: 20))
-        XCTAssertLessThan(attention.frame.minY, connected.frame.minY)
-        XCTAssertLessThan(element("build-box").frame.minY, element("Mac Studio").frame.minY)
+    func testADragFromTheEdgeOpensTheMenuAndARowsSwipeStillPins() {
+        launch(["--fixture-tab", "sessions"])
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 1.5)
+        drag(from: 4, to: 290)
+        isOpen(true, "a drag from the edge")
+        drag(from: 340, to: 60)
+        isOpen(false, "a drag back")
+        drag(from: 4, to: 70)
+        isOpen(false, "a short slow one returns")
+        drag(from: 4, to: 150, slowly: false)
+        isOpen(true, "a quick one opens")
+        drag(from: 340, to: 200, slowly: false)
+        isOpen(false, "a quick one closes")
+        drag(from: 90, to: 330)
+        isOpen(false, "a row's swipe is the row's")
+        XCTAssertTrue(app.buttons["Pin"].exists || app.buttons["Unpin"].exists || element("Pinned").exists, "the row's own action")
+        app.swipeUp()
+        isOpen(false, "a scroll")
+    }
+
+    func testAHostAndSettingsOpenOverTheTabAndGoBackToIt() {
+        launch(["--fixture-tab", "projects"])
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 20))
+        menuButton.tap()
+        isOpen(true, "the menu")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mac Studio'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 5))
+        isOpen(false, "the menu left")
+        XCTAssertFalse(menuButton.exists, "a pushed page has no menu")
+        drag(from: 2, to: 320)
+        XCTAssertTrue(app.staticTexts["Projects"].firstMatch.waitForExistence(timeout: 5), "its left edge goes back")
+        isOpen(false, "and not to the menu")
+        menuButton.tap()
+        isOpen(true, "the menu again")
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(menuButton.waitForExistence(timeout: 1))
+        keep("settings")
+        XCTAssertTrue(scrolled(to: element("Carrier 0")) || element("iOS").exists, "the app's version")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(menuButton.waitForExistence(timeout: 5))
+    }
+
+    func testTheMenuSaysWhatIsWrongAndALongPressRemovesAHost() {
+        launch(["--fixture-tab", "servers", "--fixture-older"])
+        XCTAssertTrue(closeMenu.waitForExistence(timeout: 20))
+        isOpen(true, "opened by the launch argument")
+        XCTAssertTrue(app.buttons["Try again"].waitForExistence(timeout: 20), "a host that does not answer")
+        keep("something wrong")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'build-box'")).firstMatch.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Reconnect"].waitForExistence(timeout: 5))
+        keep("long press")
+        app.buttons["Remove Remote Host"].firstMatch.tap()
+        XCTAssertTrue(element("Remove build-box?").waitForExistence(timeout: 5))
     }
 
     /// What is chosen for the calls, inside Edit host, is the host's: it is there after the page closes, with nothing to save.

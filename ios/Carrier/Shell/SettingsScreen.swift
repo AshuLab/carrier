@@ -2,48 +2,80 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A page of the Settings tab, and the row of it a search chose.
+/// A page of Settings, and the row of it a search chose.
 struct SettingsRoute: Hashable {
     let page: SettingsPage
     var anchor: String?
 }
 
-/// The Settings tab: what belongs to this iPhone and not to a server. The Mac's own pages that mean something here, Face ID, and a search over their rows.
+/// Settings, pushed over a tab from the side menu.
+struct SettingsHome: Hashable {}
+
+/// Settings on a wide screen, beside the sidebar.
 struct SettingsScreen: View {
     let servers: PhoneServers
-    /// For the chat of a new session started from this tab.
+    /// For the chat of a new session started from here.
     let list: SessionsList
     @Binding var path: NavigationPath
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            SettingsList(servers: servers).settingsDestinations(servers: servers).chatDestinations(servers: servers, list: list)
+        }
+        .opensChats($path)
+    }
+}
+
+extension View {
+    /// Settings and its pages, for the root of a stack.
+    func settingsDestinations(servers: PhoneServers) -> some View {
+        navigationDestination(for: SettingsHome.self) { _ in SettingsList(servers: servers).environment(\.sideMenu, nil).toolbarVisibility(.hidden, for: .tabBar) }
+            .navigationDestination(for: SettingsRoute.self) { SettingsPageScreen(route: $0, servers: servers).toolbarVisibility(.hidden, for: .tabBar) }
+            .navigationDestination(for: SettingsChoice.self) { SettingsChoiceScreen(choice: $0).toolbarVisibility(.hidden, for: .tabBar) }
+            .navigationDestination(for: CodeShowcase.Route.self) { _ in CodeShowcase().toolbarVisibility(.hidden, for: .tabBar) }
+            .navigationDestination(for: FeedShowcase.Route.self) { _ in FeedShowcase().toolbarVisibility(.hidden, for: .tabBar) }
+    }
+}
+
+/// What belongs to this device and not to a server: the Mac's own pages that mean something here, Face ID, a search over their rows, and the app's version.
+struct SettingsList: View {
+    let servers: PhoneServers
+    @Environment(\.shell) private var shell
     @State private var query = ""
     @AppStorage(Preference.appearanceTheme) private var theme
 
     private var searching: Bool { query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ThemedList {
-                if searching {
-                    results
-                } else {
+        ThemedList {
+            if searching {
+                results
+            } else {
+                Section {
+                    link(.appearance, .purple, value: theme.title())
+                    link(.chat, .blue)
+                    link(.sidebar, .orange, icon: .inbox)
+                    link(.general, .gray)
+                }
+                SecurityGroup()
+                Section { link(.about, .gray) }
+                if servers.fixtureMode {
                     Section {
-                        link(.appearance, .purple, value: theme.title())
-                        link(.chat, .blue)
-                        link(.sidebar, .orange, icon: .inbox)
-                        link(.general, .gray)
+                        NavigationLink("Showcase (fixture mode)") { Showcase().toolbarVisibility(.hidden, for: .tabBar) }
+                        NavigationLink("Code and diffs (fixture mode)", value: CodeShowcase.Route())
+                        NavigationLink("The feed's work (fixture mode)", value: FeedShowcase.Route())
+                        Button("A call (fixture mode)") { shell.call(nil) }
                     }
-                    SecurityGroup()
-                    Section { link(.about, .gray) }
+                }
+                Section {} footer: {
+                    Text(AppVersion.line()).scaledFont(12).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.top, Tokens.Space.s8)
                 }
             }
-            .listStyle(.insetGrouped)
-            .screenTitle(Copy.phoneSettingsTitle())
-            .searchable(text: $query, placement: .toolbar, prompt: Copy.phoneSettingsSearch())
-            .searchMinimized()
-            .navigationDestination(for: SettingsRoute.self) { SettingsPageScreen(route: $0, servers: servers) }
-            .navigationDestination(for: SettingsChoice.self) { SettingsChoiceScreen(choice: $0) }
-            .chatDestinations(servers: servers, list: list)
         }
-        .opensChats($path)
+        .listStyle(.insetGrouped)
+        .screenTitle(Copy.phoneSettingsTitle())
+        .searchable(text: $query, placement: .toolbar, prompt: Copy.phoneSettingsSearch())
+        .searchMinimized()
     }
 
     @ViewBuilder private var results: some View {

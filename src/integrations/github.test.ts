@@ -185,7 +185,7 @@ describe('claims', () => {
   test('lists the host of each claim, null for what is not one, and leaves out a ref that is not an issue', async () => {
     const messages = ['{"v":1,"host":"a"}\n', 'hello', '{"v":2,"host":"a"}', '{"v":1,"host":""}', '{"v":1,"host":"a","x":1}'];
     const { github, calls } = setup([
-      { match: 'matching-refs/carrier/claims/', ...ok([...messages.map((_, i) => ref(i + 1, i + 1)), ref(6, 6, 'blob'), ref('x', 7), ref('8/a', 8), ref('09', 9)]) },
+      { match: 'matching-refs/carrier/claims/', ...ok([...messages.map((_, i) => ref(i + 1, i + 1)), ref(6, 6, 'blob'), ref('x', 7), ref('8/a', 8), ref('09', 9), ref(0, 10)]) },
       ...messages.map((message, i) => commit(i + 1, message)),
     ]);
     const expected = new Map([[1, 'a'], [2, null], [3, null], [4, null], [5, null], [6, null]]);

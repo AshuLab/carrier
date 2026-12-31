@@ -44,6 +44,12 @@ The lane worktrees of a parallel batch go where the Worktrees line of the repo's
 - The App must be installed on the account or org that owns the repo. Forge picks the installation from the owner of the repo it is run in; Carrier does that for you.
 - Your own `gh` login can be either role, or both: if you cannot get a second identity (an organization whose owner will not install a bot), give the same one to both in `carrier init` (or `--author-profile gh --reviewer-profile gh`). The epic is then shared: what the roles publish is signed with the role, and both act with everything that login's token can do, the reviewer included. It needs `gh auth login`.
 
+## Write access for claims
+
+The identity Carrier writes with (`orchestratorProfile` in `engine.json`) needs write access to the repository's contents, because it claims each issue it takes with a git ref there.
+For a bot that is the Contents permission of its GitHub App set to "Read and write", approved on the installation.
+`carrier doctor` proves it by writing a test claim, `refs/carrier/claims/0`, and deleting it.
+
 ## Antigravity (`agy`) as a harness
 
 Only if you use it as the author or the reviewer. It must be installed and logged in, and the Solve skills (`ship`, `code-review`, `code-post`) must be visible to it **globally**, not through a file inside your repo: a `~/.gemini/config/skills.json` with an entry whose `path` is the Solve plugin's `skills/` folder. That setup was only tested at project level (see [the spike](research/antigravity.md)); check it with a throwaway epic first.
@@ -58,4 +64,4 @@ The agents run on your machine with your permissions ([ADR 0004](adr/agents/0004
 carrier doctor
 ```
 
-It tells you if a tool is missing, if an identity cannot get a token for a repo, or if the repo is not reachable.
+It tells you if a tool is missing, if an identity cannot get a token for a repo, if the repo is not reachable, or if Carrier cannot write its claims there.

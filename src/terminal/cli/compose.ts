@@ -215,6 +215,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
         throw error;
       }
     });
+  const totalChanges = db.$client.prepare('select total_changes()').pluck();
   const cards = cardsMemo(() => deps.clock.now());
   const controls = {
     poll: () => engine.pollNow(),
@@ -240,7 +241,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
   // Before the recovery: the snapshot and the read requests only read SQLite, and a check or a resume asked meanwhile shares the start's recovery.
   // Until then the snapshot has no next check, which the app and the panel show as starting.
   try {
-    stopControl = (await startControlServer({ stateDir: places.state, snapshot, startedAt, controls, stop: shutdown })).close;
+    stopControl = (await startControlServer({ stateDir: places.state, snapshot, revision: () => totalChanges.get() as number, startedAt, controls, stop: shutdown })).close;
     await engine.start();
   } catch (error) {
     await engine.shutdown(); // recovery may have launched agents already

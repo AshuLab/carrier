@@ -70,9 +70,14 @@ extension FixtureServer {
                 // this thread lives as long as the connection, so each request frees what it autoreleases (the JSON of the request)
                 let sent = autoreleasepool { send(sessions ? sessionsReply(to: Data(line), on: fd) : reply(to: Data(line)), to: fd) }
                 guard sent else { return }
-                if sessions { announceAfter(Data(line)) }
+                if sessions { announceAfter(Data(line)) } else if let request = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any], request["cmd"] as? String == "subscribe" { live.subscribeEngine(fd) }
             }
         }
+    }
+
+    /// Tells the subscribed connections of the engine's socket that something changed, as the engine does.
+    func announceEngine() {
+        for fd in live.listeningToEngine { _ = send(Self.line(#"{"event":"changed","topic":"engine"}"#), to: fd) }
     }
 
     /// What the engine's socket was asked so far, by request name, and how many connections it accepted.

@@ -52,13 +52,14 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('stopWhenFinished') }),
   z.strictObject({ id, cmd: z.literal('keepRunning') }),
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
+  z.strictObject({ id, cmd: z.literal('subscribe') }),
 ]);
 export type EngineRequest = z.infer<typeof request>;
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. `claims` is no request: the engine leaves alone an issue another host has claimed. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'refreshEpic' | 'stopWhenFinished' | 'recoverEpic' | 'dismissEpic' | 'reload' | 'claims';
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'resumeWithAnswer' | 'waitForQuota' | 'refreshEpic' | 'stopWhenFinished' | 'recoverEpic' | 'dismissEpic' | 'reload' | 'claims' | 'subscribe';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'refreshEpic', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload', 'claims'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'refreshEpic', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload', 'claims', 'subscribe'];
 
 
 /** What the socket does for the client: the same controls the interactive panel's keys use. */
@@ -111,7 +112,7 @@ function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | '
 }
 
 /** The reply to one line; a promise for the requests that wait on GitHub. */
-function answer(line: string, snapshot: () => unknown, controls: Controls, stopAfterReply: () => void, stopNow: () => void): Reply | Promise<Reply> {
+function answer(line: string, snapshot: () => unknown, controls: Controls, stopAfterReply: () => void, stopNow: () => void, subscribe: () => void): Reply | Promise<Reply> {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -279,9 +280,60 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
       return refused(replyId, 'request.internal', 'internal error');
     }
   }
+  if (parsed.data.cmd === 'subscribe') {
+    subscribe();
+    return { id: parsed.data.id, ok: true };
+  }
   if (parsed.data.cmd !== 'stop') return control(parsed.data, controls);
   stopAfterReply();
   return { id: parsed.data.id, ok: true };
+}
+
+/**
+ * Tells the subscribed connections that something changed, with no data: the client then reads what it shows (ADR 0076).
+ * While someone is subscribed the engine's own state is compared once every `everyMs`, so no place that changes it has to say so, and a burst is one notice.
+ * `state` is what the snapshot says and `revision` a number that rises with each write to SQLite, for what only the other replies show.
+ */
+function changeNotices(state: () => { now?: number }, revision: () => number, everyMs: number) {
+  const listeners = new Set<() => void>();
+  let timer: NodeJS.Timeout | undefined;
+  let last: string | undefined;
+  let failing = false;
+  const read = () => {
+    try {
+      const current = state();
+      const read = JSON.stringify([revision(), current], (_key, value) => (value === current.now ? undefined : value)); // the clock is no change, wherever the snapshot puts it
+      failing = false;
+      return read;
+    } catch (error) {
+      if (failing === false) log.error('the state could not be compared for the change notices', error);
+      failing = true;
+      return last;
+    }
+  };
+  const look = () => {
+    const now = read();
+    if (now === last) return;
+    last = now;
+    for (const tell of listeners) tell();
+  };
+  const remove = (tell: () => void) => {
+    listeners.delete(tell);
+    if (listeners.size > 0) return;
+    clearInterval(timer);
+    timer = undefined;
+  };
+  return {
+    add: (tell: () => void) => {
+      listeners.add(tell);
+      if (timer) return;
+      last = read();
+      timer = setInterval(look, everyMs);
+      timer.unref();
+    },
+    remove,
+    close: () => clearInterval(timer),
+  };
 }
 
 /**
@@ -289,7 +341,7 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
  * must hold the instance lock: that is what makes any socket file already there a leftover of a crash, safe to replace.
  * A path that does not fit, or a socket that cannot open, is logged and Carrier goes on without it. `close()` is synchronous and removes the file.
  */
-export async function startControlServer({ stateDir, snapshot, startedAt, controls, stop }: { stateDir: string; snapshot: () => unknown; startedAt: number; controls: Controls; stop: () => Promise<void> }): Promise<{ close: () => void }> {
+export async function startControlServer({ stateDir, snapshot, revision = () => 0, startedAt, controls, stop, noticeEveryMs = 1000 }: { stateDir: string; snapshot: () => unknown; revision?: () => number; startedAt: number; controls: Controls; stop: () => Promise<void>; noticeEveryMs?: number }): Promise<{ close: () => void }> {
   const path = controlSocketIn(stateDir);
   const { fits, bytes } = socketPathFits(path);
   if (fits === false) {
@@ -297,8 +349,9 @@ export async function startControlServer({ stateDir, snapshot, startedAt, contro
     return { close: () => {} };
   }
   const hello: EngineHello = { event: 'hello', protocol: protocolVersion, pid: process.pid, startedAt, version, capabilities };
+  const notices = changeNotices(snapshot as () => { now?: number }, revision, noticeEveryMs);
   try {
-    return await openLocalListener({
+    const listener = await openLocalListener({
       path,
       name: 'control',
       maxLineBytes: MAX_LINE_BYTES,
@@ -306,13 +359,28 @@ export async function startControlServer({ stateDir, snapshot, startedAt, contro
       connect: (connection) => {
         // replies leave in the order the requests came, also when one of them waits on GitHub: each request starts when it arrives
         let replies: Promise<void> = Promise.resolve();
+        let writing = false;
+        let missed = false;
+        // One notice at a time: a client that does not read piles up none, and learns of the last change when it reads again.
+        const tell = () => {
+          if (connection.destroyed) return;
+          if (writing) return void (missed = true);
+          writing = true;
+          connection.send({ event: 'changed', topic: 'engine' }, () => {
+            writing = false;
+            if (missed === false) return;
+            missed = false;
+            tell();
+          });
+        };
         return {
+          closed: () => notices.remove(tell),
           line: (line) => {
             // `stop`: the reply is flushed first, then the shared shutdown runs and ends with the connection closing
             let afterReply: (() => void) | undefined;
             const stopNow = () => void stop().catch((error) => log.error('stop failed', error));
             const stopAfterReply = () => void (afterReply = stopNow);
-            const reply = answer(line, snapshot, controls, stopAfterReply, stopNow);
+            const reply = answer(line, snapshot, controls, stopAfterReply, stopNow, () => notices.add(tell));
             replies = replies.then(async () => {
               const message = await reply;
               if (connection.destroyed === false) connection.send(message, afterReply);
@@ -321,6 +389,12 @@ export async function startControlServer({ stateDir, snapshot, startedAt, contro
         };
       },
     });
+    return {
+      close: () => {
+        notices.close();
+        listener.close();
+      },
+    };
   } catch (error) {
     log.error('control socket not opened', error);
     return { close: () => {} };

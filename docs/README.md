@@ -118,6 +118,7 @@ When a capture changes, draw the three again: open `assets/readme/devices.html#h
 - [session-drafts](specs/session-drafts.md): what is written and not sent is kept by the server and seen in the sidebar. Brief.
 - [session-fork](specs/session-fork.md): a session goes on from the end of an earlier turn as another one. Spec.
 - [sessions-across-hosts](specs/sessions-across-hosts.md): an agent lists the connected hosts and creates a session on one, the server owning the registry. Brief.
+- [one-claim-per-issue](specs/one-claim-per-issue.md): a host marks on GitHub each issue Fleet takes, so two hosts on one repository never take the same one. Spec.
 - [sessions-an-agent-can-reach](specs/sessions-an-agent-can-reach.md): an agent reads, creates and drives other sessions, and delegates to an account, all named with one `@` list. Spec, epic #1864.
 - [sessions-between-sessions](specs/sessions-between-sessions.md): three kinds of work between sessions (subagent, provider run, created session) drawn as one family of cards, `session_wait`, and one wake-up of the creator when a created session's first task ends. Spec, epic #1982.
 - [steer-mid-turn](specs/steer-mid-turn.md): a message goes into a running turn without stopping it. Spec, #2172.

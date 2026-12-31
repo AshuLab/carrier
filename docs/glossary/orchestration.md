@@ -165,3 +165,6 @@ _Avoid_: result (that is the caller result, which does not decide the route), ve
 
 **Envelope** - What an agent may decide alone while it prepares an issue; anything outside it is a person's call. Solve's `triage` fixes it and writes it in its comment.
 _Avoid_: permissions, scope.
+
+**Claim** (of an issue) - The mark on GitHub that says which host has an issue: the git ref `refs/carrier/claims/<issue>`, which only one host can create. The host keeps it until the epic is merged or cancelled.
+_Avoid_: lock (it does not expire or block anybody), assignee (Solve assigns the slices to an account, which several hosts can share), reservation (taking a slot inside one engine).

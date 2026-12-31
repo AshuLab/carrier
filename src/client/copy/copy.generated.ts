@@ -2861,17 +2861,38 @@ export function callsDeleteBusy(locale: string): string {
   }
 }
 
-export function callsDownloadTitle(locale: string): string {
+export function callsDownloadTitle(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Download the models of calls?";
-    case 'es': return "¿Descargar los modelos de las llamadas?";
+    case 'en': return pluralOf(locale, args.count, { "one": "Download the call model?", "other": "Download the call models?" });
+    case 'es': return pluralOf(locale, args.count, { "one": "¿Descargar el modelo para llamar?", "other": "¿Descargar los modelos para llamar?" });
   }
 }
 
-export function callsDownloadMessage(locale: string, args: { size: string; language: string }): string {
+export function callsDownloadOnce(locale: string, args: { language: string }): string {
   switch (languageOf(locale)) {
-    case 'en': return "Carrier listens and speaks on this Mac with models of its own: about " + args.size + ", downloaded once. The call is in " + args.language + ", which you can change in Settings › Calls › Voice and models. The text of what you say goes to the provider you choose in Settings › Calls, which can read your sessions and write to them when you ask.";
-    case 'es': return "Carrier escucha y habla en este Mac con modelos propios: unos " + args.size + ", que se descargan una sola vez. La llamada es en " + args.language + ", y se cambia en Ajustes › Llamadas › Voz y modelos. El texto de lo que dices va al proveedor que elijas en Ajustes › Llamadas, que puede leer tus sesiones y escribirles cuando se lo pidas.";
+    case 'en': return "For calls in " + args.language + ", one time only.";
+    case 'es': return "Para llamadas en " + args.language + ", una sola vez.";
+  }
+}
+
+export function callsDownloadHears(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "To hear you";
+    case 'es': return "Para escucharte";
+  }
+}
+
+export function callsDownloadSpeaks(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "To speak to you";
+    case 'es': return "Para hablarte";
+  }
+}
+
+export function callsDownloadPrivacy(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Your voice is processed on this Mac. Only the text goes to your AI provider, which can read your sessions and write to them when you ask.";
+    case 'es': return "Tu voz se procesa en este Mac. Solo el texto va a tu proveedor de IA, que puede leer tus sesiones y escribir en ellas cuando se lo pidas.";
   }
 }
 

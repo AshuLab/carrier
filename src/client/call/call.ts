@@ -1,11 +1,12 @@
 import { SILENCE } from '../audio/bands.ts';
 import { audioChoice } from '../audio/choices.ts';
+import { sizeWords } from '../audio/size.ts';
 import { store } from '../base/store.ts';
 import type { ConversationStore } from '../chat/conversation.ts';
 import type { PreferencesStore } from '../preferences/preferences.ts';
 import * as copy from '../copy/copy.generated.ts';
 import { activityOf } from '../sessions/activity.ts';
-import type { CallAudio, CallEngine, Heard } from './engine.ts';
+import type { CallAudio, CallEngine, Heard, MissingModel } from './engine.ts';
 import { callName } from './log.ts';
 import { liveCall, type LiveState } from './live.ts';
 import { callAgents, dial, lastCall, type CallHost } from './operator.ts';
@@ -30,6 +31,20 @@ export function phaseWords({ phase, problem, downloaded }: Pick<CallState, 'phas
   const words = { preparing: copy.callsPreparing, calling: copy.callsCalling, listening: copy.callsListening, hearing: copy.callsListening, thinking: copy.callsThinking, speaking: copy.callsSpeaking, muted: copy.callsMuted };
   return words[phase](locale);
 }
+/** What is asked before the models of a call are downloaded: each one with what it is for and its size. */
+export type DownloadQuestion = { title: string; once: string; models: { name: string; use: string; size: string }[]; privacy: string };
+export function downloadQuestion(missing: MissingModel[], language: string, locale: string): DownloadQuestion {
+  return {
+    title: copy.callsDownloadTitle(locale, { count: missing.length }),
+    once: copy.callsDownloadOnce(locale, { language: new Intl.DisplayNames(locale, { type: 'language' }).of(language) ?? language }),
+    models: missing.map(({ name, does, bytes }) => ({ name, use: does === 'hears' ? copy.callsDownloadHears(locale) : copy.callsDownloadSpeaks(locale), size: sizeWords(bytes, locale) })),
+    privacy: copy.callsDownloadPrivacy(locale),
+  };
+}
+/** The same as plain text, for a dialog of the system. */
+export const downloadWords = ({ title, once, models, privacy }: DownloadQuestion) =>
+  [title, [once, ...models.map(({ name, use, size }) => `• ${name} · ${use} · ${size}`)].join('\n'), privacy].join('\n\n');
+
 const off = { phase: 'off', muted: false, answeredAt: undefined, request: undefined, caption: undefined, problem: undefined, downloaded: undefined } satisfies CallState;
 
 type Parts = {
@@ -87,17 +102,17 @@ export function callStore({ host, preferences, locale, engine, isShown }: Parts)
     if (sessionId !== undefined && conversation !== undefined) settle(sessionId, conversation);
   };
 
-  const begin = async (mine: Call, engine: CallEngine, mayDownload: (megabytes: number) => Promise<boolean> | boolean) => {
+  const begin = async (mine: Call, engine: CallEngine, mayDownload: (question: DownloadQuestion) => Promise<boolean> | boolean) => {
     const isGone = () => call !== mine;
     const { 'call.provider': provider, 'call.model': model, 'call.voice': voice } = preferences.state();
     const agents = callAgents(host.catalog.state());
     const agent = agents.find(({ name }) => name === provider) ?? agents[0];
     if (agent === undefined) throw new NoAgent('no agent of this machine can take a call');
     const spoken = language();
-    const missing = await engine.missingMegabytes(spoken);
+    const missing = await engine.missing(spoken);
     if (isGone()) return;
-    if (missing > 0) {
-      const isAgreed = await mayDownload(missing);
+    if (missing.length > 0) {
+      const isAgreed = await mayDownload(downloadQuestion(missing, spoken, locale));
       if (isGone()) return;
       if (isAgreed === false) return end();
       await engine.ready(spoken, (downloaded) => isGone() || set({ downloaded })); // nothing is opened while a download lasts
@@ -135,9 +150,6 @@ export function callStore({ host, preferences, locale, engine, isShown }: Parts)
     /** Whether there can be calls here. */
     isAvailable: engine !== undefined,
     language,
-    /** What is asked before the models of a call are downloaded. */
-    downloadWords: (megabytes: number) =>
-      `${copy.callsDownloadTitle(locale)}\n\n${copy.callsDownloadMessage(locale, { size: `${megabytes} MB`, language: new Intl.DisplayNames(locale, { type: 'language' }).of(language()) ?? language() })}`,
     /** Calls with what the Calls page of Settings says. */
     start: async (mayDownload: Parameters<typeof begin>[2]) => {
       if (engine === undefined || call !== undefined) return;

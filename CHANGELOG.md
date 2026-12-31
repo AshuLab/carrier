@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The line under an answer no longer moves when you send a message: Fork stays in its place, dimmed while the agent works.
 - In an open card of the agent's work, a new step pushes the card's edge as it comes in, on the Mac and in a subagent's view on the iPhone and iPad.
 - The clock of the agent's work no longer starts at thousands of days for a moment after you send a message, on the Mac, iPhone and iPad.
+- The question before a call downloads its models is clearer, on the Mac, on the web and in the desktop app: it names each model with what it is for and its size, and says apart where what you say goes.
 - In the Mac app, "Thinking" turns into the finished work smoothly: the glow fades, the words roll and a tick shows for a moment, and it is no longer replaced at once.
 
 ## [0.46.0] - 2026-12-29

@@ -72,7 +72,7 @@ A piece only puts those together: what shadcn has (a button, a radio, a table, a
 | `chipLook` | Code and links among the words of a chat | A state or a tag (`Badge`) |
 | `CodeText` | Code and output, with the wrap and line numbers of Settings | |
 | `CopyLine`, `QrCode` | Something to take to another device | |
-| `useAsk` | A question that stops the person before something is lost; `other` offers a second way to do it | |
+| `useAsk` | A question that stops the person before something is lost; `other` offers a second way to do it, and `more` draws what words alone do not say well (a list) under the detail, in a wider dialog | |
 
 - `FoldCard` has its slots always in the same order: mark, title, accessory, summary, and at the right alert, time and chevron.
   A button of its own goes in `action`, outside what folds, and what must be seen while it is folded goes in `footer`.

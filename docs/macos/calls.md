@@ -126,7 +126,7 @@ On 31 sentences read by the system's voices, clean and with noise, both wrote ea
 They got the same words wrong in English (4%); in Spanish with noise Ultra got 19% wrong and TDT v3 23%.
 That is a small sample of made voices, so it says which is safer with noise and not how well either hears a person.
 
-Calling downloads what is missing after asking (`mayDownload`); the pointer over Call only loads what is on disk.
+Calling downloads what is missing after asking (`mayDownload`), in an alert that lists only the models it lacks, each with what it is for and its size (`callDownloadAlert`); the pointer over Call only loads what is on disk.
 The trash of a model deletes its files after asking, and says how much it frees; not during a call or while a model loads.
 The one in use can be deleted: the next call that needs it asks to download it again.
 A model that hears goes from dictation too, and the one dictation uses can only be deleted after dictation uses another.

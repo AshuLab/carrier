@@ -114,13 +114,21 @@ private struct SessionContextMenu: ViewModifier {
 @MainActor func ask(_ question: Question) -> Bool { ask(question, destructive: true) }
 
 /// The same, with the second button drawn as destructive only when `destructive` is true: a question that starts something does not warn.
-@MainActor func ask(_ question: Question, destructive: Bool) -> Bool {
+@MainActor func ask(_ question: Question, destructive: Bool) -> Bool { confirms(alert(of: question, destructive: destructive)) }
+
+/// The alert of a question: its first button, the default, does nothing.
+@MainActor func alert(of question: Question, destructive: Bool) -> NSAlert {
     let text = questionAlert(question)
     let alert = NSAlert()
     alert.messageText = text.title
     alert.informativeText = text.message ?? ""
     alert.addButton(withTitle: text.buttons[0])
     alert.addButton(withTitle: text.buttons[1]).hasDestructiveAction = destructive
+    return alert
+}
+
+/// Shows it; true when the person chose the second button.
+@MainActor func confirms(_ alert: NSAlert) -> Bool {
     NSApp.activate()
     return alert.runModal() == .alertSecondButtonReturn
 }

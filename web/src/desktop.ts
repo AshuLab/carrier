@@ -3,7 +3,7 @@ import { appMenus, type MenuAction } from './core/app-menu/app-menu.ts';
 import type { Command } from './core/app/commands.ts';
 import { REPOSITORY } from './core/app/repository.ts';
 import type { CommandBus } from './core/app/command-bus.ts';
-import type { Calls } from '../../src/client/call/call.ts';
+import { downloadWords, type Calls, type DownloadQuestion } from '../../src/client/call/call.ts';
 import { chosenHosts } from './core/app/host-choices.ts';
 import { LOCAL, type Hosts } from './core/app/hosts.ts';
 import type { Navigation } from './core/app/navigation.ts';
@@ -49,9 +49,9 @@ export function startDesktop(bridge: DesktopBridge, { bus, hosts, all, fleet, ep
     go();
   };
   const isInCall = () => calls.state().phase !== 'off';
-  const mayDownload = (megabytes: number) => {
+  const mayDownload = (question: DownloadQuestion) => {
     bridge.send({ do: 'show' });
-    return confirm(calls.downloadWords(megabytes));
+    return confirm(downloadWords(question));
   };
   const toggleCall = () => (isInCall() ? calls.hangUp() : void calls.start(mayDownload));
   const toggleMute = () => void (isInCall() && calls.setMuted(calls.state().muted === false));

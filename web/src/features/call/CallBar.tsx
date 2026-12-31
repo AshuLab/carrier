@@ -3,8 +3,9 @@ import { useSyncExternalStore } from 'react';
 import { MessagesSquareIcon, SettingsIcon } from '@/components/icons';
 import { useAsk } from '@/components/Ask';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
-import type { Calls } from '../../../../src/client/call/call.ts';
+import type { Calls, DownloadQuestion } from '../../../../src/client/call/call.ts';
 import * as copy from '../../../../src/client/copy/copy.generated.ts';
+import { CallDownloads } from './CallDownloads.tsx';
 import { CallFace } from './CallFace.tsx';
 import { CallRequest } from './CallRequest.tsx';
 
@@ -14,10 +15,8 @@ const locale = navigator.language;
 export function CallBar({ calls, open, openSettings }: { calls: Calls; open(sessionId: string): void; openSettings(): void }) {
   const { phase, request } = useSyncExternalStore(calls.subscribe, calls.state);
   const ask = useAsk();
-  const mayDownload = async (megabytes: number) => {
-    const [title, detail] = calls.downloadWords(megabytes).split('\n\n');
-    return (await ask({ title: title!, detail, action: copy.callsDownloadConfirm(locale) })) !== undefined;
-  };
+  const mayDownload = async (question: DownloadQuestion) =>
+    (await ask({ title: question.title, detail: question.once, more: <CallDownloads {...question} />, action: copy.callsDownloadConfirm(locale) })) !== undefined;
   const see = () => {
     const sessionId = calls.sessionId();
     if (sessionId !== undefined) open(sessionId);

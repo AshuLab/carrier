@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import type { FakeConversation } from '../../src/sessions/fake.ts';
-import { callStore } from '../../src/client/call/call.ts';
+import { callStore, downloadWords } from '../../src/client/call/call.ts';
 import { SILENCE } from '../../src/client/audio/bands.ts';
-import type { CallEngine, Heard } from '../../src/client/call/engine.ts';
+import type { CallEngine, Heard, MissingModel } from '../../src/client/call/engine.ts';
 import { callLog } from '../../src/client/call/log.ts';
 import { conversationStore } from '../../src/client/chat/conversation.ts';
 import { preferencesStore } from '../../src/client/preferences/preferences.ts';
@@ -10,13 +10,13 @@ import { sessionsStore } from '../../src/client/sessions/sessions.ts';
 import { conversation, ends, eventually } from './carrier.fixture.ts';
 
 /** Ears and a voice with no sound: what is said is a list, and a sentence lasts until the test ends it. */
-function silentEngine({ missing = 0 } = {}) {
+function silentEngine({ missing = [] as MissingModel[] } = {}) {
   let ears!: Heard;
   let soundsSince: number | undefined;
   const said: string[] = [];
   const done: string[] = [];
   const engine: CallEngine = {
-    missingMegabytes: async () => missing,
+    missing: async () => missing,
     ready: async () => void done.push('ready'),
     open: async (_how, heard) => {
       ears = heard;
@@ -125,8 +125,13 @@ test('a download that is not wanted starts nothing, and an engine that fails say
   sessions.start();
   const parts = { host: { connection: all.host, sessions, catalog: all.catalog }, preferences: preferencesStore({ getItem: () => null, setItem: () => {} }), locale: 'en', isShown: () => false };
   const before = all.claude.opened.length;
-  const calls = callStore({ ...parts, engine: silentEngine({ missing: 700 }).engine });
-  await calls.start((megabytes) => megabytes < 700);
+  const calls = callStore({ ...parts, engine: silentEngine({ missing: [{ name: 'Ears', does: 'hears', bytes: 631_200_000 }, { name: 'Voice', does: 'speaks', bytes: 90_000_000 }] }).engine });
+  let asked = '';
+  await calls.start((question) => {
+    asked = downloadWords(question);
+    return false;
+  });
+  expect(asked).toMatch(/^Download the call models\?\n\nFor calls in \w+, one time only\.\n• Ears · To hear you · 631 MB\n• Voice · To speak to you · 90 MB\n\nYour voice /);
   expect(calls.state().phase).toBe('off');
   expect(all.claude.opened).toHaveLength(before);
 

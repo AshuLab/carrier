@@ -1725,12 +1725,24 @@ public enum Copy {
         String(localized: "callsDeleteBusy", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsDownloadTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsDownloadTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsDownloadTitle(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDownloadTitle \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func callsDownloadMessage(size: String, language: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "callsDownloadMessage \(size) \(language)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func callsDownloadOnce(language: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDownloadOnce \(language)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDownloadHears(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDownloadHears", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDownloadSpeaks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDownloadSpeaks", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func callsDownloadPrivacy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "callsDownloadPrivacy", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func callsDownloadConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {

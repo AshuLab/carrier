@@ -209,7 +209,7 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
         do {
             let loaded = try await load.value
             let took = loadBegan[choice].map { Date().timeIntervalSince($0) } ?? 0
-            try Data(String(format: "%.1f", took).utf8).write(to: Self.mark(choice))
+            try Self.write(took, to: Self.mark(choice))
             // another one was chosen meanwhile
             states[choice] = voice?.choice == choice ? .ready : nil
             return loaded
@@ -244,6 +244,12 @@ func callLog(_ what: String) { FileHandle.standardError.write(Data("carrier: cal
     /// Whether it is on disk: the core says so for its own, which others download and delete too.
     private static func there(_ choice: CallVoice.Choice) -> Bool {
         choice.model == .supertonic ? AudioCatalog.isThere(AudioCatalog.speakingID, hears: false, in: audioModelsRoot()) : exists(mark(choice))
+    }
+
+    /// Its folder may not be there yet: Supertonic downloads into the audio core's, and only the others make this one.
+    nonisolated static func write(_ took: Double, to mark: URL) throws {
+        try FileManager.default.createDirectory(at: mark.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(String(format: "%.1f", took).utf8).write(to: mark)
     }
 
     /// Written when a model has loaded, with the seconds it took, so one half downloaded is not taken for a whole one.

@@ -122,11 +122,17 @@ final class FeedListView: NSScrollView {
         let known = Set(geometry.ids)
         let changed = new.filter { entries[$0.id] != $0 }
         guard first || changed.isEmpty == false || ids != geometry.ids else { return }
+        let run = runAfterThinking(in: new)
         entries = Dictionary(new.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        let height = geometry.height(of: FeedItem.thinkingId)
         geometry.set(ids: ids)
+        if let run {
+            hosts[run] = hosts.removeValue(forKey: FeedItem.thinkingId)
+            geometry.measure([run: height])
+        }
         gone.forEach(drop)
         arranging = true
-        for entry in changed where known.contains(entry.id) {
+        for entry in changed where known.contains(entry.id) || entry.id == run {
             if let host = hosts[entry.id] {
                 host.show(entry)
                 host.layoutSubtreeIfNeeded()
@@ -147,6 +153,14 @@ final class FeedListView: NSScrollView {
         if first { report.placed() }
     }
 
+    /// The run that takes the place of the card of the agent thinking: it goes on in that card's view, which so sees its work go on or end, and not in a new one that never saw it begin.
+    private func runAfterThinking(in new: [FeedEntry]) -> String? {
+        guard hosts[FeedItem.thinkingId] != nil, let at = geometry.index(of: FeedItem.thinkingId), at > 0, new.contains(where: \.isThinking) == false,
+              let above = new.firstIndex(where: { $0.id == geometry.ids[at - 1] }), above + 1 < new.count else { return nil }
+        let next = new[above + 1]
+        return next.isWork && geometry.index(of: next.id) == nil ? next.id : nil
+    }
+
     func drop(_ id: String) {
         grew[id] = nil
         hosts.removeValue(forKey: id)?.removeFromSuperview()
@@ -155,7 +169,7 @@ final class FeedListView: NSScrollView {
     private func host(_ id: String) -> FeedRowHost? {
         if let host = hosts[id] { return host }
         guard let entry = entries[id] else { return nil }
-        let host = FeedRowHost(rootView: FeedHostedRow(entry: entry, surroundings: surroundings) { [weak self] height in self?.measured(id, height) })
+        let host = FeedRowHost(rootView: FeedHostedRow(entry: entry, surroundings: surroundings) { [weak self] row, height in self?.measured(row, height) })
         hosts[id] = host
         host.frame = CGRect(x: 0, y: geometry.top(of: id) ?? 0, width: contentView.bounds.width, height: geometry.height(of: id))
         document.addSubview(host)

@@ -38,6 +38,8 @@ export const fixes = {
     text: `create ${labels.map((label) => `"${label}"`).join(', ')} in the repo (you named ${labels.length === 1 ? 'it' : 'them'} in labels): Solve creates only ${defaultLabels.epic} and ${defaultLabels.ready}`,
     params: { labels: labels.join(', '), count: labels.length, epic: defaultLabels.epic, ready: defaultLabels.ready },
   }),
+  claimAccess: (repo: string): CodedText => ({ code: 'doctor.fix.claimAccess', text: `give the identity write access to the contents of ${repo} (a bot: set Contents to "Read and write" in its App and approve it on the installation)`, params: { repo } }),
+  deleteClaim: (repo: string): CodedText => ({ code: 'doctor.fix.deleteClaim', text: `the test claim may be left: delete it from a clone of ${repo} with git push origin --delete refs/carrier/claims/0`, params: { repo } }),
   login(harness: 'claude' | 'codex' | 'agy', configDir: string | undefined): CodedText {
     if (harness === 'agy') return { code: 'doctor.fix.loginAgy', text: 'log in with: agy', params: {} };
     const command = harness === 'claude' ? 'claude /login' : 'codex login';

@@ -272,6 +272,8 @@ The session and its branch stay, and the next message brings a fresh folder back
 - **A repo shows as refused with `GitHub answered HTTP 404: Not Found`.** GitHub also answers 404 for a repo the token lost access to, so a 404 of the repo itself is never taken for a deleted issue.
   No epic of that repo is cancelled, the epics of the other repos are not touched, and Carrier tries the repo again at every check.
   Fix the name in `repos`, or give the orchestrator's identity access to the repo again (`carrier doctor` names the repo).
+- **`<identity> can claim issues in <repo>` fails or warns in `carrier doctor`.** A failure that says it cannot write claims means the identity of `orchestratorProfile` lacks write access to the repository's contents ([preparing a repo](preparing-a-repo.md#write-access-for-claims)).
+  A warning means GitHub did not answer, or the test claim could not be deleted: run it again, or delete it by hand with `git push origin --delete refs/carrier/claims/0`.
 - **An epic is not picked up.** It needs the `ready` label (`solve:ready` by default), the issue open, and a free slot (`maxConcurrentEpics`).
   A Solve older than 0.35.0 writes `solve:epic:ready`, which Carrier no longer reads by default: update Solve and run its setup again in the repo ([labels](configuration.md#labels)).
   Epics go first in, first out across all repos: by when they entered the queue (a resumed or requeued epic goes to the end of the line), asking GitHub for the oldest first.

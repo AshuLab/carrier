@@ -49,6 +49,7 @@ struct RootShell: View {
     }
 
     private struct MenuPage {
+        let id = UUID()
         /// `.servers` or `.settings`: its place on a wide screen.
         let place: PhoneTab
         let tab: PhoneTab
@@ -260,15 +261,16 @@ struct RootShell: View {
     /// The person went back from a page of the side menu: what it was over comes back.
     private func leftPage() {
         guard let page = over else { return }
-        over = nil
         let next = page.under ?? page.kept
-        guard next.isEmpty == false else { return }
+        guard next.isEmpty == false else { return over = nil }
         Task {
             // a stack drops what it is given while it still goes back
             try? await Task.sleep(for: .milliseconds(600))
-            guard wide == false, over == nil, tab == page.tab, stack(page.tab).wrappedValue.isEmpty else { return }
-            if page.under != nil { over = MenuPage(place: page.place, tab: page.tab, kept: page.kept) }
-            stack(page.tab).wrappedValue = next
+            // unfolded meanwhile, or another page opened
+            guard over?.id == page.id else { return }
+            let back = stack(page.tab)
+            over = page.under != nil && back.wrappedValue.isEmpty ? MenuPage(place: page.place, tab: page.tab, kept: page.kept) : nil
+            if back.wrappedValue.isEmpty { back.wrappedValue = next }
         }
     }
 

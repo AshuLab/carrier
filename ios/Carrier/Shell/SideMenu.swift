@@ -40,6 +40,7 @@ struct SideMenu<Menu: View, Page: View>: View {
                         if open {
                             Button { open = false } label: { Color.clear.contentShape(.rect) }
                                 .buttonStyle(.plain).ignoresSafeArea().accessibilityLabel(Copy.phoneMenuClose())
+                                .accessibilityAction(.escape) { open = false }
                         }
                     }
                     .modifier(PageOver(progress: progress, width: width, shown: shown))
@@ -48,6 +49,7 @@ struct SideMenu<Menu: View, Page: View>: View {
         }
         .ignoresSafeArea(.keyboard)
         .onChange(of: open, initial: true) { if from == nil { settle(0) } }
+        .onChange(of: open) { UIAccessibility.post(notification: .screenChanged, argument: nil) }
         .sensoryFeedback(.impact(weight: .light), trigger: past) { _, _ in from != nil }
     }
 

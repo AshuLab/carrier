@@ -15,9 +15,11 @@ public struct FleetHost: Equatable, Sendable {
     public var kept: PanelSnapshot?
     /// Whether the host has an `engine.json`; nil while nobody asked it.
     public var setUp: Bool?
+    /// How far its clock is ahead of this device's, in milliseconds.
+    public var ahead: Int
 
-    public init(id: String, name: String, icon: HostIcon = .carrier, standing: ServerStanding = .connected(version: nil), state: ConnectionState?, kept: PanelSnapshot? = nil, setUp: Bool? = nil) {
-        (self.id, self.name, self.icon, self.standing, self.state, self.kept, self.setUp) = (id, name, icon, standing, state, kept, setUp)
+    public init(id: String, name: String, icon: HostIcon = .carrier, standing: ServerStanding = .connected(version: nil), state: ConnectionState?, kept: PanelSnapshot? = nil, setUp: Bool? = nil, ahead: Int = 0) {
+        (self.id, self.name, self.icon, self.standing, self.state, self.kept, self.setUp, self.ahead) = (id, name, icon, standing, state, kept, setUp, ahead)
     }
 
     /// `running` answers now; `off` has Fleet stopped, `away` does not answer, and both show what is kept; `connecting` shows nothing yet.
@@ -114,7 +116,7 @@ public struct FleetList: Equatable, Sendable {
     public init(_ hosts: [FleetHost], only: String? = nil, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) {
         let words = FleetWords(now: now.epochMilliseconds, several: hosts.count > 1, running: hosts.count { $0.mode == .running }, bundle: bundle, locale: locale)
         let entries = FleetEntry.joined(hosts)
-        waiting = entries.count { $0.section == .yourTurn && $0.host.mode == .running && $0.host.snapshot?.isStopping == false }
+        waiting = entries.count { $0.section == .yourTurn && $0.canBeAnswered }
         let kept = entries.filter { only == nil || $0.section == .queued || $0.host.id == only }
         groups = FleetSection.allCases.compactMap { section in
             let rows = kept.filter { $0.section == section }
@@ -161,6 +163,12 @@ struct FleetEntry {
         }
     }
 
+    /// A host that is stopping takes an answer, which waits for the next start, and resumes nothing.
+    var canBeAnswered: Bool {
+        guard host.mode == .running, let snapshot = host.snapshot, case .active(let epic) = subject else { return false }
+        return snapshot.isStopping == false || rowAction(epic, quota: QuotaCan(snapshot.capabilities ?? []), stopping: true, now: snapshot.now, bundle: nil, locale: .current) != nil
+    }
+
     static func joined(_ hosts: [FleetHost]) -> [FleetEntry] {
         var order: [String] = []
         var best: [String: FleetEntry] = [:]
@@ -200,7 +208,7 @@ struct FleetEntry {
 }
 
 private struct FleetWords {
-    let now: Int
+    var now: Int
     /// The person has two or more hosts, so a row says which one took it.
     let several: Bool
     let running: Int
@@ -210,7 +218,14 @@ private struct FleetWords {
     private func ago(_ at: Int?) -> String { at.map { agoWords(since: $0, now: now, bundle: bundle, locale: locale) } ?? Copy.epicsAgoUnknown(bundle: bundle, locale: locale) }
     private func joined(_ parts: [String?]) -> String { parts.compactMap { $0 }.joined(separator: " · ") }
 
+    /// The times of a host are told by its own clock.
     func row(_ entry: FleetEntry) -> FleetRow {
+        var words = self
+        words.now += entry.host.ahead
+        return words.drawn(entry)
+    }
+
+    private func drawn(_ entry: FleetEntry) -> FleetRow {
         let (subject, host) = (entry.subject, entry.host)
         let header = epicHeader(subject, off: host.mode == .off, now: now, bundle: bundle, locale: locale)
         let name = subject.repo.split(separator: "/").last.map(String.init) ?? subject.repo
@@ -233,9 +248,10 @@ private struct FleetWords {
                     : goesOnLine(epic, now: now, bundle: bundle, locale: locale) ?? sentenceCased(runningLine(epic, bundle: bundle, locale: locale))
                 if epic.needsYou { row.action = action(epic, host.snapshot) }
             case .off:
-                row.line = epic.needsYou
-                    ? Copy.fleetOffYourTurn(bundle: bundle, locale: locale)
-                    : Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
+                row.line = joined([
+                    epic.needsYou ? Copy.fleetOffYourTurn(bundle: bundle, locale: locale) : Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale),
+                    ago(host.kept?.now),
+                ])
             case .away, .connecting: (row.dimmed, row.line) = (true, Copy.phoneFleetStatusFrom(ago: ago(host.kept?.now), bundle: bundle, locale: locale))
             }
         }

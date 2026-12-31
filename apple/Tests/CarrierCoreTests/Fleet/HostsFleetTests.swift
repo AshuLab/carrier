@@ -110,6 +110,25 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
     #expect(host.value.snapshot == snapshot, "what it said still shows")
 }
 
+@MainActor @Test func aHostThatAnswersAfterAPauseGoesOnAndOneNobodyCouldAskIsNotOneWithNoFleet() async throws {
+    let phone = try Phone(), fleet = phone.fleet()
+    defer { phone.end(fleet) }
+    fleet.foreground(true)
+    #expect(await until { fleet.hosts.count { $0.value.mode == .running } == 2 })
+    let studio = try #require(fleet.hosts.first { $0.connection.name == "Mac Studio" })
+    studio.patience = .milliseconds(400)
+    fleet.foreground(false)
+    fleet.foreground(true)
+    try await Task.sleep(for: .milliseconds(600))
+    #expect(studio.value.mode == .running)
+
+    let store = EngineConfigStore()
+    #expect(store.configKnown(host: studio.id) == nil)
+    phone.hosts.stopAll()
+    _ = await store.refresh(host: studio.id, client: studio.connection.client)
+    #expect(store.configKnown(host: studio.id) == nil, "not told")
+}
+
 @MainActor @Test func hostsWithNoFleetHaveNone() async throws {
     let phone = try Phone(.none), fleet = phone.fleet()
     defer { phone.end(fleet) }

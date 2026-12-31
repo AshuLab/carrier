@@ -36975,7 +36975,7 @@ export function phoneFleetReadyToTest(locale: string): string {
 export function phoneFleetQueueFirst(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "The first host with room takes it";
-    case 'es': return "Lo toma el primer servidor con lugar";
+    case 'es': return "Lo toma el primer host con lugar";
   }
 }
 
@@ -37003,7 +37003,7 @@ export function phoneFleetStatusFrom(locale: string, args: { ago: string }): str
 export function phoneFleetAllHosts(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "All remote hosts";
-    case 'es': return "Todos los servidores";
+    case 'es': return "Todos los hosts";
   }
 }
 
@@ -37031,7 +37031,7 @@ export function phoneFleetStoppedTitle(locale: string, args: { name: string }): 
 export function phoneFleetStoppedLine(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Start it in Carrier, on that host.";
-    case 'es': return "Inícialo en Carrier, en ese servidor.";
+    case 'es': return "Inícialo en Carrier, en ese host.";
   }
 }
 
@@ -37087,7 +37087,7 @@ export function phoneFleetReposTitle(locale: string, args: { name: string; count
 export function phoneFleetRepoLine(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Check GitHub's access on that host. It goes on with the others.";
-    case 'es': return "Revisa el acceso a GitHub en ese servidor. Sigue con los demás.";
+    case 'es': return "Revisa el acceso a GitHub en ese host. Sigue con los demás.";
   }
 }
 
@@ -37101,7 +37101,7 @@ export function phoneFleetOldTitle(locale: string, args: { name: string }): stri
 export function phoneFleetOldLine(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "This version can take an epic that another host already has.";
-    case 'es': return "Esta versión puede tomar un epic que ya tiene otro servidor.";
+    case 'es': return "Esta versión puede tomar un epic que ya tiene otro host.";
   }
 }
 
@@ -37115,21 +37115,21 @@ export function phoneFleetUnreadableTitle(locale: string, args: { name: string }
 export function phoneFleetUnreadableLine(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "This app and the Carrier there don't work together. Update the older one.";
-    case 'es': return "Esta app y el Carrier de ese servidor no son compatibles. Actualiza el más viejo.";
+    case 'es': return "Esta app y el Carrier de ese host no son compatibles. Actualiza el más viejo.";
   }
 }
 
 export function phoneFleetNoneTitle(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "No host has Fleet yet";
-    case 'es': return "Ningún servidor tiene Fleet todavía";
+    case 'es': return "Ningún host tiene Fleet todavía";
   }
 }
 
 export function phoneFleetNoneLine(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Fleet builds and reviews your repositories' epics until they are ready to test. Set it up in Carrier, on the host where you want it.";
-    case 'es': return "Fleet construye y revisa los epics de tus repositorios hasta dejarlos listos para probar. Configúralo en Carrier, en el servidor donde quieras usarlo.";
+    case 'es': return "Fleet construye y revisa los epics de tus repositorios hasta dejarlos listos para probar. Configúralo en Carrier, en el host donde quieras usarlo.";
   }
 }
 
@@ -37143,14 +37143,14 @@ export function phoneFleetIdleLine(locale: string): string {
 export function phoneFleetNoneHere(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "No epics on this host";
-    case 'es': return "No hay epics en este servidor";
+    case 'es': return "No hay epics en este host";
   }
 }
 
 export function phoneFleetNoneHereLine(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "The filter leaves out the other hosts.";
-    case 'es': return "El filtro deja fuera a los demás servidores.";
+    case 'es': return "El filtro deja fuera a los demás hosts.";
   }
 }
 

@@ -123,5 +123,5 @@ public struct FleetEpic {
     /// What to read of it, with the session of `agent` when its page is open.
     public func focus(_ data: EpicData?, agent: String?) -> EpicFocus { epicFocus(ref, running: active?.status == .running, data: data, agent: agent) }
 
-    private func ago(_ now: Date, _ bundle: Bundle?, _ locale: Locale) -> String { agoWords(since: snapshot.now, now: now.epochMilliseconds, bundle: bundle, locale: locale) }
+    private func ago(_ now: Date, _ bundle: Bundle?, _ locale: Locale) -> String { agoWords(since: snapshot.now, now: now.epochMilliseconds + host.ahead, bundle: bundle, locale: locale) }
 }

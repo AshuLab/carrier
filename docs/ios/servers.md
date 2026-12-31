@@ -66,7 +66,7 @@ On a wide screen it keeps the conversation left last until another takes its pla
 A sheet that is open while the layout changes closes or starts over.
 
 - The sidebar is `SessionsScreen` with `openBeside`: rows with no card, the open session or draft marked (`openKey`, `openDraft`), Snoozed and Archive pushed inside it, and the search always shown under the title.
-- Its foot (`SidebarFoot`) opens Projects, Remote Hosts and Settings beside the list, and a second tap goes back to the conversation.
+- Its foot (`SidebarFoot`) opens Fleet, Projects, Remote Hosts and Settings beside the list, and a second tap goes back to the conversation.
   Fleet, first in it and with the count of the epics that wait, turns the sidebar itself into its list ([Fleet](fleet.md#on-a-wide-screen)).
   The round button is New session, or Add Remote Host while Remote Hosts is open.
 - Under 750 pt of width the sidebar comes over the conversation and leaves when something is chosen.

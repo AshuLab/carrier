@@ -7,11 +7,11 @@ Why the app joins them and no host knows another: [ADR 0128](../adr/app/0128-the
 
 - `HostsFleet` (`CarrierCore/Fleet/HostsFleet.swift`) has one `HostFleet` for each host the app shows, started and stopped with the scene.
   Each listens to its host's `EngineLink`, which reads the engine when it says that something changed, and less while the Fleet tab is not on screen (`watch`).
-  Back from the background, a host that says nothing in 2 seconds is shown as one that does not answer: what it said before is old, and nothing is offered on it.
+  Back from the background, a host that says nothing in 5 seconds is shown as one that does not answer: what it said before is old, and nothing is offered on it.
   Its clock may not agree with the phone's, so what is compared with its times is told in its own (`HostFleet.now`).
-- What each host last said is kept in `Application Support/Carrier/fleet/<host id>.json` (`SnapshotKeeper`, the Mac's own), with no agent's text in it, nor why an epic stopped.
+- What each host last said is kept in `Application Support/Carrier/fleet/<host id>.json` (`SnapshotKeeper`, the Mac's own), with no agent's text in it, nor why an epic stopped when an agent or its tool said it.
   Removing the host deletes its file.
-- A host with Fleet stopped and nothing kept is asked for its settings file once: that says whether Fleet is set up there at all.
+- A host with Fleet stopped and nothing kept is asked for its settings file until it answers: that says whether Fleet is set up there at all.
 
 ## The list
 
@@ -27,7 +27,7 @@ Why the app joins them and no host knows another: [ADR 0128](../adr/app/0128-the
 ## What is wrong
 
 - A host that does not answer keeps its epics, dimmed, with the age of what is known and nothing to do on them; that it does not answer is the capsule's to say, as in every tab.
-- A host with Fleet stopped has its epics in Left halfway.
+- A host with Fleet stopped has its epics in Left halfway, with the age of what is known.
 - A notice, with the host's name, says that Fleet is stopped, paused (with Resume) or stopping there, that it has a problem or cannot read a repository (with the engine's reason), or that its Carrier is too old.
   An engine with no `claims` is said only while another host runs Fleet too, since it may take an epic the other has.
 - Hosts still connecting are named in a quiet line while the others show.

@@ -16,7 +16,8 @@ import Observation
     /// How far its clock is ahead of this device's, in milliseconds: what is compared with its times is told in them.
     @ObservationIgnored private var ahead = 0
     /// How long what it said before a pause passes for what it says now.
-    @ObservationIgnored var patience: Duration = .seconds(2)
+    @ObservationIgnored var patience: Duration = .seconds(5)
+    @ObservationIgnored private var doubting: Task<Void, Never>?
     /// What is on screen of its epics.
     @ObservationIgnored private var focus: EpicFocus?
     /// The page that shows it: one that leaves does not stop what the next one reads.
@@ -39,7 +40,7 @@ import Observation
     public var value: FleetHost {
         FleetHost(
             id: id, name: connection.name, icon: connection.icon, standing: ServerStanding(of: connection), state: state, kept: keeper.kept,
-            setUp: configs.read(host: id) == .unasked ? nil : configs.configExists(host: id))
+            setUp: configs.configKnown(host: id), ahead: ahead)
     }
 
     /// The epics with an agent at work, for the side menu.
@@ -58,9 +59,9 @@ import Observation
 
     /// Back from the background: with no word from it soon, what it said before is old, and nothing is offered on it.
     private func doubt() {
-        Task { [weak self, patience] in
+        doubting = Task { [weak self, patience] in
             try? await Task.sleep(for: patience)
-            guard let self, listening != nil, heard == false else { return }
+            guard let self, Task.isCancelled == false, heard == false else { return }
             state = .unreachable
             onHear()
         }
@@ -104,6 +105,7 @@ import Observation
         connection.engine.setTick(nil)
         listening?.cancel()
         listening = nil
+        doubting?.cancel()
     }
 
     func hear(_ new: ConnectionState) {
@@ -120,7 +122,11 @@ import Observation
         case .stopped where keeper.kept == nil && askedSetUp == false:
             // nothing ever ran there as far as this device knows: its file says whether Fleet is set up at all
             askedSetUp = true
-            Task { [configs, id, client = connection.client] in _ = await configs.refresh(host: id, client: client) }
+            Task { [weak self, configs, id, client = connection.client] in
+                _ = await configs.refresh(host: id, client: client)
+                // not told: asked again at the next try of its engine
+                if configs.configKnown(host: id) == nil { self?.askedSetUp = false }
+            }
         case .stopped, .unreachable, .incompatible: break
         }
     }

@@ -220,7 +220,7 @@ private struct FoldingHeader: View {
     @Binding var open: Bool
 
     var body: some View {
-        Button { withAnimation(.smooth) { open.toggle() } } label: {
+        Button { withSmooth { open.toggle() } } label: {
             HStack(spacing: Tokens.Space.s6) {
                 Text(title)
                 Glyph(.chevronRight, size: 10).rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)

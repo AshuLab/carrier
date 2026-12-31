@@ -53817,7 +53817,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos los servidores"
+            "value": "Todos los hosts"
           }
         }
       }
@@ -54106,7 +54106,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay epics en este servidor"
+            "value": "No hay epics en este host"
           }
         }
       }
@@ -54123,7 +54123,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El filtro deja fuera a los demás servidores."
+            "value": "El filtro deja fuera a los demás hosts."
           }
         }
       }
@@ -54140,7 +54140,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fleet construye y revisa los epics de tus repositorios hasta dejarlos listos para probar. Configúralo en Carrier, en el servidor donde quieras usarlo."
+            "value": "Fleet construye y revisa los epics de tus repositorios hasta dejarlos listos para probar. Configúralo en Carrier, en el host donde quieras usarlo."
           }
         }
       }
@@ -54157,7 +54157,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún servidor tiene Fleet todavía"
+            "value": "Ningún host tiene Fleet todavía"
           }
         }
       }
@@ -54174,7 +54174,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta versión puede tomar un epic que ya tiene otro servidor."
+            "value": "Esta versión puede tomar un epic que ya tiene otro host."
           }
         }
       }
@@ -54293,7 +54293,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo toma el primer servidor con lugar"
+            "value": "Lo toma el primer host con lugar"
           }
         }
       }
@@ -54378,7 +54378,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revisa el acceso a GitHub en ese servidor. Sigue con los demás."
+            "value": "Revisa el acceso a GitHub en ese host. Sigue con los demás."
           }
         }
       }
@@ -54592,7 +54592,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inícialo en Carrier, en ese servidor."
+            "value": "Inícialo en Carrier, en ese host."
           }
         }
       }
@@ -54660,7 +54660,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta app y el Carrier de ese servidor no son compatibles. Actualiza el más viejo."
+            "value": "Esta app y el Carrier de ese host no son compatibles. Actualiza el más viejo."
           }
         }
       }

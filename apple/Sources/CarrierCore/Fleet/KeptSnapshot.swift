@@ -49,12 +49,27 @@ public struct SnapshotKeeper {
         for index in snapshot.epics.indices {
             (snapshot.epics[index].lastError, snapshot.epics[index].blockerTitles) = (nil, nil)
             (snapshot.epics[index].positions, snapshot.epics[index].needsHumanOptions) = (nil, nil)
-            // the words of a stop may be the agent's or its tool's: its kind says enough
-            (snapshot.epics[index].needsHumanReason, snapshot.epics[index].needsHumanCode, snapshot.epics[index].needsHumanParams) = (nil, nil, nil)
+            withoutFreeText(&snapshot.epics[index])
             // Your turn orders the ones that wait by their last activity; a running one's moves all the time
             if snapshot.epics[index].status == .running { snapshot.epics[index].lastActivityAt = nil }
         }
         return snapshot
+    }
+
+    /// What the words of a stop are made of that the engine wrote itself; the others hold what an agent or its tool said.
+    private static let ownParams: Set<String> = [
+        "attempts", "branch", "cap", "cause", "flag", "folder", "found", "harness", "idle", "issue", "key", "label", "limit", "option", "outOptions", "pr", "profile", "ranOut", "repo", "reported", "role",
+        "roles", "round", "runs", "skill", "stage", "times",
+    ]
+
+    /// Takes away why the epic stopped when an agent or its tool said it, and keeps the kind and the cause.
+    private func withoutFreeText(_ epic: inout PanelEpic) {
+        let params = epic.needsHumanParams ?? [:], own = params.filter { Self.ownParams.contains($0.key) }
+        guard epic.needsHumanCode == nil || own.count < params.count else { return }
+        let refused = epic.stopParam("detail") != nil
+        (epic.needsHumanReason, epic.needsHumanParams) = (nil, epic.needsHumanCode == nil ? nil : own)
+        // that there was a detail tells whose account was refused (`errorWords`)
+        if refused, epic.needsHumanCode != nil { epic.needsHumanParams?["detail"] = "-" }
     }
 
     private func still(_ snapshot: PanelSnapshot) -> PanelSnapshot {

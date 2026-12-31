@@ -27,7 +27,7 @@ struct CarrierApp: App {
     }
 }
 
-/// With no server the app opens on the onboarding, and with one on the shell (the tab bar over Sessions, Projects, Servers and Settings). The onboarding stays until its last step, though the first server is added in the second.
+/// With no server the app opens on the onboarding, and with one on the shell (the tab bar over Sessions, Fleet and Projects, and the side menu). The onboarding stays until its last step, though the first server is added in the second.
 private struct Root: View {
     let servers: PhoneServers
     @State private var onboarding: Bool

@@ -212,6 +212,7 @@ final class HostAddress: Sendable {
         let target = address.current
         if reach.answers { answeredAt = Date() }
         reach = .reading
+        engine.refresh()
         let answer = await look()
         guard target == address.current else { return }
         reach = answer

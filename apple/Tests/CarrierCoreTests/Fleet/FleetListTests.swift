@@ -53,11 +53,20 @@ extension FleetList {
     fileprivate func issues(_ section: FleetSection) -> [Int] { rows(section).map(\.epic.issue) }
 }
 
-@Test func aHostThatIsStoppingDoesNotCountAmongTheOnesToAnswer() {
-    var stopping = snapshot([epic(1, kind: "agent_needs_human")])
-    #expect(list(studio(.running(stopping))).waiting == 1)
+@Test func aHostThatIsStoppingCountsOnlyWhatCanStillBeAnswered() {
+    var stopping = snapshot([epic(1, kind: "agent_needs_human"), epic(2, kind: "timeout")])
+    #expect(list(studio(.running(stopping))).waiting == 2)
     stopping.stopping = true
-    #expect(list(studio(.running(stopping))).waiting == 0)
+    #expect(list(studio(.running(stopping))).waiting == 1, "an answer is kept for the next start, a resume is not")
+}
+
+@Test func theAgesOfAHostAreToldByItsOwnClock() {
+    var ahead = studio(.running(snapshot([epic(1, kind: "timeout", stopped: 5)])))
+    let right = list(ahead).rows(.yourTurn).map(\.line)
+    // the phone is 20 minutes behind, and nothing else changes
+    ahead.ahead = 20 * minute
+    let behind = FleetList([ahead], now: now.addingTimeInterval(-20 * 60), bundle: english.bundle, locale: english.locale)
+    #expect(behind.rows(.yourTurn).map(\.line) == right && right.first?.hasSuffix("5 min ago") == true)
 }
 
 @Test func theSectionsAreInOrderWithTheEmptyOnesLeftOut() {
@@ -136,7 +145,7 @@ extension FleetList {
     let kept = snapshot([epic(1), epic(2, kind: "agent_needs_human")], queue: [queued(3, ago: 1)])
     let joined = list(studio(.running(snapshot())), box(.stopped, kept: kept))
     #expect(joined.groups.map(\.section) == [.halfway, .queued] && joined.issues(.halfway) == [1, 2] && joined.waiting == 0)
-    #expect(joined.rows(.halfway).map(\.line) == ["Stopped at: reviewing · 2 of 5", "Your turn when you start"] && joined.rows(.halfway).allSatisfy { $0.action == nil })
+    #expect(joined.rows(.halfway).map(\.line) == ["Stopped at: reviewing · 2 of 5 · just now", "Your turn when you start · just now"] && joined.rows(.halfway).allSatisfy { $0.action == nil })
     #expect(joined.rows(.queued).first?.line == "Starts when Fleet runs again")
     #expect(joined.notices.map(\.title) == ["Fleet is stopped on linux-box"])
 }

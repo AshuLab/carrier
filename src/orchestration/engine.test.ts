@@ -81,7 +81,7 @@ async function start(maxConcurrentEpics = 0, config = repos, maxExecutionHours: 
   const db = open();
   settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics, maxExecutionHours, maxExecutionRetries, maxReviews, maxLeadRounds: 3, autoResume, autoResumeMaxHours: 12 };
   watched = config;
-  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: (name) => declaredProfile(name), runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills });
+  const engine = createEngine({ db, github, clock, hostId: 'host', repos: () => watched, settings: () => settings, profileDeclared: (name) => declaredProfile(name), runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills });
   await engine.start();
   return Object.assign(engine, { db });
 }
@@ -1846,7 +1846,7 @@ async function startWhileRecovering() {
   runner.behavior = () => ({ exit: 'hang' });
   settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 };
   watched = repos;
-  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, hostId: 'host', repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   const started = engine.start();
   const checked = engine.pollNow();
   await settle();
@@ -2046,7 +2046,7 @@ test('purges expired logs and sessions when the engine starts and every 24 hours
   db.insert(executions).values({ executionId: 'x-old', epicId: old.id, stage: 'ship', sessionId: 's-old', resultPath: 'r', startedAt: 0 }).run();
   const logs = join(dir, 'engine', 'logs', 'executions', 'x-old');
   mkdirSync(logs, { recursive: true });
-  const engine = createEngine({ db, github, clock, profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 0, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, hostId: 'host', profileDeclared: () => true, repos: () => repos, settings: () => ({ pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 0, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 }), runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   await engine.start();
   expect(existsSync(logs)).toBe(false);
   mkdirSync(logs, { recursive: true });
@@ -2109,9 +2109,12 @@ test('a second signal of a profile stops, with the kind auth, the running epics 
   ] as EffectiveRepoConfig[];
   github.ready = { 'AshuLab/a': ready(1), 'AshuLab/b': ready(2), 'AshuLab/c': ready(3) };
   pull(50);
+  let secondLaunched!: () => void;
+  const second = new Promise<void>((resolve) => (secondLaunched = resolve));
   runner.behavior = (task) => {
     if (task.epic === 1 && task.stage === 'ship') return { write: completed(task) };
-    if (task.reviewer === 'seguridad-api') return { exit: 'auth_failed', failure: authFailure(notLoggedIn) }; // the first signal retries, the second stops
+    if (task.reviewer === 'seguridad-api') return { exit: 'auth_failed', failure: authFailure(notLoggedIn), when: second }; // the first signal retries, the second stops
+    if (task.epic === 2) secondLaunched();
     return { exit: 'hang' };
   };
   const engine = await start(3, configs);
@@ -2614,7 +2617,7 @@ test('a resume asked while the start recovers waits for it up to thirty seconds,
   github.ready = { 'AshuLab/a': ready(2) };
   settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 2, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 };
   watched = repos;
-  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, hostId: 'host', repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   const setLabels = vi.spyOn(github, 'setLabels');
   const started = engine.start();
   const refused = refusal(engine.resumeEpic('AshuLab/a', 2));
@@ -3842,7 +3845,7 @@ test('recoverEpic asked while the start recovers is refused: the start launches 
   runner.behavior = () => ({ exit: 'hang' });
   settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics: 1, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 };
   watched = repos;
-  const engine = createEngine({ db, github, clock, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
+  const engine = createEngine({ db, github, clock, hostId: 'host', repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(dir), pendingDir: join(dir, 'pending'), skills: new FakeSkills() });
   const started = engine.start();
   await settle(); // the start marked the execution interrupted and is preparing the workspace of the launch
   expect(await refusal(engine.recoverEpic('AshuLab/a', 1))).toBe('engine unavailable');
@@ -6236,4 +6239,134 @@ test('keep running after the last run ended, before the process does, goes on wi
   await clock.advance(10_000);
   await vi.waitFor(() => expect(stagesLaunched()).toEqual(['ship', 'review']));
   expect(done).not.toHaveBeenCalled();
+});
+
+// Two hosts on one GitHub, each with its own database and runner (ADR 0127).
+async function host(hostId: string) {
+  const db = openDatabase(join(dir, `${hostId}.db`));
+  dbs.push(db);
+  const runner = new FakeAgentRunner();
+  const engine = createEngine({ db, github, clock: new FakeClock(), hostId, repos: () => watched, settings: () => settings, profileDeclared: () => true, runner, workspaces, quota: fakeQuota.read, places: enginePlacesOf(join(dir, hostId)), pendingDir: join(dir, 'pending'), skills });
+  await engine.start();
+  return Object.assign(engine, { db, runner });
+}
+async function hosts(maxConcurrentEpics = 9) {
+  settings = { pollIntervalMs: 5 * MIN, labels: defaultLabels, maxConcurrentEpics, maxExecutionHours: 4, maxExecutionRetries: 3, maxReviews: 5, maxLeadRounds: 3, autoResume: false, autoResumeMaxHours: 12 };
+  watched = repos;
+  return [await host('one'), await host('two')] as const;
+}
+type Host = Awaited<ReturnType<typeof host>>;
+const launched = ({ runner }: Host) => runner.tasks.map((t) => `${t.epic}:${t.stage}`);
+const both = (one: Host, two: Host) => [...launched(one), ...launched(two)].sort();
+const listed = (engine: Host) => rows(engine.db).map((e) => e.issue);
+
+test('two hosts that check at once launch each issue once, and the one that lost it shows nothing of it', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }, { issue: 2, title: '' }] };
+  github.issues['AshuLab/a#3'] = { state: 'open', labels: [defaultLabels.triage] };
+  const [one, two] = await hosts();
+  await Promise.all([one.pollNow(), two.pollNow()]);
+
+  expect(both(one, two)).toEqual(['1:ship', '2:ship', '3:triage']);
+  for (const [engine, other] of [[one, two], [two, one]] as const) {
+    expect(listed(engine).filter((issue) => listed(other).includes(issue))).toEqual([]);
+    expect(engine.queue()).toEqual([]);
+  }
+  expect(Object.keys(github.claims).sort()).toEqual(['AshuLab/a#1', 'AshuLab/a#2', 'AshuLab/a#3']);
+});
+
+test('an issue queued on both and taken by the other leaves the queue with no label written and no agent', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
+  const [one, two] = await hosts(0);
+  await one.pollNow();
+  await two.pollNow();
+  expect(ids(two)).toEqual(['AshuLab/a#1']);
+
+  github.claims['AshuLab/a#1'] = 'one';
+  github.issues['AshuLab/a#1'] = { state: 'open', labels: [defaultLabels.running] }; // what the winner leaves
+  settings.maxConcurrentEpics = 9;
+  await two.pollNow();
+  expect(rows(two.db)).toEqual([]);
+  expect(two.runner.tasks).toEqual([]);
+  expect(github.issues['AshuLab/a#1']!.labels).toEqual([defaultLabels.running]);
+});
+
+test('an issue goes from triage to ship, stops and is answered on its host, and the other never launches it', async () => {
+  github.issues['AshuLab/a#3'] = { state: 'open', labels: [defaultLabels.triage] };
+  const [one, two] = await hosts();
+  await one.pollNow();
+  await two.pollNow();
+  expect(launched(one)).toEqual(['3:triage']);
+
+  // Stopped for a person, who puts the trigger or `ready` back: the other host's check finds it listed and claimed.
+  for (const label of [defaultLabels.triage, defaultLabels.ready]) {
+    one.db.update(epics).set({ status: 'needs_human', labelPending: false }).run();
+    github.issues['AshuLab/a#3'] = { state: 'open', labels: [label] };
+    github.ready = { 'AshuLab/a': [{ issue: 3, title: '' }] };
+    await Promise.all([two.pollNow(), one.pollNow()]);
+  }
+  expect(launched(two)).toEqual([]);
+  expect(rows(two.db)).toEqual([]);
+  expect(launched(one).at(-1)).toBe('3:ship');
+  expect(github.claims).toEqual({ 'AshuLab/a#3': 'one' });
+});
+
+test('an issue already claimed by this host starts; an unreadable claim is another host\'s', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }, { issue: 2, title: '' }] };
+  github.claims = { 'AshuLab/a#1': 'one', 'AshuLab/a#2': null };
+  const [one, two] = await hosts();
+  await two.pollNow();
+  await one.pollNow();
+  expect(both(one, two)).toEqual(['1:ship']);
+  expect(launched(one)).toEqual(['1:ship']);
+});
+
+test('nothing starts while GitHub does not answer about the claims, and the issue keeps its place', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
+  const [one] = await hosts();
+  github.createClaimUnavailable = new GitHubRejected('GitHub answered HTTP 404: Not Found', 404);
+  await one.pollNow();
+  expect(rows(one.db)).toMatchObject([{ status: 'queued' }]);
+  github.createClaimUnavailable = null;
+  github.listClaimsUnavailable = new GitHubUnavailable('network', 'down');
+  await one.pollNow();
+  expect(rows(one.db)).toMatchObject([{ status: 'queued' }]);
+  expect(one.runner.tasks).toEqual([]);
+  expect(github.issues['AshuLab/a#1']!.labels).toEqual([defaultLabels.ready]);
+
+  github.listClaimsUnavailable = null;
+  await one.pollNow();
+  expect(launched(one)).toEqual(['1:ship']);
+});
+
+test('a slot freed while the claim is asked writes nothing and launches nothing for that issue', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 5, title: '' }] };
+  const [one] = await hosts();
+  let end!: () => void;
+  const when = new Promise<void>((resolve) => (end = resolve));
+  one.runner.behavior = (task) => (task.epic === 5 ? { exit: 'timed_out', when } : { exit: 'hang' });
+  await one.pollNow();
+
+  let answer!: (mine: boolean) => void;
+  github.createClaim = () => new Promise<boolean>((resolve) => (answer = resolve));
+  github.ready['AshuLab/a']!.push({ issue: 1, title: '' });
+  const polling = one.pollNow();
+  await vi.waitFor(() => expect(answer).toBeDefined());
+  end();
+  await vi.waitFor(() => expect(rows(one.db)[0]).toMatchObject({ status: 'needs_human', labelPending: false }));
+  expect(launched(one)).toEqual(['5:ship']);
+  expect(github.issues['AshuLab/a#1']!.labels).toEqual([defaultLabels.ready]);
+
+  github.claims['AshuLab/a#1'] = 'two';
+  answer(false);
+  await polling;
+  expect(launched(one)).toEqual(['5:ship']);
+  expect(listed(one)).toEqual([5]);
+});
+
+test('each check lists the claims of a repository once', async () => {
+  github.ready = { 'AshuLab/a': [{ issue: 1, title: '' }] };
+  const [one] = await hosts();
+  const list = vi.spyOn(github, 'listClaims');
+  await one.pollNow();
+  expect(list.mock.calls).toEqual([['AshuLab/a'], ['AshuLab/b']]);
 });

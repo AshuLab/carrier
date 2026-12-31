@@ -31,6 +31,12 @@ Codex installs it as in the [skills README](https://github.com/AshuLab/skills#in
 Carrier watches a repo only if it is a project of the app (an entry of `projects.json` whose `origin` is that repo): turn on the Carrier switch on its project's page, and a repo that is not a project is added as one first.
 A repo of `engine.json` with no project is refused, and the message says to add it as a project.
 
+## Several hosts on one repo
+
+Several hosts can watch one repo: the first that takes an issue claims it on GitHub and the others leave it alone ([ADR 0127](adr/orchestration/0127-a-host-claims-an-issue-with-a-git-ref-and-keeps-it-to-the-end.md)).
+Update every one of them: a host on an older version ignores the claims.
+A `~/.carrier` copied to another machine is the same host to the claims, so delete `server.id` in the copy.
+
 ## Where an epic's worktree lives
 
 Carrier cuts each epic its own worktree from the project's folder, in `~/.carrier/engine/worktrees/epic-<n>/<repo>/` (under `CARRIER_HOME` when you set it), detached at the fetched default branch, and `ship` works in it.

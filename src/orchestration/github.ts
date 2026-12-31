@@ -167,4 +167,10 @@ export interface GitHub {
   listLabels(repo: string): Promise<string[]>;
   /** Idempotent: a label that exists is left as it is, colour and description included. */
   createLabel(repo: string, name: string, style: LabelStyle): Promise<void>;
+  /** The host that has each claimed issue of the repo, by issue number; null when the claim cannot be read as one. Reads every page. */
+  listClaims(repo: string): Promise<Map<number, string | null>>;
+  /** Creates the claim for `host`. `false` when the issue already has one, whoever's it is; any other failure throws like every call of the port. */
+  createClaim(repo: string, issue: number, host: string): Promise<boolean>;
+  /** Idempotent: deleting a claim that is not there changes nothing. The caller has checked whose it is. */
+  deleteClaim(repo: string, issue: number): Promise<void>;
 }

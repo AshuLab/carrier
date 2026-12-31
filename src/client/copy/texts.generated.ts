@@ -726,6 +726,9 @@ export const texts: Record<string, { select?: string; variants: Record<string, V
   'resume.sideTakesNoStage': { variants: {
     '': { takes: {}, en: (locale, args) => "A side already says where the epic goes on: send it without a stage.", es: (locale, args) => "Tomar partido ya dice por dónde sigue el epic: envíalo sin etapa." },
   } },
+  'resume.takenByAnotherHost': { variants: {
+    '': { takes: {}, en: (locale, args) => "Another host has this issue now, so nothing was changed. It goes on there.", es: (locale, args) => "Ahora otro host tiene este issue, así que no se cambió nada. Sigue en ese host." },
+  } },
   'resume.savedWhileStopping': { variants: {
     '': { takes: {}, en: (locale, args) => "Saved. Fleet is stopping, and this goes on when it runs again. There is nothing to send again.", es: (locale, args) => "Guardado. Fleet se está deteniendo y esto sigue cuando vuelva a estar en marcha. No hace falta enviarlo de nuevo." },
   } },

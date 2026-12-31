@@ -838,6 +838,9 @@
   "resume.stopping": {
     "params": {}
   },
+  "resume.takenByAnotherHost": {
+    "params": {}
+  },
   "session.action.failed": {
     "params": {
       "action": "example",

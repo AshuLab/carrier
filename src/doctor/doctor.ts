@@ -16,7 +16,7 @@ import { GhGitHub, type GitHubProfile } from '../integrations/github.ts';
 import { listLocalModels, localLabel, localUrl, type LocalProvider } from '../harnesses/local.ts';
 import { configDirVariable, harnessLabel } from '../harnesses/names.ts';
 import { createSkills, type Skills } from '../harnesses/skills.ts';
-import { defaultLabels, hasLabel } from '../orchestration/github.ts';
+import { defaultLabels, GitHubRejected, GitHubUnavailable, hasLabel } from '../orchestration/github.ts';
 import type { CodedText, TextParams } from '../orchestration/text-params.ts';
 import { fixes, installFix } from './fixes.ts';
 
@@ -53,6 +53,9 @@ export interface DoctorDeps {
   which: (command: string) => boolean;
   mint: (profile: GitHubProfile, repo: string) => Promise<string>;
   listLabels: (config: Config, repo: string, folder: string) => Promise<string[]>;
+  /** Creates the claim of issue 0, as the orchestrator; false when it is already there. */
+  createClaim: (config: Config, repo: string, folder: string) => Promise<boolean>;
+  deleteClaim: (config: Config, repo: string, folder: string) => Promise<void>;
   /** What a local model server has; throws when it does not answer. */
   localModels: (local: LocalProvider) => Promise<string[]>;
   /** Whether a Claude or Codex login works, with the option's config folder (the process environment when none); throws when the CLI cannot run. */
@@ -153,6 +156,16 @@ export function cliLoggedIn(harness: 'claude' | 'codex', configDir: string | und
   });
 }
 
+// No issue has number 0, so its claim takes nothing from anyone and the engine does not list it.
+const TEST_CLAIM = 0;
+
+const orchestratorGitHub = (config: Config, folder: string) =>
+  new GhGitHub({
+    profile: () => config.profiles[config.orchestratorProfile]!,
+    cwd: forgeCwd(enginePlacesOf(folder), projectClone(folder)),
+    timeoutMs: () => config.limits.githubCallTimeoutSeconds * 1000,
+  });
+
 const realDeps: DoctorDeps = {
   localModels: (local) => listLocalModels(local),
   loggedIn: (harness, configDir, command) => cliLoggedIn(harness, configDir, undefined, command),
@@ -165,12 +178,9 @@ const realDeps: DoctorDeps = {
   },
   which: (command) => spawnSync('which', [command]).status === 0,
   mint: (profile, repo) => profileToken(profile)(repo),
-  listLabels: (config, repo, folder) =>
-    new GhGitHub({
-      profile: () => config.profiles[config.orchestratorProfile]!,
-      cwd: forgeCwd(enginePlacesOf(folder), projectClone(folder)),
-      timeoutMs: () => config.limits.githubCallTimeoutSeconds * 1000,
-    }).listLabels(repo),
+  listLabels: (config, repo, folder) => orchestratorGitHub(config, folder).listLabels(repo),
+  createClaim: (config, repo, folder) => orchestratorGitHub(config, folder).createClaim(repo, TEST_CLAIM, 'doctor'),
+  deleteClaim: (config, repo, folder) => orchestratorGitHub(config, folder).deleteClaim(repo, TEST_CLAIM),
 };
 
 const identity = (profile: GitHubProfile) => (profile.kind === 'forge' ? `forge agent ${profile.agent}` : 'your gh login');
@@ -180,7 +190,7 @@ const said = ({ code, text, params }: CodedText) => ({ detail: text, detailCode:
 /** The remedy of a check, or nothing at all when none applies: a remedy that does not apply is no key. */
 const remedy = (fix: CodedText | undefined) => (fix === undefined ? {} : { fix: fix.text, fixCode: fix.code, fixParams: fix.params });
 
-/** What the machine has to be able to do, and whether each identity can act on each repo. Reads only; creates nothing on GitHub. */
+/** What the machine has to be able to do, and whether each identity can act on each repo. The one thing it writes on GitHub is a test claim in each repo it could read, which it deletes. */
 export async function runDoctor(config: Config, folder: string, overrides: Partial<DoctorDeps> = {}, onCheck: (check: Check) => void = () => {}, onStart: (name: string) => void = () => {}): Promise<Check[]> {
   const deps = { ...realDeps, ...overrides };
   const checks: Check[] = [];
@@ -283,6 +293,37 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
     }
   }
 
+  // Only writing a claim proves that the identity can claim an issue.
+  const claims = async (repo: string) => {
+    const name = `${identity(orchestrator)} can claim issues in ${repo}`;
+    const about = { repo, profiles: [config.orchestratorProfile] };
+    onStart(name);
+    let failure: unknown;
+    try {
+      await deps.createClaim(config, repo, folder);
+    } catch (error) {
+      log.error('could not create the test claim', error, { repo });
+      failure = error;
+    }
+    // A 404 here is a refused write: the repo was just read.
+    const refused = failure instanceof GitHubRejected && (failure.status === 403 || failure.status === 404);
+    // Deleted also after a failure: a call that timed out may still have created it.
+    let undeleted: string | undefined;
+    try {
+      await deps.deleteClaim(config, repo, folder);
+    } catch (error) {
+      log.error('could not delete the test claim', error, { repo });
+      // Only a create that went through or got no answer can have left one.
+      if (failure === undefined || failure instanceof GitHubUnavailable) undeleted = message(error);
+    }
+    const byHand = undeleted === undefined ? undefined : fixes.deleteClaim(repo);
+    if (refused) return report({ name, status: 'fail', ...said({ code: 'doctor.claimRefused', text: `cannot write claims: it needs write access to the contents of ${repo}`, params: { repo } }), ...remedy(fixes.claimAccess(repo)), ...about });
+    if (failure instanceof GitHubUnavailable) return report({ name, status: 'warn', ...said({ code: 'doctor.claimUnknown', text: `could not check: ${failure.message}`, params: { error: failure.message } }), ...remedy(byHand), ...about });
+    if (failure !== undefined) return report({ name, status: 'fail', ...said({ code: 'doctor.claimFailed', text: message(failure), params: { error: message(failure) } }), ...remedy(byHand), ...about });
+    if (undeleted !== undefined) return report({ name, status: 'warn', ...said({ code: 'doctor.claimNotDeleted', text: `could not delete the test claim: ${undeleted}`, params: { error: undeleted } }), ...remedy(byHand), ...about });
+    return report({ name, status: 'ok', ...about });
+  };
+
   // Without gh, or without agent-forge for a forge profile, the checks below would only repeat the same failure.
   const usable = (profile: GitHubProfile) => hasGit && hasGh && (profile.kind === 'gh' || hasForge);
   for (const repo of repos) {
@@ -324,6 +365,7 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
     const own = missing.filter((label) => !hasLabel(read.map((role) => defaultLabels[role]), label));
     const fix = own.length === 0 ? fixes.solve : fixes.ownLabels(own);
     report(missing.length === 0 ? { name: solveName, status: 'ok', repo: repo.name, profiles: [config.orchestratorProfile] } : { name: solveName, status: 'fail', ...said({ code: 'doctor.labelsMissing', text: `missing ${missing.join(', ')}`, params: { labels: missing.join(', '), count: missing.length } }), ...remedy(fix), repo: repo.name, profiles: [config.orchestratorProfile] });
+    await claims(repo.name);
   }
 
   // The skills each role invokes, for the account it runs on, read from the list the harness gives for that account: the same one the engine checks before a stage.

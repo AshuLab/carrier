@@ -175,6 +175,74 @@ describe('responses', () => {
   });
 });
 
+describe('claims', () => {
+  const sha = (n: number) => n.toString(16).padStart(40, '0');
+  const ref = (name: string | number, n: number, type = 'commit') => ({ ref: `refs/carrier/claims/${name}`, object: { sha: sha(n), type } });
+  const commit = (n: number, message: string) => ({ match: `git/commits/${sha(n)}`, ...ok({ message }) });
+  const head = { match: 'commits?per_page=1', ...ok([{ commit: { tree: { sha: 'tree1' } } }]) };
+  const created = { match: 'POST repos/AshuLab/demo/git/commits', stdout: http(201, { sha: sha(9) }) };
+
+  test('lists the host of each claim, null for what is not one, and leaves out a ref that is not an issue', async () => {
+    const messages = ['{"v":1,"host":"a"}\n', 'hello', '{"v":2,"host":"a"}', '{"v":1,"host":""}', '{"v":1,"host":"a","x":1}'];
+    const { github, calls } = setup([
+      { match: 'matching-refs/carrier/claims/', ...ok([...messages.map((_, i) => ref(i + 1, i + 1)), ref(6, 6, 'blob'), ref('x', 7), ref('8/a', 8), ref('09', 9), ref(0, 10)]) },
+      ...messages.map((message, i) => commit(i + 1, message)),
+    ]);
+    const expected = new Map([[1, 'a'], [2, null], [3, null], [4, null], [5, null], [6, null]]);
+    expect(await github.listClaims(repo)).toEqual(expected);
+    expect(await github.listClaims(repo)).toEqual(expected);
+    expect(calls()).toHaveLength(2 + messages.length); // the second listing reads no commit again
+  });
+
+  test('a repository with no claims lists none, and one answer with more than a page of them lists them all', async () => {
+    const none = setup([{ match: 'matching-refs', ...ok([]) }]);
+    expect(await none.github.listClaims(repo)).toEqual(new Map());
+    const many = setup([{ match: 'matching-refs', ...ok(Array.from({ length: 150 }, (_, i) => ref(i + 1, 1))) }, commit(1, '{"v":1,"host":"a"}')]);
+    expect((await many.github.listClaims(repo)).size).toBe(150);
+  });
+
+  test('creating makes a commit on the tree of the default branch and then the ref', async () => {
+    const { github, calls } = setup([head, created, { match: 'git/refs', stdout: http(201, {}) }]);
+    expect(await github.createClaim(repo, 7, 'host-a')).toBe(true);
+    expect(calls().map((call) => call.args.slice(4))).toEqual([
+      ['repos/AshuLab/demo/commits?per_page=1'],
+      ['-X', 'POST', 'repos/AshuLab/demo/git/commits', '-f', 'message={"v":1,"host":"host-a"}', '-f', 'tree=tree1'],
+      ['-X', 'POST', 'repos/AshuLab/demo/git/refs', '-f', 'ref=refs/carrier/claims/7', '-f', `sha=${sha(9)}`],
+    ]);
+  });
+
+  test('a claim that exists is false; any other 422 throws', async () => {
+    const taken = setup([head, created, { match: 'git/refs', ...failure(422, { message: 'Reference already exists' }) }]);
+    expect(await taken.github.createClaim(repo, 7, 'a')).toBe(false);
+    expect(taken.calls()).toHaveLength(3); // nothing changes the one there
+    const other = setup([head, created, { match: 'git/refs', ...failure(422, { message: 'Object does not exist' }) }]);
+    await expect(other.github.createClaim(repo, 7, 'a')).rejects.toMatchObject({ status: 422 });
+  });
+
+  test('deleting one that is not there changes nothing; a 404 of the repository and another 422 throw', async () => {
+    const there = setup([{ match: 'DELETE repos/AshuLab/demo/git/refs/carrier/claims/7', stdout: 'HTTP/2.0 204 No Content\r\nX-A: b\r\n\r\n' }]);
+    await there.github.deleteClaim(repo, 7);
+    const gone = setup([{ match: 'DELETE', ...failure(422, { message: 'Reference does not exist' }) }]);
+    await gone.github.deleteClaim(repo, 7);
+    for (const [status, message] of [[404, 'Not Found'], [422, 'Validation Failed']] as const) {
+      const { github } = setup([{ match: 'DELETE', ...failure(status, { message }) }]);
+      await expect(github.deleteClaim(repo, 7)).rejects.toMatchObject({ status });
+    }
+  });
+
+  test.each([
+    ['a rate limit', failure(429, { message: 'slow down' }), { kind: 'rate_limited' }],
+    ['a 5xx', failure(502, { message: 'bad gateway' }), { kind: 'server_error' }],
+    ['a rejected credential', failure(401, { message: 'Bad credentials' }), { message: 'auth error' }],
+    ['a 404 of the repository', failure(404, { message: 'Not Found' }), { status: 404 }],
+  ])('%s surfaces from every claim call as the port already says it', async (_name, reply, error) => {
+    const { github } = setup([{ match: 'api', ...reply }]);
+    await expect(github.listClaims(repo)).rejects.toMatchObject(error);
+    await expect(github.createClaim(repo, 7, 'a')).rejects.toMatchObject(error);
+    await expect(github.deleteClaim(repo, 7)).rejects.toMatchObject(error);
+  });
+});
+
 describe('failures', () => {
   const unavailable = async (reply: Omit<Reply, 'match'>) => {
     const { github } = setup([{ match: 'issues/1', ...reply }]);

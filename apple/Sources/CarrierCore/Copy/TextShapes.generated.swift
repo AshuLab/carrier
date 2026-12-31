@@ -233,6 +233,7 @@ resume.shuttingDown||=
 resume.sideNeedsDisagreement||=
 resume.sideTakesNoStage||=
 resume.stopping||=
+resume.takenByAnotherHost||=
 session.action.failed||=action:s output:s
 session.action.failedWithCode||=action:s exitCode:s output:s
 session.agentRemoved||=agent:s

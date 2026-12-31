@@ -13,3 +13,9 @@
 > Draft. To add (unreleased): `sessions/state/allowed-hosts.json`, the other hosts this server may use, with their tokens; only your user can read it.
 >
 > Draft. To add (unreleased): `audio/` (the speech models of the audio core), `call/` (the calls of phones; `settings.json` is what was chosen for them), `web/` and `desktop/`.
+
+## The id of a machine
+
+`server.id`, in the Carrier folder (`~/.carrier`), tells one machine from another.
+If you copy the folder to another machine, delete the file in the copy: Carrier makes a new one.
+Do not delete it on a machine where Fleet has epics: Fleet would take them for another machine's and cancel them.

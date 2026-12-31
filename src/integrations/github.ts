@@ -53,6 +53,22 @@ const pullRow = z.object({
 });
 const labelRow = z.object({ name: z.string() });
 
+const CLAIMS = 'carrier/claims/';
+const claimRef = z.object({ ref: z.string(), object: z.object({ sha: z.string().regex(/^[0-9a-f]+$/), type: z.string() }) });
+const claimCommit = z.object({ message: z.string() });
+const claimMessage = z.strictObject({ v: z.literal(1), host: z.string().min(1) });
+const headRow = z.object({ commit: z.object({ tree: z.object({ sha: z.string().min(1) }) }) });
+const createdCommit = z.object({ sha: z.string().min(1) });
+
+/** The host a claim's commit message names; null when it is not a claim. */
+function claimHost(message: string) {
+  try {
+    return claimMessage.parse(JSON.parse(message)).host;
+  } catch {
+    return null;
+  }
+}
+
 function retryAfterMs(headers: Record<string, string>) {
   const retryAfter = Number(headers['retry-after']);
   if (headers['retry-after'] !== undefined && Number.isFinite(retryAfter)) return retryAfter * 1000;
@@ -94,6 +110,8 @@ function rateLimitOf(headers: Record<string, string>): RateLimit | null {
 export class GhGitHub implements GitHub {
   private readonly options: GhGitHubOptions;
   private latestRateLimit: RateLimit | null = null;
+  /** By the claim's commit: a commit never changes, so each is read once. */
+  private readonly claimHosts = new Map<string, string | null>();
 
   constructor(options: GhGitHubOptions) {
     this.options = options;
@@ -289,6 +307,46 @@ export class GhGitHub implements GitHub {
       await this.api(repo, ['-X', 'POST', `repos/${repo}/labels`, '-f', `name=${name}`, '-f', `color=${color}`, '-f', `description=${description}`]);
     } catch (error) {
       if (!(error instanceof HttpError && error.status === 422 && /already_exists/.test(error.message))) throw error;
+    }
+  }
+
+  async listClaims(repo: string) {
+    // REST, because GraphQL does not return these refs. matching-refs does not paginate: one answer has them all.
+    const refs = await this.get(repo, `git/matching-refs/${CLAIMS}`, z.array(claimRef));
+    const claims = new Map<number, string | null>();
+    for (const { ref, object } of refs) {
+      const issue = ref.slice(`refs/${CLAIMS}`.length);
+      if (!/^[1-9]\d*$/.test(issue)) continue;
+      let host = object.type === 'commit' ? this.claimHosts.get(object.sha) : null;
+      if (host === undefined) {
+        host = claimHost((await this.get(repo, `git/commits/${object.sha}`, claimCommit)).message);
+        this.claimHosts.set(object.sha, host);
+      }
+      claims.set(Number(issue), host);
+    }
+    return claims;
+  }
+
+  async createClaim(repo: string, issue: number, host: string) {
+    // The claim's commit changes no file: it takes the tree of the default branch's head.
+    const [head] = await this.get(repo, 'commits?per_page=1', z.tuple([headRow]));
+    const message = JSON.stringify({ v: 1, host });
+    const commit = createdCommit.parse(JSON.parse(await this.api(repo, ['-X', 'POST', `repos/${repo}/git/commits`, '-f', `message=${message}`, '-f', `tree=${head.commit.tree.sha}`])));
+    try {
+      await this.api(repo, ['-X', 'POST', `repos/${repo}/git/refs`, '-f', `ref=refs/${CLAIMS}${issue}`, '-f', `sha=${commit.sha}`]);
+      return true;
+    } catch (error) {
+      if (error instanceof HttpError && error.status === 422 && /Reference already exists/.test(error.message)) return false;
+      throw error;
+    }
+  }
+
+  async deleteClaim(repo: string, issue: number) {
+    try {
+      await this.api(repo, ['-X', 'DELETE', `repos/${repo}/git/refs/${CLAIMS}${issue}`]);
+    } catch (error) {
+      // A plain 404 is also what a repository out of reach answers, so only the message about the ref counts.
+      if (!(error instanceof HttpError && /Reference does not exist/.test(error.message))) throw error;
     }
   }
 }

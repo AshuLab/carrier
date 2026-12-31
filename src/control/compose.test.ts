@@ -83,7 +83,7 @@ test('startCarrier opens the socket, serves the panel\'s snapshot, and close rem
   // the engine's database, socket and lock are in the folder's engine/state/, and nothing is outside engine/
   const places = enginePlacesOf(root);
   expect(readdirSync(places.state).filter((name) => /^carrier\.(db|lock)$|^control\.sock$/.test(name)).sort()).toEqual(['carrier.db', 'carrier.lock', 'control.sock']);
-  expect(readdirSync(root)).toEqual(['engine']);
+  expect(readdirSync(root).sort()).toEqual(['engine', 'server.id']);
 
   await app.engine.shutdown();
   app.close();

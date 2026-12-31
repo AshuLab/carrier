@@ -1,9 +1,10 @@
 import { chmodSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { configureUniversalLogger, createScopedLogger, type LogLevel } from '@ashulab/universal-logger';
-import { enginePlacesOf, sessionsPlacesOf } from '../../config/places.ts';
+import { enginePlacesOf, serverIdPathOf, sessionsPlacesOf } from '../../config/places.ts';
 import type { Config } from '../../config/schema.ts';
 import { resolveRepoConfig } from '../../config/resolve.ts';
+import { serverId } from '../../connection/access/identity.ts';
 import type { AgentRunner } from '../../execution/agent-runner.ts';
 import { GitWorkspaces, profileToken, type GitWorkspacesOptions } from '../../execution/git-workspaces.ts';
 import type { Workspaces } from '../../execution/workspaces.ts';
@@ -146,6 +147,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
     skills: deps.skills,
     runner: deps.makeRunner({ credentials: profileCredentials({ profiles: () => config.profiles, mint: deps.mint, botId: deps.botId }) }),
     repos: () => repos,
+    hostId: serverId(serverIdPathOf(folder)),
     profileDeclared: (name) => Object.hasOwn(config.profiles, name),
     settings: () => ({
       pollIntervalMs: config.pollIntervalMinutes * 60_000,

@@ -6563,3 +6563,18 @@ test('a live epic whose claim GitHub refuses shows why on its repository, and th
   expect(one.lastCheck('AshuLab/a')).toMatchObject({ ok: false, error: 'GitHub answered HTTP 403: Resource not accessible' });
   expect(launched(one)).toEqual(['2:ship']);
 });
+
+test('the claim of an ended epic stays until its labels are written, so they never change those of the next host', async () => {
+  const [one] = await hosts(0);
+  seedEpic(one.db, 1, { status: 'merged', labelPending: true });
+  github.claims = { 'AshuLab/a#1': 'one' };
+  github.issues['AshuLab/a#1'] = { state: 'closed', labels: [defaultLabels.running] };
+  const refused = vi.spyOn(github, 'setLabels').mockRejectedValue(new GitHubRejected('GitHub answered HTTP 403: Forbidden', 403));
+  await one.pollNow();
+  expect(github.claims).toEqual({ 'AshuLab/a#1': 'one' });
+
+  refused.mockRestore();
+  await one.pollNow();
+  expect(github.issues['AshuLab/a#1']!.labels).toEqual([]);
+  expect(github.claims).toEqual({});
+});

@@ -1669,13 +1669,13 @@ export function createEngine({ db, github, clock, repos, hostId, settings, runne
     }
   }
 
-  // The claims this host holds of epics that ended here and whose agents are gone: another host may start the issue the moment a claim goes.
+  // The claims this host holds of epics that ended here, with their agents gone and their labels written: another host may start the issue the moment a claim goes.
   // A claim with no row is kept: a `server.id` copied to another folder is this host too, and there the issue may be running.
   const claimsToRelease = () =>
     [...polledClaims].flatMap(([repo, claims]) => {
       const ours = [...claims].filter(([, holder]) => holder === hostId).map(([issue]) => issue);
       if (ours.length === 0) return [];
-      return db.select({ id: epics.id, repo: epics.repo, issue: epics.issue }).from(epics).where(and(eq(epics.repo, repo), inArray(epics.issue, ours), inArray(epics.status, ['merged', 'cancelled']))).orderBy(asc(epics.id)).all()
+      return db.select({ id: epics.id, repo: epics.repo, issue: epics.issue }).from(epics).where(and(eq(epics.repo, repo), inArray(epics.issue, ours), inArray(epics.status, ['merged', 'cancelled']), eq(epics.labelPending, false))).orderBy(asc(epics.id)).all()
         .filter(({ id }) => !db.select().from(executions).where(and(eq(executions.epicId, id), eq(executions.status, 'running'))).get());
     });
 

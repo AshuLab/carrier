@@ -22,6 +22,7 @@ The code was thrown away.
 - The app needs no entitlement, only `NSSupportsLiveActivities` in its `Info.plist`.
 - No Xcode project is needed: `swiftc` built the extension with `-parse-as-library -application-extension` and `_NSExtensionMain` as its entry point, and the `.appex` was put together by hand.
 - The app must be where LaunchServices registers it. From `/tmp` the request failed with `unsupportedTarget`; from `~/Applications` it worked.
+- Tried again on 2027-01-01 with the real Carrier Dev ([#2351](https://github.com/AshuLab/carrier/issues/2351)): SwiftPM stamps both binaries with a minimum of 26.0 and `sdk 26.0`, though it compiles with the SDK 27.3, and macOS 27.3.1 starts the activity and draws it all the same.
 - **Not answered**: a Developer ID signature, notarized and downloaded. This Mac has no signing certificate.
 
 ### 2. Starting from behind

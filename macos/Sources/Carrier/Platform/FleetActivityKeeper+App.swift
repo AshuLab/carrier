@@ -26,14 +26,23 @@ extension FleetActivityKeeper {
         follow([NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification], of: NSWorkspace.shared.notificationCenter)
         follow([Notification.Name("com.apple.screenIsUnlocked")], of: DistributedNotificationCenter.default())
         lookAtWindows()
+        lookAgain()
     }
 
     private func follow(_ names: [Notification.Name], of center: NotificationCenter) {
         for name in names {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.lookAtWindows() }
+                MainActor.assumeIsolated {
+                    self?.lookAtWindows()
+                    self?.lookAgain()
+                }
             }
         }
+    }
+
+    /// Once, a second after the news: macOS refuses an activity for some 80 ms after a window opens, and nothing says when it has learned of it.
+    private func lookAgain() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.lookAtWindows() }
     }
 
     private func lookAtWindows() {

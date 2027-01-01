@@ -86,7 +86,7 @@ Open, it also has the repository and the epic's title, which is cut when it is t
 When it is there:
 
 - It starts with the first epic under way, is told of a change only when what it shows differs, and ends after the last. A queue with nothing running shows nothing.
-- macOS lets it start only while a window of Carrier is on screen, covered by others or not. With the window closed or minimized, Carrier hidden or the screen locked, it starts when a window is next on screen; that is not an error and nothing is tried on a timer. Once started it needs no window.
+- macOS lets it start only while a window of Carrier is on screen, covered by others or not. With the window closed or minimized, Carrier hidden or the screen locked, it starts when a window is next on screen; that is not an error and nothing is tried on a timer. macOS learns of a window a moment after the app opens it, so each change of the windows is looked at twice, the second time a second later. Once started it needs no window.
 - Quitting Carrier and Fleet stopping end it. One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
 - One the system ends (it gives an activity eight hours) is replaced by the same rule; one the person takes away stays away until nothing is under way.
 

@@ -31,7 +31,7 @@ ARM=/tmp/carrier-arm64; INTEL=/tmp/carrier-x86_64                  # one checkou
 
 Check all of this first and tell the person everything that is missing at once:
 
-- Xcode, Node 26, pnpm, Homebrew, and `gh` with push access to `AshuLab/carrier` and `AshuLab/homebrew-tap`.
+- Xcode 27.3, the one the workflow builds with (`xcodebuild -version` says it; choose it with `DEVELOPER_DIR`), Node 26, pnpm, Homebrew, and `gh` with push access to `AshuLab/carrier` and `AshuLab/homebrew-tap`.
 - 25 GB free.
 - The Bun of `.bun-version` in `~/.bun/bin/bun`, and the x64 one of the same version in `~/.bun/x64/bun` (`bun-darwin-x64.zip` of the Bun release, checked against its `SHASUMS256.txt`).
 - A valid `Developer ID Application` in `security find-identity -v -p codesigning`, and `xcrun notarytool history --keychain-profile carrier-notary` answers.

@@ -186,7 +186,7 @@ func showIcon(_ symbol: String, on item: NSMenuItem, color: NSColor? = nil) {
 /// An image beside a menu item, asking macOS 27 to show it.
 func showImage(_ image: NSImage?, on item: NSMenuItem) {
     item.image = image
-    // `preferredImageVisibility` (.visible is 1) is in the macOS 27 SDK only, and the release is built with Xcode 26.6: set it by key, so the
-    // app built with either SDK keeps its icons on macOS 27, and an older macOS, which has no such property, is left alone.
+    // `preferredImageVisibility` (.visible is 1) is in the macOS 27 SDK only: set by key, the app also compiles with an older one,
+    // and an older macOS, which has no such property, is left alone.
     if item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) { item.setValue(1, forKey: "preferredImageVisibility") }
 }

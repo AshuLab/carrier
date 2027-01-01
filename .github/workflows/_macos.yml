@@ -14,16 +14,17 @@ permissions:
 jobs:
   test:
     name: Unit tests
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode
+        run: .github/scripts/select-xcode.sh
+      # Xcode too and not only the compiler: two of them can have the same compiler and another SDK, and a build of one is no use to the other.
       - name: Toolchain
         id: toolchain
-        run: |
-          xcodebuild -version
-          echo "swift=$(swift --version 2>&1 | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
-      # The key: the compiler and the resolved packages; the commit makes each save new, the prefixes find the latest one of the same compiler and packages, then of the same compiler.
+        run: echo "id=$({ xcodebuild -version; swift --version 2>&1; } | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      # The key: the toolchain and the resolved packages; the commit makes each save new, the prefixes find the latest one of the same toolchain and packages, then of the same toolchain.
       - name: Restore build cache
         id: cache
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
@@ -32,10 +33,10 @@ jobs:
           path: |
             macos/.build
             apple/.build
-          key: swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.swift }}-${{ hashFiles('macos/Package.resolved') }}-${{ github.sha }}
+          key: swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('macos/Package.resolved') }}-${{ github.sha }}
           restore-keys: |
-            swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.swift }}-${{ hashFiles('macos/Package.resolved') }}-
-            swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.swift }}-
+            swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('macos/Package.resolved') }}-
+            swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-
       # The app links the terminal package (macos/terminal), which builds on libghostty-vt, so it is fetched before anything compiles.
       # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked) and its check proves the fetch over a throwaway copy.
       - name: Fetch libghostty-vt
@@ -88,4 +89,4 @@ jobs:
           path: |
             macos/.build
             apple/.build
-          key: swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.swift }}-${{ hashFiles('macos/Package.resolved') }}-${{ github.sha }}
+          key: swift-test-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('macos/Package.resolved') }}-${{ github.sha }}

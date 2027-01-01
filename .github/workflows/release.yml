@@ -333,7 +333,7 @@ jobs:
     name: Native app (${{ matrix.arch }})
     needs: pack
     environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
-    runs-on: macos-26
+    runs-on: xcode-27
     # 45 was the build of the app; notarization adds Apple's queue (CARRIER_NOTARY_TIMEOUT below is 30 minutes of it)
     timeout-minutes: 75
     strategy:
@@ -356,6 +356,8 @@ jobs:
       CARRIER_ARCH: ${{ matrix.arch == 'x86_64' && 'x86_64' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode
+        run: .github/scripts/select-xcode.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

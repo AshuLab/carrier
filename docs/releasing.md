@@ -10,7 +10,8 @@ A release is a pushed tag `vX.Y.Z`. The tag is the version: nothing is committed
 git tag vX.Y.Z <commit> && git push origin vX.Y.Z
 ```
 
-To rehearse, run the workflow by hand from `main`: `gh workflow run release.yml --ref main` (a branch is refused by the Environment `release`, which holds the secrets and only lets `main` and the tags `v*` use them; to rehearse a branch before it is merged, add it to the Environment's deployment branches for the day and take it out after). A manual run is a dry run unless it is on a tag and `dry-run` is switched off. It builds, packs, installs the formula from the tarball, builds the app (Apple Silicon, and Intel cross-compiled on the same runner), puts it in disk images, signs them and, when the Apple secrets are set, notarizes them (without them it signs ad hoc and says so as a warning), packs the server tarballs, checks the appcasts and the cask, and publishes nothing.
+To rehearse, run the workflow by hand from `main`: `gh workflow run release.yml --ref main` (a branch is refused by the Environment `release`, which holds the secrets and only lets `main` and the tags `v*` use them; to rehearse a branch before it is merged, add it to the Environment's deployment branches for the day and take it out after). The app is built and tested on GitHub's `xcode-27` runner with Xcode 27.3, which `.github/scripts/select-xcode.sh` chooses by name; when GitHub takes that version out of the image the job stops there, and the version is changed in that file.
+A manual run is a dry run unless it is on a tag and `dry-run` is switched off. It builds, packs, installs the formula from the tarball, builds the app (Apple Silicon, and Intel cross-compiled on the same runner), puts it in disk images, signs them and, when the Apple secrets are set, notarizes them (without them it signs ad hoc and says so as a warning), packs the server tarballs, checks the appcasts and the cask, and publishes nothing.
 
 The run is ten jobs of `release.yml`; the tag is the version of all of them, so the engine and the app stay in sync. Jobs that do not wait for each other run side by side:
 
@@ -121,6 +122,7 @@ Never paste a certificate, a `.p12`, a `.p8` or a password into a chat, a file o
    `xcrun notarytool store-credentials carrier-notary --key <path/to/AuthKey_XXXXXXXXXX.p8> --key-id <KEYID> --issuer <ISSUER-UUID>`.
    It checks the key with Apple and keeps it in your keychain under that profile name; nothing is written to the repository.
 5. **Produce a notarized disk image on your Mac, in one command.**
+   Select Xcode 27.3 first, the one the release is built with.
    `CARRIER_SIGN_IDENTITY="Developer ID Application: <name> (<TEAMID>)" CARRIER_NOTARY_PROFILE=carrier-notary macos/release-local.sh X.Y.Z`.
    It builds the release app, signs it inside out, makes and signs the disk image, has Apple notarize it, staples it, runs `spctl -a -t open --context context:primary-signature -vv` on the image and `spctl -a -vv` on the app, and prints the image's path (`macos/release/Carrier-X.Y.Z.dmg`) and its sha256.
    It refuses before it builds when the identity is not a Developer ID one (for a signed image with no notarization, `CARRIER_SKIP_NOTARIZE=1`).

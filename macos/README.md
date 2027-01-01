@@ -18,8 +18,10 @@ The rest of this file is for developing the app.
 
 Xcode is required, not just the Command Line Tools.
 With the macOS 27 SDK SwiftUI's `@State` is a macro whose plugin ships only with Xcode, so with only the Command Line Tools selected `swift build` fails with `external macro implementation type 'SwiftUIMacros.StateMacro' could not be found`.
-Install Xcode and select it.
-The app builds with the macOS 26 SDK too (the release workflow builds it on `macos-26` with Xcode 26.6; the macOS 27 menu item API is set by key, not by name, so no SDK is needed for it):
+Install Xcode 27.3 or later.
+CI and the release build and test it with Xcode 27.3 on GitHub's `xcode-27` runner, chosen by name in `.github/scripts/select-xcode.sh`, because that runner's default is an older one; a job stops when that version is not there.
+The oldest macOS the app opens on is still 26, whatever the SDK: `scripts/check-app.sh` checks it in the plist and in the binary, and the bundle workflow opens both apps on macOS 26.
+Select it:
 
 ```sh
 sudo xcode-select -s /Applications/Xcode.app/Contents/Developer   # or: export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer

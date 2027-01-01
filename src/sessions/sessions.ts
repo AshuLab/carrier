@@ -3,7 +3,7 @@ import { mkdir, rm } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
-import { and, asc, count, desc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, getTableColumns, gt, gte, inArray, isNotNull, isNull, lt, lte, max, min, notInArray, or, placeholder, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { carrierHome, enginePlacesOf, expandHome, sessionsPlacesOf } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile, type ProjectEntry } from '../config/projects.ts';
@@ -317,9 +317,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const live = lives.get(sessionId);
     return live === undefined ? currentOptions(stored ?? {}) : Object.fromEntries(live.conversation.options.map((option) => [option.id, option.current]));
   };
+  // The reads the list makes of each session are prepared once: building each query again took most of the list's time.
+  const kidClocks = db.select({ id: sessions.id, lastActiveAt: sessions.lastActiveAt }).from(sessions).where(eq(sessions.parentSessionId, placeholder('id'))).prepare();
   /** A session aged with its children as one (ADR 0033): the latest activity of the family, live when any member is. */
   const familyClock = (found: { id: string; lastActiveAt: number }) => {
-    const kids = db.select({ id: sessions.id, lastActiveAt: sessions.lastActiveAt }).from(sessions).where(eq(sessions.parentSessionId, found.id)).all();
+    const kids = kidClocks.all({ id: found.id });
     return { lastActiveAt: Math.max(found.lastActiveAt, ...kids.map((kid) => kid.lastActiveAt)), live: [found, ...kids].some((member) => lives.has(member.id) || opening.has(member.id)) };
   };
   const worktreeOf = (found: typeof sessions.$inferSelect) => ({ path: found.worktreePath!, branch: found.worktreeBranch!, from: found.worktreeFrom!, base: found.worktreeBase! });
@@ -568,8 +570,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   });
   // how each child last ended comes from the same query, not one more per child on every list; the columns are named with their table, which drizzle leaves out in a single-table select
   const lastOutcome = sql<'ok' | 'interrupted' | 'error' | null>`(select ${chatTurns.outcome} from ${chatTurns} where ${chatTurns}.${sql.identifier(chatTurns.sessionId.name)} = ${sessions}.${sql.identifier(sessions.id.name)} order by ${chatTurns}.${sql.identifier(chatTurns.id.name)} desc limit 1)`;
+  const childRows = db.select({ ...getTableColumns(sessions), lastOutcome }).from(sessions).where(eq(sessions.parentSessionId, placeholder('id'))).orderBy(asc(sessions.createdAt)).prepare();
   const childrenOf = (parentId: string): ChildSummary[] =>
-    db.select({ ...getTableColumns(sessions), lastOutcome }).from(sessions).where(eq(sessions.parentSessionId, parentId)).orderBy(asc(sessions.createdAt)).all().map((child) => ({
+    childRows.all({ id: parentId }).map((child) => ({
       id: child.id,
       agent: child.agent,
       harness: child.harness,
@@ -606,11 +609,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (stale.length > 0) removePendingAttachments(stale);
   };
 
+  const lastSaid = db.select({ data: chatEvents.data }).from(chatEvents).where(and(eq(chatEvents.sessionId, placeholder('id')), eq(chatEvents.kind, 'assistant'), sql`json_extract(${chatEvents.data}, '$.parentCallId') is null`)).orderBy(desc(chatEvents.id)).limit(1).prepare();
+  const turnCount = db.select({ n: count() }).from(chatTurns).where(eq(chatTurns.sessionId, placeholder('id'))).prepare();
+  const latestTurn = db.select({ model: chatTurns.model, outcome: chatTurns.outcome }).from(chatTurns).where(eq(chatTurns.sessionId, placeholder('id'))).orderBy(desc(chatTurns.id)).limit(1).prepare();
   /** What a list says of how a session went: the words its agent last wrote, not a subagent's (one line, already redacted as stored), the turns that finished, the model of the last and how it ended (`ok`, `interrupted` or `error`; null before any), which is how a client knows an idle session stopped on a failure. */
   const activity = (sessionId: string) => {
-    const message = db.select({ data: chatEvents.data }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'assistant'), sql`json_extract(${chatEvents.data}, '$.parentCallId') is null`)).orderBy(desc(chatEvents.id)).limit(1).get();
-    const turns = db.select({ n: count() }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).get()?.n ?? 0;
-    const last = db.select({ model: chatTurns.model, outcome: chatTurns.outcome }).from(chatTurns).where(eq(chatTurns.sessionId, sessionId)).orderBy(desc(chatTurns.id)).limit(1).get();
+    const message = lastSaid.get({ id: sessionId });
+    const turns = turnCount.get({ id: sessionId })?.n ?? 0;
+    const last = latestTurn.get({ id: sessionId });
     const text = message?.data.text;
     return { lastMessage: typeof text === 'string' && text.trim() !== '' ? previewOf(text) : null, turns, model: last?.model ?? null, lastOutcome: last?.outcome ?? null };
   };

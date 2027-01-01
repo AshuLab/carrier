@@ -87,8 +87,10 @@ When it is there:
 
 - It starts with the first epic under way, is told of a change only when what it shows differs, and ends after the last. A queue with nothing running shows nothing.
 - macOS lets it start only while a window of Carrier is on screen, covered by others or not. With the window closed or minimized, Carrier hidden or the screen locked, it starts when a window is next on screen; that is not an error and nothing is tried on a timer. macOS learns of a window a moment after the app opens it, so each change of the windows is looked at twice, the second time a second later. Once started it needs no window.
-- Quitting Carrier and Fleet stopping end it. One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
-- One the system ends (it gives an activity eight hours) is replaced by the same rule; one the person takes away stays away until nothing is under way.
+- Quitting Carrier ends it at once, and so does stopping Fleet from the app, now or when its agents finish.
+- When the engine falls silent for any other reason (a lost connection, `carrier restart`, an update of the app), it stays as it was for 60 seconds from the first silence, and ends only if no news came by then. An engine that is back with an epic under way goes on with the same activity, which matters with the window closed: macOS would refuse another.
+- One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
+- One the system ends (it gives an activity eight hours) is replaced by the same rule; one the person takes away stays away until the engine says that nothing is under way, also across a silence.
 
 ## Where it lives in the code
 

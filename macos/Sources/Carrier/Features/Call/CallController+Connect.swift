@@ -52,9 +52,9 @@ extension CallController {
         let reach = Array(reachable(from: SessionKey(host: mac.id, id: last?.id ?? "")).prefix(last == nil ? 20 : 19))
         var options = ["permissionMode": "auto", "effort": "low"]
         options["model"] = brain
-        var plan = SessionPlan(agent: agent.name, workspace: .scratch, options: options, text: opening(reach, before: last))
+        var plan = SessionPlan(agent: agent.name, workspace: .scratch, options: options, text: "Greet me in one short sentence, without using tools.")
         plan.references = reach + (last.map { [.session($0.id, token: "@" + ($0.title ?? Copy.callsOperator()))] } ?? [])
-        plan.call = true
+        plan.call = CallPlan(language: language.rawValue, before: last?.id)
         let id = try await mac.client.open(plan: plan)
         try await mac.client.rename(id, Copy.callsOperator())
         // the ones before are only read from here on; the clock deletes them (`callDeleteAfterDays`)
@@ -74,16 +74,5 @@ extension CallController {
     /// The sessions of the person that the call tells about.
     func others(_ key: SessionKey) -> [SessionRecord] {
         ReferenceCatalog.of(key.host).sessions.filter { $0.id != key.id && $0.call == false && $0.archived == false && $0.parentSessionId == nil }
-    }
-
-    /// The first message of a call. How to behave in one is in the instructions the host opens the session with (`src/sessions/instructions.ts`); here goes only what changes from call to call.
-    private func opening(_ reach: [MessageReference], before: SessionRecord? = nil) -> String {
-        let sessions = reach.map { "- \"\($0.token.dropFirst())\" (id \($0.target))" }.joined(separator: "\n")
-        return """
-        (Carrier: a call starts. Speak \(Locale(identifier: "en_US").localizedString(forLanguageCode: language.rawValue)!). \(reach.isEmpty ? "There are no other sessions." : "Their sessions, the most recent first; session_list says how each one is:")
-        \(sessions)\(before.map { "\nThe call before this one is the session with id \($0.id): read it only if they speak of something from it." } ?? ""))
-
-        Greet me in one short sentence, without using tools.
-        """
     }
 }

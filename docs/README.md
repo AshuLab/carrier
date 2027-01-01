@@ -57,6 +57,7 @@ The iPhone app, whose code map is `ios/AGENTS.md`:
 
 ## Working on Carrier
 
+- [message-context](message-context.md): what Carrier adds to a message before the agent gets it, every case, and how to add one.
 - [solve](agents/solve.md): the tracker, branching and worktree commands of the solve skills.
 - [solve-flow](agents/solve-flow.md): how work moves from an idea to a merged epic.
 

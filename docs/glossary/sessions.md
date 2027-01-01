@@ -76,6 +76,9 @@ _Avoid_: notification, callback, ping (it starts a turn; the notice alone did no
 It starts provider runs and moves nothing out of the parent. Creating a session is not a delegation: the new session answers to nobody.
 _Avoid_: failover, subagent call, handover (the parent keeps the session).
 
+**Message context** - What Carrier adds to a message before its agent gets it, in `<carrier-context>` blocks the chat does not show: the device it came from, or that another agent wrote it ([0129](../adr/sessions/0129-carrier-says-what-it-adds-to-a-message-in-one-tag.md), [every case](../message-context.md)).
+_Avoid_: frame, prefix, note, system message.
+
 **Session reference** - The `@` tag in a message of the person that names another session. It holds that session's id, shows its current title, and is what lets the agent read and drive it ([0089](../adr/sessions/0089-an-agent-reaches-another-session-only-when-the-person-named-it.md)).
 _Avoid_: mention, link.
 

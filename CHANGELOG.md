@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The agent knows when you write from another device: "open it here" means your MacBook or your iPhone, and not the machine the agent runs on.
+  It needs `carrier server` and the sessions service of that machine on this version; the apps need nothing.
+
+### Changed
+
+- What Carrier tells an agent beside your words (another session wrote this, a session you started ended, you talked over the call) now has one form, which the agent cannot take for something you wrote.
+  The history of a call no longer shows those notes as if you had said them.
+
 ### Fixed
 
 - The Mac, iPhone and iPad apps no longer connect to a host again and again, using a whole core, when it answers something the app does not understand.

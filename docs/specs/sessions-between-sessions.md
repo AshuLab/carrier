@@ -77,7 +77,7 @@ One that was waiting for that session with `session_wait` when it ended gets the
 One that is archived gets a notice in its transcript and no turn, and one that is deleted gets nothing.
 A creator that stops the session itself with `session_stop` gets no wake for it, as a parent that stops its run gets none.
 A wake still pending when the host stops is delivered when it comes back.
-The input names the session, its id and how it ended, says that the answer was written by that session's agent and not by the person, as a message from another session does today, and cuts the answer at 4000 characters.
+The input names the session, its id and how it ended, says that the answer was written by that session's agent and not by the person, as a message from another session does today (an `ended` block now, see [message context](../message-context.md)), and cuts the answer at 4000 characters.
 The answer stands between `<answer>` and `</answer>`, and any closing tag inside it (`</answer>`, `</ ANSWER >`, `</answer foo>`) is escaped, so it cannot end early; so is the reason a failed task stopped for, which can hold the agent's words.
 The title in the input has no quotes or line breaks.
 A session that failed says why it stopped, as a run does, and not its own words.

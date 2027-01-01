@@ -17,10 +17,11 @@ extension ConversationModel {
     /// Whether its agent waits for the person to allow something.
     public var waitsForPermission: Bool { pendingApprovals(rows).isEmpty == false }
 
-    /// Sends what the person said: into the open turn when there is one, as a message when not. `naming` are the sessions the call lets the agent reach.
+    /// Sends what the person said: into the open turn when there is one, as a message when not. `naming` are the sessions the call lets the agent reach, `unheard` the sentence they talked over.
     @discardableResult
-    public func say(_ text: String, naming: [MessageReference]) async -> Bool {
-        busy ? await steer(text, fromQueue: false, naming: naming) : await deliver(text, refill: false, typed: false, naming: naming)
+    public func say(_ text: String, naming: [MessageReference], unheard: String? = nil) async -> Bool {
+        if let unheard { self.unheard = unheard }
+        return busy ? await steer(text, fromQueue: false, naming: naming) : await deliver(text, refill: false, typed: false, naming: naming)
     }
 }
 

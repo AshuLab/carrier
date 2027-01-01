@@ -74,7 +74,7 @@ export function liveCall({ host, sessionId, conversation, audio, language, state
     [askedAt, isAcknowledged, telling] = [Date.now(), false, undefined];
     saidSoFar.push(said);
     try {
-      await tell(conversation, cut === undefined ? said : `(I talked over you. I did not hear from "${cut.text}" on.)\n\n${said}`, reachable(host.sessions.state()));
+      await tell(conversation, said, reachable(host.sessions.state()), cut?.text);
     } catch (error) {
       if (isOver) return;
       askedAt = undefined;

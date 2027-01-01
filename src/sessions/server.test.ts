@@ -258,6 +258,22 @@ async function client() {
 
 const uuid = '3f2b6a52-8f5e-4a63-9d5b-0a1d2c3e4f50';
 
+test('the device of a connection is its first line, gets no reply and goes with its messages; said later it is refused, and a connection that says none is local', async () => {
+  const seen: unknown[] = [];
+  await open({ send: ({ device }) => (seen.push(device), {}) });
+  const device = { event: 'device', name: 'iphone-13', os: 'iOS' };
+  const send = (id: number) => JSON.stringify({ id, cmd: 'send', sessionId: uuid, text: 'hi' });
+  const [remote, local] = [await client(), await client()];
+  remote.socket.write(`${JSON.stringify(device)}\n`);
+  expect(await remote.ask(send(1))).toEqual({ id: 1, ok: true, data: {} });
+  expect(await remote.ask(JSON.stringify({ ...device, name: 'another' }))).toMatchObject({ ok: false, code: 'request.invalid' });
+  await remote.ask(send(2));
+  await local.ask(send(3));
+  expect(await local.ask(JSON.stringify(device))).toMatchObject({ ok: false, code: 'request.invalid' });
+  await local.ask(send(4));
+  expect(seen).toEqual([device, device, undefined, undefined]);
+});
+
 test('the socket is 0600, and a client gets a hello and the empty list', async () => {
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);

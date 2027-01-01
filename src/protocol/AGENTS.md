@@ -6,7 +6,7 @@ The requests of the engine are in `src/control`, the sessions service's in `src/
 
 ## Files
 
-- `messages.ts`: `Hello`, `Reply` and `refused`. A hello's `capabilities` are plain strings here; each service types its own list.
+- `messages.ts`: `Hello`, `Reply`, `refused` and `ConnectedDevice`, the gateway's first line. A hello's `capabilities` are plain strings here; each service types its own list.
 - `client.ts`: the other side of a `Reply`: `requestTable` gives each one to the request that waits for it, and `RequestRefused`. The control client and the client of another host use it.
 - `version.ts`: the installed package's version, which both hellos carry.
 

@@ -15,12 +15,15 @@ let closers: (() => void)[];
 let servers: Server[];
 let clients: WebSocket[];
 let serviceSockets: Socket[];
+/** What the gateway told the services of who connects. */
+let devices: unknown[];
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'gw-')); // short: a socket path holds 103 bytes on macOS
   closers = [];
   servers = [];
   clients = [];
   serviceSockets = [];
+  devices = [];
   paths.engine = '';
   paths.sessions = '';
 });
@@ -51,6 +54,10 @@ async function fakeService(name: keyof ServiceSockets) {
       for (let end = buffer.indexOf('\n'); end >= 0; end = buffer.indexOf('\n')) {
         const text = buffer.slice(0, end);
         buffer = buffer.slice(end + 1);
+        if (text.startsWith('{"event":"device"')) {
+          devices.push(JSON.parse(text));
+          continue;
+        }
         received.push(text);
         socket.write(`${JSON.stringify({ echo: text })}\n`);
       }
@@ -165,6 +172,26 @@ test('a service that is not in the list is a 404, and nothing reaches the servic
   for (const path of ['/usage', '/../etc', '/sessions/extra', '/']) expect(await open(g.port, path).refused, path).toBe(404);
   expect((await get(g.port, '/other', bearer())).status).toBe(404);
   expect(received).toEqual([]);
+});
+
+test('the sessions service is told which device connects before anything of the client, the engine is not, and a device nobody can name has no name', async () => {
+  await fakeService('sessions');
+  await fakeService('engine');
+  const own = await gateway(undefined, undefined, { device: async () => phone });
+  for (const path of ['/engine', '/sessions']) {
+    const connection = open(own.port, path);
+    await connection.opened;
+    await connection.next(); // the hello
+    connection.client.send('{"id":1}');
+    expect(await connection.next()).toEqual({ echo: '{"id":1}' }); // what the gateway wrote went before
+  }
+  expect(devices).toEqual([{ event: 'device', name: 'iphone-13-pro', os: 'iOS' }]);
+  const unknown = open((await gateway()).port, '/sessions');
+  await unknown.opened;
+  await unknown.next();
+  unknown.client.send('{"id":1}');
+  await unknown.next();
+  expect(devices.at(-1)).toEqual({ event: 'device', name: null, os: null });
 });
 
 test('a service that is not running is a 503', async () => {

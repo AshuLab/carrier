@@ -5,7 +5,7 @@ import type { Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { protocolVersion } from '../../protocol/messages.ts';
+import { protocolVersion, type ConnectedDevice } from '../../protocol/messages.ts';
 import type { ListenAddress } from '../access/address.ts';
 import type { RemoteDevice } from '../access/tailscale.ts';
 import { joinService, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, serviceOf, serviceReach, type RemoteSockets, type ServiceName } from '../join.ts';
@@ -13,7 +13,7 @@ import { joinService, MAX_CONNECTIONS, MAX_MESSAGE_BYTES, serviceOf, serviceReac
 const log = createScopedLogger('gateway');
 
 // The server's remote connection: a WebSocket a client on another machine opens, which this joins to the engine's or the sessions service's own Unix socket.
-// A client on the same machine never comes through here: it opens the Unix socket itself. What flows after the join is that service's protocol, untouched:
+// A client on the same machine never comes through here: it opens the Unix socket itself. The sessions service is first told which device it is (`ConnectedDevice`); what flows after is that service's protocol, untouched:
 // one JSON message per text frame here, one line on the socket.
 //
 //   GET  /info              the server's identity: {"protocol":3,"serverId":"...","version":"...","services":{"engine":true,"sessions":false}}
@@ -61,8 +61,10 @@ export async function startGateway({ address, token, serverId, version, sockets,
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false });
 
   /** One WebSocket and one Unix connection, each ending the other. */
-  const join = (client: WebSocket, upstream: Socket, caller: Caller) => {
+  const join = (client: WebSocket, upstream: Socket, caller: Caller, service: ServiceName) => {
     upstreams.add(upstream);
+    // before anything of the client's, so no client can say that it is another device
+    if (service === 'sessions') upstream.write(`${JSON.stringify({ event: 'device', name: caller.device?.name ?? null, os: caller.device?.os ?? null } satisfies ConnectedDevice)}\n`);
     const left = connected?.(caller.device);
     const end = joinService(client, upstream, {
       heartbeatMs,
@@ -116,7 +118,7 @@ export async function startGateway({ address, token, serverId, version, sockets,
         upstream.destroy();
         return refuse(late);
       }
-      wss.handleUpgrade(request, socket, head, (client) => join(client, upstream, caller));
+      wss.handleUpgrade(request, socket, head, (client) => join(client, upstream, caller, service));
     })().catch((error) => {
       log.error('gateway upgrade failed', error);
       socket.destroy();

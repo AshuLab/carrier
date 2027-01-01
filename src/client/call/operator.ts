@@ -55,23 +55,14 @@ const until = (conversation: ConversationStore, check: (state: ReturnType<Conver
 const isIdle = ({ session }: ReturnType<ConversationStore['state']>) => ['idle', 'background'].includes(activityOf(session));
 
 /** Sends what the person said: into the turn that is open, or as a message. One that the turn cannot take goes when it ends. */
-export async function tell(conversation: ConversationStore, text: string, references: Reached[]): Promise<void> {
+export async function tell(conversation: ConversationStore, text: string, references: Reached[], unheard?: string): Promise<void> {
   try {
-    await conversation.send(text, { steer: isIdle(conversation.state()) === false, references });
+    await conversation.send(text, { steer: isIdle(conversation.state()) === false, references, unheard });
   } catch (error) {
     if (error instanceof Refused === false || error.code !== 'session.notSteerable') throw error;
     await until(conversation, isIdle);
-    await tell(conversation, text, references);
+    await tell(conversation, text, references, unheard);
   }
-}
-
-function opening(reach: Reached[], language: CallLanguage, before?: ListedSession): string {
-  return [
-    `(Carrier: a call starts. Speak ${new Intl.DisplayNames('en', { type: 'language' }).of(language)}. ${reach.length === 0 ? 'There are no other sessions.' : 'Their sessions, the most recent first; session_list says how each one is:'}`,
-    ...reach.map(({ token, sessionId }) => `- "${token.slice(1)}" (id ${sessionId})`),
-    ...(before ? [`The call before this one is the session with id ${before.id}: read it only if they speak of something from it.`] : []),
-    ')\n\nGreet me in one short sentence, without using tools.',
-  ].join('\n');
 }
 
 /** Opens the session of a call, one for each (ADR 0115), and tells it that a call begins: its answer is the greeting. */
@@ -89,9 +80,9 @@ export async function dial({ connection, sessions }: CallHost, { agent, model: w
       workspace: { kind: 'scratch' },
       agent,
       options: chooseAll(options, { permissionMode: 'auto', effort: 'low', ...(model !== undefined && { model }) }),
-      text: opening(reach, language, last),
+      text: 'Greet me in one short sentence, without using tools.',
       references,
-      call: true,
+      call: { language, ...(last !== undefined && { before: last.id }) },
     },
   });
   await connection.ask('rename', { sessionId: session.id, title: name }).catch(() => {}); // it is named by what the person says when it ends

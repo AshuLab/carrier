@@ -99,7 +99,9 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     #expect(refusal(project, [worktree]) == nil)
     #expect(refusal(scratch.home)?.contains("home folder") == true)
     #expect(refusal(scratch.root.path)?.contains("holds Carrier's own") == true)
-    #expect(refusal("/home/../private" + scratch.home) == refusal(scratch.home))
+    let real = try #require(realpath(scratch.home, nil))
+    defer { free(real) }
+    #expect(refusal("/home/.." + String(cString: real)) == refusal(scratch.home))
     #expect(refusal(scratch.carrier) != nil)
     #expect(refusal(scratch.carrier + "/sessions/worktrees/acme") != nil)
     #expect(refusal("/") != nil && refusal("/tmp") != nil)

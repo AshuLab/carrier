@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.47.0] - 2027-01-01
+
+Fleet is on the iPhone, the iPad and the iPhone Duo, and several hosts can work on the same repository without taking the same issue.
+
 ### Added
 
 - Fleet can watch the same repository from several hosts: the first one to take an issue marks it on GitHub and keeps it until it is merged or cancelled, and the others leave it alone.

@@ -194,6 +194,17 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     #expect(remote.accepted == 2)
 }
 
+// Dropping it made the app connect again at once, ask the same and drop it again, without end (#1941).
+@Test func aReplyThatIsNotUnderstoodKeepsTheConnection() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.27.0"))
+    defer { remote.stop() }
+    let address = ServiceAddress.webSocket(url: try #require(URL(string: "\(remote.url)/sessions")), token: "")
+    let kept = KeptConnection()
+    await #expect(throws: ControlError.badLine) { try await kept.perform(address) { _ in throw ControlError.badLine } }
+    try await kept.perform(address) { _ in }
+    #expect(remote.accepted == 1)
+}
+
 // Two hosts at once, each answering its own.
 
 @MainActor @Test func twoHostsAreConnectedAtOnceAndEachAnswersItsOwnSessions() async throws {
@@ -499,6 +510,27 @@ func aServerOnAnotherProtocolIsRefusedAtItsHelloAndAsksNothingMore(protocolVersi
 }
 
 // What each host offers (docs/adr/server/0079): kept by host, read from the host itself, and dropped host by host.
+
+@MainActor @Test func offersThatAreNotUnderstoodAreNotAskedAgainAtEachReadOfTheSessions() async throws {
+    let local = try FixtureServer(fixtures: fixtures)
+    let remote = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["a"])
+    remote.setOffers(agents: "1", accounts: "[]")
+    defer { remote.stop(); local.stop() }
+    let registry = registry(folder: local.home)
+    let readers = Readers(safety: 20)
+    let hosts = HostConnections(registry: registry, links: { readers.link(for: $0) }, offerStore: AgentOfferStore(), offersSafety: { _ in 20 })
+    let record = try add(registry, remote)
+    hosts.start()
+    defer { hosts.stop() }
+    let host = try #require(hosts.connection(for: record.id.uuidString))
+    #expect(await until { remote.asks("offers") == 1 && ids(host) == ["a"] })
+    for id in ["b", "c", "d"] {
+        remote.set(sessions: [id])
+        #expect(await until { ids(host) == [id] })
+    }
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(remote.asks("offers") == 1 && remote.accepted == 1)
+}
 
 @MainActor @Test func everyHostSaysItsOwnAccountsAndASessionIsDrawnFromTheOffersOfItsHost() async throws {
     let local = try FixtureServer(fixtures: fixtures)

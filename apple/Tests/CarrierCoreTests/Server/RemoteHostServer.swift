@@ -21,6 +21,7 @@ final class RemoteHostServer: @unchecked Sendable {
     private let uploads = FixtureUploads()
     private var uploadDelay: TimeInterval = 0
     private var dropsAtChunk: Int?
+    private var beginsOddly = false
     /// Where the files uploaded to it are (`<id>/<name>`, or `<id>.part/<name>` while one is not whole); `stop` removes it.
     let pending = FileManager.default.temporaryDirectory.appendingPathComponent("remote-host-\(UUID().uuidString)").path
     private let queue = DispatchQueue(label: "remote-host-test-server")
@@ -101,6 +102,9 @@ final class RemoteHostServer: @unchecked Sendable {
 
     /// Each request of an upload is answered `delay` later, and the connection of the chunk number `drop` (counted from 1, over every upload) ends with no answer.
     func setUploads(delay: TimeInterval = 0, dropAtChunk drop: Int? = nil) { lock.withLock { (uploadDelay, dropsAtChunk) = (delay, drop) } }
+
+    /// `beginAttachment` is answered with something the app does not understand, or as it should.
+    func beginUploadsOddly(_ odd: Bool) { lock.withLock { beginsOddly = odd } }
 
     /// The protocol the hello says from the next connection on: a server that was updated.
     func set(protocolVersion: Int) { lock.withLock { speaks = protocolVersion } }
@@ -219,6 +223,11 @@ final class RemoteHostServer: @unchecked Sendable {
                 }
                 let (delay, drop) = lock.withLock { (uploadDelay, command == "putAttachmentChunk" && asked[command] == dropsAtChunk) }
                 if drop { return connection.cancel() }
+                if command == "beginAttachment", lock.withLock({ beginsOddly }) {
+                    say(connection, ok(id, #"{"attachment":1}"#))
+                    receive(connection)
+                    return
+                }
                 if let reply = uploads.reply(id, request, pending: pending) {
                     let text = String(decoding: reply, as: UTF8.self).trimmingCharacters(in: .newlines)
                     queue.asyncAfter(deadline: .now() + delay) { [self] in say(connection, text) }

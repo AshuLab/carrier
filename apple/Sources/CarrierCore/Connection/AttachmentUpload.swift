@@ -88,7 +88,14 @@ extension SessionsLink {
         defer { try? reader.close() }
         let size = ((try FileManager.default.attributesOfItem(atPath: file.path))[.size] as? NSNumber)?.int64Value ?? 0
         // a task of its own: a cancel must not lose the id, which is what takes the upload away
-        let begun: BegunAttachment = try await Task { try await exchange(connection, .begin(name: file.lastPathComponent, size: size)) }.value
+        let begun: BegunAttachment
+        do {
+            begun = try await Task { try await exchange(connection, .begin(name: file.lastPathComponent, size: size)) }.value
+        } catch ControlError.badLine {
+            // with no id only the end of its connection takes the upload away
+            await connection.close()
+            throw ControlError.badLine
+        }
         do {
             for range in attachmentChunks(ofSize: size) {
                 try Task.checkCancellation()

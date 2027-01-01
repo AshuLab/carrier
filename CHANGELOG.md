@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The Mac, iPhone and iPad apps no longer connect to a host again and again, using a whole core, when it answers something the app does not understand.
+- The Mac app's sidebar no longer stalls with projects of a Linux host: it does not look for that host's `/home` folders on this Mac.
+
 ## [0.47.0] - 2027-01-01
 
 Fleet is on the iPhone, the iPad and the iPhone Duo, and several hosts can work on the same repository without taking the same issue.

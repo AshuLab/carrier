@@ -183,7 +183,12 @@ public func isSameFolder(_ a: String, _ b: String) -> Bool { normalizedFolder(a)
 
 /// A folder written one way whatever it was written as: `~` expanded, symlinks resolved, no trailing slash.
 public func normalizedFolder(_ path: String) -> String {
-    URL(fileURLWithPath: (path as NSString).expandingTildeInPath).resolvingSymlinksInPath().path
+    let folder = URL(filePath: (path as NSString).expandingTildeInPath, directoryHint: .isDirectory)
+    // a Linux host's folder: macOS mounts /home on demand, and looking at any path in it takes about 30 ms
+    guard path.hasPrefix("/home/") else { return folder.resolvingSymlinksInPath().path }
+    let plain = folder.standardized
+    // one that leaves /home with `..` is a folder of this Mac, which what guards a deletion must see
+    return ((plain.path + "/").hasPrefix("/home/") ? plain : plain.resolvingSymlinksInPath()).path
 }
 
 /// The file on disk.

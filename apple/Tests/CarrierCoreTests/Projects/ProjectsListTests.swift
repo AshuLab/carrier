@@ -376,3 +376,11 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(SettingsPlace(.projects).projectFolder == nil && SettingsPlace(.sessions, path: ["x"]).projectFolder == nil)
 }
 
+// The sidebar compares folders as it draws, and macOS takes about 30 ms to look at any path in /home. `/home` is a link on a Mac, so one that was looked for says where it leads.
+@Test func aFolderOfALinuxHostIsComparedWithoutLookingForItOnThisMac() {
+    #expect(normalizedFolder("/home/.") == "/home")
+    #expect(normalizedFolder("/home/someone/dev/../thing/") == "/home/someone/thing")
+    #expect(isSameFolder("/home/someone/dev/thing", "/home/someone/dev/other") == false)
+    // one that leaves /home is a folder of this Mac
+    #expect(normalizedFolder("/home/..\(NSHomeDirectory())") == normalizedFolder(NSHomeDirectory()))
+}

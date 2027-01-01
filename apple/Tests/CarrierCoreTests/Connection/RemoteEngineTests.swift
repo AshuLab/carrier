@@ -279,17 +279,19 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     // there is always something to read, so the source fires while it is let go
     try #require(Darwin.write(pair[1], "x", 1) == 1)
     for _ in 0..<150_000 {
-        client.onLine {}?.cancel()
+        try #require(client.onLine {}).cancel()
         // each holds a descriptor until its cancel is done, and the other tests need some
-        for _ in 0..<5000 {
+        let limit = Date().addingTimeInterval(60)
+        while true {
             let next = dup(pair[1])
             if next >= 0 { Darwin.close(next) }
             if (0...200).contains(next) { break }
+            try #require(Date() < limit)
             usleep(1000)
         }
     }
 }
 
-@Test func withNoDescriptorLeftNobodyListensAndTheAppGoesOn() {
+@Test func aDescriptorThatCannotBeDuplicatedIsNotListenedOnAndIsNoCrash() {
     #expect(ControlClient(fd: -1).onLine {} == nil)
 }

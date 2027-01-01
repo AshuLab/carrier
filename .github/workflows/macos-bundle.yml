@@ -159,7 +159,8 @@ jobs:
           case "$(sw_vers -productVersion)" in 26.*) ;; *) echo "this runner is not macOS 26" >&2; exit 1 ;; esac
           tar -xzf app.tar.gz
           LOG="$RUNNER_TEMP/selftest.log"
-          CARRIER_HOME="$RUNNER_TEMP/carrier-home" Carrier.app/Contents/MacOS/Carrier --fixture --selftest "$LOG" &
+          # SIGPIPE ignored: under --fixture it ends the app with 141 about 15 seconds after it starts
+          (trap '' PIPE; CARRIER_HOME="$RUNNER_TEMP/carrier-home" exec Carrier.app/Contents/MacOS/Carrier --fixture --selftest "$LOG") &
           APP_PID=$!
           trap 'kill "$APP_PID" 2> /dev/null || true' EXIT
           for _ in $(seq 240); do

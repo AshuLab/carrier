@@ -133,4 +133,6 @@ if OUT="$(CARRIER_MIC_USAGE= ./build-app.sh 2>&1)"; then fail "build-app.sh acce
 [[ "$OUT" == *NSMicrophoneUsageDescription* ]] || fail "build-app.sh refused an empty microphone description for another reason: $OUT"
 # nothing in the bundle is read-only for its owner: `xattr -dr com.apple.quarantine` fails on such a file, and so would any tool that edits the bundle
 [ -z "$(find Carrier.app -not -perm -u+w -type f | head -1)" ] || fail "the bundle has a file its owner cannot write: $(find Carrier.app -not -perm -u+w -type f | head -1)"
+# what comes after takes the engine from the app this leaves (the desktop app of macos-bundle.yml)
+CARRIER_EMBED_ENGINE=1 ./build-app.sh >/dev/null
 echo "check-app: ok"

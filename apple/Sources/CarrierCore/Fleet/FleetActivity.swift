@@ -52,27 +52,33 @@ public struct FleetActivity: Equatable, Sendable {
     public var staleAt: Date
     /// When what it shows may be another with no news from the engine; nil when only its news change it.
     public var changesAt: Date?
-    /// The stops that want the person, while they are shown: one that is new is what opens the activity by itself.
+    /// The stops that want the person, while their hour lasts.
     public var stops: Set<String> = []
+    /// The one of them that is shown first, if it is one: the only one the activity may open for, since it opens on that epic.
+    public var leadStop: String?
 }
 
 /// nil when no epic is under way: there is no activity then. First an epic that needs the person, then one that failed, then whichever changed last;
 /// one that needs the person or failed leaves an hour after it stopped, and one that is ready after five minutes.
-public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> FleetActivity? {
+/// `choices`: when each epic that waited for its quota was seen to need the person instead, by `stopKey`. The engine keeps the time of the first stop, hours before maybe, so its hour counts from there.
+public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, choices: [String: Date] = [:], time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> FleetActivity? {
     let all = snapshot.epics.map { epic in
         switch epic.status {
         case .running: Moment(epic: running(epic, bundle: bundle, locale: locale), rank: 2, since: Date(ms: epic.stageSince))
         case .needsHuman where epic.isWaiting: waiting(epic, now: now, time: time, bundle: bundle, locale: locale)
-        case .needsHuman: stopped(epic, now: now, time: time, bundle: bundle, locale: locale)
+        case .needsHuman: stopped(epic, now: now, choice: choices[stopKey(epic)], time: time, bundle: bundle, locale: locale)
         }
     } + snapshot.done.compactMap { ready($0, bundle: bundle, locale: locale) }
     let shown = all.filter { $0.leavesAt.map { now < $0 } ?? true }
     guard let first = shown.min(by: { ($0.rank, $1.since) < ($1.rank, $0.since) }) else { return nil }
     return FleetActivity(
         content: FleetActivityContent(lead: first.epic), staleAt: now.addingTimeInterval(FleetActivity.believed),
-        changesAt: shown.flatMap { $0.changes + [$0.leavesAt].compactMap { $0 } }.filter { now < $0 }.min(), stops: Set(shown.compactMap(\.stop))
+        changesAt: shown.flatMap { $0.changes + [$0.leavesAt].compactMap { $0 } }.filter { now < $0 }.min(), stops: Set(shown.compactMap(\.stop)), leadStop: first.stop
     )
 }
+
+/// Tells one stop of an epic from its next, and from the other epics'.
+func stopKey(_ epic: PanelEpic) -> String { "\(epic.repo)#\(epic.issue) \(answerStop(epic))" }
 
 /// One epic that may be shown, and its place among the others.
 private struct Moment {
@@ -88,9 +94,9 @@ private struct Moment {
     var stop: String?
 }
 
-private func stopped(_ epic: PanelEpic, now: Date, time: TimeFormat, bundle: Bundle?, locale: Locale) -> Moment {
+private func stopped(_ epic: PanelEpic, now: Date, choice: Date?, time: TimeFormat, bundle: Bundle?, locale: Locale) -> Moment {
     let failed = Attention(kind: epic.needsHumanKind) == .error
-    let since = Date(ms: epic.finishedAt ?? epic.stageSince)
+    let since = choice ?? Date(ms: epic.finishedAt ?? epic.stageSince)
     var (title, titleLines) = (epicTitle(epic.title, repo: epic.repo, issue: epic.issue), 1)
     let reason = epic.shownNeedsHumanReason(bundle: bundle, locale: locale).flatMap { $0.isEmpty ? nil : $0 }
     let line: String
@@ -110,16 +116,16 @@ private func stopped(_ epic: PanelEpic, now: Date, time: TimeFormat, bundle: Bun
             epic.repo, title: title, titleLines: titleLines, step: failed ? Copy.sidebarFailed(bundle: bundle, locale: locale) : Copy.epicsStateNeedsAttention(bundle: bundle, locale: locale),
             symbol: failed ? "xmark.octagon.fill" : "exclamationmark.triangle.fill", tone: failed ? .failed : .needsYou, line: line),
         rank: failed ? 1 : 0, since: since, leavesAt: since.addingTimeInterval(FleetActivity.stopStays),
-        changes: epic.quotaBackAt.map { changes(ofQuotaAt: Date(ms: $0), now: now, time: time) } ?? [], stop: "\(epic.repo)#\(epic.issue) \(answerStop(epic))"
+        changes: epic.quotaBackAt.map { changes(ofQuotaAt: Date(ms: $0), now: now, time: time) } ?? [], stop: stopKey(epic) + (choice.map { " \($0.epochMilliseconds)" } ?? "")
     )
 }
 
-/// Stopped on its quota, and it goes on by itself: closed it says when, by the clock within a day and by the date after that.
+/// Stopped on its quota, and it goes on by itself: closed it says when, by the clock within a day and by the date after that, and no time once it has passed.
 private func waiting(_ epic: PanelEpic, now: Date, time: TimeFormat, bundle: Bundle?, locale: Locale) -> Moment {
     let at = Date(ms: epic.resumeAt ?? 0)
     let noQuota = Copy.sidebarNoQuota(bundle: bundle, locale: locale)
     let step =
-        if epic.held == true {
+        if epic.held == true || at <= now {
             noQuota
         } else if at.timeIntervalSince(now) < day {
             clockTime(at, hours: time.hours, locale: time.locale, timeZone: time.timeZone)

@@ -39,18 +39,20 @@ import Testing
     var lines: [String] = []
 }
 
-/// Time that passes only when a test says so.
+/// Time that passes only when a test says so. Its timers count the time awake, as the worst of the system's do.
 @MainActor private final class FakeTime {
     private(set) var now = Date(timeIntervalSince1970: 0)
-    private var due: [(at: Date, work: @MainActor () -> Void)] = []
+    private var awake: TimeInterval = 0
+    private var due: [(at: TimeInterval, work: @MainActor () -> Void)] = []
 
-    func after(_ seconds: TimeInterval, _ work: @escaping @MainActor () -> Void) { due.append((now.addingTimeInterval(seconds), work)) }
-    /// The Mac sleeps: the time passes and no timer runs.
+    func after(_ seconds: TimeInterval, _ work: @escaping @MainActor () -> Void) { due.append((awake + seconds, work)) }
+    /// The Mac sleeps: the clock goes on and the timers stand still.
     func sleep(_ seconds: TimeInterval) { now = now.addingTimeInterval(seconds) }
     func pass(_ seconds: TimeInterval) {
         now = now.addingTimeInterval(seconds)
-        let ready = due.filter { $0.at <= now }
-        due.removeAll { $0.at <= now }
+        awake += seconds
+        let ready = due.filter { $0.at <= awake }
+        due.removeAll { $0.at <= awake }
         for timer in ready { timer.work() }
     }
 }
@@ -486,14 +488,101 @@ import Testing
         keeper.hear(try stopped("timeout", at: 0))
         time.sleep(7200)
         #expect(system.news() == ["start Failed"])
-        keeper.look()
+        keeper.wake()
         #expect(system.news() == ["end"])
         // the engine's connection may be lost before the app hears that the Mac woke
         keeper.hear(try stopped("timeout", at: 7200))
         keeper.hear(.unreachable)
         time.sleep(7200)
-        keeper.look()
+        keeper.wake()
         #expect(system.news() == ["start Failed", "open Failed", "end"])
+    }
+
+    @Test func aSleepShorterThanTheHourDoesNotMakeItLonger() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try stopped("timeout", at: 0))
+        time.pass(600)
+        time.sleep(1800)
+        keeper.wake()
+        time.pass(1199)
+        #expect(system.news() == ["start Failed"])
+        time.pass(1)
+        #expect(system.news() == ["end"])
+    }
+
+    @Test(arguments: [30.0, 600]) func aSleepDoesNotMakeTheGraceLonger(slept: TimeInterval) throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        keeper.hear(.unreachable)
+        time.pass(20)
+        time.sleep(slept)
+        keeper.wake()
+        #expect(system.news() == ["start Build"] + (slept > 40 ? ["end"] : []))
+        time.pass(10)
+        #expect(system.news() == (slept > 40 ? [] : ["end"]))
+    }
+
+    // MARK: a quota that waited
+
+    @Test func aWaitThatBecomesThePersonsChoiceIsANewStopWithItsOwnHour() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        keeper.hear(try stopped("usage_limit", at: 0, ["resumeAt": 18_000_000]))
+        _ = system.news()
+        time.pass(18_000)
+        #expect(system.news() == ["update No quota"])
+        keeper.hear(try stopped("usage_limit", at: 0))
+        keeper.hear(try stopped("usage_limit", at: 0))
+        #expect(system.news() == ["open Needs you"])
+        time.pass(3599)
+        #expect(system.news() == [])
+        time.pass(1)
+        #expect(system.news() == ["end"])
+        // other news of it do not bring it back, and a wait that ends again is another stop
+        keeper.hear(try stopped("usage_limit", at: 0))
+        #expect(system.news() == [])
+        keeper.hear(try stopped("usage_limit", at: 0, ["resumeAt": 90_000_000]))
+        _ = system.news()
+        keeper.hear(try stopped("usage_limit", at: 0))
+        #expect(system.news() == ["open Needs you"])
+    }
+
+    @Test func aWaitThatBecomesAChoiceInABreakOfTheEngineIsSeenToo() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try stopped("usage_limit", at: -18_000, ["resumeAt": 60_000]))
+        _ = system.news()
+        keeper.hear(.unreachable)
+        time.pass(30)
+        keeper.hear(try stopped("usage_limit", at: -18_000))
+        #expect(system.news() == ["open Needs you"])
+    }
+
+    // MARK: which stop opens it
+
+    @Test func aStopBehindAnotherOpensItOnlyOnceItIsTheFirst() throws {
+        let (asks, failed) = (stoppedEpic("review_limit", at: 0), stoppedEpic("timeout", at: 5, ["issue": 9]))
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        keeper.hear(.running(try fleetSnapshot([asks])))
+        _ = system.news()
+        keeper.hear(.running(try fleetSnapshot([asks, failed])))
+        #expect(system.news() == [])
+        // the first one is answered
+        keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
+        keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
+        #expect(system.news() == ["open Failed"])
+        // a newer question goes first and opens it, and the failure behind it was already said
+        keeper.hear(.running(try fleetSnapshot([stoppedEpic("review_limit", at: 10), failed])))
+        keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
+        #expect(system.news() == ["open Needs you", "update Failed"])
+    }
+
+    @Test func aStopBehindAnotherFromBeforeThisRunNeverOpensIt() throws {
+        let (asks, failed) = (stoppedEpic("review_limit", at: -60), stoppedEpic("timeout", at: -50, ["issue": 9]))
+        keeper.windows(onScreen: true)
+        keeper.hear(.running(try fleetSnapshot([asks, failed])))
+        keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
+        #expect(system.news() == ["start Needs you", "update Failed"])
     }
 
     @Test func aStopThatNeverHappenedDoesNotMakeALaterBreakAnEnd() throws {

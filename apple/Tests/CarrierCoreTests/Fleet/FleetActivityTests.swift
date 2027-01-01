@@ -214,6 +214,17 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         #expect(activity(try fleetSnapshot([stop]), after: 600) == nil)
     }
 
+    @Test func aWaitThatBecomesAChoiceCountsItsHourFromTheChange() throws {
+        let snapshot = try fleetSnapshot([stoppedEpic("usage_limit", at: at - 5 * 3600)])
+        let choices = [stopKey(snapshot.epics[0]): noon]
+        func shown(after seconds: TimeInterval) -> FleetActivity? { fleetActivity(snapshot, now: noon.addingTimeInterval(seconds), choices: choices, time: clock(), bundle: english.bundle, locale: english.locale) }
+        #expect(shown(after: 3599)?.content.lead.step == "Needs you")
+        #expect(shown(after: 0)?.changesAt == noon.addingTimeInterval(3600))
+        #expect(shown(after: 3600) == nil)
+        // when nobody saw the change, the engine's time is all there is
+        #expect(activity(snapshot) == nil)
+    }
+
     @Test func readyLeavesAfterFiveMinutes() throws {
         let snapshot = try fleetSnapshot([], done: [doneEpic(at: at)])
         #expect(try lead(snapshot, after: 299).step == "Ready")
@@ -233,6 +244,9 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         #expect(activity(snapshot, after: 6 * 3600)?.changesAt == noon.addingTimeInterval(16 * 3600))
         #expect(try lead(snapshot, after: 16 * 3600).line == "No quota · Goes on at 14:00")
         #expect(activity(snapshot, after: 16 * 3600)?.changesAt == noon.addingTimeInterval(30 * 3600))
+        // and its own time, once it has passed, is not said
+        #expect(try lead(snapshot, after: 30 * 3600 - 1).step == "14:00")
+        #expect(try lead(snapshot, after: 30 * 3600).step == "No quota")
         #expect(try lead(snapshot, after: 30 * 3600).line == "No quota · Goes on at the next check")
         #expect(activity(snapshot, after: 30 * 3600)?.changesAt == nil)
     }

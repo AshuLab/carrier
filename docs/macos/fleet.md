@@ -84,19 +84,22 @@ What it shows, in the words of the epic's timeline:
 | The reviewer and the builder disagree, or a quota stop that waits for the person's choice | Needs you, amber | the mark and a triangle | what happened |
 | Stopped on an error | Failed, red | the mark and an octagon | the cause and how to fix it, as the epic's page says them |
 | Ready for test | Ready, green | the mark and a seal | the pull request that waits for the test |
-| No quota, and it goes on by itself | the time it goes on, or its date when that is a day away or more, or "No quota" while Fleet is paused; grey | the mark and an hourglass | no quota, and when it goes on |
+| No quota, and it goes on by itself | the time it goes on, or its date when that is a day away or more, or "No quota" once that time has passed or while Fleet is paused; grey | the mark and an hourglass | no quota, and when it goes on |
 
 Open, it also has the repository and the epic's title, which is cut when it is too long for the system; closed it names neither.
 Each state has a symbol of its own, so the colour is never the only clue, whatever "Tell states apart by shape" says.
 A retry that Fleet makes by itself is still the step it retries.
 
 When an epic comes to need the person or fails, macOS opens the activity by itself for some seconds, once for each stop: not for a stop from before the app opened, nor again after a break with the engine or for other news of the same stop.
+It opens on the epic that is shown first, so a stop that comes behind another only updates it, and opens it if it comes to be the first.
 macOS opens it only with an alert, and plays its own tone with it, besides the sound of the notification: a silent one is not possible ([what was tried](../research/mac-live-activity-spike.md#also-seen)).
 
 When it is there:
 
 - It starts with the first epic under way, is told of a change only when what it shows differs, and ends after the last. A queue with nothing running shows nothing.
-- An epic that needs the person or failed leaves an hour after it stopped, also when it had stopped before the app opened, and one that is ready after five minutes; the next one under way takes its place. That needs no news from the engine and no window, and an hour that passed while the Mac slept ends when it wakes.
+- An epic that needs the person or failed leaves an hour after it stopped, also when it had stopped before the app opened, and one that is ready after five minutes; the next one under way takes its place.
+  The hour of a quota stop that waited by itself and then needs the person counts from the moment the app hears of that change, which is a stop of its own; if the app was not open, from the first stop.
+  None of this needs news from the engine or a window, and an hour that passed while the Mac slept ends when it wakes.
 - macOS lets it start only while a window of Carrier is on screen, covered by others or not. With the window closed or minimized, Carrier hidden or the screen locked, it starts when a window is next on screen; that is not an error and nothing is tried on a timer. macOS learns of a window a moment after the app opens it, so each change of the windows is looked at twice, the second time a second later. Once started it needs no window.
 - Quitting Carrier ends it at once, and so does stopping Fleet from the app, now or when its agents finish. While that stop waits for an agent at work, a silence of the engine is a break like any other.
 - When the engine falls silent for any other reason (a lost connection, `carrier restart`, an update of the app), it stays as it was for 60 seconds from the first silence, and ends only if no news came by then. An engine that is back with an epic under way goes on with the same activity, which matters with the window closed: macOS would refuse another.

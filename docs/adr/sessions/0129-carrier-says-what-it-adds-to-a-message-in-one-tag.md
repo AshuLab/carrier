@@ -22,6 +22,7 @@ A sentence in plain words, as before: it reads like something the person wrote.
 A secret token per session in the tag: escaping already keeps text from passing for a block, with nothing to keep or renew.
 The device as a field each app sends: every app would change, and say what the gateway already knows.
 The device only when it changes: a long conversation is summarized and the agent loses it.
+Nothing for a message from the host itself: the agent goes on thinking that the person is at the last device. The first one back says so, and the next ones do not, since being at the host is what an agent takes for granted.
 The device in the instructions of the session: the person moves from one device to another in the same session.
 
 ## Consequences

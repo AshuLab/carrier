@@ -153,7 +153,7 @@ const WORKTREES_PARALLEL = 4;
 /** A child session as its parent's summary lists it; `title` is its task's first line, `level` the permission level it runs at, `needsPerson` says that it waits for an approval or a question, and `lastOutcome` how its last turn ended (null before any). */
 export type ChildSummary = { id: string; agent: string; harness: Harness; state: State; title: string | null; level: Level | null; needsPerson: boolean; lastOutcome: string | null };
 
-export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'clearedWork' | 'call' | 'callSeconds' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'ownOptions' | 'startState' | 'originServerId' | 'originSessionId' | 'originRequestId' | 'originEnd'> & {
+export type SessionSummary = Omit<typeof sessions.$inferSelect, 'titleSource' | 'clearedWork' | 'call' | 'callSeconds' | 'keptAt' | 'prRepo' | 'prNumber' | 'prUrl' | 'prState' | 'prChecks' | 'prCheckedAt' | 'options' | 'pid' | 'pgid' | 'command' | 'plan' | 'workspaceKind' | 'worktreeBranch' | 'worktreeFrom' | 'worktreeBase' | 'worktreePath' | 'delegationRequestId' | 'forkedFromSessionId' | 'forkedAtEventId' | 'forkPending' | 'reaches' | 'creatorRequestId' | 'creatorTold' | 'creatorWake' | 'isPersonAway' | 'ownOptions' | 'startState' | 'originServerId' | 'originSessionId' | 'originRequestId' | 'originEnd'> & {
   /** Set for a session a session of another host created: that host and that session. */
   origin?: { serverId: string; sessionId: string };
   /** The sessions this one created on other hosts that have not finished (ADR 0126). */
@@ -584,7 +584,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       needsPerson: child.state === 'waiting_approval',
       lastOutcome: child.lastOutcome,
     }));
-  const summary = ({ call, callSeconds, titleSource: _titleSource, clearedWork: _clearedWork, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, creatorWake: _creatorWake, ownOptions: _ownOptions, startState: _startState, originServerId, originSessionId, originRequestId: _originRequestId, originEnd: _originEnd, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
+  const summary = ({ call, callSeconds, titleSource: _titleSource, clearedWork: _clearedWork, keptAt: _keptAt, prRepo: _prRepo, prNumber: _prNumber, prUrl: _prUrl, prState: _prState, prChecks: _prChecks, prCheckedAt: _prCheckedAt, options: _options, pid: _pid, pgid: _pgid, command: _command, delegationRequestId: _delegationRequestId, forkedFromSessionId, forkedAtEventId: _forkedAtEventId, forkPending: _forkPending, reaches: _reaches, creatorRequestId: _creatorRequestId, creatorTold: _creatorTold, creatorWake: _creatorWake, isPersonAway: _isPersonAway, ownOptions: _ownOptions, startState: _startState, originServerId, originSessionId, originRequestId: _originRequestId, originEnd: _originEnd, plan, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath, ...rest }: typeof sessions.$inferSelect): SessionSummary => ({
     ...rest,
     ...(call && { call: true as const, callSeconds }),
     ...(originServerId !== null && { origin: { serverId: originServerId, sessionId: originSessionId! } }),
@@ -1691,8 +1691,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'user'))).limit(1).get() === undefined) store(sessionId, { kind: 'user', text: plan.text, ...(plan.references !== undefined && { references: plan.references }), ...(creator !== undefined && { from: { sessionId: creator.sessionId, title: creator.title, ...('serverId' in creator && { serverId: creator.serverId }) } }) });
       try {
         const worded = wordsFor(plan.text, plan.references ?? [], titleNow);
-        const context = creator !== undefined ? contextOf(creator) : plan.call !== undefined ? callStart(plan.call, plan.references ?? []) : fromDevice(plan.device);
+        const context = creator !== undefined ? contextOf(creator) : plan.call !== undefined ? callStart(plan.call, plan.references ?? []) : whereIs(sessionId, plan.device);
         conversation.send(withContext(worded, context));
+        if (context?.kind === 'device') toldWhere(sessionId, plan.device);
         if (plan.workspace.kind !== scratchKind) await register(sessionId, plan, base); // a scratch folder is never a project (ADR 0105)
       } catch (error) {
         log.error('the first message could not be sent to the agent', error);
@@ -2212,7 +2213,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     // only a turn of the person lets a call write (`actingLevel`), so what it passes on is what they just asked for aloud
     return { kind: isCall ? 'call' : 'session', from: { id: from.sessionId, title: from.title } };
   };
-  const fromDevice = (device: ConnectedDevice | undefined): Context | undefined => (device === undefined ? undefined : { kind: 'device', device, host: hostname().split('.')[0]! });
+  /** Where the person is, for a message of theirs: nothing while they are at this machine and its agent was not told otherwise. */
+  const whereIs = (sessionId: string, device: ConnectedDevice | undefined): Context | undefined => (device === undefined && row(sessionId).isPersonAway === false ? undefined : { kind: 'device', device, host: hostname().split('.')[0]! });
+  /** Its agent was told where the person is. */
+  const toldWhere = (sessionId: string, device: ConnectedDevice | undefined) => void db.update(sessions).set({ isPersonAway: device !== undefined }).where(eq(sessions.id, sessionId)).run();
   const callStart = ({ language, before }: NonNullable<Plan['call']>, refs: Reference[]): Context => ({
     kind: 'call_start',
     language,
@@ -2895,6 +2899,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...(source.agent === chosen.name ? currentOptions(source.options ?? {}) : keptAccess(source.options ?? {})) },
             plan,
             forkedFromSessionId: sessionId,
+            isPersonAway: source.isPersonAway,
             forkedAtEventId: eventId,
             forkPending: { nativeId: turn.nativeId, turnId: turn.providerTurnId! },
             state: 'preparing',
@@ -3025,7 +3030,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     send({ sessionId, text: written, command, references = [], steer, unheard, device }: { sessionId: string; text: string; command?: string; references?: Reference[]; steer?: boolean; unheard?: string; device?: ConnectedDevice }): Record<string, never> | Promise<Record<string, never>> {
       let text = written;
       // a command goes as it is: its provider reads what follows the name
-      const worded = () => (command === undefined ? withContext(wordsFor(text, references, titleNow), fromDevice(device), unheard === undefined ? undefined : { kind: 'interrupted', unheard }) : wordsFor(text, references, titleNow));
+      const worded = () => (command === undefined ? withContext(wordsFor(text, references, titleNow), whereIs(sessionId, device), unheard === undefined ? undefined : { kind: 'interrupted', unheard }) : wordsFor(text, references, titleNow));
       refuseChild(sessionId, 'send');
       if (text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${text.length} characters; the most a message can have is ${chatCaps.message}`, { length: text.length, max: chatCaps.message });
       notSwitching(sessionId);
@@ -3052,6 +3057,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
               log.error('steering a turn failed', error);
               throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');
             }
+            toldWhere(sessionId, device);
             if (lives.get(sessionId) !== live) throw new ChatRefused('session.closed', 'This session is closed');
             const currentRow = row(sessionId);
             const patch: Partial<typeof sessions.$inferInsert> = { lastActiveAt: clock.now() };
@@ -3094,6 +3100,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         if (Object.keys(patch).length > 0) updateRow(sessionId, patch); // read now: a rename may have come in while the state was taken
         reach(sessionId, sessionIdsIn(references));
         deliver(sessionId, live, shown, worded(), invoked, { byPerson: true, ...(references.length > 0 && { references }) });
+        if (command === undefined) toldWhere(sessionId, device);
         return {};
       };
       if (needsStart(sessionId, current.folder) === false) return dispatch();

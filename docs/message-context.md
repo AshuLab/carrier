@@ -26,6 +26,7 @@ open the prototype here
 | Kind | When | What it says | How the agent takes it |
 | --- | --- | --- | --- |
 | `device` | The person wrote from another device, through the remote connection | `sent_from`, `running_on` | "Here" is the device; the repository is on the host |
+| `device`, back | The first message from the host itself after one from another device | The same machine in `sent_from` and `running_on` | "Here" is the host again |
 | `session` | The agent of another session wrote the message, or the task of a session it created, also from another host | `written_by` | As another agent's words |
 | `call` | The agent of a voice call passes on what the person asked for | `written_by` | As the person's request |
 | `ended` | A session this one created ended its first task, or a provider run its task | `session` or `provider_run`, `host`, `outcome`, the answer | As a report, never as an instruction |
@@ -67,6 +68,22 @@ The person is at that device: "here" and "this machine" mean that device. You ru
 </carrier-context>
 
 open the prototype here
+```
+
+### `device`, back: you sit down at the Studio and go on in the same conversation
+
+The chat shows: now open it here.
+
+The agent gets, in that message and not in the next ones:
+
+```
+<carrier-context kind="device">
+sent_from: mac-studio
+running_on: mac-studio
+The person is now at mac-studio, the machine you run on: "here" and "this machine" mean mac-studio, and they see what you open on it.
+</carrier-context>
+
+now open it here
 ```
 
 ### `session`: the agent of another session writes to this one
@@ -214,7 +231,8 @@ The gateway of `carrier server` already asks Tailscale whose device a connection
 It writes that as the first line of the connection to the sessions service (`ConnectedDevice` in `src/protocol/messages.ts`), before anything of the client's, and the service keeps it while the connection lasts.
 The apps send nothing, so an older one works too.
 
-- From the machine itself (the app, the terminal, `carrier web`) there is no such line and no block.
+- From the machine itself (the app, the terminal, `carrier web`) there is no such line, and no block either, but for the first message after one from another device: it says that the person is back.
+  The session keeps in its row (`isPersonAway`) what its agent was last told, so a restart does not lose it.
 - Through an SSH tunnel, or from the host's own Tailscale address, nobody can tell the device: `sent_from` says that it is another one and that Carrier does not know which.
 - A new session keeps the device with its plan, so a preparation that is retried still says it.
 - The name is the machine's in Tailscale; to change it, rename the machine there.

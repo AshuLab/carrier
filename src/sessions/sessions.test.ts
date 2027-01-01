@@ -7045,9 +7045,32 @@ describe('the device a message comes from', () => {
     conversation.emit({ kind: 'turn_end', outcome: 'ok' });
     conversation.commands = [{ id: 'compact', name: 'compact' } as never];
     await s.sessions.send({ sessionId: session.id, text: 'now', command: 'compact', device });
-    expect(conversation.sent).toEqual([`${block}first`, `${block}second`, 'local', 'now']);
+    expect(conversation.sent).toEqual([`${block}first`, `${block}second`, expect.stringMatching(/The person is now at [^]*\n\nlocal$/), 'now']);
     expect(conversation.steered).toEqual([`${block}third`]);
     expect(userTexts(s, session.id)).toEqual(['first', 'second', 'third', 'local', '/compact now']);
+  });
+
+  test('the first message back at this machine says so once, and a command in between does not count', async () => {
+    const s = setup();
+    const { session } = await s.sessions.openPlan({ plan: planFor({ text: 'away' }), device });
+    await vi.waitFor(() => expect(s.claude.conversations[0]?.sent).toHaveLength(1));
+    const conversation = s.claude.conversations[0]!;
+    conversation.commands = [{ id: 'compact', name: 'compact' } as never];
+    const say = async (text: string, extra: object = {}) => {
+      conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+      await s.sessions.send({ sessionId: session.id, text, ...extra });
+    };
+    await say('', { command: 'compact' });
+    expect(s.db.select().from(schemaSessions).get()!.isPersonAway).toBe(true); // kept in the database
+    for (const text of ['back', 'still here']) await say(text);
+    await say('away again', { device });
+    await s.sessions.send({ sessionId: session.id, text: 'back in the turn', steer: true });
+    await say('here');
+    const host = hostname().split('.')[0];
+    const back = `<carrier-context kind="device">\nsent_from: ${host}\nrunning_on: ${host}\nThe person is now at ${host}, the machine you run on: "here" and "this machine" mean ${host}, and they see what you open on it.\n</carrier-context>\n\n`;
+    expect(conversation.sent).toEqual([`${block}away`, '', `${back}back`, 'still here', `${block}away again`, 'here']);
+    expect(conversation.steered).toEqual([`${back}back in the turn`]);
+    expect(s.sessions.list({}).sessions[0]).not.toHaveProperty('isPersonAway');
   });
 
   /** Everything the service gives an app of its sessions. */

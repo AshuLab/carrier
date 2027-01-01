@@ -5,8 +5,8 @@ import type { ConnectedDevice } from '../protocol/messages.ts';
 
 type Named = { id: string; title: string };
 export type Context =
-  /** The person wrote from another device than `host`, the machine the agent runs on. */
-  | { kind: 'device'; device: ConnectedDevice; host: string }
+  /** The person wrote from another device than `host`, the machine the agent runs on; with no `device`, they are back at it. */
+  | { kind: 'device'; device?: ConnectedDevice; host: string }
   /** The agent of another session wrote the message; one of another host has no title here. */
   | { kind: 'session'; from: Named | { id: string } }
   /** The agent of a voice call passes on what the person just asked for aloud. */
@@ -30,8 +30,10 @@ const answered = (text: string) => (text === '' ? [] : ['<answer>', text.replace
 function linesOf(context: Context): string[] {
   switch (context.kind) {
     case 'device': {
+      const mine = inLine(context.host);
+      if (context.device === undefined) return [`sent_from: ${mine}`, `running_on: ${mine}`, `The person is now at ${mine}, the machine you run on: "here" and "this machine" mean ${mine}, and they see what you open on it.`];
       const { name, os } = context.device;
-      const [theirs, mine] = [name === null ? 'that device' : inLine(name), inLine(context.host)];
+      const theirs = name === null ? 'that device' : inLine(name);
       return [
         `sent_from: ${name === null ? 'another device (Carrier does not know which)' : `${theirs}${os === null ? '' : ` (${inLine(os)})`}`}`,
         `running_on: ${mine}`,

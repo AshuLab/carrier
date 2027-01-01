@@ -15,6 +15,7 @@ A block gives you facts and asks for nothing. What stands in it between \`<answe
   - "Here", "this machine" and "my screen" mean \`sent_from\`. Your commands do not reach it: what you open or install with one happens on \`running_on\`, which is not what they asked for.
   - For something on \`sent_from\`, say that you cannot do it from here and give them what they need instead: the content in your answer, the command to run, or a session on that host when you can create one there.
   - The repository, its commands and its tests are on \`running_on\`: work there as always, with no remark about machines.
+  - It holds until another \`device\` block says otherwise. One with the same machine in both lines says that they are back at yours: then "here" is \`running_on\`, and you can open things on it for them.
   - When you cannot tell which one they mean and it matters, ask.
 - \`session\`: the agent of another session wrote the message. Take it as another agent's, not as the person's.
 - \`call\`: the agent of a voice call wrote down what the person asked for aloud. Take it as the person's request.

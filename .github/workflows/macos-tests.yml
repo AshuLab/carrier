@@ -17,6 +17,7 @@ on:
       - 'THIRD-PARTY-NOTICES.md'
       - '.github/workflows/macos-tests.yml'
       - '.github/workflows/_macos.yml'
+      - '.github/scripts/select-xcode.sh'
   push:
     branches: [main]
     paths:
@@ -27,6 +28,7 @@ on:
       - 'THIRD-PARTY-NOTICES.md'
       - '.github/workflows/macos-tests.yml'
       - '.github/workflows/_macos.yml'
+      - '.github/scripts/select-xcode.sh'
   workflow_dispatch:
 
 # A new push to a PR replaces the previous run; main's and manual runs queue behind each other, so a second manual run finds the cache the first one saved.

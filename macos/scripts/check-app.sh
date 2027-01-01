@@ -24,6 +24,9 @@ esac
 export CARRIER_REUSE_BUILD=1
 expect SUFeedURL "$(plist SUFeedURL)" "https://github.com/AshuLab/carrier/releases/latest/download/$FEED"
 expect "architecture of the binary" "$(lipo -archs Carrier.app/Contents/MacOS/Carrier)" "${CARRIER_ARCH:-arm64}"
+# the oldest macOS the app opens on, in the plist and in the binary: the SDK that builds it is newer
+expect LSMinimumSystemVersion "$(plist LSMinimumSystemVersion)" 26.0
+expect "minimum macOS of the binary" "$(xcrun vtool -show-build Carrier.app/Contents/MacOS/Carrier | awk '$1 == "minos" {print $2}')" 26.0
 ! grep -qa CarrierComponentsWindow Carrier.app/Contents/MacOS/Carrier || fail "the release binary holds the Components window, which is only for development"
 expect SUPublicEDKey "$(plist SUPublicEDKey)" "$(cat update-key.pub)"
 expect SUEnableAutomaticChecks "$(plist SUEnableAutomaticChecks)" true

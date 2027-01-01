@@ -41,3 +41,16 @@ import Testing
     }
     #expect(iconAnimates(setting: true, state: .asleep, lowPower: false, reduceMotion: false) == false)
 }
+
+@MainActor @Test func lastSeenReadsNothingWhileNobodyCanSeeAndTheLiveValueAgainAfter() {
+    let shown = LastSeen<Int>()
+    var reads = 0
+    func live() -> Int { reads += 1; return reads }
+
+    // nothing was shown yet: the first value is read even before the window is on screen
+    #expect(shown.value(seen: false, live) == 1)
+    #expect(shown.value(seen: false, live) == 1 && reads == 1)
+    #expect(shown.value(seen: true, live) == 2)
+    #expect(shown.value(seen: false, live) == 2 && reads == 2)
+    #expect(shown.value(seen: true, live) == 3)
+}

@@ -7,6 +7,8 @@ import SwiftUI
 struct NetworkMapView: View {
     let go: (SettingsPlace) -> Void
     @Environment(\.pieceTheme) private var theme
+    @Environment(Viewing.self) private var viewing: Viewing?
+    @State private var shown = LastSeen<NetworkMap>()
     private let share = ServerShareModel.shared
     @AppStorage(Preference.sidebarHostColors) private var colors
     @State private var chosen: String?
@@ -21,7 +23,7 @@ struct NetworkMapView: View {
     private var attention: Color { ServerTone.attention.color }
 
     var body: some View {
-        let map = Self.map(share.status, colors: hostColors(colors))
+        let map = shown.value(seen: viewing?.animates ?? true) { Self.map(share.status, colors: hostColors(colors)) }
         let machine = map.machines.first { $0.id == chosen }
         SettingsGroup(title: Copy.serverGroupMap(), footer: Copy.serverMapFoot()) {
             VStack(spacing: Tokens.Space.s14) {

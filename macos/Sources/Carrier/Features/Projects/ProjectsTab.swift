@@ -11,6 +11,9 @@ struct ProjectsTabView: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.settingsHeaderAction) private var headerAction
+    @Environment(Viewing.self) private var viewing: Viewing?
+    /// What each host said, left as it was while nobody can see the window.
+    @State private var shown = LastSeen<[ProjectsHostRead]>()
     @State private var owner = UUID()
     let place: SettingsPlace
     let go: (SettingsPlace) -> Void
@@ -24,6 +27,7 @@ struct ProjectsTabView: View {
     @State private var adding: String?
     @State private var movingClones: String?
     private let others = ProjectsHostsModel.shared
+    private var seen: Bool { viewing?.animates ?? true }
 
     var body: some View {
         let chosen = place.projectFolder.flatMap { projectOnScreen($0) }
@@ -67,10 +71,10 @@ struct ProjectsTabView: View {
                 HostFolderSheet(model: model, purpose: .projectsFolder, start: model.projectsPath) { folder in Task { await model.changeProjectsFolder(to: folder) } }.themed()
             }
         }
-        // the file is another process's too: the list follows it while the page is open
-        .task { await model.follow() }
+        // the file is another process's too: the list follows it while someone can see the page
+        .task(id: seen) { if seen { await model.follow() } }
         // and so are the other hosts, from the second one on, less often than This Mac
-        .task { await followHosts() }
+        .task(id: seen) { if seen { await followHosts() } }
         // a refusal or a failed write belongs to the screen it happened on, not to the one the person goes to next
         .onChange(of: place) { model.clearFailure() }
     }
@@ -99,7 +103,7 @@ struct ProjectsTabView: View {
     private func model(of section: ProjectHostSection) -> ProjectsModel? { others.existing(forHost: section.id) }
 
     @ViewBuilder private var list: some View {
-        let reads = reads()
+        let reads = shown.value(seen: seen, reads)
         let everything = projectHostSections(reads)
         let nothingAtAll = everything.allSatisfy { $0.state == .empty }
         let sections = projectHostSections(reads, query: query)

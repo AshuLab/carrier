@@ -16,4 +16,4 @@ The buttons at the foot of the sidebar open Fleet, Projects, Remote Hosts and Se
 Tap the same one again to go back to your sessions, with the conversation as you left it.
 
 **Fleet** turns the sidebar into the list of epics, and the one you choose opens beside it.
-On an iPad on its side, what the epic has on GitHub shows in a third column.
+On an iPad on its side, when there is room, what the epic has on GitHub shows in a third column.

@@ -100,7 +100,7 @@ An execution's output (`tail`) is asked by the epic poller, so it goes on the ep
 
 - **One read for everyone.** The first listener starts the reads and the last one stops them (the menu listens for as long as the app runs).
   A listener that comes later is given the last state at once, and one that does not keep up is given only the newest.
-- **Nothing old is told as current.** A connection that breaks is told as `stopped` (again at each retry while the engine is away), and that replaces the running state for whoever listens next; when the last listener leaves the last state is dropped, and a read that was under way then is not told to the next one.
+- **Nothing old is told as current.** A connection that breaks is told as `stopped`, or as `unreachable` a remote one unless its host says that no engine runs there (again at each retry while the engine is away), and that replaces the running state for whoever listens next; when the last listener leaves the last state is dropped, and a read that was under way then is not told to the next one.
 - **The window opens on a read of its own.** It is given the last state at once and `refresh()` ends the wait, so a fresh read follows within milliseconds and the last one, up to 5 s old (10 in Low Power Mode), is not what stays on screen.
 - **The engine says when something changed** (`subscribe`, [ADR 0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md)) and the app reads then, on both connections.
   A notice may be lost, so it also reads every 20 s while someone can see the window and every 60 s otherwise, and when the person comes back to it.

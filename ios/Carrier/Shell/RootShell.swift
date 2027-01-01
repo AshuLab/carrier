@@ -251,8 +251,10 @@ struct RootShell: View {
     /// Opens a page of the side menu over the tab the person is in, under the menu that leaves.
     private func openPage(_ place: PhoneTab, _ path: NavigationPath) {
         let on = narrow
+        // the page before left a moment ago, and what it was over is still to come back
+        let pending = over?.tab == on ? over?.kept ?? NavigationPath() : NavigationPath()
         still {
-            over = MenuPage(place: place, tab: on, kept: NavigationPath())
+            over = MenuPage(place: place, tab: on, kept: pending)
             stack(on).wrappedValue = path
         }
         menuOpen = false
@@ -380,8 +382,12 @@ struct RootShell: View {
     private func openFleet(_ id: String) {
         fleetOnly = servers.fleet.rows.count > 1 ? id : nil
         still {
-            // the page may be over Fleet itself
-            if over?.tab == .fleet { over = nil }
+            // the host's page this comes from leaves the tab it was over
+            if let page = over {
+                over = nil
+                stack(page.tab).wrappedValue = page.kept
+            }
+            servers.fleet.viewing = nil
             fleetPath = NavigationPath()
             tab = .fleet
         }

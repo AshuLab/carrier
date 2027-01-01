@@ -256,13 +256,13 @@ import Observation
     /// How Fleet goes on each host that has it.
     public var rows: [FleetHostRow] { hosts.map(\.value).filter(\.hasFleet).map { FleetHostRow($0) } }
 
-    /// Asks every host that runs Fleet to look at GitHub now, and gives back the names of the ones that did not.
+    /// Asks every host that runs Fleet to look at GitHub now, and gives back why each one that did not.
     @discardableResult public func checkNow() async -> [String] {
         let running = hosts.filter { $0.value.mode == .running }
         return await withTaskGroup(of: String?.self) { group in
-            for host in running { group.addTask { await host.send(.checkNow) == nil ? nil : host.connection.name } }
+            for host in running { group.addTask { await host.send(.checkNow) } }
             var missed: [String] = []
-            for await name in group { if let name { missed.append(name) } }
+            for await why in group { if let why { missed.append(why) } }
             return missed
         }
     }

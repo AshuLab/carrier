@@ -15,8 +15,8 @@ struct FleetScreen: View {
     var openBeside: ((EpicRef) -> Void)?
     @State private var showsFinished = false
     @State private var showsHosts = false
-    /// What could not be done, for the toast.
-    @State private var failure: String?
+    /// What was done or could not be, for the toast.
+    @State private var told: String?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -48,7 +48,7 @@ struct FleetScreen: View {
         if let openBeside { openBeside(epic) } else { path.append(epic) }
     }
 
-    private func isOpen(_ row: FleetRow) -> Bool { servers.fleet.viewing.map { $0.repo == row.epic.repo && $0.issue == row.epic.issue } ?? false }
+    private func isOpen(_ row: FleetRow) -> Bool { servers.fleet.viewing.map { "\($0.repo)#\($0.issue)".lowercased() == row.id.lowercased() } ?? false }
 
     private func screen(_ fleet: FleetList) -> some View {
         ThemedList {
@@ -86,7 +86,7 @@ struct FleetScreen: View {
         }
         .sheet(isPresented: $showsHosts) { FleetHostsSheet(fleet: servers.fleet).themed() }
         .refreshable { await checkNow() }
-        .failureToast($failure)
+        .failureToast($told)
         // the host the filter keeps went away
         .onChange(of: fleet.filterable) { if let only, fleet.filterable.contains(where: { $0.id == only }) == false { self.only = nil } }
     }
@@ -119,12 +119,13 @@ struct FleetScreen: View {
 
     private func resume(_ id: String) {
         guard let host = servers.fleet.host(id) else { return }
-        Task { if let said = await host.send(.resume) { failure = said } }
+        Task { if let said = await host.send(.resume) { told = said } }
     }
 
     private func checkNow() async {
+        guard servers.fleet.hosts.contains(where: { $0.value.mode == .running }) else { return }
         let missed = await servers.fleet.checkNow()
-        if missed.isEmpty == false { failure = Copy.phoneFleetFailed(name: missed.formatted()) }
+        told = missed.isEmpty ? Copy.phoneFleetChecked() : missed.joined(separator: " ")
     }
 }
 
@@ -178,7 +179,7 @@ struct FleetRowView: View {
                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             }
             .padding(.vertical, Tokens.Space.s2)
-            .opacity(row.dimmed ? 0.5 : 1)
+            .opacity(row.dimmed ? 0.7 : 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -227,7 +228,7 @@ private struct FoldingHeader: View {
                 Spacer()
                 Text("\(count)").monospacedDigit()
             }
-            .contentShape(Rectangle())
+            .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .scaledFont(12, weight: .semibold).foregroundStyle(.secondary).textCase(nil)
@@ -271,7 +272,7 @@ private struct FailureToast: ViewModifier {
             .task(id: words) {
                 guard let words else { return }
                 AccessibilityNotification.Announcement(words).post()
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .seconds(max(4, Double(words.count) / 15)))
                 if Task.isCancelled == false { self.words = nil }
             }
     }

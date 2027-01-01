@@ -9,17 +9,20 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
 
 @MainActor private final class Phone {
     let folder = URL(fileURLWithPath: NSTemporaryDirectory() + "hosts-fleet-\(UUID().uuidString)")
+    let suite = "hosts-fleet-\(UUID().uuidString)"
+    let defaults: UserDefaults
     let registry = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), thisMac: false)
     let hosts: FixtureHosts
     let connections: HostConnections
 
     init(_ state: FixtureFleet = .working) throws {
+        defaults = UserDefaults(suiteName: suite)!
         hosts = try FixtureHosts(plan: FixtureHosts.Plan(fixtures: phoneFixtures, fleet: state), registry: registry, down: false, reading: false)
         connections = HostConnections(registry: registry)
     }
 
     func fleet() -> HostsFleet {
-        let fleet = HostsFleet(connections: connections, folder: folder, configs: EngineConfigStore())
+        let fleet = HostsFleet(connections: connections, folder: folder, defaults: defaults, configs: EngineConfigStore())
         fleet.sync()
         return fleet
     }
@@ -28,6 +31,7 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
         fleet.forEach { $0.foreground(false) }
         connections.foreground(false)
         hosts.stop()
+        defaults.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: folder)
     }
 
@@ -96,7 +100,9 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
     let connection = HostConnection(
         choice: .thisMac, address: HostAddress(remote: nil, local: { [path = mute.path] in .unix(path: path) }), links: { SessionsLink(address: $0, log: { _ in }) }, offerStore: .shared,
         offersSafety: { _ in 20 })
-    let answers = EpicAnswers(defaults: UserDefaults(suiteName: "hosts-fleet-\(UUID().uuidString)")!, carrierFolder: "/tmp/no-carrier", host: { _ in nil })
+    let suite = "hosts-fleet-\(UUID().uuidString)", defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let answers = EpicAnswers(defaults: defaults, carrierFolder: "/tmp/no-carrier", host: { _ in nil })
     let host = HostFleet(connection: connection, file: nil, configs: EngineConfigStore(), answers: answers)
     var snapshot = try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json")))
     snapshot.now = Date().epochMilliseconds + 3_600_000

@@ -55,7 +55,7 @@ struct HostsMenu: View {
                     // "2 min ago" keeps counting while the menu is open
                     TimelineView(.everyMinute) { context in
                         Text(sideMenuHostLine(standing, host: host.id, sessions: list.allRows, epics: servers.fleet.host(host.id)?.running ?? 0, now: context.date))
-                            .scaledFont(13).foregroundStyle(standing.needsPerson ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary)).lineLimit(2)
+                            .scaledFont(13).foregroundStyle(standing.needsPerson ? AnyShapeStyle(Color.attention) : AnyShapeStyle(.secondary)).lineLimit(2)
                     }
                 }
                 Spacer(minLength: 0)

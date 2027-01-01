@@ -9,7 +9,7 @@ public struct Toast: View {
     public init(_ text: String) { self.text = text }
 
     public var body: some View {
-        Text(text).scaledFont(12, weight: .medium).lineLimit(2)
+        Text(text).scaledFont(12, weight: .medium).lineLimit(4)
             .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s6)
             .glassSurface(in: Capsule())
             .allowsHitTesting(false)

@@ -33,7 +33,7 @@ public struct FleetEpic {
     public var live: Bool { host.mode == .running }
     public var stopping: Bool { snapshot.isStopping }
     /// The title of the page: "carrier #412".
-    public var place: String { "\(subject.repo.split(separator: "/").last.map(String.init) ?? subject.repo) #\(subject.issue)" }
+    public var place: String { "\(shortName(subject.repo)) #\(subject.issue)" }
 
     public func header(_ reply: EpicReply?, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> EpicHeader {
         var header = epicHeader(subject, reply: reply, off: host.mode == .off, now: snapshot.now, bundle: bundle, locale: locale)
@@ -51,10 +51,12 @@ public struct FleetEpic {
         switch host.mode {
         case .running, .connecting: return nil
         case .off: return (Copy.phoneFleetStoppedTitle(name: host.name, bundle: bundle, locale: locale), Copy.phoneFleetStoppedLine(bundle: bundle, locale: locale))
+        case .away where host.isIncompatible: return (Copy.phoneFleetUnreadableTitle(name: host.name, bundle: bundle, locale: locale), Copy.phoneFleetUnreadableLine(bundle: bundle, locale: locale))
         case .away:
             let from = Copy.phoneFleetAwayLine(ago: ago(now, bundle, locale), bundle: bundle, locale: locale)
             return (
-                Copy.phoneFleetAwayTitle(name: host.name, bundle: bundle, locale: locale),
+                // nobody has taken one in the queue
+                isQueued ? Copy.hostStrip(name: host.name, bundle: bundle, locale: locale) : Copy.phoneFleetAwayTitle(name: host.name, bundle: bundle, locale: locale),
                 active == nil ? from : from + " " + Copy.phoneFleetAwayGoesOn(bundle: bundle, locale: locale)
             )
         }

@@ -71,14 +71,16 @@ public final class ControlClient {
 
     /// The connection to an engine wherever it is: This Mac's socket, or a remote host's WebSocket, whose lines go through a pair of local sockets, so what asks an engine is written once.
     /// A remote one is known to answer only at the hello.
-    public static func connect(_ address: ServiceAddress, timeout: TimeInterval = 5) -> ControlClient? {
+    public static func connect(_ address: ServiceAddress, timeout: TimeInterval = 5, remoteTimeout: TimeInterval = 15) -> ControlClient? {
         switch address {
         case .unix(let path): return connect(path: path, timeout: timeout)
         case .webSocket(let url, let token):
             var pair: [Int32] = [0, 0]
             guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { return nil }
             // the first request waits for TCP, Tailscale's handshake and the server's check of who connects
-            pair.forEach { configure($0, timeout: max(timeout, 15)) }
+            configure(pair[0], timeout: max(timeout, remoteTimeout))
+            // the bridge waits for the next request as long as it takes: a limit here would read as the end of the connection
+            configure(pair[1], timeout: 0)
             let client = ControlClient(fd: pair[0])
             client.bridge = WebSocketBridge(to: WebSocketTransport(url: url, token: token), near: UnixTransport.over(fd: pair[1]))
             return client

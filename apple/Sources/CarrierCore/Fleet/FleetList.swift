@@ -43,6 +43,11 @@ public struct FleetHost: Equatable, Sendable {
         }
     }
 
+    /// It takes epics from the queue now.
+    public var takesNew: Bool { if mode == .running, let snapshot { snapshot.paused == false && snapshot.isStopping == false } else { false } }
+    /// Its Carrier answers and this app cannot read it.
+    var isIncompatible: Bool { if case .incompatible? = state { true } else { false } }
+
     /// Fleet is used there: it runs, it ran, or it is set up and stopped.
     public var hasFleet: Bool { snapshot != nil || kept != nil || (mode == .off && setUp == true) }
     var label: HostLabel { HostLabel(id: id, name: name, icon: icon, status: mode == .away ? .notAnswering : .connected) }
@@ -114,7 +119,7 @@ public struct FleetList: Equatable, Sendable {
 
     /// `only` keeps the epics of that host, and the queue, which nobody has taken.
     public init(_ hosts: [FleetHost], only: String? = nil, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) {
-        let words = FleetWords(now: now.epochMilliseconds, several: hosts.count > 1, running: hosts.count { $0.mode == .running }, bundle: bundle, locale: locale)
+        let words = FleetWords(now: now.epochMilliseconds, several: hosts.count > 1, taking: hosts.count(where: \.takesNew), bundle: bundle, locale: locale)
         let entries = FleetEntry.joined(hosts)
         waiting = entries.count { $0.section == .yourTurn && $0.canBeAnswered }
         let kept = entries.filter { only == nil || $0.section == .queued || $0.host.id == only }
@@ -132,8 +137,10 @@ public struct FleetList: Equatable, Sendable {
             if only != nil, groups.isEmpty, entries.isEmpty == false { .filteredOut }
             else if atWork { .list }
             else if undecided { entries.isEmpty ? .reading : .list }
+            // its notice says it
+            else if fleets.isEmpty, hosts.contains(where: \.isIncompatible) { .list }
             else if fleets.isEmpty { hosts.isEmpty == false && hosts.allSatisfy { $0.mode == .away } ? .away : .none }
-            else if hosts.contains(where: { $0.mode == .running }) { .idle }
+            else if hosts.contains(where: \.takesNew) { .idle }
             else { entries.isEmpty && fleets.allSatisfy { $0.mode == .away } ? .away : .list }
     }
 
@@ -155,7 +162,8 @@ struct FleetEntry {
     /// Whether this one is shown when `other` is the same issue.
     private func wins(over other: FleetEntry) -> Bool {
         switch (section == .queued, other.section == .queued) {
-        case (true, true): return at < other.at
+        // the one that would take it: what a host out of reach last said of its queue is old
+        case (true, true): return host.takesNew == other.host.takesNew ? at < other.at : host.takesNew
         // an issue labelled again after it ended waits again
         case (true, false): return other.section == .finished && at > other.at
         case (false, true): return section != .finished || at >= other.at
@@ -211,7 +219,8 @@ private struct FleetWords {
     var now: Int
     /// The person has two or more hosts, so a row says which one took it.
     let several: Bool
-    let running: Int
+    /// How many hosts take epics from the queue now.
+    let taking: Int
     let bundle: Bundle?
     let locale: Locale
 
@@ -228,17 +237,17 @@ private struct FleetWords {
     private func drawn(_ entry: FleetEntry) -> FleetRow {
         let (subject, host) = (entry.subject, entry.host)
         let header = epicHeader(subject, off: host.mode == .off, now: now, bundle: bundle, locale: locale)
-        let name = subject.repo.split(separator: "/").last.map(String.init) ?? subject.repo
         var row = FleetRow(
-            epic: EpicRef(host: host.id, repo: subject.repo, issue: subject.issue), title: header.title, place: "\(name) #\(subject.issue)", host: several ? host.label : nil, state: header.state,
-            attention: header.attention, line: "")
+            epic: EpicRef(host: host.id, repo: subject.repo, issue: subject.issue), title: header.title, place: "\(shortName(subject.repo)) #\(subject.issue)", host: several ? host.label : nil, state: header.state,
+            attention: header.attention, line: "", dimmed: host.mode == .away)
+        let from = Copy.phoneFleetStatusFrom(ago: ago(host.kept?.now), bundle: bundle, locale: locale)
         switch subject {
         case .queued:
             row.host = nil
-            (row.dimmed, row.line) = (host.mode == .away, host.mode != .running
+            row.line = (host.takesNew == false
                 ? Copy.phoneFleetQueueOff(bundle: bundle, locale: locale)
-                : running > 1 ? Copy.phoneFleetQueueFirst(bundle: bundle, locale: locale) : Copy.phoneFleetQueueOne(bundle: bundle, locale: locale))
-        case .finished(let done): row.line = joined([done.prNumber.map { Copy.sidebarPr(number: String($0), bundle: bundle, locale: locale) }, ago(done.finishedAt)])
+                : taking > 1 ? Copy.phoneFleetQueueFirst(bundle: bundle, locale: locale) : Copy.phoneFleetQueueOne(bundle: bundle, locale: locale))
+        case .finished(let done): row.line = joined([done.prNumber.map { Copy.sidebarPr(number: String($0), bundle: bundle, locale: locale) }, host.mode == .away ? from : ago(done.finishedAt)])
         case .ended(let epic): row.line = joined([header.state.label(bundle: bundle, locale: locale), ago(epic.finishedAt)])
         case .active(let epic):
             switch host.mode {
@@ -252,7 +261,7 @@ private struct FleetWords {
                     epic.needsYou ? Copy.fleetOffYourTurn(bundle: bundle, locale: locale) : Copy.fleetOffStoppedAt(stage: runningLine(epic, bundle: bundle, locale: locale), bundle: bundle, locale: locale),
                     ago(host.kept?.now),
                 ])
-            case .away, .connecting: (row.dimmed, row.line) = (true, Copy.phoneFleetStatusFrom(ago: ago(host.kept?.now), bundle: bundle, locale: locale))
+            case .away, .connecting: row.line = from
             }
         }
         return row
@@ -281,7 +290,7 @@ private struct FleetWords {
             if let problem = snapshot.problem { said.append(notice(.problem, Copy.phoneFleetProblemTitle(name: name, bundle: bundle, locale: locale), problem)) }
             let refused = (snapshot.watched ?? []).filter { $0.ok == false }
             if let first = refused.first, snapshot.problem == nil {
-                let names = refused.map { $0.repo.split(separator: "/").last.map(String.init) ?? $0.repo }
+                let names = refused.map { shortName($0.repo) }
                 let why = first.error ?? Copy.phoneFleetRepoLine(bundle: bundle, locale: locale)
                 said.append(refused.count == 1
                     ? notice(.repos, Copy.phoneFleetRepoTitle(name: name, repo: names[0], bundle: bundle, locale: locale), why)

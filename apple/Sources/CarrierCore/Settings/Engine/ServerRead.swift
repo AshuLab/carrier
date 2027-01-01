@@ -81,7 +81,10 @@ extension ForgeBots {
     }
 
     /// The same, and nil while the host did not say.
-    func configKnown(host: String) -> Bool? { existed[host] ?? (byHost[host].map { $0.hostIsDown ? nil : false } ?? nil) }
+    func configKnown(host: String) -> Bool? {
+        if let existed = existed[host] { return existed }
+        return byHost[host].flatMap { $0.hostIsDown ? nil : false }
+    }
 
     public func configExists(host: String) -> Bool { existed[host] ?? false }
 

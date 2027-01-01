@@ -8,8 +8,8 @@ struct FlowItemRow: View {
     /// Tells the entries of one view from another's.
     let key: String
     @Binding var flipped: Set<String>
-    /// Opens the subagent of a slice.
-    var openSlice: (LaneSection) -> Void = { _ in }
+    /// Opens the subagent of a slice; nil where there is nowhere to go, and then a slice is not drawn.
+    var openSlice: ((LaneSection) -> Void)?
 
     var body: some View {
         switch item {
@@ -24,7 +24,7 @@ struct FlowItemRow: View {
         case .skill(_, let call):
             Text("\(Text(Copy.chatSkill()).fontWeight(.semibold)) \(call.arg)").scaledFont(13).foregroundStyle(.secondary)
         case .slice(let lane):
-            SliceCardRowView(row: sliceCard(lane: lane), prURL: nil) { openSlice(lane) }
+            if let openSlice { SliceCardRowView(row: sliceCard(lane: lane), prURL: nil) { openSlice(lane) } }
         }
     }
 }

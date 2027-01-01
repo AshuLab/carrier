@@ -167,7 +167,6 @@ extension WindowController {
         lines.append("sidebar hosts: \(hosts.count), by \(sort.rawValue), pinned \(layout.pinned?.rows.count ?? 0), hidden \(layout.hidden.count), strips \(layout.notAnswering.map(\.name)), sections \(sections)")
         let home = sessionsPage(model.sessions.rows, by: sort, hosts: hosts)
         lines.append("sessions home: \(home.subtitle.isEmpty ? "no count" : home.subtitle), \(home.emptyState?.title() ?? "listed")")
-        lines.append("transcript: timeline, no pinned headers")
         let events = longTranscriptEvents(rounds: 556)
         var transcript = Transcript()
         let start = Date()

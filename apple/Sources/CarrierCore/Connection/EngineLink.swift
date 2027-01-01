@@ -8,7 +8,7 @@ import Synchronization
 /// The menu and the window both want the engine's state: `states()` gives it to each, and one `ControlMonitor` reads it for them all, so the engine builds
 /// and serializes one `snapshot` a read and not one per listener. The first listener starts the reads and the last one stops them; one that comes later is
 /// given the last state at once, and `refresh` reads again now and not at the end of the wait (the window shows the last state, then the read it asked for).
-/// An engine that says when something changed is read then and on a slow safety read; the wait for one that does not is the app's `PollPace`, which follows who is looking. A connection that breaks is told as `.stopped` (again on each try while the engine is away: every `retry` seconds, and less and less often a remote one, up to `retryCaps`).
+/// An engine that says when something changed is read then and on a slow safety read; the wait for one that does not is the app's `PollPace`, which follows who is looking. A connection of This Mac that breaks is told as `.stopped`, and a remote one as `.unreachable` unless its host says that no engine runs there (again on each try while the engine is away: every `retry` seconds, and less and less often a remote one, up to `retryCaps`).
 ///
 /// The engine answers each connection in order, and a `files` or an `epic` waits on git for as long as seconds, so the epic view's requests do not share the
 /// connection of the snapshots: they would hold the menu's state back (and past the client's timeout, which reads as the engine being stopped).

@@ -73,7 +73,7 @@ struct FleetHostsSheet: View {
     private func checkNow() async {
         checking = true
         let missed = await fleet.checkNow()
-        told = missed.isEmpty ? Copy.phoneFleetChecked() : Copy.phoneFleetFailed(name: missed.formatted())
+        told = missed.isEmpty ? Copy.phoneFleetChecked() : missed.joined(separator: " ")
         checking = false
     }
 }

@@ -86,6 +86,8 @@ private struct ResumeSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // the chosen account is no longer offered: the list shows what Resume will use
+        .onChange(of: accounts.map(\.option)) { _, offered in if let option, offered.contains(option) == false { self.option = nil } }
     }
 }
 
@@ -190,7 +192,7 @@ private struct EpicAnswerForm: View {
             if let words = piece.words { Text(words).scaledFont(15).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
             if piece.options.isEmpty == false { options }
             if cut.isEmpty == false {
-                Button(Copy.epicsAnswerShowPositions(open: allShown ? .shown : .other)) { allShown.toggle() }.buttonStyle(.carrier(size: .small))
+                Button(Copy.epicsAnswerShowPositions(open: allShown ? .shown : .other)) { allShown.toggle() }.buttonStyle(.carrier(size: .large))
             }
             composer
             status

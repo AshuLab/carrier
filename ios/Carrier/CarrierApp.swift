@@ -55,6 +55,11 @@ private struct Root: View {
             withAnimation(.easeOut(duration: 0.3)) { splash = false }
         }
         // the last server is gone (its page or the side menu removes it): the app has nothing to show, so it starts again
-        .onChange(of: servers.connections.connections.isEmpty) { _, none in if none { onboarding = true } }
+        .onChange(of: servers.connections.connections.isEmpty) { _, none in
+            guard none else { return }
+            onboarding = true
+            // the shell, which does it for any other host, is gone with the last one
+            servers.fleet.sync()
+        }
     }
 }

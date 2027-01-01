@@ -137,7 +137,7 @@ extension FleetList {
     #expect(away.dimmed && away.line == "Status from 14 min ago" && away.host?.notAnswering == true)
     let asked = try #require(joined.rows(.yourTurn).first { $0.epic.issue == 2 })
     #expect(asked.dimmed && asked.action == nil)
-    #expect(joined.waiting == 1 && joined.rows(.ready).first?.dimmed == false)
+    #expect(joined.waiting == 1 && joined.rows(.ready).first?.dimmed == true && joined.rows(.ready).first?.line == "PR #90 · Status from 14 min ago")
     #expect(list(box(nil, standing: .needsToken, kept: kept)).issues(.running) == [1], "one that refuses the token does not answer either")
 }
 
@@ -148,6 +148,28 @@ extension FleetList {
     #expect(joined.rows(.halfway).map(\.line) == ["Stopped at: reviewing · 2 of 5 · just now", "Your turn when you start · just now"] && joined.rows(.halfway).allSatisfy { $0.action == nil })
     #expect(joined.rows(.queued).first?.line == "Starts when Fleet runs again")
     #expect(joined.notices.map(\.title) == ["Fleet is stopped on linux-box"])
+}
+
+@Test func aQueuedEpicIsOfTheHostThatWouldTakeIt() throws {
+    let old = snapshot(queue: [queued(1, ago: 9)]), live = studio(.running(snapshot(queue: [queued(1, ago: 2)])))
+    for other in [box(.unreachable, kept: old), box(.stopped, kept: old), box(.running(snapshot(queue: [queued(1, ago: 9)], paused: true)))] {
+        for joined in [list(live, other), list(other, live)] {
+            let row = try #require(joined.rows(.queued).first)
+            #expect(row.epic.host == "studio" && row.dimmed == false && row.line == "Starts when there is room")
+        }
+    }
+    let asleep = try #require(page(1, box(.unreachable, kept: old)))
+    #expect(asleep.notice(now: now, bundle: english.bundle, locale: english.locale)?.title == "linux-box is not answering", "nobody has it")
+}
+
+@Test func nothingIsPromisedWhileNoHostTakesEpics() {
+    var stopping = snapshot(queue: [queued(1, ago: 2)])
+    stopping.stopping = true
+    for held in [snapshot(queue: [queued(1, ago: 2)], paused: true), stopping] {
+        #expect(list(studio(.running(held))).rows(.queued).map(\.line) == ["Starts when Fleet runs again"])
+    }
+    #expect(list(studio(.running(snapshot(paused: true)))).page == .list, "its notice says it is paused")
+    #expect(list(studio(.incompatible(update: nil))).page == .list, "its notice says it cannot be read")
 }
 
 @Test func whatIsWrongIsSaidWithTheHostsName() throws {

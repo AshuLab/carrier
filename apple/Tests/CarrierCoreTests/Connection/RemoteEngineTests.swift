@@ -205,6 +205,18 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     #expect(await until { door.connections == 0 })
 }
 
+@Test func aRemoteConnectionNobodyUsesStaysOpen() async throws {
+    let server = try engine()
+    defer { server.stop() }
+    let door = try Door(to: server.socketPath)
+    defer { door.stop() }
+    let client = try #require(ControlClient.connect(.webSocket(url: door.url, token: "t0ken"), timeout: 2, remoteTimeout: 2))
+    defer { client.close() }
+    _ = try client.hello()
+    try await Task.sleep(for: .milliseconds(2600))
+    #expect(!client.peerClosed && door.connections == 1)
+}
+
 @Test func aHostWithNoEngineReadsAsStoppedAndOneThatDoesNotAnswerAsUnreachable() async throws {
     let down = try RemoteHostServer(.status(503))
     defer { down.stop() }

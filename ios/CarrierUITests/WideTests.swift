@@ -181,6 +181,26 @@ import XCTest
         XCTAssertTrue(app.buttons["Remote Hosts"].firstMatch.exists)
     }
 
+    func testAnEpicOpenedFromAHostsPageStaysWhenTheDuoOpens() throws {
+        try launch()
+        try XCTSkipIf(XCUIDevice.shared.hinge == nil, "only a Duo folds")
+        XCUIDevice.shared.hinge?.angle = 0
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 10))
+        app.buttons["Menu"].tap()
+        row("Work Mac").tap()
+        let fleet = row("Fleet, ")
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 10))
+        // on the Duo's outer screen the row is under the fold, where the list has not made it yet
+        for _ in 0..<4 where fleet.exists == false || fleet.isHittable == false { app.swipeUp() }
+        fleet.tap()
+        row("Export reports to CSV").tap()
+        XCTAssertTrue(app.buttons["On GitHub"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.hinge?.angle = .pi
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(app.buttons["On GitHub"].waitForExistence(timeout: 5), "the epic, and not the host's page")
+        XCTAssertFalse(app.buttons["Edit host"].exists)
+    }
+
     func testWhatAPageWasOverComesBackAfterTheDuoFolds() throws {
         try launch()
         try XCTSkipIf(XCUIDevice.shared.hinge == nil, "only a Duo folds")

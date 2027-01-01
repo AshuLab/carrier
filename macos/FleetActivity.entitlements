@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  What the widget extension (Contents/PlugIns/FleetActivity.appex) is signed with by macos/sign-app.sh, ad hoc or with a real identity; the app does not get this file.
+  It asks for the sandbox and nothing more: no network and no files, because it only draws what the app sends it.
+-->
+<plist version="1.0">
+<dict>
+  <!-- macOS runs a widget extension only inside the sandbox. Without this the app starts the activity with no error and the island stays empty (docs/research/mac-live-activity-spike.md). -->
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+</dict>
+</plist>

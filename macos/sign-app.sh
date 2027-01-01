@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Signs Carrier.app inside out (ADR 0087): every nested Mach-O first, then Sparkle's code in the order its documentation gives, then the app.
+# Signs Carrier.app inside out (ADR 0087): every nested Mach-O first, then Sparkle's code in the order its documentation gives, then the widget extension, then the app.
 #   macos/sign-app.sh <path/to/Carrier.app>
 # An Electron app (the desktop app) is signed the same way: its helpers are programs that compile JavaScript, so they and the app take desktop/mac.entitlements.
+# The widget extension (Contents/PlugIns/FleetActivity.appex) takes FleetActivity.entitlements, with any identity and ad hoc too: macOS draws nothing from an extension without the sandbox.
 # CARRIER_SIGN_IDENTITY  the identity: a name or a SHA-1 hash of a certificate in a keychain; "-" (the default) signs ad hoc.
 #   A real identity (the Developer ID Application certificate) signs with the hardened runtime, a secure timestamp and Carrier.entitlements, which notarization requires.
 #   Ad hoc signs as it always did, with none of the three: that is what a dev build, a fork and a dry run use, and a runtime-hardened ad hoc app could not even load its own Sparkle (library validation).
@@ -19,6 +20,7 @@ fail() {
 APP="${1%/}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ENTITLEMENTS="$HERE/Carrier.entitlements"
+WIDGET_ENTITLEMENTS="$HERE/FleetActivity.entitlements"
 HELPERS=()
 if [ -d "$APP/Contents/Frameworks/Electron Framework.framework" ]; then
   ENTITLEMENTS="$HERE/../desktop/mac.entitlements"
@@ -72,12 +74,13 @@ macho_files() {
 
 CONTENTS="$APP/Contents"
 SPARKLE="$CONTENTS/Frameworks/Sparkle.framework"
+WIDGET="$CONTENTS/PlugIns/FleetActivity.appex"
 
-# 1. Every nested Mach-O that is not Sparkle's and is not the app: the engine's native addon, and any dylib or helper another folder brings.
+# 1. Every nested Mach-O that is not Sparkle's, the widget extension's or the app's: the engine's native addon, and any dylib or helper another folder brings.
 #    They take no entitlements: the app's own file is for the app alone.
 while IFS= read -r binary; do
   [ -n "$binary" ] || continue
-  case "$binary" in "$SPARKLE"/*|"$CONTENTS/MacOS/Carrier") continue ;; esac
+  case "$binary" in "$SPARKLE"/*|"$CONTENTS/MacOS/Carrier"|"$WIDGET/Contents/MacOS/FleetActivity") continue ;; esac
   case "$binary" in
     "$CONTENTS"/Frameworks/Carrier\ Helper*.app/*) [ "${#HELPERS[@]}" = 0 ] || continue ;; # an Electron helper is signed whole, in step 3
     *.framework/*) continue ;; # a framework is signed whole, in step 3, once its files are
@@ -118,6 +121,12 @@ for helper in ${HELPERS[@]+"${HELPERS[@]}"}; do
   EXTRA=()
 done
 
+# The widget extension, whole, with entitlements of its own.
+if [ -d "$WIDGET" ]; then
+  [ -f "$WIDGET_ENTITLEMENTS" ] || fail "$WIDGET_ENTITLEMENTS is missing"
+  sign --entitlements "$WIDGET_ENTITLEMENTS" "$WIDGET"
+fi
+
 # A bundle this script does not know the order of is a failure, not a guess.
 while IFS= read -r bundle; do
   [ -n "$bundle" ] || continue
@@ -125,7 +134,7 @@ while IFS= read -r bundle; do
   fail "nested bundle $bundle is not one sign-app.sh knows how to order: teach it first"
 done < <(find "$CONTENTS" -type d \( -name '*.app' -o -name '*.xpc' -o -name '*.appex' -o -name '*.bundle' -o -name '*.plugin' -o -name '*.framework' \) \
   -not -path "$SPARKLE" -not -path "$SPARKLE/*" -not -path "$CONTENTS/Frameworks/*.framework" -not -path "$CONTENTS/Frameworks/*.framework/*" \
-  -not -path "$CONTENTS/Resources/*")
+  -not -path "$CONTENTS/Resources/*" -not -path "$WIDGET" -not -path "$WIDGET/Contents/Resources/*")
 
 # 4. The app, last: it seals everything above as it is.
 if [ "$REAL" = true ]; then

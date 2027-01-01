@@ -29,15 +29,17 @@ What is signed, in this order, by `macos/sign-app.sh` (the one place that knows 
    Sparkle ships these ad hoc; notarization needs each one signed with the same identity, the hardened runtime and a secure timestamp.
 3. Any other framework, whole, after its own files.
    A nested bundle the script does not know how to order stops it: it does not guess.
-4. `Carrier.app`, last, with `macos/Carrier.entitlements`.
+4. The widget extension, `Contents/PlugIns/FleetActivity.appex`, whole, with `macos/FleetActivity.entitlements` (added on 2027-01-01).
+   It gets them ad hoc too, because macOS draws nothing from an extension without the sandbox.
+5. `Carrier.app`, last, with `macos/Carrier.entitlements`.
 
 Every piece gets `--options runtime` (the hardened runtime) and `--timestamp` (Apple's secure timestamp, which is what keeps a signature valid after the certificate expires).
 `--deep` is never used to sign, only to verify at the end.
-The identity is `CARRIER_SIGN_IDENTITY`, a certificate name or a SHA-1; with none (or `-`) the script signs ad hoc as before, with no runtime, no timestamp and no entitlements, so a dev build, a fork and a dry run keep working.
+The identity is `CARRIER_SIGN_IDENTITY`, a certificate name or a SHA-1; with none (or `-`) the script signs ad hoc as before, with no runtime, no timestamp and no entitlements (but the extension's), so a dev build, a fork and a dry run keep working.
 An ad hoc app with the hardened runtime could not even load its own Sparkle (library validation), which is why the runtime comes with a real identity only.
 The disk image is signed too (`make-dmg.sh`, same identity, with a timestamp), because notarization and the stapled ticket are on the image.
 
-**The entitlements are one: the microphone.**
+**The entitlements of the app are one: the microphone.**
 `com.apple.security.device.audio-input`, for dictation (`MicrophoneCapture`).
 Under the hardened runtime a process without it gets silence and no prompt.
 Everything else the app does needs none, and each of these was checked in the code:

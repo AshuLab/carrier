@@ -12,6 +12,28 @@ expect_lprojs() {
     [ -n "$(find Carrier.app/Contents/Resources/Apple_CarrierCore.bundle -type d -name "$lproj" | head -n 1)" ] || fail "$1: Apple_CarrierCore.bundle has no $lproj"
   done
 }
+# The widget extension of the app: its identity and version are the app's, it draws in English and Spanish, and it has the sandbox (without it macOS draws the Fleet activity empty and nothing says so).
+WIDGET=Carrier.app/Contents/PlugIns/FleetActivity.appex
+widget_has_sandbox() {
+  codesign -d --entitlements - --xml "$1" 2>/dev/null | plutil -extract 'com\.apple\.security\.app-sandbox' raw -o - - 2>/dev/null | grep -qx true
+}
+check_widget() {
+  local plist="$WIDGET/Contents/Info.plist" key
+  [ -x "$WIDGET/Contents/MacOS/FleetActivity" ] || fail "$1 has no widget extension ($WIDGET)"
+  expect "identifier of the extension of $1" "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$plist")" "$(plist CFBundleIdentifier).fleet-activity"
+  for key in CFBundleShortVersionString CFBundleVersion; do
+    expect "$key of the extension of $1" "$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist")" "$(plist "$key")"
+  done
+  expect "extension point of the extension of $1" "$(/usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$plist")" com.apple.widgetkit-extension
+  expect "minimum macOS of the extension of $1" "$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$plist")" 27.3
+  expect "architecture of the extension of $1" "$(lipo -archs "$WIDGET/Contents/MacOS/FleetActivity")" "$(lipo -archs Carrier.app/Contents/MacOS/Carrier)"
+  expect "CFBundleLocalizations of the extension of $1" "$(plutil -extract CFBundleLocalizations json -o - "$plist")" '["en","es"]'
+  for lproj in en.lproj es.lproj; do
+    [ -n "$(find "$WIDGET/Contents/Resources/Apple_CarrierCore.bundle" -path "*/$lproj/Localizable.strings" | head -n 1)" ] || fail "the extension of $1 has no words in $lproj"
+  done
+  expect "NSSupportsLiveActivities of $1" "$(plist NSSupportsLiveActivities)" true
+  widget_has_sandbox "$WIDGET" || fail "the extension of $1 has no sandbox (com.apple.security.app-sandbox): macOS would draw the Fleet activity empty"
+}
 
 # CARRIER_ARCH=x86_64 checks the Intel app: its binary and its own feed; no CARRIER_ARCH is the Apple Silicon app, whose binary is arm64 only
 case "${CARRIER_ARCH:-}" in
@@ -27,6 +49,9 @@ expect "architecture of the binary" "$(lipo -archs Carrier.app/Contents/MacOS/Ca
 # the oldest macOS the app opens on, in the plist and in the binary: the SDK that builds it is newer
 expect LSMinimumSystemVersion "$(plist LSMinimumSystemVersion)" 26.0
 expect "minimum macOS of the binary" "$(xcrun vtool -show-build Carrier.app/Contents/MacOS/Carrier | awk '$1 == "minos" {print $2}')" 26.0
+# macOS 26 has no Live Activities for a Mac app: linked weakly, ActivityKit does not stop the app from opening there
+! otool -L Carrier.app/Contents/MacOS/Carrier | grep ActivityKit.framework | grep -qv ', weak)' || fail "the app needs ActivityKit to open, and macOS 26 has none of it for a Mac app"
+check_widget "a release"
 ! grep -qa CarrierComponentsWindow Carrier.app/Contents/MacOS/Carrier || fail "the release binary holds the Components window, which is only for development"
 expect SUPublicEDKey "$(plist SUPublicEDKey)" "$(cat update-key.pub)"
 expect SUEnableAutomaticChecks "$(plist SUEnableAutomaticChecks)" true
@@ -74,6 +99,7 @@ expect "the engine's carrier --version" "$("$E/carrier" --version)" "$(cat "$E/V
 [ -z "$(find "$E" -type f -name node -print -quit)" ] || fail "a node binary is inside the engine"
 [ -z "$(find "$E" -type l -print -quit)" ] || fail "the engine holds a symlink"
 codesign --verify --deep --strict Carrier.app || fail "codesign --verify --deep --strict failed"
+[ -z "$(codesign -d --entitlements - --xml Carrier.app 2>/dev/null)" ] || fail "the app signed ad hoc has entitlements, and only its extension has any"
 # the entitlements the Developer ID signature gives the app (sign-app.sh, ADR 0087) must be ones codesign accepts, and only the microphone: no certificate is needed to prove it, an ad hoc one on a copy does
 # (an XML comment holding two hyphens in the file made AMFI refuse it once, and only a signed copy shows that)
 ENT_DIR=""
@@ -84,13 +110,25 @@ cp Carrier.app/Contents/MacOS/Carrier "$ENT_DIR/Carrier"
 codesign --force --sign - --options runtime --entitlements Carrier.entitlements "$ENT_DIR/Carrier" 2>/dev/null || fail "codesign does not accept Carrier.entitlements"
 expect "entitlements of the app" "$(codesign -d --entitlements - "$ENT_DIR/Carrier" 2>/dev/null | grep -c 'com.apple.security')" 1
 codesign -d --entitlements - "$ENT_DIR/Carrier" 2>/dev/null | grep -q 'com.apple.security.device.audio-input' || fail "Carrier.entitlements does not hold the microphone entitlement"
+# the check of the sandbox sees an extension without it, and the signature gives the sandbox back; the signature still refuses a bundle it does not know
+ditto Carrier.app "$ENT_DIR/Carrier.app"
+COPY="$ENT_DIR/Carrier.app/Contents/PlugIns"
+codesign --force --sign - "$COPY/FleetActivity.appex" 2>/dev/null
+! widget_has_sandbox "$COPY/FleetActivity.appex" || fail "an extension signed without the sandbox passes the check of the sandbox"
+./sign-app.sh "$ENT_DIR/Carrier.app" >/dev/null 2>&1 || fail "sign-app.sh does not sign the app again"
+widget_has_sandbox "$COPY/FleetActivity.appex" || fail "sign-app.sh does not give the extension the sandbox"
+ditto "$COPY/FleetActivity.appex" "$COPY/Other.appex"
+if OUT="$(./sign-app.sh "$ENT_DIR/Carrier.app" 2>&1)"; then fail "sign-app.sh signed an app with an extension it does not know"; fi
+[[ "$OUT" == *"Other.appex is not one sign-app.sh knows"* ]] || fail "sign-app.sh refused an unknown extension for another reason: $OUT"
 rm -rf "$ENT_DIR"
 # a release ships without its debug map (STABs, type "-" in nm -a) and keeps the symbols in Carrier.dSYM, which must be the one of the signed binary (crash reports are symbolicated with it)
 BIN=Carrier.app/Contents/MacOS/Carrier
 # (the linker's own OPT marker, `radr://5614542`, survives `strip -S`: it is no debug map)
 expect "STABs left in the release binary (not stripped)" "$(nm -a "$BIN" | awk '$2 == "-" && $5 != "OPT"' | wc -l | tr -d ' ')" 0
 [ -d Carrier.dSYM ] || fail "the release build left no Carrier.dSYM"
-expect "dSYM UUID" "$(xcrun dwarfdump --uuid Carrier.dSYM | awk '{print $2}')" "$(xcrun dwarfdump --uuid "$BIN" | awk '{print $2}')"
+for f in "$BIN" "$WIDGET/Contents/MacOS/FleetActivity"; do
+  expect "dSYM UUID of $(basename "$f")" "$(xcrun dwarfdump --uuid "Carrier.dSYM/Contents/Resources/DWARF/$(basename "$f")" | awk '{print $2}')" "$(xcrun dwarfdump --uuid "$f" | awk '{print $2}')"
+done
 
 # the engine the first build made is bundled by the ones below instead of being built again
 ENGINE_CACHE="$(mktemp -d)"
@@ -123,6 +161,7 @@ expect "bundle id of a dev build" "$(plist CFBundleIdentifier)" dev.ashulab.carr
 expect "channel of a dev build" "$(plist CarrierChannel)" dev
 expect "CFBundleLocalizations of a dev build" "$(plutil -extract CFBundleLocalizations json -o - "$PLIST")" '["en","es"]'
 expect_lprojs "a dev build"
+check_widget "a dev build"
 expect "icon of a dev build" "$(plist CFBundleIconName)" AppIconDev
 [ -f Carrier.app/Contents/Resources/Assets.car ] && [ -f Carrier.app/Contents/Resources/AppIconDev.icns ] || fail "a dev build lacks its compiled icon"
 plist SUFeedURL >/dev/null 2>&1 && fail "a dev build has SUFeedURL, so its updater would start"

@@ -15,6 +15,8 @@ on:
       - 'macos/make-dmg.sh'
       - 'macos/sign-app.sh'
       - 'macos/Carrier.entitlements'
+      - 'macos/FleetActivity.entitlements'
+      - 'macos/Sources/FleetActivity/**'
       - 'scripts/build-desktop-mac.sh'
       - 'scripts/check-desktop-mac.sh'
       - 'desktop/**'

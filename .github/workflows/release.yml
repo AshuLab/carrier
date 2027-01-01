@@ -455,7 +455,7 @@ jobs:
           echo "SIGNING_MODE=developer-id" >> "$GITHUB_ENV"
           echo "SIGNING: Developer ID Application, certificate imported into a keychain of this job"
 
-      # Its own step: sign-app.sh signs the code inside out (every nested Mach-O of the engine, Sparkle's services, Autoupdate and Updater.app, the framework, then the app) with the hardened runtime,
+      # Its own step: sign-app.sh signs the code inside out (every nested Mach-O of the engine, Sparkle's services, Autoupdate and Updater.app, the framework, the widget extension, then the app) with the hardened runtime,
       # a secure timestamp and Carrier.entitlements when CARRIER_SIGN_IDENTITY is set, and ad hoc as before when it is not (ADR 0087). build-app.sh already signed once; this signs again with the identity.
       # The disk image is signed itself by make-dmg.sh in the next steps, from the same environment, then notarized and stapled, and only then signed for Sparkle: that signature covers the stapled file.
       - name: Sign the app
@@ -544,7 +544,7 @@ jobs:
           # the dSYM in its zip is the one of the binary in the app's image
           ditto -x -k "out/Carrier-$VERSION$SUFFIX.dSYM.zip" check
           APP_UUID="$(xcrun dwarfdump --uuid check/Carrier.app/Contents/MacOS/Carrier | awk '{print $2}')"
-          DSYM_UUID="$(xcrun dwarfdump --uuid check/Carrier.dSYM | awk '{print $2}')"
+          DSYM_UUID="$(xcrun dwarfdump --uuid check/Carrier.dSYM/Contents/Resources/DWARF/Carrier | awk '{print $2}')"
           test -n "$APP_UUID" && test "$APP_UUID" = "$DSYM_UUID" || { echo "the dSYM's UUID ($DSYM_UUID) is not the app binary's ($APP_UUID)" >&2; exit 1; }
           # and the binary in the image is the stripped one (the linker's own OPT marker is no debug map)
           STABS="$(nm -a check/Carrier.app/Contents/MacOS/Carrier | awk '$2 == "-" && $5 != "OPT"' | wc -l | tr -d ' ')"

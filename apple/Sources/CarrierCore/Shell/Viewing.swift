@@ -40,6 +40,21 @@ public func viewingState(appActive: Bool, windowShown: Bool, asleep: Bool) -> Vi
     }
 }
 
+/// What a view last showed, for a window that is kept while nobody can see it: while `seen` is false the live value is not read, so a change of
+/// it does not draw the view again. The first value is always read, since a view may be made before its window is on screen.
+@MainActor public final class LastSeen<Value> {
+    private var kept: Value?
+
+    public init() {}
+
+    public func value(seen: Bool, _ live: () -> Value) -> Value {
+        if seen == false, let kept { return kept }
+        let value = live()
+        kept = value
+        return value
+    }
+}
+
 /// How long a conversation waits before it reads its session again, for who is looking and whether the agent is working: the turn's own
 /// pace while someone can see it, a slow one for an idle session, and a growing one while the host does not answer (0.5 s, doubling, up to
 /// `conversationRetryCeiling`). nil is a pause, which the caller waits at most `conversationPause`: a change of who is looking cuts it short.

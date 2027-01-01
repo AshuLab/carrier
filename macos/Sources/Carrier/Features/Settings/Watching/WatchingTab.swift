@@ -17,6 +17,8 @@ struct WatchingTabView: View {
     let canReload: Bool
     /// Open Roles: the page of the global roles, which every repo inherits.
     let openRoles: () -> Void
+    @Environment(Viewing.self) private var viewing: Viewing?
+    private var seen: Bool { viewing?.animates ?? true }
     @State private var saved: [String] = []
     @State private var draft: [String] = []
     /// nothing to edit: the server does not answer, the file has a problem or there is none
@@ -89,7 +91,7 @@ struct WatchingTabView: View {
             AddProjectSheet(mode: .settings).themed()
         }
         // a clone started in the sheet ends while the page is open: the picker follows `projects.json`
-        .task { await projects.follow() }
+        .task(id: seen) { if seen { await projects.follow() } }
         .preference(key: SettingsTitleKey.self, value: title(chosen, roleRow))
         .onAppear {
             adopt()

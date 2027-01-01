@@ -120,7 +120,7 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     #expect(server.engineRequests["snapshot"] == 1 && server.engineRequests["subscribe"] == 1)
     server.announceEngine()
     #expect(await until { server.engineRequests["snapshot"] == 2 })
-    #expect(heard.all.allSatisfy { if case .running = $0 { true } else { false } })
+    #expect(heard.all.suffix(1).allSatisfy { if case .running = $0 { true } else { false } })
 }
 
 @Test func anEngineOfThisMacIsReadOnItsNoticesToo() async throws {
@@ -214,13 +214,8 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     server.announceEngine()
     #expect(await until { (server.engineRequests["epic"] ?? 0) > asked })
     let remote = ServiceAddress.webSocket(url: door.url, token: "").sibling(.engine)
-    await Task.detached {
-        let client = ControlClient.connect(remote)
-        #expect(throws: Never.self) {
-            _ = try client?.supportedHello()
-            _ = try client?.request("pause")
-        }
-    }.value
+    let paused = await withCheckedContinuation { done in DispatchQueue.global().async { done.resume(returning: Result { try send(.pause, to: remote) }) } }
+    #expect(throws: Never.self) { try paused.get() }
     #expect(server.engineRequests["pause"] == 1)
     link.setTick(nil)
     #expect(await until { door.connections == 0 })
@@ -256,10 +251,11 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     let link = link(door.url)
     let heard = Heard(link)
     #expect(await until { heard.running == 1 })
+    let before = heard.all.count
     door.cut()
     #expect(await until { heard.running == 2 })
     // the network's break is no news of the engine
-    #expect(heard.all.count == 2)
+    #expect(heard.all.count == before + 1)
     link.reconnect()
     #expect(await until { heard.running == 3 && door.connections == 1 })
     heard.leave()

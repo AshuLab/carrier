@@ -171,6 +171,8 @@ How `list` grows, alone, 100 requests each: 50 sessions 15 ms, 100 sessions 25 m
 - **The text engine's track (TextKit 2) is not supported by these figures for opening or for using**: `markdown` is 0.5% of an opening and under 1 ms of a round.
   Its case is the layout, which this measure does not split by what the layout is of.
 - **The list is its own ticket**, as above.
+  Done in #1944 (2027-01-01): most of the time went into building the same queries again for each session, so they are prepared once.
+  With the same script on a quiet Mac, 200 sessions went from 65 to 8.5 ms and 400 from 130 to 16 ms, and the 95th percentile of an `events` page with lists back to back from 66 to 8 ms.
 
 ## To repeat it
 

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, eq, isNotNull, placeholder } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Clock } from '../orchestration/clock.ts';
 import type { AllowedHost } from './allowed-hosts.ts';
@@ -72,7 +72,9 @@ export function createElsewhere({ db, hosts, ownId, limit, workingHere, guard, c
   /** The creations that got no reply, by the same key: the retry that was advised is not refused at the limit, since its session may exist. */
   // shortcut: kept in memory, so after a restart such a retry needs a free place; store it if that is ever hit
   const unconfirmed = new Set<string>();
-  const openRows = (creatorId: string) => db.select().from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, creatorId), eq(createdElsewhere.working, true))).all();
+  // prepared once: the sessions list asks it of each session
+  const openRowsOf = db.select().from(createdElsewhere).where(and(eq(createdElsewhere.creatorSessionId, placeholder('id')), eq(createdElsewhere.working, true))).prepare();
+  const openRows = (creatorId: string) => openRowsOf.all({ id: creatorId });
   const places = (creatorId: string) => workingHere(creatorId) + openRows(creatorId).length + (inFlight.get(creatorId) ?? 0);
 
   const rowIs = ({ creatorSessionId, serverId, requestId }: Row) => and(eq(createdElsewhere.creatorSessionId, creatorSessionId), eq(createdElsewhere.serverId, serverId), eq(createdElsewhere.requestId, requestId));

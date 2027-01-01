@@ -116,6 +116,9 @@ struct SettingsRoot: View {
     @Environment(\.pieceTheme) private var theme
     let model: PanelModel
     let navigator: SettingsNavigator
+    @Environment(Viewing.self) private var viewing: Viewing?
+    /// What the pages take from the main window's model, left as it was while nobody can see this window.
+    @State private var shown = LastSeen<(state: ConnectionState?, canReload: Bool, sessions: [SessionRow])>()
     @State private var headerNote: SettingsHeaderNote?
     @State private var query = ""
     @State private var resetter = SettingsReset()
@@ -128,13 +131,14 @@ struct SettingsRoot: View {
 
     var body: some View {
         @Bindable var navigator = navigator
+        let live = shown.value(seen: viewing?.animates ?? true) { (model.state, model.epics.canReload, model.sessions.rows) }
         NavigationSplitView {
             SettingsSidebar(navigator: navigator, query: $query)
                 .searchable(text: $query, placement: .sidebar, prompt: Copy.settingsSearchPrompt())
                 .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 300)
         } detail: {
             SettingsPages(
-                state: model.state, canReload: model.epics.canReload, sessions: model.sessions.rows, navigator: navigator, target: $navigator.target, headerNote: $headerNote, title: $title
+                state: live.state, canReload: live.canReload, sessions: live.sessions, navigator: navigator, target: $navigator.target, headerNote: $headerNote, title: $title
             )
                 .navigationTitle(title?.text ?? navigator.page.title())
                 .navigationSubtitle(title?.subtitle ?? navigator.page.detail())

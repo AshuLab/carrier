@@ -231,10 +231,11 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     defer { server.stop() }
     let door = try Door(to: server.socketPath)
     defer { door.stop() }
-    let client = try #require(ControlClient.connect(.webSocket(url: door.url, token: "t0ken"), timeout: 2, remoteTimeout: 2))
+    let client = try #require(ControlClient.connect(.webSocket(url: door.url, token: "t0ken"), timeout: 0.2, remoteTimeout: 0.2))
     defer { client.close() }
-    _ = try client.hello()
-    try await Task.sleep(for: .milliseconds(2600))
+    // a busy machine may take longer than the limit to say hello
+    #expect(await until { (try? client.hello()) != nil })
+    try await Task.sleep(for: .milliseconds(600))
     #expect(!client.peerClosed && door.connections == 1)
 }
 
@@ -278,10 +279,17 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     // there is always something to read, so the source fires while it is let go
     try #require(Darwin.write(pair[1], "x", 1) == 1)
     for _ in 0..<150_000 {
-        client.onLine {}.cancel()
+        client.onLine {}?.cancel()
         // each holds a descriptor until its cancel is done, and the other tests need some
-        let next = dup(pair[1])
-        Darwin.close(next)
-        if next < 0 || next > 200 { usleep(1000) }
+        for _ in 0..<5000 {
+            let next = dup(pair[1])
+            if next >= 0 { Darwin.close(next) }
+            if (0...200).contains(next) { break }
+            usleep(1000)
+        }
     }
+}
+
+@Test func withNoDescriptorLeftNobodyListensAndTheAppGoesOn() {
+    #expect(ControlClient(fd: -1).onLine {} == nil)
 }

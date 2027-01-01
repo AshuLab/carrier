@@ -9,14 +9,23 @@ import Testing
     var onAllowance: @MainActor (Bool) -> Void = { _ in }
     var asked: [String] = []
     var answer = FleetActivityStart.started
+    /// The number of the last one started.
+    private(set) var live = 0
+    private var ended: Set<Int> = []
 
     func endLeftovers() { asked.append("end leftovers") }
     func start(_ activity: FleetActivity) -> FleetActivityStart {
         asked.append("start \(activity.content.lead.step)")
+        if answer == .started { live += 1 }
         return answer
     }
     func update(_ activity: FleetActivity, opens: Bool) { asked.append("\(opens ? "open" : "update") \(activity.content.lead.step)") }
-    func end() { asked.append("end") }
+    func end() {
+        asked.append("end")
+        ended.insert(live)
+    }
+    /// The activity with this number is gone: the port keeps to itself one it was asked to end.
+    func lose(_ number: Int, _ loss: FleetActivityLoss) { if ended.contains(number) == false { onLoss(loss) } }
     func finish() { asked.append("finish") }
 
     /// What was asked since the last time.
@@ -131,6 +140,37 @@ import Testing
         keeper.windows(onScreen: true)
         keeper.hear(try running())
         #expect(log.lines == ["the Fleet activity did not start: not allowed"])
+        // each change of the windows asks again, and the log says it again only when the answer is another
+        keeper.windows(onScreen: true)
+        system.answer = .refused("too many")
+        keeper.windows(onScreen: true)
+        keeper.windows(onScreen: true)
+        #expect(log.lines == ["not allowed", "too many"].map { "the Fleet activity did not start: \($0)" })
+    }
+
+    /// The system tells the loss of the one it took away once another is on show.
+    @Test func aLossToldAfterItIsAllowedAgainIsNotThePersonsDismissal() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        let old = system.live
+        system.onAllowance(false)
+        system.onAllowance(true)
+        system.lose(old, .dismissed)
+        keeper.hear(try running(["stage": "review", "round": 1]))
+        #expect(system.news() == ["start Build", "end", "start Build", "update Review 1"])
+    }
+
+    @Test(arguments: [true, false]) func aStopNeitherStartsNorOpensItWithTheSwitchOffOrNotAllowed(byTheSwitch: Bool) throws {
+        let set = { (on: Bool) in if byTheSwitch { keeper.turn(on: on) } else { system.onAllowance(on) } }
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        set(false)
+        #expect(system.news() == ["start Build", "end"])
+        keeper.hear(try stopped("timeout", at: 0))
+        #expect(system.news() == [])
+        // allowed again it is shown, and the stop is no longer news
+        set(true)
+        #expect(system.news() == ["start Failed"])
     }
 
     @Test func theSwitchEndsItAtOnceAndBringsItBackWithWhatIsUnderWay() throws {

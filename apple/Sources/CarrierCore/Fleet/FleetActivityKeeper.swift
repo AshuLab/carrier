@@ -25,6 +25,8 @@ import Foundation
     private var isOn = true
     /// Whether the person allows it in the system's settings; while they do not, nothing is asked of the system.
     private var isAllowed = true
+    /// Why the system refused the last one, as the log said it; nil once one started.
+    private var refusal: String?
     /// The person took the activity away: it stays away until nothing is under way.
     private var dismissed = false
     /// Which silence of the engine is being waited out; nil while it answers or the wait is over.
@@ -156,18 +158,24 @@ import Foundation
     private func start() {
         guard let wanted, shown == nil, isOn, isAllowed, windowOnScreen, dismissed == false else { return }
         switch system.start(wanted) {
-        case .started: shown = wanted.content
+        case .started: (shown, refusal) = (wanted.content, nil)
         case .needsWindow: break
         case .notAllowed: allow(false)
-        case .refused(let reason): log("the Fleet activity did not start: \(reason)")
+        case .refused(let reason):
+            // each change of the windows asks again: the same answer is said once
+            if reason != refusal { log("the Fleet activity did not start: \(reason)") }
+            refusal = reason
         }
     }
 
-    /// Said in the log once, when it stops being allowed. Allowed again, it shows what is under way: the system may have told its end as a dismissal.
+    /// Said in the log once, when it stops being allowed. The one on show is ended here too: the system takes it away, and may tell that late and as a dismissal.
     private func allow(_ allowed: Bool) {
         guard allowed != isAllowed else { return }
         isAllowed = allowed
-        guard allowed else { return log("the Fleet activity is not shown: macOS does not allow Carrier's Live Activities") }
+        guard allowed else {
+            log("the Fleet activity is not shown: macOS does not allow Carrier's Live Activities")
+            return end()
+        }
         dismissed = false
         start()
     }
@@ -179,6 +187,7 @@ import Foundation
     }
 
     private func lost(_ loss: FleetActivityLoss) {
+        guard shown != nil else { return }
         shown = nil
         switch loss {
         case .ended: start()

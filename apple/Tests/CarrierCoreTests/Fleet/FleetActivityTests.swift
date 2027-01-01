@@ -1,3 +1,6 @@
+#if os(macOS)
+import AppKit
+#endif
 import Foundation
 import Testing
 
@@ -29,6 +32,19 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         try FixtureServer.fleetActivitySnapshots(testPaths().fixtures.path).map { try decodeSnapshot(JSONSerialization.data(withJSONObject: $0)) }
     }
 
+    #if os(macOS)
+    /// macOS cuts the text beside the camera: a 94 point one was drawn whole on 27.3, a 117 point one ("Construcción 3/5") was not.
+    @Test func noClosedTextIsCutByMacOSInEitherLanguage() throws {
+        let many = try fleetSnapshot([fleetEpic(["slices": ["done": 12, "total": 20]])])
+        for language in [english, spanish] {
+            for snapshot in try moments().dropLast() + [many] {
+                let step = try lead(snapshot, language).step
+                #expect((step as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 14, weight: .semibold)]).width <= 94, "\(step)")
+            }
+        }
+    }
+    #endif
+
     @Test func eachMomentHasItsClosedTextItsNarrowFormItsColourAndItsLine() throws {
         let moments = try moments()
         let shown = try moments.dropLast().map { try lead($0) }
@@ -48,7 +64,7 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
 
     @Test func itSpeaksSpanish() throws {
         let shown = try moments().dropLast().map { try lead($0, spanish) }
-        #expect(shown.map(\.step) == ["Triaje", "Refinamiento", "Construcción", "Construcción 3/5", "Revisión 1", "Arreglando", "Revisión 2", "Final"])
+        #expect(shown.map(\.step) == ["Triaje", "Refinamiento", "Construcción", "Constr. 3/5", "Revisión 1", "Arreglando", "Revisión 2", "Final"])
         #expect(shown.map(\.line).prefix(4) == ["Decide si puede hacerse sin ti", "Precisa qué se cambia y qué no", "Hace el cambio", "Construye el epic: 3 de 5 slices listos"])
     }
 

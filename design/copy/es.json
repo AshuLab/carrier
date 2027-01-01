@@ -1912,7 +1912,7 @@
   "epicsTimelineThenLead": "Si aprueba, queda para probar. Si pide cambios, el constructor los arregla y vuelve a mirar.",
   "epicsTimelineThenMerged": "Lo fusionas tú en GitHub cuando lo hayas probado.",
   "epicsTimelineThenResume": "Sigue cuando lo reanudes.",
-  "fleetActivityBuildSlices": "Construcción {done, number}/{total, number}",
+  "fleetActivityBuildSlices": "Constr. {done, number}/{total, number}",
   "fleetActivityFinal": "Final",
   "epicsAnswerTitle": "{stage, select, triage {El triaje necesita tu respuesta} review {El revisor necesita tu respuesta} lead {El revisor líder necesita tu respuesta} other {El constructor necesita tu respuesta}}",
   "epicsAnswerStopped": "{stage, select, triage {Se detuvo en el triaje} refine {Se detuvo en el refinamiento} review {Se detuvo en la revisión} fix {Se detuvo en los arreglos} lead {Se detuvo en la revisión final} other {Se detuvo en la construcción}}",

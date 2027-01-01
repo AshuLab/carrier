@@ -10431,7 +10431,7 @@ export function epicsTimelineThenResume(locale: string): string {
 export function fleetActivityBuildSlices(locale: string, args: { done: number; total: number }): string {
   switch (languageOf(locale)) {
     case 'en': return "Build " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
-    case 'es': return "Construcción " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
+    case 'es': return "Constr. " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
   }
 }
 

@@ -128,8 +128,8 @@ cp AppFixture/*.json "$APP/Contents/Resources/Fixtures/"
 cp "Resources/Compiled/$ICON/Assets.car" "Resources/Compiled/$ICON/$ICON.icns" "$APP/Contents/Resources/"
 # SwiftPM's resource bundle of CarrierCore (the package in ../apple, so `Apple_CarrierCore`): the file icons and the licence text that goes with them, and the factory backgrounds
 cp -R "$BIN/Apple_CarrierCore.bundle" "$APP/Contents/Resources/"
-# the extension has a copy of its own, because it runs in the sandbox: of the whole bundle (18 MB) only the words, en.lproj and es.lproj
-(cd "$BIN" && find Apple_CarrierCore.bundle -type f \( -name Info.plist -o -path '*/en.lproj/*' -o -path '*/es.lproj/*' \) -print0 | xargs -0 tar -cf -) | tar -xf - -C "$WIDGET/Contents/Resources"
+# the extension has a copy of its own, because it runs in the sandbox: of the whole bundle (18 MB) only the words, en.lproj and es.lproj, and the mark of Carrier, Brand
+(cd "$BIN" && find Apple_CarrierCore.bundle -type f \( -name Info.plist -o -path '*/en.lproj/*' -o -path '*/es.lproj/*' -o -path '*/Brand/*' \) -print0 | xargs -0 tar -cf -) | tar -xf - -C "$WIDGET/Contents/Resources"
 # the licences of what is linked in: FluidAudio (Apache-2.0) with the notices of what it vendors (NemoTextProcessing, fastcluster, ...),
 # argmax-oss-swift (MIT) with its NOTICES (swift-transformers, Apache-2.0), MermaidKit (MIT), libghostty-vt (Ghostty, MIT; the download carries no licence file, so the package keeps its copy), and the repository's own notices file
 LICENSES="$APP/Contents/Resources/Licenses"

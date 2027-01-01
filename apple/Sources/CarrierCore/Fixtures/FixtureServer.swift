@@ -131,6 +131,8 @@ public final class FixtureServer {
     var regeneratedSessionIds: Set<String> = []
     let sessionsHello: Data
     let data: [String: Data]
+    /// What `snapshot` answers instead of the golden one (`show(snapshot:)`; read with `lock`).
+    var shownSnapshot: Data?
     let hello: Data
     var stopped = false
     var engineStopped = false

@@ -1,0 +1,31 @@
+import Foundation
+
+/// What came of asking the system for an activity.
+public enum FleetActivityStart: Equatable, Sendable {
+    case started
+    /// macOS starts one only while a window of the app is on screen: no error, and the window coming back is what tries again.
+    case needsWindow
+    case refused(String)
+}
+
+/// Why an activity is gone that Carrier did not end.
+public enum FleetActivityLoss: Sendable {
+    /// The system ended it: it reached the longest life it gives one.
+    case ended
+    /// The person took it away.
+    case dismissed
+}
+
+/// The one activity the system keeps for Carrier. The app's is ActivityKit (`Carrier/Platform/SystemFleetActivity.swift`), the tests of `FleetActivityKeeper` take a fake.
+/// What is asked is done in the order it was asked.
+@MainActor public protocol FleetActivitySystem: AnyObject {
+    /// Called when the activity is gone and nobody here ended it.
+    var onLoss: @MainActor (FleetActivityLoss) -> Void { get set }
+    /// Ends the ones an earlier run left, which died without ending them.
+    func endLeftovers()
+    func start(_ activity: FleetActivity) -> FleetActivityStart
+    func update(_ activity: FleetActivity)
+    func end()
+    /// Waits until what was asked is done, for a process that is about to end.
+    func finish()
+}

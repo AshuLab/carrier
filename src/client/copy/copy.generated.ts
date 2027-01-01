@@ -10255,8 +10255,8 @@ export function epicsTimelineCheckingFixes(locale: string, args: { count: number
 
 export function epicsTimelineAttending(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "Working on the suggestion", "other": "Working on the " + formatNumber(locale, args.count) + " suggestions" });
-    case 'es': return pluralOf(locale, args.count, { "one": "Atiende la sugerencia", "other": "Atiende las " + formatNumber(locale, args.count) + " sugerencias" });
+    case 'en': return pluralOf(locale, args.count, { "=0": "Working on the suggestions", "one": "Working on the suggestion", "other": "Working on the " + formatNumber(locale, args.count) + " suggestions" });
+    case 'es': return pluralOf(locale, args.count, { "=0": "Atiende las sugerencias", "one": "Atiende la sugerencia", "other": "Atiende las " + formatNumber(locale, args.count) + " sugerencias" });
   }
 }
 
@@ -10425,6 +10425,20 @@ export function epicsTimelineThenResume(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "It goes on when you resume it.";
     case 'es': return "Sigue cuando lo reanudes.";
+  }
+}
+
+export function fleetActivityBuildSlices(locale: string, args: { done: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Build " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
+    case 'es': return "Constr. " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
+  }
+}
+
+export function fleetActivityFinal(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Final";
+    case 'es': return "Final";
   }
 }
 

@@ -92,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.menu = menu
         statusItem = item
         watchCarrier(stateLine)
+        FleetActivityKeeper.shared?.followWindows()
         SystemNotificationCentre.shared.attachDelegate()
         // what macOS says about the microphone, and then, for a real run, the shortcut of the global dictation and the audio sweep (which also reads the
         // history): none of it is the first frame's. A self-test or a smoke run takes no key of the Mac
@@ -181,6 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fixtureServer != nil, CommandLine.arguments.contains("--fixture-stop-choice") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { MenuControls.shared.stopCarrier() }
         }
+        if fixtureServer != nil, CommandLine.arguments.contains("--fixture-live-activity") { moveFleetActivityFixture() }
         // to measure a session's opening with nobody to click: once the list is there, the first conversation is selected
         if CommandLine.arguments.contains("--fixture-open-session") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { WindowController.shared.selectFirstConversation(titled: Self.argument("--fixture-open-session")) }
@@ -224,6 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 StartController.shared.heard(state)
                 IconController.shared?.show(state)
                 KeepAwakeController.shared.epics(working: IconState(state).working)
+                FleetActivityKeeper.shared?.hear(state)
                 line.title = state.menuLine()
                 self.header.show(state.menuStatus())
                 MenuControls.shared.react(to: state)
@@ -336,6 +339,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
+            FleetActivityKeeper.shared?.quit()
             HostConnections.shared.stop()
             CarrierTerminalStore.sharedIfInitialized?.teardownAll()
         }

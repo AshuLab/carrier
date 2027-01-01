@@ -1,0 +1,17 @@
+{
+  "epic": {
+    "repo": "acme/tienda-web", "issue": 128, "title": "One-step checkout", "status": "running", "stage": "ship",
+    "maxReviews": 5, "blockers": 0, "stageSince": 40000, "issueUrl": "https://github.com/acme/tienda-web/issues/128"
+  },
+  "steps": [
+    { "preparing": "triage" },
+    { "preparing": "refine" },
+    {},
+    { "slices": { "done": 3, "total": 5 } },
+    { "stage": "review", "round": 1 },
+    { "stage": "fix", "round": 1, "blockers": 2 },
+    { "stage": "review", "round": 2, "blockers": 2 },
+    { "stage": "review", "round": 2, "lead": true },
+    null
+  ]
+}

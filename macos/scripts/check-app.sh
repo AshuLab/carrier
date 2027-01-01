@@ -31,6 +31,7 @@ check_widget() {
   for lproj in en.lproj es.lproj; do
     [ -n "$(find "$WIDGET/Contents/Resources/Apple_CarrierCore.bundle" -path "*/$lproj/Localizable.strings" | head -n 1)" ] || fail "the extension of $1 has no words in $lproj"
   done
+  [ -n "$(find "$WIDGET/Contents/Resources/Apple_CarrierCore.bundle" -name carrier-mark.svg | head -n 1)" ] || fail "the extension of $1 has no mark of Carrier to draw"
   expect "NSSupportsLiveActivities of $1" "$(plist NSSupportsLiveActivities)" true
   widget_has_sandbox "$WIDGET" || fail "the extension of $1 has no sandbox (com.apple.security.app-sandbox): macOS would draw the Fleet activity empty"
 }

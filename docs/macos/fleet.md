@@ -68,14 +68,40 @@ While something is missing (a program, a GitHub identity, a repository) the bloc
 A file the engine cannot load says "Fleet can't read its settings" and that it keeps the last good ones.
 An engine with a problem says it in the block.
 
+## The Fleet activity
+
+On macOS 27.3 or later the step of this Mac's running epic shows as a Live Activity, in the Dynamic Island or in the menu bar of a Mac without one, while Carrier is behind other windows ([spec](../specs/fleet-live-activity.md)).
+An epic that stopped or is ready is not shown yet, and with several running it is the one that entered its step last.
+
+What it shows, in the words of the epic's timeline:
+
+| Moment | Closed, beside the mark | Beside another app's activity | Open |
+| --- | --- | --- | --- |
+| Triage, Refine | the step | the mark and the step's symbol | what is being done |
+| Build | the step, with the slices when there are ("Build 3/5") | the slices alone ("3/5"), or the mark and the symbol | the same |
+| Review, a fix, the final review | the step, with the review's number ("Review 2") | the mark and the step's symbol | the same |
+
+Open, it also has the repository and the epic's title, which is cut when it is too long for the system; closed it names neither.
+
+When it is there:
+
+- It starts with the first epic under way, is told of a change only when what it shows differs, and ends after the last. A queue with nothing running shows nothing.
+- macOS lets it start only while a window of Carrier is on screen, covered by others or not. With the window closed or minimized, Carrier hidden or the screen locked, it starts when a window is next on screen; that is not an error and nothing is tried on a timer. macOS learns of a window a moment after the app opens it, so each change of the windows is looked at twice, the second time a second later. Once started it needs no window.
+- Quitting Carrier ends it at once, and so does stopping Fleet from the app, now or when its agents finish.
+- When the engine falls silent for any other reason (a lost connection, `carrier restart`, an update of the app), it stays as it was for 60 seconds from the first silence, and ends only if no news came by then. An engine that is back with an epic under way goes on with the same activity, which matters with the window closed: macOS would refuse another.
+- One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
+- One the system ends (it gives an activity eight hours) is replaced by the same rule; one the person takes away stays away until the engine says that nothing is under way, also across a silence.
+
 ## Where it lives in the code
 
 - `CarrierCore/Fleet/`: `FleetState` (the sidebar row, the Start item), `FleetSetupFlow` (steps), `FleetDraft` (choices, defaults, the request), `FleetFacts` (what `getEngineSetup` says), `FleetSetupText` (the words each step shows), `FleetCreate` (what Finish came to). Pure values, tested in `apple/Tests/CarrierCoreTests/Fleet/`.
 - `Carrier/Features/Fleet/`: `FleetSetupView` holds the flow and the draft; `FleetModel` reads the facts; one view per step (`Fleet*Step`), `FleetSetupParts` and `FleetNotices` the shared pieces, from the Onboarding's.
 - The sidebar row is `CarrierRow`, the detail pane `PanelView` and `FleetHomeView`, the Start item `MenuControls`; the Settings empty state is in `SettingsPages`.
+- The Fleet activity: `FleetActivity` says what shows from a snapshot and a time, `FleetActivityKeeper` starts, updates and ends it over the port `CarrierCore/Platform/FleetActivitySystem.swift` (`FleetActivityTests`, `FleetActivityKeeperTests` with a fake). `SystemFleetActivity` is the port over ActivityKit and `FleetActivityKeeper+App` follows the windows, both in `Carrier/Platform/`; the views are `CarrierUI/Epics/FleetActivityViews.swift`, put in place by the extension (`macos/Sources/FleetActivity`). `AppDelegate` feeds it the engine's states.
 - The host side: `createEngineConfig` and `getEngineSetup` in `src/sessions/engine-requests.ts`, the file in `src/config/engine-create.ts` ([ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 
 ## Testing it
 
+`--fixture-live-activity` (with `--fixture`) starts the real Fleet activity over a made-up epic that goes through its steps ([README](../../macos/README.md#fixture-mode)); no other fixture starts one.
 `--fixture-no-engine-config` (with `--fixture`) starts a fixture with no `engine.json` ([README](../../macos/README.md)): the setup answers the login `diegog` and two bots, and `createEngineConfig` makes the file in the scratch home and refuses with `alreadySetUp` when it is there.
 `FleetFixtureTests` runs the wizard's requests against it; the views have no unit tests, and the smoke check covers them.

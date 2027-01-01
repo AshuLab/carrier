@@ -126,6 +126,7 @@ final class MenuControls: NSObject, NSMenuItemValidation {
 
     @objc func keepRunning() {
         AppNotifications.engine.expectRunning()
+        MainActor.assumeIsolated { FleetActivityKeeper.shared?.expectRunning() }
         deliver(.keepRunning)
     }
 
@@ -142,6 +143,7 @@ final class MenuControls: NSObject, NSMenuItemValidation {
             }
         }
         AppNotifications.engine.expectStop()
+        MainActor.assumeIsolated { FleetActivityKeeper.shared?.expectStop() }
         deliver(command)
     }
 

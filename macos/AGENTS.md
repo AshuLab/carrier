@@ -14,7 +14,7 @@ A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-
 - `Carrier/Platform/`: the implementations of `CarrierCore/Platform/` and every framework import.
 - `apple/Sources/CarrierUI/`: the pieces of [ui](../docs/ui.md); a piece cannot name a type of `Carrier/`, the compiler refuses it ([detail](../apple/AGENTS.md#carrierui)).
 - `Sources/FleetActivity/`: the widget extension that draws the Fleet activity, an executable target that `build-app.sh` puts in an `.appex`.
-  It draws what the app sends (`FleetActivityAttributes`, in `CarrierCore/Fleet/`) and decides nothing; it runs only on macOS 27.3 or later, and only with the sandbox of `FleetActivity.entitlements`.
+  It draws what the app sends (`FleetActivityContent`, in `CarrierCore/Fleet/`) with the views of `CarrierUI/Epics/FleetActivityViews.swift` and decides nothing ([fleet](../docs/macos/fleet.md#the-fleet-activity)); it runs only on macOS 27.3 or later, and only with the sandbox of `FleetActivity.entitlements`.
 - `terminal/`: Carrier's own terminal, a separate Swift package on libghostty-vt (not committed: `terminal/fetch-vt.sh` downloads it); only `Carrier/Platform` imports it. Its own `AGENTS.md`, build and CI steps: [detail](terminal/AGENTS.md); decision: [ADR 0064](../docs/adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md).
 
 Where a file goes: a Settings page that changes one area lives in that area, one about Carrier's config or the app as a whole in `Features/Settings/`; a file that needs a platform framework and also draws is split in two; a test goes to the folder of what it tests.

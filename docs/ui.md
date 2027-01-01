@@ -503,6 +503,12 @@ Takes: `name` (the tool), `size`.
 States: each tool's mark; a tool with none (its first letter).
 Use for: the mark of a provider in the text colour, centred by where its drawing is (Codex's sits high in its box, so it is moved), as a face of an `Avatar`. Not for: an account's own mark (that is `AccountMark`).
 
+### FleetActivityViews
+Kind: Epics · File: `apple/Sources/CarrierUI/Epics/FleetActivityViews.swift` · Web: none (only the Mac app has the Fleet activity)
+Takes: `FleetActivityMark` a height; `FleetActivityPlace`, `FleetActivityStep`, `FleetActivityWords` and `FleetActivityNarrow` the epic of the `FleetActivityContent` the app sent, and whether it is old (`stale`).
+States: closed (the mark, and the step in its colour); narrow (the mark and the step's symbol, or the slices alone); open (the repository and the step at the sides of the camera, then the title and the line); old, drawn grey.
+Use for: what the widget extension draws in the Dynamic Island or the menu bar ([fleet](macos/fleet.md#the-fleet-activity)). Not for: a view of a window. macOS draws it over black and the extension cannot read the app's preferences, so its colours are the dark ones and its text has the sizes of [the baseline](research/mac-live-activity-spike.md#the-open-view-the-baseline), whatever the theme and the text size are.
+
 ### StateGlyph
 Kind: Icons · File: `apple/Sources/CarrierUI/Icons/StateGlyph.swift` · Web: `<StateGlyph>`
 Takes: `look` (ring, disc or hollow), `label`.

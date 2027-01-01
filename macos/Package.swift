@@ -27,7 +27,7 @@ let package = Package(
         // the widget extension that draws the Fleet activity: an executable that build-app.sh puts in an .appex, entered where macOS enters every extension
         .executableTarget(
             name: "FleetActivity",
-            dependencies: [.product(name: "CarrierCore", package: "apple")],
+            dependencies: [.product(name: "CarrierCore", package: "apple"), .product(name: "CarrierUI", package: "apple")],
             swiftSettings: [.unsafeFlags(["-application-extension"])],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-application_extension", "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain"])]
         ),

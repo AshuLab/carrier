@@ -164,7 +164,7 @@ test('a database from before sessions went across hosts opens with its sessions 
   old.close();
 
   const db = openSessionsDatabase(file);
-  expect(db.$client.prepare('select * from sessions').all()).toEqual([{ ...was, originServerId: null, originSessionId: null, originRequestId: null, originEnd: null }]);
+  expect(db.$client.prepare('select * from sessions').all()).toEqual([{ ...was, originServerId: null, originSessionId: null, originRequestId: null, originEnd: null, isPersonAway: 0 }]);
   expect(db.$client.prepare('select * from created_elsewhere').all()).toEqual([]);
   db.$client.close();
 });

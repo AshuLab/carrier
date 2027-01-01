@@ -76,6 +76,12 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
         state = .working
         if turn != nil { turn = true }
     }
+    /// What the person talked over, as each message that was taken said it.
+    var unheard: [String?] = []
+    func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool, unheard: String?) async throws {
+        try await send(id, text, command: command, references: references, steer: steer)
+        self.unheard.append(unheard)
+    }
     func interrupt(_ id: String) async throws {
         calls.append("interrupt")
         if let error = refuse["interrupt"] { throw error }
@@ -113,6 +119,41 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     chat.draft = "   "
     await chat.submit()
     #expect(host.calls.count == 1)
+}
+
+@MainActor @Test func whatThePersonTalkedOverGoesOnceWithTheirWordsAlsoWhenTheyWaitInTheQueue() async {
+    let host = FakeChat()
+    let chat = model(host)
+    await chat.say("go", naming: [], unheard: "It is done.")
+    host.refuse["steer"] = ControlError.remote(Refusal(code: "session.notSteerable", text: "cannot steer"))
+    await chat.say("wait", naming: [], unheard: "And then")
+    #expect(chat.queued == "wait" && host.unheard == ["It is done."])
+    host.state = .idle
+    await chat.poll()
+    #expect(chat.queued == nil && host.unheard == ["It is done.", "And then"])
+    host.state = .idle
+    await chat.poll()
+    await chat.say("thanks", naming: [])
+    #expect(host.unheard == ["It is done.", "And then", nil])
+}
+
+@MainActor @Test func whatThePersonTalkedOverNeverGoesWithOtherWords() async {
+    let host = FakeChat()
+    let chat = model(host)
+    host.refuse["send"] = ControlError.remote(.words("no"))
+    await chat.say("yes", naming: [], unheard: "It is done.")
+    host.refuse["send"] = nil
+    chat.draft = "typed"
+    await chat.submit()
+    #expect(host.unheard == [nil])
+    host.state = .idle
+    await chat.poll()
+    await chat.say("yes, go on", naming: [])
+    #expect(host.unheard == [nil, nil])
+    // one that was on its way when they talked over the next sentence leaves it for its own words
+    host.beforeSend = { chat.unheard = ("And then", "wait") }
+    await chat.say("first", naming: [])
+    #expect(host.unheard.last == .some(nil) && chat.unheard?.sentence == "And then")
 }
 
 private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "hold on") }

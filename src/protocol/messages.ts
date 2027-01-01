@@ -9,6 +9,9 @@ export const protocolVersion = 3;
 /** The first message of a connection: who answers and which version. A front-end that reads another protocol or version does not talk to it. */
 export type Hello = { event: 'hello'; protocol: typeof protocolVersion; pid: number; startedAt: number; version: string };
 
+/** The first line of a connection that comes through the remote one, from the gateway and not from the client: which device it is, its names null when nobody can tell. It gets no reply, and a connection without it is local. */
+export type ConnectedDevice = { event: 'device'; name: string | null; os: string | null };
+
 /** The engine's hello also lists the requests it answers, which its own CLI checks before it asks. The sessions service lists none: it answers all of its requests. */
 export type EngineHello = Hello & { capabilities: string[] };
 

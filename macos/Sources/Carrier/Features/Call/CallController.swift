@@ -261,9 +261,7 @@ import Observation
         (askedAt, acknowledged, telling) = (Date(), false, nil)
         saidSoFar.append(said)
         let reach = reachable(from: model.key)
-        var message = said
-        if let cut { message = "(I talked over you. I did not hear from \"\(cut.text)\" on.)\n\n" + message }
-        let taken = await model.say(message, naming: reach)
+        let taken = await model.say(said, naming: reach, unheard: cut?.text)
         guard call == calls else { return }
         if taken == false, model.queued == nil {
             askedAt = nil

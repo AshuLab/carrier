@@ -38,6 +38,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `session-data.ts`, `pull-requests.ts`: the `diff` and `pr` of a `list` row, read in a background sweep ([spec](../../docs/specs/sessions-service.md#decisions)).
 - `plan.ts`: the plan's request schema and step types.
 - `references.ts`: the `@` tags.
+- `context.ts`: `withContext`, the one way to add something to a message before its agent gets it (ADR 0129, [every case and how to add one](../../docs/message-context.md)); a new kind is also explained in `instructions.ts`.
 - `shell.ts`: the port a project's actions run through (`realShell`, its own process group); `FakeShell` in `fake.ts`, and no test runs a real command.
 - `remote-host.ts`: the port to another host (`ConnectHost`, `FakeRemoteHost`); `allowed-hosts.ts`: the hosts it may use ([spec](../../docs/specs/sessions-service.md#allowed-hosts)).
 - `other-hosts.ts`: how a tool asks an allowed host; `elsewhere.ts`: the sessions created there; `watch-elsewhere.ts`: waits for their answers ([spec](../../docs/specs/sessions-service.md#the-answer-from-another-host)).

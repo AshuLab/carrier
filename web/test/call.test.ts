@@ -66,7 +66,8 @@ async function calling() {
 test('a call: its session is in no list, what is said goes to its agent, and talking over it tells what was not heard', async () => {
   const { sessions, sessionId, operator, voice, calls, answers } = await calling();
   expect(operator.sent[0]).toContain(`(id ${sessionId})`);
-  expect(operator.sent[0]).toContain('Speak Spanish');
+  expect(operator.sent[0]).toContain('speak: Spanish');
+  expect(operator.sent[0]).toMatch(/<\/carrier-context>$/); // no words of the person, who said nothing yet
   expect([sessions.state().sessions.map(({ id }) => id), sessions.state().calls.map(({ id }) => id)]).toEqual([[sessionId], [calls.sessionId()]]);
 
   voice.ears().began();
@@ -76,7 +77,7 @@ test('a call: its session is in no list, what is said goes to its agent, and tal
   voice.ears().talking('Esperá');
   voice.ears().said('Esperá, contame de la otra');
   await eventually(() => expect(operator.sent).toHaveLength(2));
-  expect(operator.sent[1]).toBe('(I talked over you. I did not hear from "Hola, te escucho." on.)\n\nEsperá, contame de la otra');
+  expect(operator.sent[1]).toBe('<carrier-context kind="interrupted">\nnot_heard_from: "Hola, te escucho."\nThe person talked over you: they did not hear that sentence nor what came after it.\n</carrier-context>\n\nEsperá, contame de la otra');
 
   operator.emit({ kind: 'delta', text: 'Va bien. Está por' });
   await eventually(() => expect(voice.said.at(-1)).toBe('Va bien.'));

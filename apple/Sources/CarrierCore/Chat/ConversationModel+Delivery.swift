@@ -83,6 +83,7 @@ extension ConversationModel {
             return false
         }
         clearRefusal()
+        if unheard(with: text) != nil { unheard = nil }
         if draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
         // the tags went with the message: a later word typed like one is plain text, not a tag with the model and effort picked for this one;
         // what the box or the queue still names stays
@@ -131,10 +132,10 @@ extension ConversationModel {
         await remake()
         do {
             do {
-                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true)
+                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true, unheard: unheard(with: trimmed))
             } catch ControlError.remote(let refusal) where refusal.has("session.closed") {
                 try await wake()
-                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true)
+                try await owner().send(sessionId, trimmed, command: nil, references: tags, steer: true, unheard: unheard(with: trimmed))
             }
         } catch ControlError.remote(let refusal) where refusal.has("session.notSteerable") || refusal.has("request.invalid") {
             outgoing = nil
@@ -159,6 +160,7 @@ extension ConversationModel {
             return false
         }
         clearRefusal()
+        if unheard(with: trimmed) != nil { unheard = nil }
         if fromQueue == false, draft.trimmingCharacters(in: .whitespacesAndNewlines) == trimmed { draft = "" }
         let stillNamed = sentReferences(in: [draft, queued ?? ""].joined(separator: "\n"), picked: picked)
         picked.removeAll { tags.contains($0) && stillNamed.contains($0) == false }
@@ -196,7 +198,7 @@ extension ConversationModel {
         if let invoked = invokedCommand(in: text, among: shownCommands) {
             try await owner().send(sessionId, invoked.arguments, command: invoked.command.id, references: sentReferences(in: invoked.arguments, picked: picked))
         } else {
-            try await owner().send(sessionId, text, command: nil, references: tags)
+            try await owner().send(sessionId, text, command: nil, references: tags, steer: false, unheard: unheard(with: text))
         }
     }
 

@@ -11,6 +11,17 @@ public enum PlanWorkspace: Equatable {
     case scratch
 }
 
+/// A voice call as its session is opened: the language its agent speaks (`es`) and the call before it, which it may read.
+public struct CallPlan: Equatable {
+    public let language: String
+    public let before: String?
+
+    public init(language: String, before: String?) {
+        self.language = language
+        self.before = before
+    }
+}
+
 /// What a new session is before it exists (docs/adr/0018): where it works, the agent and the options the person chose (an id and a value each,
 /// as `agentOptions` listed them), the first message and the branch to check out, or for a worktree the branch it starts from and its name.
 public struct SessionPlan: Equatable {
@@ -24,7 +35,7 @@ public struct SessionPlan: Equatable {
     /// What the first message names beside its words; set only for a host that lists `references`.
     public var references: [MessageReference] = []
     /// The session of a voice call: the host tells its agent that what it writes is read aloud.
-    public var call = false
+    public var call: CallPlan?
 
     /// The folder of a plan for a folder; nil for a repository, a new project or scratch.
     public var folder: String? {
@@ -56,7 +67,7 @@ public struct SessionPlan: Equatable {
         var fields = [
             "\"workspace\":\(place)", "\"agent\":\(jsonString(agent))", "\"text\":\(jsonString(text))",
         ]
-        if call { fields.append("\"call\":true") }
+        if let call { fields.append("\"call\":{\"language\":\(jsonString(call.language))" + (call.before.map { ",\"before\":\(jsonString($0))" } ?? "") + "}") }
         if references.isEmpty == false { fields.append("\"references\":\(referencesJSON(references))") }
         if options.isEmpty == false { fields.append("\"options\":{" + options.sorted { $0.key < $1.key }.map { "\(jsonString($0.key)):\(jsonString($0.value))" }.joined(separator: ",") + "}") }
         // a worktree is cut from the branch, so the one field serves both

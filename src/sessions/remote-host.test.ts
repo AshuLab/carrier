@@ -156,7 +156,10 @@ test('nothing another host says throws in the listener: a null, a notice of anot
   await listening(
     createServer((socket) => {
       socket.write(`${JSON.stringify({ event: 'hello', protocol: protocolVersion })}\n`);
-      socket.once('data', () => socket.write(said.map((line) => `${JSON.stringify(line)}\n`).join('')));
+      // the gateway's line about the device comes first, alone or with the request
+      socket.on('data', (chunk) => {
+        if (chunk.includes('"cmd"')) socket.write(said.map((line) => `${JSON.stringify(line)}\n`).join(''));
+      });
     }),
     sessionsSocket(),
   );

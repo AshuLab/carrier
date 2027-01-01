@@ -7,7 +7,7 @@ import { accountHarnessNames } from '../harnesses/names.ts';
 import { ConfigRefused } from '../config/engine-edit.ts';
 import { openLocalListener } from '../connection/local/listener.ts';
 import { socketPathFits } from '../connection/local/socket-path.ts';
-import { protocolVersion, refused, type Hello, type Reply } from '../protocol/messages.ts';
+import { protocolVersion, refused, type ConnectedDevice, type Hello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
 import { addExtraReviewerRequest, createEngineConfigRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, getEngineConfigRequest, getEngineSetupRequest, listForgeAgentsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
@@ -181,8 +181,8 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('retryPreparation'), sessionId }),
   z.strictObject({ id, cmd: z.literal('cancelPreparation'), sessionId }),
   z.strictObject({ id, cmd: z.literal('resume'), sessionId }),
-  // a message has text, unless it invokes a command, which may take nothing after its name
-  z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional(), references: references.optional(), steer: z.boolean().optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
+  // a message has text, unless it invokes a command, which may take nothing after its name; `unheard` is, in a voice call, the sentence the person talked over
+  z.strictObject({ id, cmd: z.literal('send'), sessionId, text: z.string(), command: z.string().min(1).max(1000).optional(), references: references.optional(), steer: z.boolean().optional(), unheard: z.string().optional() }).refine((r) => r.text.length > 0 || r.command !== undefined),
   z.strictObject({ id, cmd: z.literal('answer'), sessionId, approvalId: z.string().min(1), choiceId: z.string().min(1), answers: z.record(z.string().max(1000), z.string().max(4000)).refine((a) => Object.keys(a).length <= 4).optional() }),
   z.strictObject({ id, cmd: z.literal('interrupt'), sessionId, keepBackground: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('switchAgent'), sessionId, agent: z.string().min(1).max(200) }),
@@ -315,13 +315,13 @@ export type ChatControls = {
   list(args: Args<'list'>): unknown;
   open(args: Omit<Extract<Request, { cmd: 'open'; folder: string }>, 'id' | 'cmd'>): Promise<unknown>;
   /** Answers at once with the session, `preparing`; the steps run in the background. */
-  openPlan(args: Omit<OpenPlan, 'id' | 'cmd'>): Promise<unknown>;
+  openPlan(args: Omit<OpenPlan, 'id' | 'cmd'> & { device?: ConnectedDevice }): Promise<unknown>;
   /** Repeats the steps of a failed preparation that did not finish; answers the session, `preparing` again. */
-  retryPreparation(args: Args<'retryPreparation'>): Promise<unknown>;
+  retryPreparation(args: Args<'retryPreparation'> & { device?: ConnectedDevice }): Promise<unknown>;
   /** Stops the running step and deletes the session; answers the plan, for the draft to take back. */
   cancelPreparation(args: Args<'cancelPreparation'>): Promise<unknown>;
   resume(args: Args<'resume'>): Promise<unknown>;
-  send(args: Args<'send'>): unknown;
+  send(args: Args<'send'> & { /** The device it came from; none for this machine. */ device?: ConnectedDevice }): unknown;
   answer(args: Args<'answer'>): unknown;
   interrupt(args: Args<'interrupt'>): Promise<unknown>;
   /** Switches an idle session to another configured agent; answers what `resume` answers, and refuses in words with the session as it was. */
@@ -476,7 +476,7 @@ export type ChatControls = {
   createSkill(args: Args<'createSkill'>): Promise<unknown>;
 };
 
-async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, controls: ChatControls, uploads: AttachmentConnection): Promise<unknown> {
+async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, controls: ChatControls, uploads: AttachmentConnection, device: ConnectedDevice | undefined): Promise<unknown> {
   switch (request.cmd) {
     case 'agents':
       return controls.agents();
@@ -499,15 +499,15 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
     case 'list':
       return controls.list({ archived: request.archived });
     case 'open':
-      return 'plan' in request ? controls.openPlan({ plan: request.plan }) : controls.open({ agent: request.agent, folder: request.folder, options: request.options, worktree: request.worktree });
+      return 'plan' in request ? controls.openPlan({ plan: request.plan, device }) : controls.open({ agent: request.agent, folder: request.folder, options: request.options, worktree: request.worktree });
     case 'retryPreparation':
-      return controls.retryPreparation({ sessionId: request.sessionId });
+      return controls.retryPreparation({ sessionId: request.sessionId, device });
     case 'cancelPreparation':
       return controls.cancelPreparation({ sessionId: request.sessionId });
     case 'resume':
       return controls.resume({ sessionId: request.sessionId });
     case 'send':
-      return controls.send({ sessionId: request.sessionId, text: request.text, command: request.command, references: request.references, steer: request.steer });
+      return controls.send({ sessionId: request.sessionId, text: request.text, command: request.command, references: request.references, steer: request.steer, unheard: request.unheard, device });
     case 'answer':
       return controls.answer({ sessionId: request.sessionId, approvalId: request.approvalId, choiceId: request.choiceId, answers: request.answers });
     case 'interrupt':
@@ -711,7 +711,17 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
   }
 }
 
-async function answer(line: string, controls: ChatControls, stopAfterReply: () => void, subscription: Subscription, uploads: AttachmentConnection): Promise<Reply> {
+const connectedDevice: z.ZodType<ConnectedDevice> = z.strictObject({ event: z.literal('device'), name: z.string().max(200).nullable(), os: z.string().max(200).nullable() });
+/** The device the gateway says a connection comes from, in its first line. */
+function deviceIn(line: string): ConnectedDevice | undefined {
+  try {
+    return connectedDevice.safeParse(JSON.parse(line)).data;
+  } catch {
+    return undefined; // not JSON: `answer` refuses it
+  }
+}
+
+async function answer(line: string, controls: ChatControls, stopAfterReply: () => void, subscription: Subscription, uploads: AttachmentConnection, device: ConnectedDevice | undefined): Promise<Reply> {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -730,7 +740,7 @@ async function answer(line: string, controls: ChatControls, stopAfterReply: () =
   }
   if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [], offers: parsed.data.offers ?? false, projects: parsed.data.projects ?? false, engineConfig: parsed.data.engineConfig ?? false, fileSessionIds: parsed.data.fileSessionIds ?? [] }) };
   try {
-    return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls, uploads) };
+    return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls, uploads, device) };
   } catch (error) {
     if (error instanceof ChatRefused || error instanceof ConfigRefused) return refused(parsed.data.id, error.code, error.message, error.params);
     log.error(`${parsed.data.cmd} failed`, error);
@@ -762,13 +772,20 @@ export async function startSessionsServer({ stateDir, startedAt, controls, chang
         if (connection.destroyed === false) connection.send(notice);
       });
       const files = uploads.connect();
+      let device: ConnectedDevice | undefined;
+      let isFirst = true;
       let replies = Promise.resolve(); // one reply per request, in the order asked: a slow `open` does not let a later reply overtake it
       return {
         line: (line) => {
+          if (isFirst) {
+            isFirst = false;
+            device = deviceIn(line);
+            if (device !== undefined) return;
+          }
           // `stop`: the reply is flushed first, then the shutdown runs
           replies = replies.then(async () => {
             let afterReply: (() => void) | undefined;
-            const reply = await answer(line, controls, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))), subscription, files);
+            const reply = await answer(line, controls, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))), subscription, files, device);
             connection.send(reply, afterReply);
           });
         },

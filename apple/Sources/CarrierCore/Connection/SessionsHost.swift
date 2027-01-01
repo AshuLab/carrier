@@ -134,6 +134,8 @@ public protocol SessionsHost {
     func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws
     /// `send` with `steer: true` delivers a message into the active turn without interrupting it; the host falls back to starting a normal turn if the turn just ended, and refuses with `session.notSteerable` when steering is not allowed.
     func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool) async throws
+    /// `send` with the sentence of a voice call the person talked over, which the host tells its agent apart from their words.
+    func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool, unheard: String?) async throws
     /// Ends the turn that is in progress; with none running, it stops what the agent waits for in the background.
     func interrupt(_ id: String) async throws
     func interruptTurn(_ id: String) async throws
@@ -245,6 +247,9 @@ extension SessionsHost {
     public func send(_ id: String, _ text: String, command: String?, references: [MessageReference]) async throws { try await send(id, text, command: command) }
     public func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool) async throws {
         try await send(id, text, command: command, references: references)
+    }
+    public func send(_ id: String, _ text: String, command: String?, references: [MessageReference], steer: Bool, unheard: String?) async throws {
+        if steer { try await send(id, text, command: command, references: references, steer: true) } else { try await send(id, text, command: command, references: references) }
     }
 
     /// An answer that is only a choice, the one every approval but a question has.

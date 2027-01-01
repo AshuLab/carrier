@@ -24,7 +24,7 @@ A path that does not fit is the caller's policy: the engine warns and goes on wi
 One WebSocket port that checks a token and joins a client to the Unix socket of the engine, the sessions service or the call service.
 It does not offer the audio core: a phone asks for a call, never for a model ([0121](../../docs/adr/audio/0121-a-call-from-a-phone-runs-on-the-host-and-the-phone-is-its-microphone-and-speaker.md)).
 A client on the same machine never comes through here, it opens the Unix socket itself.
-It is a router: it starts nothing of its own accord, and when a client asks for the sessions or the call service and it is not running it starts it (the `starts` of `serviceReach`, one start at a time), never the engine; keeps no state but its token and its id, and the sockets' protocols pass through untouched (one JSON message per text frame on this side, one line on the other).
+It is a router: it starts nothing of its own accord, and when a client asks for the sessions or the call service and it is not running it starts it (the `starts` of `serviceReach`, one start at a time), never the engine; keeps no state but its token and its id, and the sockets' protocols pass through untouched but for one line: the sessions service is told first which device connects (`ConnectedDevice`, [message context](../../docs/message-context.md)) (one JSON message per text frame on this side, one line on the other).
 The requests, the status codes and the frame rules are at the top of `gateway.ts` and for people in [the CLI page](../../docs/cli.md#server-remote-connection).
 
 - `gateway.ts`: the HTTP server (`GET /info`), the upgrade to a WebSocket and who may have one.

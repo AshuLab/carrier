@@ -100,6 +100,7 @@ export const sessions = sqliteTable(
     creatorRequestId: text(), // the `requestId` of the `session_create` that made it, so a retry returns it
     creatorTold: integer({ mode: 'boolean' }).notNull().default(false), // set once, when the creator (or the parent of a provider run) was told how this session's first task, or the run's one task, ended (ADR 0099, 0101)
     creatorWake: text({ mode: 'json' }).$type<OwedWake>(), // the wake this session's end owes its creator or parent, until a turn of theirs took it or a wait answered it (ADR 0099, 0101)
+    isPersonAway: integer({ mode: 'boolean' }).notNull().default(false), // the last message told the agent that the person is at another device, so the next one from this machine says that they are back (ADR 0129)
     ownOptions: text({ mode: 'json' }).$type<Record<string, string>>(), // the options to go back to, while a message from another session has them lowered (ADR 0090)
     startState: text({ mode: 'json' }).$type<StartState>(), // what the folder held before the first message (ADR 0092); null with no git, or when it could not be taken
     originServerId: text(), // the three below are set for a session a session of another host created (ADR 0126): where it came from, and the `requestId` a retry repeats
@@ -168,6 +169,7 @@ export const chatTurns = sqliteTable(
     noCommit: integer({ mode: 'boolean' }), // set when there was nothing to take a snapshot of: not a repository, or one with no commit
     leftOut: text({ mode: 'json' }).$type<string[]>(), // the untracked files over the size cap its snapshot does not have
     providerTurnId: text(), // the provider's own id of it, what a fork is cut at; null when it gave none
+    isPersonAway: integer({ mode: 'boolean' }).notNull().default(false), // the session's own at its end, which a fork of it starts with
   },
   (table) => [index('chat_turns_session').on(table.sessionId)],
 );

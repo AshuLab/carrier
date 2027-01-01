@@ -7,12 +7,12 @@ test('a message with no context is the message, and several contexts go before i
   expect(withContext('hi')).toBe('hi');
   expect(withContext('hi', undefined)).toBe('hi');
   expect(withContext('hi', { kind: 'device', device, host: 'mac-studio' }, { kind: 'interrupted', unheard: 'Done.' })).toBe(
-    '<carrier-context kind="device">\nsent_from: iphone-13 (iOS), where the person is: "here" and "this machine" are that one\nrunning_on: mac-studio, where you and your commands run and whose screen the person does not see\n</carrier-context>\n\n<carrier-context kind="interrupted">\nnot_heard_from: "Done."\n</carrier-context>\n\nhi',
+    '<carrier-context kind="device">\nsent_from: iphone-13 (iOS)\nrunning_on: mac-studio\nThe person is at iphone-13: "here" and "this machine" mean iphone-13. You run on mac-studio: your commands cannot open, install or change anything on iphone-13.\n</carrier-context>\n\n<carrier-context kind="interrupted">\nnot_heard_from: "Done."\nThe person talked over you: they did not hear that sentence nor what came after it.\n</carrier-context>\n\nhi',
   );
 });
 
 test('a device nobody can name is said to be unknown', () => {
-  expect(withContext('hi', { kind: 'device', device: { event: 'device', name: null, os: null }, host: 'mac-studio' })).toContain('sent_from: another device, Carrier does not know which, where');
+  expect(withContext('hi', { kind: 'device', device: { event: 'device', name: null, os: null }, host: 'mac-studio' })).toContain('sent_from: another device (Carrier does not know which)\n');
 });
 
 test('nothing but Carrier writes the tag: not a message, a title, a device or an answer', () => {

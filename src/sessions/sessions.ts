@@ -37,7 +37,7 @@ import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatCho
 import { clean } from '../execution/events.ts';
 import type { ConnectedDevice } from '../protocol/messages.ts';
 import { chatEvents, chatTurns, databaseIdentity, newSessionDrafts, sessions, type OwedWake, type DraftAttachment, type DraftReference, type NewSessionDraftPlan, type SessionDraftData } from './schema.ts';
-import { withContext, type Context } from './context.ts';
+import { hasContext, withContext, type Context } from './context.ts';
 import { wordsFor, type Reference } from './references.ts';
 import { sessionDiff as readDiff } from './diff.ts';
 import { sessionLinks as readLinks } from './links.ts';
@@ -676,6 +676,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const source = titleSourceOf(found);
     if (source !== 'first_line' && source !== 'provider') return;
     const named = titleOf(title);
+    if (hasContext(title)) return; // it copied the message as it got it: the first line the person wrote is the better title
     if (named === '' || (source === 'provider' && named === found.title)) return;
     db.update(sessions).set({ title: named, titleSource: 'provider' }).where(eq(sessions.id, sessionId)).run();
   };

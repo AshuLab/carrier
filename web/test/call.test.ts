@@ -76,7 +76,7 @@ test('a call: its session is in no list, what is said goes to its agent, and tal
   voice.ears().talking('Esperá');
   voice.ears().said('Esperá, contame de la otra');
   await eventually(() => expect(operator.sent).toHaveLength(2));
-  expect(operator.sent[1]).toBe('<carrier-context kind="interrupted">\nnot_heard_from: "Hola, te escucho."\n</carrier-context>\n\nEsperá, contame de la otra');
+  expect(operator.sent[1]).toBe('<carrier-context kind="interrupted">\nnot_heard_from: "Hola, te escucho."\nThe person talked over you: they did not hear that sentence nor what came after it.\n</carrier-context>\n\nEsperá, contame de la otra');
 
   operator.emit({ kind: 'delta', text: 'Va bien. Está por' });
   await eventually(() => expect(voice.said.at(-1)).toBe('Va bien.'));

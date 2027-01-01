@@ -281,6 +281,8 @@ import XCTest
         let other = button(startingWith: "Mac Studio")
         XCTAssertTrue(other.waitForExistence(timeout: 5), "the machines that have the project")
         other.tap()
+        // a tap while the menu still opens is lost, and the menu stays
+        if other.waitForNonExistence(timeout: 3) == false { other.tap() }
         let moved = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value == %@", "Host", "Mac Studio")).firstMatch
         XCTAssertTrue(moved.waitForExistence(timeout: 10))
         XCTAssertEqual(box.value as? String, "Keep these words")
@@ -345,12 +347,12 @@ import XCTest
         XCTAssertEqual(box.value as? String, "Half a thought")
     }
 
-    func testTheRoundButtonOnSettingsPushesTheChatOnThatTabAndBackReturns() {
-        launch(tab: "settings")
+    func testTheRoundButtonOnProjectsPushesTheChatOnThatTabAndBackReturns() {
+        launch(tab: "projects")
         openPicker()
         pick("carrier")
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 10), "back on Settings")
+        XCTAssertTrue(app.staticTexts["Projects"].waitForExistence(timeout: 10), "back on Projects")
     }
 
     func testAServersPageOffersItsProjectsAlone() {

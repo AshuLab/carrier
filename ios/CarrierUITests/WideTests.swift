@@ -121,6 +121,117 @@ import XCTest
         XCTAssertTrue(feed.waitForExistence(timeout: 5), "a second tap goes back to the conversation")
     }
 
+    /// Fleet turns the sidebar into its list, and its epic opens beside it.
+    func testFleetTurnsTheSidebarIntoItsListAndBack() throws {
+        try launch()
+        row("Route changes on Linux").tap()
+        XCTAssertTrue(feed.waitForExistence(timeout: 10))
+        showList()
+        let fleet = app.buttons["Fleet"].firstMatch
+        XCTAssertEqual(fleet.value as? String, "4 epics need you")
+        fleet.tap()
+        let asked = "Notice when the connection drops"
+        XCTAssertTrue(row(asked + ",").waitForExistence(timeout: 20))
+        XCTAssertFalse(row("Route changes on Linux,").exists, "the sessions made room")
+        attach("16-fleet")
+        row(asked + ",").tap()
+        XCTAssertTrue(app.staticTexts[asked].firstMatch.waitForExistence(timeout: 10))
+        attach("17-fleet-epic")
+        showList()
+        XCTAssertTrue(isMarked(asked + ","), "the open epic is marked")
+        changeScreen {
+            if XCUIDevice.shared.hinge != nil { XCTAssertFalse(app.tabBars.firstMatch.isHittable, "folded, the epic is still over the list") }
+            attach("18-fleet-turned")
+        }
+        XCTAssertTrue(app.staticTexts[asked].firstMatch.waitForExistence(timeout: 10), "the epic stays")
+        showList()
+        app.buttons["Fleet"].firstMatch.tap()
+        XCTAssertTrue(feed.waitForExistence(timeout: 5), "again goes back to the conversation")
+        showList()
+        XCTAssertTrue(isMarked("Route changes on Linux"))
+    }
+
+    /// Folded, the page beside the sidebar is over Sessions, with the side menu under its root; opened again it is beside the sidebar.
+    func testAHostsPageAndSettingsStayWhenTheDuoFolds() throws {
+        try launch()
+        try XCTSkipIf(XCUIDevice.shared.hinge == nil, "only a Duo folds")
+        app.buttons["Remote Hosts"].firstMatch.tap()
+        row("Mac Studio").tap()
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 10))
+        changeScreen {
+            XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 5), "the host's page, folded")
+            attach("15-folded-host")
+        }
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 5), "and opened again")
+        showList()
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 5))
+        XCUIDevice.shared.hinge?.angle = 0
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 5), "Settings, folded")
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 5), "going back is Sessions, with its menu")
+        app.buttons["Menu"].tap()
+        XCTAssertTrue(app.buttons["Close the menu"].waitForExistence(timeout: 5))
+        attach("16-folded-menu")
+        XCUIDevice.shared.hinge?.angle = .pi
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertFalse(app.buttons["Close the menu"].exists, "no side menu beside the sidebar")
+        showList()
+        XCTAssertTrue(app.buttons["Remote Hosts"].firstMatch.exists)
+    }
+
+    func testAnEpicOpenedFromAHostsPageStaysWhenTheDuoOpens() throws {
+        try launch()
+        try XCTSkipIf(XCUIDevice.shared.hinge == nil, "only a Duo folds")
+        XCUIDevice.shared.hinge?.angle = 0
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 10))
+        app.buttons["Menu"].tap()
+        row("Work Mac").tap()
+        let fleet = row("Fleet, ")
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 10))
+        // on the Duo's outer screen the row is under the fold, where the list has not made it yet
+        for _ in 0..<4 where fleet.exists == false || fleet.isHittable == false { app.swipeUp() }
+        fleet.tap()
+        row("Export reports to CSV").tap()
+        XCTAssertTrue(app.buttons["On GitHub"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.hinge?.angle = .pi
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(app.buttons["On GitHub"].waitForExistence(timeout: 5), "the epic, and not the host's page")
+        XCTAssertFalse(app.buttons["Edit host"].exists)
+    }
+
+    func testWhatAPageWasOverComesBackAfterTheDuoFolds() throws {
+        try launch()
+        try XCTSkipIf(XCUIDevice.shared.hinge == nil, "only a Duo folds")
+        row("Run the integration tests").tap()
+        XCTAssertTrue(title("Run the integration tests").waitForExistence(timeout: 10))
+        showList()
+        app.buttons["Remote Hosts"].firstMatch.tap()
+        row("Mac Studio").tap()
+        XCTAssertTrue(app.buttons["Edit host"].waitForExistence(timeout: 10))
+        XCUIDevice.shared.hinge?.angle = 0
+        Thread.sleep(forTimeInterval: 1.5)
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(title("Run the integration tests").waitForExistence(timeout: 5), "the chat it was over")
+        attach("19-folded-chat")
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 5), "and then the list")
+        XCUIDevice.shared.hinge?.angle = .pi
+        Thread.sleep(forTimeInterval: 1.5)
+        showList()
+        app.buttons["Settings"].firstMatch.tap()
+        row("Appearance").tap()
+        XCTAssertTrue(app.navigationBars["Appearance"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.hinge?.angle = 0
+        Thread.sleep(forTimeInterval: 1.5)
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(row("Appearance").waitForExistence(timeout: 5), "Settings, from one of its pages")
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Menu"].waitForExistence(timeout: 5))
+        XCUIDevice.shared.hinge?.angle = .pi
+    }
+
     func testTheRoundButtonAddsAHostWithTheHostsOpen() throws {
         try launch()
         app.buttons["Remote Hosts"].firstMatch.tap()
@@ -272,5 +383,12 @@ import XCTest
         Thread.sleep(forTimeInterval: 1)
         try XCTSkipIf(app.frame.width < 930, "needs the width of a Pro Max")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch.exists)
+        app.buttons["Menu"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Close the menu"].waitForExistence(timeout: 5))
+        row("build-box").swipeUp()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(app.buttons["Settings"].firstMatch.isHittable, "Settings is after the hosts")
+        XCTAssertLessThanOrEqual(app.buttons["Add Remote Host"].firstMatch.frame.maxY, app.buttons["Settings"].firstMatch.frame.minY, "and over none of them")
+        attach("17-menu-on-its-side")
     }
 }

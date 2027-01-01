@@ -107,6 +107,8 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
         public var status: Status
         /// The stored reason; nil when merged.
         public var cancelReason: String?
+        /// Why it was cancelled, as the engine names it ("taken": another host has the issue); nil when merged, from an older engine and on an epic cancelled before kinds existed. A string, so a kind this app does not know still decodes.
+        public var cancelKind: String?
         public var executionId: String?
         public var single: Bool?
 
@@ -135,6 +137,9 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
     public var stopping: Bool?
     /// Not the engine's: `ControlClient.snapshot()` says here that this engine can be asked to stop when finished.
     public var canStopWhenFinished: Bool?
+
+    /// Not the engine's: what its hello listed, which `ControlClient.snapshot()` says here for who has no connection of its own.
+    public var capabilities: Set<Capability>?
 
     public var isStopping: Bool { stopping == true }
 }
@@ -204,6 +209,13 @@ public struct PanelEpic: Codable, Equatable, Sendable {
     /// The accounts the epic can restart on, by the names the engine knows them by.
     public struct Options: Codable, Equatable, Sendable {
         public var names: [String]
+        /// The one each role runs on; nil when the engine does not say.
+        public var author: String?
+        public var reviewer: String?
+        public var lead: String?
+        public var extraReviewers: [String: String?]?
+        /// The role of the session that stopped it (`author`, `reviewer`, `lead` or an extra reviewer's key), in an epic with several reviewers.
+        public var failed: String?
     }
 
     public var repo: String

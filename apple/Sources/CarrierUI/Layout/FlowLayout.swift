@@ -29,7 +29,8 @@ public struct FlowLayout: Layout {
         for subview in subviews {
             // proposed the row's width, so a view wider than the row (a long label) cuts itself instead of widening the layout
             let size = subview.sizeThatFits(ProposedViewSize(width: width.isFinite ? width : nil, height: nil))
-            if x > 0, x + size.width > width {
+            // it is placed in the width it asked for, which comes back rounded: half a point is not a new row
+            if x > 0, x + size.width > width + 0.5 {
                 centre()
                 (x, y, rowHeight) = (0, y + rowHeight + spacing, 0)
                 row = frames.count..<frames.count

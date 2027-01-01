@@ -78,7 +78,7 @@ async function client() {
 test('a client gets a hello, and the snapshot as JSON when it asks', async () => {
   await open();
   const c = await client();
-  expect(c.hello).toEqual({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'refreshEpic', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload'] });
+  expect(c.hello).toEqual({ event: 'hello', protocol: 3, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'resumeWithAnswer', 'waitForQuota', 'refreshEpic', 'stopWhenFinished', 'recoverEpic', 'dismissEpic', 'reload', 'claims', 'subscribe'] });
   expect(await c.ask('{"id":1,"cmd":"snapshot"}')).toEqual({ id: 1, ok: true, data: snapshotData });
   expect(await c.ask('{"id":7,"cmd":"snapshot"}')).toMatchObject({ id: 7, ok: true });
 });
@@ -589,7 +589,7 @@ test('no request takes a status, a stage or a round, and each accepts exactly th
   const accepted = Object.fromEntries(request.options.map((option) => [String((option.shape.cmd as any).options?.join('|') ?? (option.shape.cmd as any).value), Object.keys(option.shape).filter((field) => field !== 'cmd' && field !== 'id').sort()]));
   expect(accepted).toEqual({
     'snapshot|pause|resume|checkNow|stop': [],
-    stopWhenFinished: [],
+    stopWhenFinished: [], subscribe: [],
     keepRunning: [],
     tail: ['executionId', 'lines'],
     sessions: ['issue', 'repo'],
@@ -808,4 +808,64 @@ test('stopWhenFinished stops after the reply when nothing is working, later when
   stopWhenFinished.mockImplementationOnce(() => true);
   expect(await c.ask('{"id":4,"cmd":"stopWhenFinished"}')).toEqual({ id: 4, ok: true });
   await vi.waitFor(() => expect(stopped).toHaveBeenCalledTimes(2));
+});
+
+async function openNotices(snapshot: () => unknown, revision?: () => number) {
+  const server = await startControlServer({ stateDir: dir, snapshot, revision, startedAt: 1234, controls: fakeControls().controls, stop, noticeEveryMs: 10 });
+  closers.push(server!.close);
+}
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test('a subscribed client is told of a change with no data, and only of a change', async () => {
+  const state = { stage: 'plan', revision: 0 };
+  let clock = 0;
+  await openNotices(() => ({ now: ++clock, epics: [{ stage: state.stage, stageSince: clock }] }), () => state.revision);
+  const told = await client();
+  const quiet = await client();
+  expect(await told.ask('{"id":1,"cmd":"subscribe"}')).toEqual({ id: 1, ok: true });
+  const seen: unknown[] = [];
+  told.socket.on('data', (chunk: string) => seen.push(...chunk.trim().split('\n').map((line) => JSON.parse(line))));
+
+  await pause(50);
+  expect(seen).toEqual([]); // the clock moved in every read and nothing else did
+  state.stage = 'build';
+  await vi.waitFor(() => expect(seen).toEqual([{ event: 'changed', topic: 'engine' }]));
+  state.revision++;
+  await vi.waitFor(() => expect(seen).toHaveLength(2));
+  await pause(50);
+  expect(seen).toHaveLength(2);
+  expect((await quiet.ask('{"id":7,"cmd":"snapshot"}')).id).toBe(7); // the first line it got since the hello
+});
+
+test('nothing is read when nobody is subscribed, and a client that left is forgotten', async () => {
+  let reads = 0;
+  await openNotices(() => ({ now: ++reads }));
+  const c = await client();
+  await pause(40);
+  expect(reads).toBe(0);
+  await c.ask('{"id":1,"cmd":"subscribe"}');
+  await c.ask('{"id":2,"cmd":"subscribe"}'); // asked twice, still one subscription
+  await vi.waitFor(() => expect(reads).toBeGreaterThan(2));
+  c.socket.destroy();
+  await pause(40);
+  const after = reads;
+  await pause(50);
+  expect(reads).toBe(after);
+});
+
+test('a snapshot that fails while someone is subscribed tells nothing and is read again', async () => {
+  let fails = false;
+  let stage = 'plan';
+  await openNotices(() => {
+    if (fails) throw new Error('busy');
+    return { now: 1, stage };
+  });
+  const c = await client();
+  await c.ask('{"id":1,"cmd":"subscribe"}');
+  const notice = c.next();
+  fails = true;
+  stage = 'build';
+  await pause(30);
+  fails = false;
+  expect(await notice).toEqual({ event: 'changed', topic: 'engine' });
 });

@@ -2,18 +2,16 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Remote Hosts tab: every host with its icon and color, address, state and version, the ones that need something in a group of their own on top, and the app's version at the end.
-/// A pull looks at every host again, a swipe from the left reconnects one and a swipe from the right removes it. Nothing is in the top bar: the round button of the tab bar adds a host (`adding`, the onboarding's connect step as a full view).
-/// A host opens its page (`ServerPage`), and the stack holds everything that page leads to; the shell owns `path`, so a host's "View host" in Sessions can open one.
+/// Remote Hosts on a wide screen, beside the sidebar (an iPhone has the hosts in its side menu, `HostsMenu`): every host with its icon and color, address, state and version, the ones that need something in a group of their own on top.
+/// A pull looks at every host again, a swipe from the left reconnects one and a swipe from the right removes it. Nothing is in the top bar: the round button of the sidebar adds a host.
+/// A host opens its page (`ServerPage`), and the stack holds everything that page leads to; the shell owns `path`.
 struct ServersView: View {
     let servers: PhoneServers
     let list: SessionsList
     let picker: NewSessionPicker
     @Binding var path: NavigationPath
-    @Binding var adding: Bool
-    @Environment(\.shell) private var shell
-    @State private var checks = ServerChecks()
-    @State private var removing: ServerRecord?
+    let checks: ServerChecks
+    @Binding var removing: ServerRecord?
     /// While the hosts are looked at again, what needed attention before: a row does not jump to the other group just because it is being asked.
     @State private var held: Set<String>?
 
@@ -31,9 +29,6 @@ struct ServersView: View {
         NavigationStack(path: $path) { screen }
             .opensChats($path)
             .keptPermissionsAlert()
-            .fullScreenCover(isPresented: $adding) { OnboardingView(servers: servers, adding: true) { adding = false }.themed() }
-            .removeConfirmation($removing)
-            .task { openFixtureScreen() }
     }
 
     private var screen: some View {
@@ -46,47 +41,17 @@ struct ServersView: View {
                 group(Copy.phoneHostsNeedAttention(), hosts.filter { attention.contains($0.id) })
                 group(Copy.phoneServerConnected(), hosts.filter { attention.contains($0.id) == false })
             }
-            if servers.fixtureMode {
-                Section {
-                    NavigationLink("Showcase (fixture mode)") { Showcase().toolbarVisibility(.hidden, for: .tabBar) }
-                    NavigationLink("Code and diffs (fixture mode)", value: CodeShowcase.Route())
-                    NavigationLink("The feed's work (fixture mode)", value: FeedShowcase.Route())
-                    Button("A call (fixture mode)") { shell.call(nil) }
-                }
-            }
-            Section {} footer: {
-                Text(AppVersion.line()).scaledFont(12).foregroundStyle(.tertiary).frame(maxWidth: .infinity).padding(.top, Tokens.Space.s8)
-            }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Tokens.Space.s12)
         .smoothly(value: attention)
         .refreshable { await reconnect(servers.connections.connections) }
         .screenTitle(Copy.phoneServersLabel())
-        .navigationDestination(for: String.self) { id in
-            if let connection = servers.connections.connection(for: id) {
-                ServerPage(connection: connection, servers: servers, list: list, picker: picker, checks: checks, removed: { path = NavigationPath() })
-                    .toolbarVisibility(.hidden, for: .tabBar)
-            }
-        }
-        .navigationDestination(for: Route.self) { destination($0).toolbarVisibility(.hidden, for: .tabBar) }
+        .hostDestinations(servers: servers, list: list, picker: picker, checks: checks, path: $path)
         .projectDestinations(servers: servers, list: list, picker: picker)
         .chatDestinations(servers: servers, list: list)
-        .navigationDestination(for: CodeShowcase.Route.self) { _ in CodeShowcase().toolbarVisibility(.hidden, for: .tabBar) }
-        .navigationDestination(for: FeedShowcase.Route.self) { _ in FeedShowcase().toolbarVisibility(.hidden, for: .tabBar) }
-    }
-
-    @ViewBuilder private func destination(_ route: Route) -> some View {
-        switch route {
-        case .sessions(let id):
-            SessionsByStatePage(title: { Copy.phoneHostAllSessions() }, rows: { list.allRows.filter { $0.host == id && $0.archived == false } })
-        case .projects(let id):
-            HostProjectsPage(host: id, list: list, picker: picker)
-        case .usage(let id):
-            if let connection = servers.connections.connection(for: id) { HostUsagePage(connection: connection, servers: servers) }
-        case .network(let id):
-            if let connection = servers.connections.connection(for: id) { HostNetworkPage(connection: connection, checks: checks) }
-        }
+        .navigationDestination(for: CodeShowcase.Route.self) { _ in CodeShowcase() }
+        .navigationDestination(for: FeedShowcase.Route.self) { _ in FeedShowcase() }
     }
 
     private func group(_ title: String, _ hosts: [HostConnection]) -> some View {
@@ -124,24 +89,31 @@ struct ServersView: View {
         }
         for look in looks { await look.value }
     }
+}
 
-    /// Fixture mode only: the screen `--fixture-open` names, so the Simulator can show it with no taps.
-    private func openFixtureScreen() {
-        guard servers.fixtureMode, let screen = servers.script.open else { return }
-        let connection = servers.connections.connections.first { servers.script.openName == nil ? $0.isLocal == false : $0.name == servers.script.openName }
-        guard let connection, case .remote(let record) = connection.choice else { return }
-        switch screen {
-        case .servers: break
-        case .code: path.append(CodeShowcase.Route())
-        case .feed: path.append(FeedShowcase.Route())
-        case .call: shell.call(nil)
-        // the page opens its Edit sheet itself
-        case .server, .edit, .icon, .calls: path.append(connection.id)
-        case .usage: path.append(connection.id); path.append(Route.usage(connection.id))
-        case .projects: path.append(connection.id); path.append(Route.projects(connection.id))
-        case .network: path.append(connection.id); path.append(Route.network(connection.id))
-        case .add: adding = true
-        case .remove: removing = record
+extension View {
+    /// A host's page, by its id, and what it leads to, for the root of a stack.
+    func hostDestinations(servers: PhoneServers, list: SessionsList, picker: NewSessionPicker, checks: ServerChecks, path: Binding<NavigationPath>) -> some View {
+        navigationDestination(for: String.self) { id in
+            if let connection = servers.connections.connection(for: id) {
+                ServerPage(connection: connection, servers: servers, list: list, picker: picker, checks: checks, removed: { path.wrappedValue = NavigationPath() })
+                    .toolbarVisibility(.hidden, for: .tabBar)
+            }
+        }
+        .navigationDestination(for: ServersView.Route.self) { route in
+            Group {
+                switch route {
+                case .sessions(let id):
+                    SessionsByStatePage(title: { Copy.phoneHostAllSessions() }, rows: { list.allRows.filter { $0.host == id && $0.archived == false } })
+                case .projects(let id):
+                    HostProjectsPage(host: id, list: list, picker: picker)
+                case .usage(let id):
+                    if let connection = servers.connections.connection(for: id) { HostUsagePage(connection: connection, servers: servers) }
+                case .network(let id):
+                    if let connection = servers.connections.connection(for: id) { HostNetworkPage(connection: connection, checks: checks) }
+                }
+            }
+            .toolbarVisibility(.hidden, for: .tabBar)
         }
     }
 }
@@ -222,7 +194,7 @@ extension ServerRecord {
     }
 }
 
-/// What a look at each server's `/info` found, kept while the Remote Hosts view is open: the one thing the connection does not say is a protocol the app does not speak, and its pages read the version, the protocol and how long the answer took from here.
+/// What a look at each server's `/info` found, kept while the app is open: the one thing the connection does not say is a protocol the app does not speak, and its pages read the version, the protocol and how long the answer took from here.
 @MainActor @Observable final class ServerChecks {
     private(set) var latest: [String: ServerCheck] = [:]
     /// How long the last `/info` took to be answered, in milliseconds; none for a server that did not.

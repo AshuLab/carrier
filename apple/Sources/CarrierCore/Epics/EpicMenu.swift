@@ -2,7 +2,7 @@ import Foundation
 
 // The epics section of the menu bar menu: plain values the AppKit menu maps one to one (docs/specs/macos-app-redesign.md, story 32).
 
-public enum EpicMenuState: Equatable {
+public enum EpicMenuState: Equatable, Sendable {
     case needsYou, running, waiting, ready, done, cancelled
 
     /// The SF Symbol of the glyph.

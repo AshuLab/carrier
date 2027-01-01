@@ -3,7 +3,7 @@ import Synchronization
 
 /// How the app waits to ask the sessions service and the engine again. The sessions service pushes change notices, so a host that answers is read when it says something changed and, as a safety net for a
 /// notice that never came, every `safetySeconds`. While a host is not pushing on the connection (it is new, it dropped or it did not answer) the wait is the pace below: while the person is looking (the app is active and its window is
-/// on screen) every 2 seconds, so a reconnect shows within a moment; otherwise every 5 seconds, and every 10 in Low Power Mode. The engine, which pushes nothing, is read at this pace. This pace keeps no session awake: the chat
+/// on screen) every 2 seconds, so a reconnect shows within a moment; otherwise every 5 seconds, and every 10 in Low Power Mode. An engine from before the notices is read at this pace. This pace keeps no session awake: the chat
 /// host closes an idle session that no request about it names for ten minutes, and listing the sessions names none (a conversation's own `events` and its subscription do).
 /// It has no state of its own to decide: `Viewing` writes it, for the threads that cannot read an object of the main actor.
 public final class PollPace: Sendable {
@@ -103,6 +103,7 @@ public final class StopFlag: @unchecked Sendable {
     private let condition = NSCondition()
     private var stopped = false
     private var woken = false
+    private var hurried = false
 
     public init() {}
 
@@ -125,6 +126,21 @@ public final class StopFlag: @unchecked Sendable {
         woken = true
         condition.broadcast()
         condition.unlock()
+    }
+
+    /// The same, by who wants a read now: `takeHurry` says so once, also when a `wake` came with it.
+    public func hurry() {
+        condition.lock()
+        hurried = true
+        condition.unlock()
+        wake()
+    }
+
+    public func takeHurry() -> Bool {
+        condition.lock()
+        defer { condition.unlock() }
+        defer { hurried = false }
+        return hurried
     }
 
     /// Sleeps `seconds`, or less when `set` or `wake` is called meanwhile; false once it is set, which ends the caller's loop.

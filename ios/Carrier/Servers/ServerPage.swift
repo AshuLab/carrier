@@ -198,9 +198,34 @@ struct ServerPage: View {
         let network = [HostNetwork(record.url).shortWords, checks.millis[id].map { Copy.phoneNetworkMs(ms: String($0)) }].compactMap { $0 }.joined(separator: " · ")
         return Section {
             door(Copy.phoneHostAllSessions(), "\(list.allRows.filter { $0.host == id && $0.archived == false }.count)", .sessions(id))
+            fleet
             door(Copy.phoneProjectsTitle(), projects.map { "\($0)" }, .projects(id))
             door(Copy.phoneHostUsageWeek(), weekCost.map { usageMoney($0) }, .usage(id))
             door(Copy.phoneNetworkTitle(), network, .network(id))
+        }
+    }
+
+    /// How Fleet goes on this host, and the way to its epics.
+    @ViewBuilder private var fleet: some View {
+        if let host = servers.fleet.host(connection.id)?.value {
+            let row = FleetHostRow(host)
+            let words = LabeledContent {
+                Text(row.line).scaledFont(14).multilineTextAlignment(.trailing)
+            } label: {
+                Text(Copy.fleetName()).scaledFont(15)
+            }
+            if host.hasFleet {
+                Button { shell.openFleet(connection.id) } label: {
+                    HStack(spacing: Tokens.Space.s6) {
+                        words
+                        Glyph(.chevronRight, size: 12).foregroundStyle(.tertiary).accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                words
+            }
         }
     }
 

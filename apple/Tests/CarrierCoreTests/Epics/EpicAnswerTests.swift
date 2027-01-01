@@ -38,7 +38,7 @@ private let ref = EpicRef(repo: "acme/web", issue: 12)
     let suite = "epic-answers-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }
-    try body { EpicAnswers(defaults: defaults, carrierFolder: "/tmp/no-carrier", host: { nil }) }
+    try body { EpicAnswers(defaults: defaults, carrierFolder: "/tmp/no-carrier", host: { _ in nil }) }
 }
 
 private func uploaded(_ path: String) -> AttachedFile {
@@ -220,7 +220,7 @@ func anAnswerTheEngineSavedIsNotOfferedAgainAndSaysItDidNotRestart(code: String)
     let suite = "epic-answers-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }
-    func store() -> EpicAnswers { EpicAnswers(defaults: defaults, carrierFolder: "/tmp/no-carrier", host: { nil }) }
+    func store() -> EpicAnswers { EpicAnswers(defaults: defaults, carrierFolder: "/tmp/no-carrier", host: { _ in nil }) }
     let answers = store()
     let first = answers.box(ref, stop: "500")
     let gone = file.path + ".gone"
@@ -349,4 +349,32 @@ private func run(_ id: String, _ stage: String, _ harness: String, at: Int, revi
         #expect(answers.isAsked(ref) && answers.takeFocus(ref))
         #expect(answers.takeFocus(ref) == false && answers.isAsked(ref) == false)
     }
+}
+
+// MARK: several hosts
+
+@MainActor @Test func eachHostHasItsOwnDraftOfTheSameIssueAndThisMacKeepsItsOldOnes() throws {
+    let suite = "epic-answers-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    // as the Mac app wrote it before there were other hosts
+    defaults.set(Data(#"{"acme/web#12":{"stop":"500","text":"from before","files":[]}}"#.utf8), forKey: EpicAnswers.key)
+    func store() -> EpicAnswers { EpicAnswers(defaults: defaults, carrierFolder: "/tmp/no-carrier", host: { _ in nil }) }
+    let there = EpicRef(host: "studio", repo: "acme/web", issue: 12)
+    let first = store()
+    #expect(first.box(ref, stop: "500").text == "from before" && first.box(there, stop: "500").text.isEmpty)
+    first.box(there, stop: "500").text = "over there"
+
+    let second = store()
+    #expect(second.box(there, stop: "500").text == "over there")
+    // this Mac's epic went on, which says nothing of the other host's
+    second.settle(try snapshot([asking(status: .running)], now: 20_000), replies: { _ in nil })
+    #expect(store().box(ref, stop: "500").text.isEmpty && store().box(there, stop: "500").text == "over there")
+    second.settle(try snapshot([asking(finishedAt: 900)], now: 20_000), host: "studio", replies: { _ in nil })
+    #expect(store().box(there, stop: "500").text.isEmpty, "it stopped again there")
+
+    let third = store()
+    third.box(there, stop: "500").text = "again"
+    third.keep(hosts: ["other"])
+    #expect(store().box(there, stop: "500").text.isEmpty, "the host was removed")
 }

@@ -12,6 +12,12 @@ public enum ServiceAddress: Hashable, Sendable, CustomStringConvertible {
         .webSocket(url: base.appendingPathComponent(service.rawValue), token: token)
     }
 
+    /// Another service of the same remote server; a socket's path is the service's own and has no sibling.
+    func sibling(_ service: ServiceName) -> ServiceAddress {
+        guard case .webSocket(let url, let token) = self else { return self }
+        return .remote(url.deletingLastPathComponent(), token: token, service: service)
+    }
+
     public var isLocal: Bool {
         if case .unix = self { true } else { false }
     }

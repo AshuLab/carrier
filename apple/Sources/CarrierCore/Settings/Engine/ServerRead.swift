@@ -80,6 +80,12 @@ extension ForgeBots {
         if case .value(let read) = read(host: host), read.exists { read.config } else { nil }
     }
 
+    /// The same, and nil while the host did not say.
+    func configKnown(host: String) -> Bool? {
+        if let existed = existed[host] { return existed }
+        return byHost[host].flatMap { $0.hostIsDown ? nil : false }
+    }
+
     public func configExists(host: String) -> Bool { existed[host] ?? false }
 
     /// The revision of the file the host last answered with; nil while it holds no answer (not asked, a failure), so a notice for any revision is read.

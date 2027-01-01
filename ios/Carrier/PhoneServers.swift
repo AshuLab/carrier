@@ -9,6 +9,8 @@ import Observation
     /// Launched with `--fixture`: the servers are fake ones on loopback, with no Keychain and no file.
     let fixtureMode = CommandLine.arguments.contains("--fixture")
     let connections = HostConnections.shared
+    /// The Fleet of those servers; in fixture mode nothing of it is kept.
+    let fleet: HostsFleet
     /// What fixture mode lets a person or a script do in the onboarding, where the Simulator has no camera.
     let script: FixtureScript
     /// What the person keeps of the Sessions list (the sort, the servers folded and hidden): the device's preferences, or in fixture mode a store that starts empty at each launch.
@@ -27,8 +29,13 @@ import Observation
 
     init() {
         let registry = ServerRegistry.shared
+        let folder = URL.applicationSupportDirectory.appendingPathComponent("Carrier")
+        let fixtureDefaults = UserDefaults(suiteName: "dev.ashulab.carrier.ios.fixture") ?? .standard
+        if fixtureMode { fixtureDefaults.removePersistentDomain(forName: "dev.ashulab.carrier.ios.fixture") }
+        fleet = HostsFleet(connections: connections, folder: fixtureMode ? nil : folder.appendingPathComponent("fleet"), defaults: fixtureMode ? fixtureDefaults : .standard)
+        defer { fleet.sync() }
         guard fixtureMode else {
-            let places = CarrierPlaces(folder: URL.applicationSupportDirectory.appendingPathComponent("Carrier").path)
+            let places = CarrierPlaces(folder: folder.path)
             registry.use(file: StateFile(fileURL: URL(fileURLWithPath: places.servers), label: "servers"), tokens: KeychainTokenStore(), thisMac: false)
             script = FixtureScript()
             sidebarStore = SidebarStore()
@@ -36,8 +43,6 @@ import Observation
             shareKeeper = ShareKeeper(registry: registry)
             return
         }
-        let fixtureDefaults = UserDefaults(suiteName: "dev.ashulab.carrier.ios.fixture") ?? .standard
-        fixtureDefaults.removePersistentDomain(forName: "dev.ashulab.carrier.ios.fixture")
         sidebarStore = SidebarStore(defaults: fixtureDefaults)
         registry.use(file: StateFile(fileURL: nil, label: "servers"), tokens: MemoryTokenStore(), thisMac: false)
         do {
@@ -46,7 +51,8 @@ import Observation
             let arguments = CommandLine.arguments
             let many = arguments.firstIndex(of: "--fixture-many").flatMap { arguments.indices.contains($0 + 1) ? Int(arguments[$0 + 1]) : nil } ?? 0
             fixtureHosts = try FixtureHosts(
-                plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path, generated: many, empty: arguments.contains("--fixture-no-sessions"), noProjects: arguments.contains("--fixture-no-projects")), registry: registry,
+                plan: FixtureHosts.Plan(fixtures: hosts.deletingLastPathComponent().path, generated: many, empty: arguments.contains("--fixture-no-sessions"), noProjects: arguments.contains("--fixture-no-projects"),
+                    fleet: arguments.firstIndex(of: "--fixture-fleet").flatMap { arguments.indices.contains($0 + 1) ? FixtureFleet(rawValue: arguments[$0 + 1]) : nil } ?? .working), registry: registry,
                 down: arguments.contains("--fixture-host-down"), reading: false)
             let older = try fixtureHosts?.serverOnProtocol(1, serverId: "5e1f0000-0000-4000-8000-0000000000b1")
             script = FixtureScript(hosts: hosts, registry: registry, older: older)
@@ -64,7 +70,7 @@ import Observation
             if CommandLine.arguments.contains("--fixture-empty") {
                 for choice in registry.choices { if case .remote(let record) = choice { registry.remove(record) } }
             } else if CommandLine.arguments.contains("--fixture-older"), let older {
-                // the server on protocol 1 added, so the Remote Hosts tab shows "needs an update" (the onboarding never keeps one, so this is a server that was updated after)
+                // the server on protocol 1 added, so the hosts show "needs an update" (the onboarding never keeps one, so this is a server that was updated after)
                 try registry.add(name: "lab", address: older.absoluteString, token: "", icon: .cloud, color: .indigo, serverId: "5e1f0000-0000-4000-8000-0000000000b1")
             }
         } catch {
@@ -77,7 +83,7 @@ import Observation
 }
 
 /// Fixture mode's help for walking the onboarding without a camera. Each fixture server is a chip that plays what scanning its code gives; the launch arguments `--fixture-step <welcome|connect|done>`,
-/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed|call|calls|projects>` (the Remote Hosts tab's screens), `--fixture-tab <sessions|projects|servers|settings>` put a screen or a state on the Simulator without tapping, for a screenshot.
+/// `--fixture-enter <server name>` (as if its chip was tapped), `--fixture-token <token>` and `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed|call|calls|projects>` (the hosts' screens), `--fixture-tab <sessions|fleet|projects|servers|settings>` put a screen or a state on the Simulator without tapping, for a screenshot.
 struct FixtureScript {
     struct Chip {
         let name: String
@@ -87,10 +93,13 @@ struct FixtureScript {
     var chips: [Chip] = []
     private(set) var step: OnboardingView.Step?
     private let enter: String?
-    /// `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed|call|calls|projects>` opens the Remote Hosts tab on that screen, `--fixture-server <name>` says which server's page (the first by default).
+    /// `--fixture-open <servers|server|usage|network|edit|icon|add|remove|code|feed|call|calls|projects>` opens on that screen, `--fixture-server <name>` says which server's page (the first by default).
     private(set) var open: ServersView.Screen?
     private(set) var openName: String?
-    /// `--fixture-tab <sessions|projects|servers|settings>` opens the app on that tab (`--fixture-open` opens the Remote Hosts tab).
+    /// `--fixture-epic <issue>` opens that epic over the Fleet tab, and `--fixture-epic-agent` the session of its newest agent over it.
+    var epic: Int?
+    var epicAgent = false
+    /// `--fixture-tab <sessions|fleet|projects|servers|settings>` opens the app there; on an iPhone `servers` opens the side menu and `settings` its page over Sessions.
     private(set) var tab: PhoneTab?
     /// `--fixture-new <picker|folder|new-project|write|branch|agent>` opens New session on that screen over the list (`folder` and `new-project` on the first server), `--fixture-project <name>` says which project (carrier by default), `--fixture-text <words>` writes the first message,
     /// `--fixture-worktree` asks for a worktree and `--fixture-send` sends it, with no tapping.
@@ -144,6 +153,8 @@ struct FixtureScript {
         enter = value("--fixture-enter")
         open = value("--fixture-open").flatMap(ServersView.Screen.init(rawValue:))
         openName = value("--fixture-server")
+        epic = value("--fixture-epic").flatMap(Int.init)
+        epicAgent = arguments.contains("--fixture-epic-agent")
         tab = value("--fixture-tab").flatMap(PhoneTab.init(rawValue:)) ?? (arguments.contains("--fixture-project-page") ? .projects : nil)
         newSession = value("--fixture-new")
         project = value("--fixture-project")

@@ -20,13 +20,14 @@ struct CarrierApp: App {
         // the WebSocket does not survive the background: the hosts are let go on leaving and read again, at once and on new connections, on coming back
         .onChange(of: phase, initial: true) {
             servers.connections.foreground(phase != .background)
+            servers.fleet.foreground(phase != .background)
             // who is looking sets how often an open conversation reads when nothing is announced (`ConversationModel`): never while the app is away
             Viewing.shared.update(appActive: phase == .active, windowShown: phase != .background, asleep: false, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
         }
     }
 }
 
-/// With no server the app opens on the onboarding, and with one on the shell (the tab bar over Sessions, Projects, Servers and Settings). The onboarding stays until its last step, though the first server is added in the second.
+/// With no server the app opens on the onboarding, and with one on the shell (the tab bar over Sessions, Fleet and Projects, and the side menu). The onboarding stays until its last step, though the first server is added in the second.
 private struct Root: View {
     let servers: PhoneServers
     @State private var onboarding: Bool
@@ -53,7 +54,12 @@ private struct Root: View {
             try? await Task.sleep(for: Splash.length)
             withAnimation(.easeOut(duration: 0.3)) { splash = false }
         }
-        // the last server is gone (the Remote Hosts tab removes it): the app has nothing to show, so it starts again
-        .onChange(of: servers.connections.connections.isEmpty) { _, none in if none { onboarding = true } }
+        // the last server is gone (its page or the side menu removes it): the app has nothing to show, so it starts again
+        .onChange(of: servers.connections.connections.isEmpty) { _, none in
+            guard none else { return }
+            onboarding = true
+            // the shell, which does it for any other host, is gone with the last one
+            servers.fleet.sync()
+        }
     }
 }

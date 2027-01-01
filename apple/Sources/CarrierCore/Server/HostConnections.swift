@@ -69,7 +69,7 @@ private let watchNetworkPath: NetworkWatch = { changed in
         self.watchNetwork = watchNetwork
         thisMac = HostConnection(
             choice: .thisMac, address: HostAddress(remote: nil, local: { registry.address(of: .thisMac, for: .sessions) }), links: links, offerStore: offerStore,
-            offersSafety: offersSafety)
+            offersSafety: offersSafety, engine: .shared)
         connections = [thisMac]
         sync()
         observation = registry.observe { [weak self] in

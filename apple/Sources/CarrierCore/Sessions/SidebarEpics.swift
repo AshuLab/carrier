@@ -209,7 +209,8 @@ private func queueOrdinal(_ position: Int, bundle: Bundle?, locale: Locale) -> S
 
 private func key(_ repo: String, _ issue: Int) -> String { "\(repo)#\(issue)" }
 
-private func shortName(_ repo: String) -> String { repo.split(separator: "/").last.map(String.init) ?? repo }
+/// "web" of "acme/web".
+func shortName(_ repo: String) -> String { repo.split(separator: "/").last.map(String.init) ?? repo }
 
 /// The step an epic is on, by the timeline's names, lower case: "building · 3 of 5", "reviewing · 2 of 5", "fixing · 2 changes".
 func runningLine(_ epic: PanelEpic, bundle: Bundle? = nil, locale: Locale = .current) -> String {

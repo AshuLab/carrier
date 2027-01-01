@@ -57,6 +57,8 @@ final class HostAddress: Sendable {
     @ObservationIgnored public let client: SessionsClient
     /// What this host's `usage` last answered: its accounts' limits and its consumption. The context button of a session of this host reads this one and no other host's (docs/adr/server/0080).
     @ObservationIgnored public let usage: UsageStore
+    /// The one reader of this host's engine; it holds no connection until something listens to it.
+    @ObservationIgnored public let engine: EngineLink
 
     @ObservationIgnored private let address: HostAddress
     @ObservationIgnored private var reading: Task<Void, Never>?
@@ -81,8 +83,9 @@ final class HostAddress: Sendable {
 
     init(
         choice: ServerChoice, address: HostAddress, links: @escaping @Sendable (ServiceAddress) -> SessionsLink, offerStore: AgentOfferStore,
-        offersSafety: @escaping @Sendable (Bool) -> TimeInterval
+        offersSafety: @escaping @Sendable (Bool) -> TimeInterval, engine: EngineLink? = nil
     ) {
+        self.engine = engine ?? EngineLink(address: { address.current.sibling(.engine) })
         id = choice.id
         self.choice = choice
         self.address = address
@@ -92,6 +95,9 @@ final class HostAddress: Sendable {
         self.client = client
         usage = UsageStore(host: client)
     }
+
+    /// Where its engine is, for a request on a connection of its own.
+    var engineAddress: ServiceAddress { address.current.sibling(.engine) }
 
     /// The key of a session of this host (docs/adr/server/0077).
     public func key(for sessionId: String) -> SessionKey { SessionKey(host: id, id: sessionId) }
@@ -183,6 +189,7 @@ final class HostAddress: Sendable {
         let link = client.link
         let recovery = Task { await link.recover(replacing: replacing) }
         if replacing { replacement = recovery }
+        engine.reconnect()
     }
 
     /// Stops reading; what was last read stays. A second call does nothing.
@@ -205,6 +212,7 @@ final class HostAddress: Sendable {
         let target = address.current
         if reach.answers { answeredAt = Date() }
         reach = .reading
+        engine.refresh()
         let answer = await look()
         guard target == address.current else { return }
         reach = answer
@@ -237,6 +245,7 @@ final class HostAddress: Sendable {
         kept = nil
         replacement = Task { await old.letGo() }
         address.set(remote: remote)
+        engine.reconnect()
         addressEpoch += 1
         reach = .reading
         sessions = nil
@@ -258,6 +267,7 @@ final class HostAddress: Sendable {
         Task { await link.keep(in: nil) }
         // or its connection is pinged until the app quits
         if isLocal == false { Task { await link.letGo() } }
+        engine.finish()
         listeners.values.forEach { $0.finish() }
         listeners = [:]
     }

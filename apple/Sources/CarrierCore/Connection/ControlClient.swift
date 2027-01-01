@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 public enum ControlError: Error, Equatable {
     case closed
@@ -57,7 +58,42 @@ public final class ControlClient {
     private var isOpen = true
     private let maxLineBytes = 8 * 1024 * 1024
 
-    private init(fd: Int32) { self.fd = fd }
+    /// Set for a remote engine: what carries the lines to its WebSocket.
+    private var bridge: WebSocketBridge?
+    /// A line of the engine's own, which says something changed, came and was not taken yet.
+    private var changed = false
+
+    init(fd: Int32) { self.fd = fd }
+
+    var isRemote: Bool { bridge != nil }
+    /// Why the remote connection ended, once it did; nil for a local one.
+    var remoteFailure: ControlError? { bridge?.failure }
+
+    /// The connection to an engine wherever it is: This Mac's socket, or a remote host's WebSocket, whose lines go through a pair of local sockets, so what asks an engine is written once.
+    /// A remote one is known to answer only at the hello.
+    public static func connect(_ address: ServiceAddress, timeout: TimeInterval = 5, remoteTimeout: TimeInterval = 15) -> ControlClient? {
+        switch address {
+        case .unix(let path): return connect(path: path, timeout: timeout)
+        case .webSocket(let url, let token):
+            var pair: [Int32] = [0, 0]
+            guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { return nil }
+            // the first request waits for TCP, Tailscale's handshake and the server's check of who connects
+            configure(pair[0], timeout: max(timeout, remoteTimeout))
+            // the bridge waits for the next request as long as it takes: a limit here would read as the end of the connection
+            configure(pair[1], timeout: 0)
+            let client = ControlClient(fd: pair[0])
+            client.bridge = WebSocketBridge(to: WebSocketTransport(url: url, token: token), near: UnixTransport.over(fd: pair[1]))
+            return client
+        }
+    }
+
+    private static func configure(_ fd: Int32, timeout: TimeInterval) {
+        // a write to a Carrier that just quit must fail, not raise SIGPIPE; a Carrier that stops answering must not block the read for good
+        var on: Int32 = 1
+        var limit = timeval(tv_sec: Int(timeout), tv_usec: Int32((timeout - timeout.rounded(.down)) * 1_000_000))
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+    }
 
     deinit { close() }
 
@@ -71,11 +107,7 @@ public final class ControlClient {
 
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return nil }
-        // a write to a Carrier that just quit must fail, not raise SIGPIPE; a Carrier that stops answering must not block the read for good
-        var on: Int32 = 1
-        var limit = timeval(tv_sec: Int(timeout), tv_usec: Int32((timeout - timeout.rounded(.down)) * 1_000_000))
-        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+        configure(fd, timeout: timeout)
         let connected = withUnsafePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         }
@@ -100,6 +132,7 @@ public final class ControlClient {
     public func close() {
         guard isOpen else { return }
         isOpen = false
+        bridge?.close()
         Darwin.close(fd)
     }
 
@@ -194,6 +227,7 @@ public final class ControlClient {
     private func answer(_ line: Data) throws -> Data? {
         let reply = try json(line)
         let id = reply["id"] as? Int
+        if id == nil, reply["event"] as? String == "changed" { changed = true }
         // an error with no id can only be about this one
         guard id == lastId || (id == nil && reply["ok"] as? Bool == false) else { return nil }
         guard reply["ok"] as? Bool == true else { throw ControlError.remote(Refusal.read(reply)) }
@@ -220,6 +254,47 @@ public final class ControlClient {
             let n = data.withUnsafeBytes { Darwin.write(fd, $0.baseAddress! + sent, data.count - sent) }
             if n > 0 { sent += n } else if n < 0 && errno == EINTR { continue } else { throw ControlError.closed }
         }
+    }
+
+    /// Whether the engine said something changed since the last call: reads what has arrived and waits for nothing. Throws when the engine is gone.
+    func takeNotice() throws -> Bool {
+        while true {
+            while let end = endOfLine() {
+                // a late reply of a request that gave up is dropped here too
+                _ = try? answer(Data(buffer[..<end]))
+                buffer.removeSubrange(...end)
+            }
+            var space = [UInt8](repeating: 0, count: 4096)
+            let n = recv(fd, &space, space.count, MSG_DONTWAIT)
+            if n > 0 {
+                buffer.append(contentsOf: space[..<n])
+            } else if n < 0, errno == EINTR {
+                continue
+            } else if n < 0, errno == EAGAIN || errno == EWOULDBLOCK {
+                defer { changed = false }
+                return changed
+            } else {
+                throw ControlError.closed
+            }
+        }
+    }
+
+    /// There is more to read than the last requests brought, as with a notice.
+    func readAgainSoon() { changed = true }
+
+    /// Calls `heard` once when the engine says something, until what is returned is cancelled.
+    func onLine(_ heard: @escaping () -> Void) -> DispatchSourceRead {
+        // on a descriptor of its own: this one may be closed while the source still looks at it
+        let copy = dup(fd)
+        let source = DispatchSource.makeReadSource(fileDescriptor: copy, queue: .global(qos: .utility))
+        source.setEventHandler { [weak source] in
+            // whoever waited may have let it go as the line came
+            source?.cancel()
+            heard()
+        }
+        source.setCancelHandler { Darwin.close(copy) }
+        source.activate()
+        return source
     }
 
     private func readLine() throws -> Data {
@@ -258,5 +333,37 @@ public final class ControlClient {
         }
         scanned = found == nil ? buffer.count : 0
         return found
+    }
+}
+
+/// Carries the lines between a client's local socket and a remote engine's WebSocket, both ways, until either ends; the other end is then closed.
+private final class WebSocketBridge: Sendable {
+    private let remote: WebSocketTransport
+    private let near: UnixTransport
+    private let ended = Mutex<ControlError?>(nil)
+
+    var failure: ControlError? { ended.withLock { $0 } }
+
+    init(to remote: WebSocketTransport, near: UnixTransport) {
+        (self.remote, self.near) = (remote, near)
+        Task {
+            do {
+                for try await message in remote.messages { try await near.send(message) }
+                ended.withLock { $0 = .closed }
+            } catch {
+                // told before the local end closes: whoever reads that end finds why
+                ended.withLock { $0 = error as? ControlError ?? .closed }
+            }
+            near.close()
+        }
+        Task {
+            do { for try await line in near.messages { try await remote.send(line) } } catch { /* the reader above says why it ended */ }
+            remote.close()
+        }
+    }
+
+    func close() {
+        near.close()
+        remote.close()
     }
 }

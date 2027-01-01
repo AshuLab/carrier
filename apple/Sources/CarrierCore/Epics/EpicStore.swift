@@ -23,14 +23,17 @@ import Observation
     /// What the engine last refused per epic, in the app's words, until the epic is resumed again or leaves needs-human.
     public internal(set) var resumeRefusals: [EpicRef: String] = [:]
     @ObservationIgnored public private(set) var poller: EpicPoller!
+    /// Whose engine this is (`ServerChoice.id`).
+    @ObservationIgnored private let host: String
 
-    public init() {
+    public init(host: String = ServerChoice.thisMacID) {
+        self.host = host
         poller = EpicPoller(
             onCapabilities: { [weak self] capabilities in
                 DispatchQueue.main.async {
                     self?.canResume = capabilities.contains(.resumeEpic)
                     self?.canAnswer = capabilities.contains(.resumeWithAnswer)
-                    self?.quota = QuotaCan(wait: capabilities.contains(.waitForQuota), stage: capabilities.contains(.resumeFromStage), otherReviewers: capabilities.contains(.resumeReviewerOptions))
+                    self?.quota = QuotaCan(capabilities)
                     self?.canReload = capabilities.contains(.reload)
                 }
             },
@@ -63,7 +66,7 @@ import Observation
     /// Drops what no longer applies: an epic that is not in needs-human any more has been resumed, one that is gone is no one's, and
     /// one a snapshot newer than the engine's answer still shows stopped has stopped again.
     public func settleResuming(_ snapshot: PanelSnapshot) {
-        let stopped = Set(snapshot.epics.filter { $0.status == .needsHuman }.map { EpicRef(repo: $0.repo, issue: $0.issue) })
+        let stopped = Set(snapshot.epics.filter { $0.status == .needsHuman }.map { EpicRef(host: host, repo: $0.repo, issue: $0.issue) })
         let stoppedAgain = Set(resumedAt.filter { stopped.contains($0.key) && $0.value < snapshot.now }.keys)
         resuming.formIntersection(stopped.subtracting(stoppedAgain))
         resumedAt = resumedAt.filter { resuming.contains($0.key) }

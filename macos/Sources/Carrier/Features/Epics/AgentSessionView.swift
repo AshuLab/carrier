@@ -79,7 +79,7 @@ struct AgentSessionView: View {
 
     private func who(_ agent: TimelineAgent, cut: Bool) -> some View {
         HStack(spacing: Tokens.Space.s12) {
-            AgentIdentityLine(agent: agent)
+            AgentIdentityLine(agent: agent, host: HostConnections.shared.thisMac.id)
             Spacer(minLength: Tokens.Space.s8)
             if let attempt = agent.attempt { Badge(attempt) }
             if cut { Badge(Copy.fleetOffCut()) }

@@ -174,7 +174,7 @@ let answerConfirmWait = 60_000
     public static let key = "epics.answerDrafts"
     public static let standard = EpicAnswers(
         defaults: .standard, carrierFolder: carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()),
-        host: { HostConnections.shared.thisMac.client }
+        host: { _ in HostConnections.shared.thisMac.client }
     )
 
     struct Stored: Codable {
@@ -207,13 +207,17 @@ let answerConfirmWait = 60_000
     @ObservationIgnored private var boxes: [EpicRef: AnswerBox] = [:]
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let carrier: String
-    @ObservationIgnored private let host: () -> (any SessionsHost)?
+    /// The sessions service that takes the files of an epic's answer: its host's.
+    @ObservationIgnored private let host: (EpicRef) -> (any SessionsHost)?
 
-    public init(defaults: UserDefaults, carrierFolder: String, host: @escaping () -> (any SessionsHost)?) {
+    public init(defaults: UserDefaults, carrierFolder: String, host: @escaping (EpicRef) -> (any SessionsHost)?) {
         (self.defaults, self.carrier, self.host) = (defaults, carrierFolder, host)
     }
 
-    private func name(_ epic: EpicRef) -> String { "\(epic.repo)#\(epic.issue)" }
+    /// This Mac's epics keep the name they had before there were other hosts. No host's id or repository has a space.
+    private func name(_ epic: EpicRef) -> String { (epic.host == ServerChoice.thisMacID ? "" : epic.host + " ") + "\(epic.repo)#\(epic.issue)" }
+
+    private func host(ofKey key: String) -> String { key.contains(" ") ? String(key.prefix { $0 != " " }) : ServerChoice.thisMacID }
 
     private var stored: [String: Stored] {
         get {
@@ -233,7 +237,7 @@ let answerConfirmWait = 60_000
     /// The box of this stop: the one in memory, else the one saved; a draft of another stop is dropped.
     public func box(_ epic: EpicRef, stop: String) -> AnswerBox {
         if let box = boxes[epic], box.stop == stop { return box }
-        let box = AnswerBox(stop: stop, carrierFolder: carrier, host: host)
+        let box = AnswerBox(stop: stop, carrierFolder: carrier, host: { [host] in host(epic) })
         boxes[epic] = box
         var again: [URL] = []
         if let saved = stored[name(epic)], saved.stop == stop {
@@ -292,15 +296,15 @@ let answerConfirmWait = 60_000
     /// The engine's words for an answer it saved and has not restarted the epic on yet.
     public func note(_ epic: EpicRef, stop: String) -> String? { sent[epic]?.last { $0.stop == stop }?.note }
 
-    /// The request to send, or nil when it cannot go or one is on its way.
+    /// The request to send, or nil when it cannot go, one is on its way, or a file the host may have swept goes up again first.
     public func begin(_ box: AnswerBox, piece: AnswerPiece, at now: Int) -> EpicAnswer? {
-        guard box.canSend else { return nil }
+        guard box.canSend, box.uploads.refreshStale() == false else { return nil }
         box.problem = nil
         box.phase = .sending(since: now)
         return box.answer(to: piece)
     }
 
-    public func finished(_ epic: EpicRef, _ box: AnswerBox, piece: AnswerPiece, result: ResumeResult, bundle: Bundle? = nil, locale: Locale = .current) {
+    public func finished(_ epic: EpicRef, _ box: AnswerBox, piece: AnswerPiece, result: ResumeResult, host: String? = nil, bundle: Bundle? = nil, locale: Locale = .current) {
         guard case .sending(let at) = box.phase else { return }
         // the engine keeps the answer and restarts on it later: there is nothing to send again
         var result = result
@@ -319,7 +323,7 @@ let answerConfirmWait = 60_000
             box.phase = .unconfirmed(since: at)
         default:
             box.phase = .idle
-            box.problem = resumeFailureWords(result, bundle: bundle, locale: locale)
+            box.problem = resumeFailureWords(result, host: host, bundle: bundle, locale: locale)
         }
     }
 
@@ -339,13 +343,13 @@ let answerConfirmWait = 60_000
         return listed + ahead
     }
 
-    /// Drops the drafts of stops that are over, and ends the wait of a send whose reply was lost.
-    public func settle(_ snapshot: PanelSnapshot, replies: (EpicRef) -> EpicReply?, bundle: Bundle? = nil, locale: Locale = .current) {
-        let active = Dictionary(snapshot.epics.map { (EpicRef(repo: $0.repo, issue: $0.issue), $0) }, uniquingKeysWith: { first, _ in first })
+    /// Drops the drafts of `host`'s stops that are over, and ends the wait of a send whose reply was lost.
+    public func settle(_ snapshot: PanelSnapshot, host: String = ServerChoice.thisMacID, replies: (EpicRef) -> EpicReply?, bundle: Bundle? = nil, locale: Locale = .current) {
+        let active = Dictionary(snapshot.epics.map { (EpicRef(host: host, repo: $0.repo, issue: $0.issue), $0) }, uniquingKeysWith: { first, _ in first })
         let elsewhere = Set(
-            (snapshot.queue.map { name(EpicRef(repo: $0.repo, issue: $0.issue)) }) + snapshot.done.map { name(EpicRef(repo: $0.repo, issue: $0.issue)) }
-                + snapshot.finished.map { name(EpicRef(repo: $0.repo, issue: $0.issue)) })
-        for (epic, box) in boxes {
+            (snapshot.queue.map { name(EpicRef(host: host, repo: $0.repo, issue: $0.issue)) }) + snapshot.done.map { name(EpicRef(host: host, repo: $0.repo, issue: $0.issue)) }
+                + snapshot.finished.map { name(EpicRef(host: host, repo: $0.repo, issue: $0.issue)) })
+        for (epic, box) in boxes where epic.host == host {
             // a send on its way ends by its own reply
             if case .sending = box.phase { continue }
             if case .unconfirmed(let at) = box.phase {
@@ -358,13 +362,20 @@ let answerConfirmWait = 60_000
             }
         }
         var kept = stored
-        for (key, saved) in kept {
+        for (key, saved) in kept where self.host(ofKey: key) == host {
             if boxes.contains(where: { if name($0.key) == key, case .sending = $0.value.phase { true } else { false } }) { continue }
             let now = active.first { name($0.key) == key }?.value
             guard elsewhere.contains(key) || now.map({ $0.status != .needsHuman || answerStop($0) != saved.stop }) == true else { continue }
             kept[key] = nil
             boxes = boxes.filter { name($0.key) != key }
         }
+        if kept.count != stored.count { stored = kept }
+    }
+
+    /// Drops what was written for the hosts that are not in `hosts` any more.
+    public func keep(hosts: Set<String>) {
+        boxes = boxes.filter { hosts.contains($0.key.host) }
+        let kept = stored.filter { hosts.contains(host(ofKey: $0.key)) }
         if kept.count != stored.count { stored = kept }
     }
 }

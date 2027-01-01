@@ -15,6 +15,7 @@ final class FixtureLive: @unchecked Sendable {
 
     private let lock = NSLock()
     private var subscribers: [Int32: Subscription] = [:]
+    private var engine: Set<Int32> = []
     private var revision = 1
     private var sets: [Subscription] = []
     /// The revision of the projects list each connection subscribed to it was last told, in the reply of its `subscribe` or in a notice.
@@ -35,6 +36,7 @@ final class FixtureLive: @unchecked Sendable {
     func drop(_ fd: Int32) {
         lock.withLock {
             subscribers[fd] = nil
+            engine.remove(fd)
             projectsTold[fd] = nil
             engineConfigTold[fd] = nil
         }
@@ -63,6 +65,10 @@ final class FixtureLive: @unchecked Sendable {
             return behind
         }
     }
+
+    /// `fd` is a connection of the engine's socket that asked to be told of changes.
+    func subscribeEngine(_ fd: Int32) { lock.withLock { _ = engine.insert(fd) } }
+    var listeningToEngine: [Int32] { lock.withLock { Array(engine) } }
 
     func bump() -> Int {
         lock.withLock {

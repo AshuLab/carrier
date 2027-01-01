@@ -7,10 +7,10 @@ import XCTest
 
     func testAPictureIsSentToASession() {
         let app = XCUIApplication()
-        app.launchArguments = ["--fixture", "--fixture-share", "--fixture-open", "servers"]
+        app.launchArguments = ["--fixture", "--fixture-share", "--fixture-tab", "settings"]
         app.launch()
         let showcase = app.buttons["Showcase (fixture mode)"]
-        XCTAssertTrue(app.staticTexts["Mac Studio"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Settings"].firstMatch.waitForExistence(timeout: 20))
         for _ in 0..<6 where showcase.isHittable == false { app.swipeUp() }
         showcase.tap()
         app.buttons["Share a picture"].tap()

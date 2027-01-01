@@ -4,6 +4,11 @@
 >
 > Draft. To add (unreleased): The phone button calls that host, and Edit host has Calls.
 
+## Fleet
+
+The Fleet row says how [Fleet](../fleet/follow-epics.md) goes on that host, and opens the list with only its epics.
+On a host without it, the row says **Not set up**.
+
 ## Who may use the host
 
 Agents on one host can use another only after you allow it.

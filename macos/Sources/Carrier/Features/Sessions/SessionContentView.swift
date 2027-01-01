@@ -37,7 +37,7 @@ struct SessionContentView: View {
         let found = latestOfRound && section.stage == "review" ? findingsCard(reply, stage: section.stage, round: section.round) : nil
         let merged = found != nil && section.result?.tone != .stop
         if let found { findings(found, merged: merged) }
-        if let result = section.result, merged == false { ResultCardView(card: result, open: resultOpen, toggle: toggleResult) }
+        if let result = section.result, merged == false { ResultCardView(card: result, open: resultOpen, toggle: toggleResult).padding(.horizontal, LogMetrics.iconColumn) }
         if let onContinueInTerminal { ContinueInTerminalView(section: section) { resume in onContinueInTerminal(section, resume) } }
     }
 
@@ -57,80 +57,5 @@ extension View {
     /// A row inside a session's content: the whole width, its content at the left.
     func sessionRow() -> some View {
         frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// What the agent says it checked, in the flat block of a command's output, under the line of a card.
-struct EvidenceBlock: View {
-    let text: String
-
-    var body: some View {
-        Text(linkedText(text)).scaledFont(11, design: .monospaced).foregroundStyle(.secondary).textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.secondary.opacity(0.1)))
-            .padding(.horizontal, Tokens.Space.s8).padding(.bottom, Tokens.Space.s8)
-    }
-}
-
-/// The agent's closing report, the foot of the session under a hairline: one row like those of the log (a glyph, how it ended, the
-/// CI verdict) that opens on the evidence in the flat block of a command's output. A stop's reason is drawn under the row, never
-/// behind a click. The summary is not drawn: it is the engine's hand-off to the next agent, and the agent's last message above
-/// already tells the person.
-struct ResultCardView: View {
-    let card: ResultCard
-    let open: Bool
-    let toggle: () -> Void
-
-    var body: some View {
-        var fold = FoldCard(
-            label: resultAccessibilityLabel(card), open: open, foldable: card.hasDetails, toggle: toggle,
-            status: .mark(icon, tone), summary: verdict.map { "· \($0)" }, alert: alert, title: card.outcome
-        ) {
-            if let ci = card.ci { EvidenceBlock(text: ci.evidence) }
-        }
-        // a stop's reason is drawn under the row, never behind a click
-        if let reason = card.reason {
-            fold = fold.foldFooter {
-                Text(linkedText(reason)).scaledFont(12).foregroundStyle(tint).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
-                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(tint.opacity(0.14)))
-                    .padding(.horizontal, Tokens.Space.s8)
-            }
-        }
-        return fold
-            .padding(.horizontal, LogMetrics.iconColumn).padding(.vertical, Tokens.Space.s4)
-            .sessionRow()
-    }
-
-    /// The CI verdict beside the outcome while it is fine, and in the alert's place (in red) when it is not.
-    private var verdict: String? { card.ci.flatMap { verdictIsFine($0.verdict) ? ciVerdictText($0.verdict) : nil } }
-    private var alert: String? { card.ci.flatMap { verdictIsFine($0.verdict) ? nil : ciVerdictText($0.verdict) } }
-
-    private func verdictIsFine(_ word: String) -> Bool { word == "passed" || word == "absent" }
-
-    private var icon: AppIcon {
-        switch card.tone {
-        case .good: .checkCircle
-        case .warning: .warning
-        case .stop: .user
-        }
-    }
-
-    private var tone: FoldTone {
-        switch card.tone {
-        case .good: .good
-        case .warning: .warning
-        case .stop: .bad
-        }
-    }
-
-    private var tint: Color {
-        switch card.tone {
-        case .good: .green
-        case .warning: .orange
-        case .stop: .red
-        }
     }
 }

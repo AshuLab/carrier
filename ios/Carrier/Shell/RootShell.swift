@@ -2,17 +2,21 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What the app shows once a server is added. On a wide screen (iPad, an open iPhone Duo) the sessions are a sidebar and the rest opens beside them (`split`); anywhere else it is `tabs`: the four tabs (Sessions, Projects, Remote Hosts, Settings), each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`): New session, which on the Remote Hosts tab is Add Remote Host.
+/// What the app shows once a server is added. On a wide screen (iPad, an open iPhone Duo) the sessions are a sidebar and the rest opens beside them (`split`); anywhere else it is `tabs`: Sessions and Projects, each with its own navigation stack, in the system's tab bar, with the round button apart (`Tab(role: .prominent)`), New session, and a side menu under them with the hosts and Settings (`SideMenu`).
 /// The shell owns what more than one tab needs: the one `SessionsList` (the Sessions tab shows it, the bar counts what needs the person from it and Projects counts a project's sessions from it), the New session sheet,
-/// each tab's stack (a new session's chat is pushed on the one the person is in) and the Add Remote Host cover. The screens inside the tabs reach it through `ShellActions`.
+/// each stack (a new session's chat is pushed on the one the person is in), the side menu's pages and the Add Remote Host cover. The screens inside the tabs reach it through `ShellActions`.
 struct RootShell: View {
     let servers: PhoneServers
     @State private var list: SessionsList
     @State private var tab: PhoneTab
     @State private var sessionsPath = NavigationPath()
+    @State private var fleetPath = NavigationPath()
+    /// The host whose epics Fleet keeps.
+    @State private var fleetOnly: String?
     @State private var projectsPath = NavigationPath()
     @State private var serversPath = NavigationPath()
     @State private var settingsPath = NavigationPath()
+    @State private var fleetSidebarPath = NavigationPath()
     /// Snoozed and Archive in the sidebar of a wide screen.
     @State private var sidebarPath = NavigationPath()
     @State private var columns = NavigationSplitViewVisibility.all
@@ -26,16 +30,32 @@ struct RootShell: View {
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
     @State private var addingServer = false
+    @State private var menuOpen = false
+    /// The page of the side menu that is over a tab, and what that tab had: a wide screen puts it back beside the sidebar.
+    @State private var over: MenuPage?
+    @State private var checks = ServerChecks()
+    @State private var removing: ServerRecord?
     @State private var picking: Picking?
     @State private var calling: Calling?
     /// The projects of every server, which the Projects tab lists and New session opens with: read from launch, so the sheet does not fill in while it rises.
     @State private var picker: NewSessionPicker
     @Environment(AppLock.self) private var lock
     @Environment(\.pieceTheme) private var theme
+    private var icons: ShellIcons { ShellIcons(theme: theme) }
 
     private struct Calling: Identifiable {
         let id = UUID()
         let record: ServerRecord?
+    }
+
+    private struct MenuPage {
+        let id = UUID()
+        /// `.servers` or `.settings`: its place on a wide screen.
+        let place: PhoneTab
+        let tab: PhoneTab
+        let kept: NavigationPath
+        /// Settings under one of its pages, which had it as its root beside the sidebar.
+        var under: NavigationPath?
     }
 
     /// The sheet that picks where a new session runs, with the picker it lists.
@@ -50,7 +70,7 @@ struct RootShell: View {
         self.servers = servers
         _list = State(initialValue: SessionsList(connections: servers.connections, store: servers.sidebarStore))
         _picker = State(initialValue: NewSessionPicker(connections: servers.connections))
-        _tab = State(initialValue: servers.script.tab ?? (servers.script.open == nil ? .sessions : .servers))
+        _tab = State(initialValue: servers.script.tab ?? .sessions)
         // the count and the mark of the tabs are yellow, not the system's red
         let bar = UITabBarAppearance()
         for layout in [bar.stackedLayoutAppearance, bar.inlineLayoutAppearance, bar.compactInlineLayoutAppearance] {
@@ -66,14 +86,26 @@ struct RootShell: View {
 
     /// What the round button does: it is a tab to the system, but it is never selected (`ActionTabGate`), so the person stays where they were.
     private func act() {
-        if tab == .servers { addingServer = true } else { newSession(only: nil) }
+        if wide, tab == .servers { addingServer = true } else { newSession(only: nil) }
     }
 
     private var selection: Binding<PhoneTab> {
-        Binding(get: { tab }, set: { picked in
+        Binding(get: { narrow }, set: { picked in
             guard picked == .action else { return tab = picked }
             act()
         })
+    }
+
+    /// The tab an iPhone's bar shows; the places that are not one of its tabs are over Sessions.
+    private var narrow: PhoneTab { [.fleet, .projects].contains(tab) ? tab : .sessions }
+
+    /// The stack of a tab of the iPhone's bar.
+    private func stack(_ tab: PhoneTab) -> Binding<NavigationPath> {
+        switch tab {
+        case .fleet: $fleetPath
+        case .projects: $projectsPath
+        case .sessions, .servers, .settings, .action: $sessionsPath
+        }
     }
 
     /// A large iPhone on its side is wide but not tall, and keeps its tabs.
@@ -91,13 +123,18 @@ struct RootShell: View {
         .environment(\.wideLayout, wide)
         .environment(\.chatHandover, conversations)
         .onChange(of: list.viewing) { if let now = list.viewing { shown = now } }
-        .environment(\.shell, ShellActions(openServers: openServers, newSession: { newSession(only: $0) }, addProject: addProject, startSession: startSession, newChat: { newChat($0) }, forgetDraft: forgetDraft, forgetSessionDraft: { conversations.discardDraft(of: $0) }, call: { calling = Calling(record: $0) }))
+        .environment(\.shell, ShellActions(openServers: openServers, openFleet: openFleet, newSession: { newSession(only: $0) }, addProject: addProject, startSession: startSession, newChat: { newChat($0) }, forgetDraft: forgetDraft, forgetSessionDraft: { conversations.discardDraft(of: $0) }, call: { calling = Calling(record: $0) }))
         // held by a view that stays: the page it starts from, and all of `split` and `tabs`, are made again when the phone folds, and that would hang up
         .background {
             Color.clear.fullScreenCover(item: $calling) { calling in
                 if let record = calling.record { CallScreen(record).themed() } else { CallShowcase().themed() }
             }
         }
+        .background { Color.clear.fullScreenCover(isPresented: $addingServer) { OnboardingView(servers: servers, adding: true) { addingServer = false }.themed() } }
+        .removeConfirmation($removing)
+        .onChange(of: wide, initial: true) { placePages() }
+        .onChange(of: servers.connections.shown.map(\.id), initial: true) { servers.fleet.sync() }
+        .onChange(of: tab == .fleet, initial: true) { servers.fleet.watch(tab == .fleet) }
         .sheet(item: $picking) { picking in
             NewSessionFlow(servers: servers, picker: picking.picker, colors: servers.hostColors, opening: picking.opening) { pick($0, on: picking.picker) }.themed()
         }
@@ -109,14 +146,21 @@ struct RootShell: View {
         }
         .task(id: picker.answering) { await picker.refresh() }
         .task { await playFixture() }
+        .task { openFixtureScreen() }
     }
 
     /// A wide screen (iPad, an open iPhone Duo): the sessions stay at the left, as the Mac's sidebar, and the rest opens beside them. The tab and the stacks are the narrow screen's own, so folding the phone or narrowing the window keeps the place.
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            SessionsScreen(servers: servers, list: list, path: $sidebarPath, openKey: openKey, openDraft: openDraft, openBeside: { show($0) })
+            Group {
+                if tab == .fleet {
+                    FleetScreen(servers: servers, list: list, path: $fleetSidebarPath, pages: pages($fleetSidebarPath), only: $fleetOnly, openBeside: { showEpic($0) })
+                } else {
+                    SessionsScreen(servers: servers, list: list, path: $sidebarPath, pages: pages($sidebarPath), openKey: openKey, openDraft: openDraft, openBeside: { show($0) })
+                }
+            }
                 .safeAreaBar(edge: .bottom, spacing: 0) {
-                    SidebarFoot(tab: $tab, serverProblem: serverProblem, icon: icon, actionIcon: actionIcon(adding: tab == .servers), act: act)
+                    SidebarFoot(tab: $tab, serverProblem: serverProblem, epicsWaiting: servers.fleet.waiting, icon: icons.tab, actionIcon: icons.action(adding: tab == .servers), act: act)
                 }
                 .navigationSplitViewColumnWidth(min: 300, ideal: 350, max: 420)
         } detail: {
@@ -127,12 +171,24 @@ struct RootShell: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .themedWindowBackground()
                         .chatDestinations(servers: servers, list: list, besideList: sessionsPath.count <= 1)
+                        // a page of the side menu opened over a chat when the screen was narrow
+                        .modifier(pages($sessionsPath))
                         // a folder open when the screen was narrow is still under its chat
                         .folderDestinations(servers: servers, list: list, open: { sessionsPath.append($0) })
                 }
                 .opensChats($sessionsPath)
-            case .projects: ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath)
-            case .servers: ServersView(servers: servers, list: list, picker: picker, path: $serversPath, adding: $addingServer)
+            case .fleet:
+                NavigationStack(path: $fleetPath) {
+                    EmptyStateView(icon: .send, title: Copy.phoneFleetEmptyTitle(), line: Copy.phoneFleetEmptyLine())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .themedWindowBackground()
+                        .chatDestinations(servers: servers, list: list)
+                        .epicDestinations(servers: servers, path: $fleetPath, besideList: fleetPath.count <= 1)
+                        .modifier(pages($fleetPath))
+                }
+                .opensChats($fleetPath)
+            case .projects: ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath, checks: checks)
+            case .servers: ServersView(servers: servers, list: list, picker: picker, path: $serversPath, checks: checks, removing: $removing)
             case .settings: SettingsScreen(servers: servers, list: list, path: $settingsPath)
             } }
             .environment(\.sidebarSaysNotices, sidebarCovers == false && columns != .detailOnly)
@@ -142,9 +198,10 @@ struct RootShell: View {
         .onGeometryChange(for: Bool.self) { $0.size.width < 750 } action: { covers in
             sidebarCovers = covers
             // with nothing open the list is what the person came for
-            columns = covers == false || (tab == .sessions && sessionsPath.isEmpty) ? .all : .detailOnly
+            columns = covers == false || (tab == .sessions && sessionsPath.isEmpty) || (tab == .fleet && fleetPath.isEmpty) ? .all : .detailOnly
         }
-        .onChange(of: tab) { if sidebarCovers { columns = .detailOnly } }
+        // Fleet is in the sidebar itself, so it stays while it turns into Fleet's list and back
+        .onChange(of: tab) { old, new in if sidebarCovers { columns = new == .fleet || (old == .fleet && new == .sessions) ? .all : .detailOnly } }
     }
 
     /// Opens a session beside the sidebar, in the place of what was there.
@@ -158,22 +215,90 @@ struct RootShell: View {
         if sidebarCovers { columns = .detailOnly }
     }
 
+    /// Opens an epic beside Fleet's list, in the place of what was there.
+    private func showEpic(_ epic: EpicRef) {
+        still { fleetPath = NavigationPath([epic]) }
+        if sidebarCovers { columns = .detailOnly }
+    }
+
     private var tabs: some View {
-        TabView(selection: selection) {
-            Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list, path: $sessionsPath) } label: { icon(.sessions) }
-                .badge(list.waiting)
-                .accessibilityLabel(PhoneTab.sessions.label)
-            Tab(value: PhoneTab.projects) { ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath) } label: { icon(.projects) }
-                .accessibilityLabel(PhoneTab.projects.label)
-            Tab(value: PhoneTab.servers) { ServersView(servers: servers, list: list, picker: picker, path: $serversPath, adding: $addingServer) } label: { icon(.servers) }
-                .badge(serverProblem ? Text("!") : nil)
-                .accessibilityLabel(PhoneTab.servers.label)
-            Tab(value: PhoneTab.settings) { SettingsScreen(servers: servers, list: list, path: $settingsPath) } label: { icon(.settings) }
-                .accessibilityLabel(PhoneTab.settings.label)
-            Tab(value: PhoneTab.action, role: .prominent) { Color.clear } label: { actionIcon(adding: tab == .servers) }
-                .accessibilityLabel(tab == .servers ? Copy.phoneAddServer() : PhoneTab.action.label)
+        SideMenu(open: $menuOpen, canOpen: stack(narrow).wrappedValue.isEmpty) {
+            HostsMenu(
+                servers: servers, list: list, checks: checks, open: menuOpen, removing: $removing,
+                openHost: { openPage(.servers, NavigationPath([$0])) }, addHost: { addingServer = true }, openSettings: { openPage(.settings, NavigationPath([SettingsHome()])) })
+        } page: {
+            TabView(selection: selection) {
+                Tab(value: PhoneTab.sessions) { SessionsScreen(servers: servers, list: list, path: $sessionsPath, pages: pages($sessionsPath)) } label: { icons.tab(.sessions) }
+                    .badge(list.waiting)
+                    .accessibilityLabel(PhoneTab.sessions.label)
+                Tab(value: PhoneTab.fleet) { FleetScreen(servers: servers, list: list, path: $fleetPath, pages: pages($fleetPath), only: $fleetOnly) } label: { icons.tab(.fleet) }
+                    .badge(servers.fleet.waiting)
+                    .accessibilityLabel(PhoneTab.fleet.label)
+                Tab(value: PhoneTab.projects) { ProjectsScreen(servers: servers, list: list, picker: picker, path: $projectsPath, checks: checks) } label: { icons.tab(.projects) }
+                    .accessibilityLabel(PhoneTab.projects.label)
+                Tab(value: PhoneTab.action, role: .prominent) { Color.clear } label: { icons.action(adding: false) }
+                    .accessibilityLabel(PhoneTab.action.label)
+            }
+            .background(ActionTabGate(act: act))
+            .environment(\.sideMenu, SideMenuOpener(attention: serverProblem) { menuOpen = true })
         }
-        .background(ActionTabGate(act: act))
+        .keptPermissionsAlert()
+        .onChange(of: over.map { stack($0.tab).wrappedValue.isEmpty }) { _, left in if left == true { leftPage() } }
+    }
+
+    private func pages(_ path: Binding<NavigationPath>) -> MenuPages { MenuPages(servers: servers, list: list, picker: picker, checks: checks, path: path) }
+
+    /// Opens a page of the side menu over the tab the person is in, under the menu that leaves.
+    private func openPage(_ place: PhoneTab, _ path: NavigationPath) {
+        let on = narrow
+        // the page before left a moment ago, and what it was over is still to come back
+        let pending = over?.tab == on ? over?.kept ?? NavigationPath() : NavigationPath()
+        still {
+            over = MenuPage(place: place, tab: on, kept: pending)
+            stack(on).wrappedValue = path
+        }
+        menuOpen = false
+    }
+
+    /// The person went back from a page of the side menu: what it was over comes back.
+    private func leftPage() {
+        guard let page = over else { return }
+        let next = page.under ?? page.kept
+        guard next.isEmpty == false else { return over = nil }
+        Task {
+            // a stack drops what it is given while it still goes back
+            try? await Task.sleep(for: .milliseconds(600))
+            // unfolded meanwhile, or another page opened
+            guard over?.id == page.id else { return }
+            let back = stack(page.tab)
+            over = page.under != nil && back.wrappedValue.isEmpty ? MenuPage(place: page.place, tab: page.tab, kept: page.kept) : nil
+            if back.wrappedValue.isEmpty { back.wrappedValue = next }
+        }
+    }
+
+    /// Remote Hosts and Settings are beside the sidebar on a wide screen and over a tab on a narrow one, so as the screen changes their page moves with what it is showing.
+    private func placePages() {
+        menuOpen = false
+        if wide {
+            guard let page = over else { return }
+            let path = stack(page.tab).wrappedValue
+            still {
+                over = nil
+                // Settings itself is the root there, and what was over it cannot be told apart from it
+                if page.place == .servers { serversPath = path } else { settingsPath = NavigationPath() }
+                stack(page.tab).wrappedValue = page.kept
+                tab = page.place
+            }
+        } else if tab == .settings || tab == .servers {
+            let place = tab
+            let path = place == .servers ? serversPath : settingsPath.isEmpty ? NavigationPath([SettingsHome()]) : settingsPath
+            still {
+                tab = .sessions
+                guard path.isEmpty == false else { return }
+                over = MenuPage(place: place, tab: .sessions, kept: sessionsPath, under: place == .settings && settingsPath.isEmpty == false ? NavigationPath([SettingsHome()]) : nil)
+                sessionsPath = path
+            }
+        }
     }
 
     private func newSession(only: String?, opening: PickerRoute.Start? = nil) {
@@ -219,10 +344,9 @@ struct RootShell: View {
     private func push(_ route: some Hashable) {
         if wide { return show(route) }
         switch tab {
-        case .sessions, .action: sessionsPath.append(route)
+        case .sessions, .action, .servers, .settings: sessionsPath.append(route)
+        case .fleet: fleetPath.append(route)
         case .projects: projectsPath.append(route)
-        case .servers: serversPath.append(route)
-        case .settings: settingsPath.append(route)
         }
     }
 
@@ -254,29 +378,61 @@ struct RootShell: View {
         }
     }
 
-    /// An icon of the person's set at the size the system's bar draws its symbols.
-    private func icon(_ tab: PhoneTab) -> Image { Image(uiImage: art(tab.icon, side: 26)) }
-
-    /// The round button's icon: a plus, or on the Remote Hosts tab a server with a plus at its corner. The system colors it.
-    private func actionIcon(adding: Bool) -> Image {
-        guard adding else { return Image(uiImage: art(.plus, side: 26, bold: true)) }
-        let drawn = UIGraphicsImageRenderer(size: CGSize(width: 26, height: 26)).image { _ in
-            art(.server, side: 22).draw(at: .zero)
-            art(.plus, side: 12, bold: true).draw(at: CGPoint(x: 14, y: 14))
+    /// Fleet's list with one host's epics; with a single host there is nothing to leave out.
+    private func openFleet(_ id: String) {
+        fleetOnly = servers.fleet.rows.count > 1 ? id : nil
+        still {
+            // the host's page this comes from leaves the tab it was over
+            if let page = over {
+                over = nil
+                stack(page.tab).wrappedValue = page.kept
+            }
+            servers.fleet.viewing = nil
+            fleetPath = NavigationPath()
+            tab = .fleet
         }
-        return Image(uiImage: drawn.withRenderingMode(.alwaysTemplate))
     }
 
-    private func art(_ icon: AppIcon, side: CGFloat, bold: Bool = false) -> UIImage {
-        let source = IconImages.image(icon, set: theme.iconSet, weight: theme.iconWeight, bold: bold, pointSize: side)
-        let size = CGSize(width: side, height: side)
-        return UIGraphicsImageRenderer(size: size).image { _ in source.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
-    }
-
-    /// Goes to the Remote Hosts tab, on that host's page when an id is given.
+    /// Goes to that host's page, or to the hosts when none is named.
     private func openServers(_ id: String?) {
-        if let id { serversPath = NavigationPath([id]) }
-        tab = .servers
-        if wide, sidebarCovers { columns = .detailOnly }
+        if wide {
+            if let id { serversPath = NavigationPath([id]) }
+            tab = .servers
+            if sidebarCovers { columns = .detailOnly }
+        } else if let id {
+            push(id)
+        } else {
+            menuOpen = true
+        }
+    }
+
+    /// Fixture mode only: the screen `--fixture-open` names, so the Simulator can show it with no taps.
+    private func openFixtureScreen() {
+        if servers.fixtureMode, wide == false, servers.script.tab == .servers { menuOpen = true }
+        guard servers.fixtureMode, let screen = servers.script.open else { return }
+        let connection = servers.connections.connections.first { servers.script.openName == nil ? $0.isLocal == false : $0.name == servers.script.openName }
+        guard let connection, case .remote(let record) = connection.choice else { return }
+        var path = NavigationPath()
+        switch screen {
+        case .servers, .remove: break
+        case .code: path.append(CodeShowcase.Route())
+        case .feed: path.append(FeedShowcase.Route())
+        case .call: return calling = Calling(record: nil)
+        case .add: return addingServer = true
+        // the page opens its Edit sheet itself
+        case .server, .edit, .icon, .calls: path.append(connection.id)
+        case .usage: path.append(connection.id); path.append(ServersView.Route.usage(connection.id))
+        case .projects: path.append(connection.id); path.append(ServersView.Route.projects(connection.id))
+        case .network: path.append(connection.id); path.append(ServersView.Route.network(connection.id))
+        }
+        if wide {
+            serversPath = path
+            tab = .servers
+        } else if path.isEmpty {
+            menuOpen = true
+        } else {
+            openPage(.servers, path)
+        }
+        if screen == .remove { removing = record }
     }
 }

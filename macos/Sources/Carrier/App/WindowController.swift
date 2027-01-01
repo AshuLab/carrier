@@ -298,7 +298,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         let wasLooking = PollPace.shared.looking
         defer {
             // the window's list is read at once when it comes back in sight, not at the end of the pause
-            if wasLooking == false, PollPace.shared.looking { MainActor.assumeIsolated { HostConnections.shared.refreshSessions() } }
+            if wasLooking == false, PollPace.shared.looking { MainActor.assumeIsolated { HostConnections.shared.refreshSessions(); EngineLink.shared.refresh() } }
         }
         MainActor.assumeIsolated {
             Viewing.shared.update(
@@ -375,6 +375,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         // asked for (a window that is opening is not on screen yet at its first tick): a hidden one is read again at the next tick after it shows
         let link = EngineLink.shared
         link.setTick { client in if PollPace.shared.looking || poller.hasPendingFocus { try poller.poll(client) } }
+        poller.onShow = { link.wakeTick() }
         let states = link.states()
         // a window that opens shows the state of the moment, not the last one the menu read
         link.refresh()

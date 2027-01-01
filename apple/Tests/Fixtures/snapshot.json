@@ -179,6 +179,7 @@
       "finishedAt": 98000,
       "status": "merged",
       "cancelReason": null,
+      "cancelKind": null,
       "executionId": "exec-ship-40"
     },
     {
@@ -192,6 +193,7 @@
       "finishedAt": 90000,
       "status": "cancelled",
       "cancelReason": "final PR closed without merge",
+      "cancelKind": "pr_closed",
       "executionId": null
     }
   ],

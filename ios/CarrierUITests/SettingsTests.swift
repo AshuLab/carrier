@@ -1,6 +1,6 @@
 import XCTest
 
-/// The Settings tab: the Mac's pages the phone draws, what only the Mac has left out, and a search that opens the row it found. How to run it
+/// Settings: the Mac's pages the phone draws, what only the Mac has left out, and a search that opens the row it found. How to run it
 /// is in `ios/AGENTS.md` (UI tests).
 @MainActor final class SettingsTests: XCTestCase {
     private var app = XCUIApplication()

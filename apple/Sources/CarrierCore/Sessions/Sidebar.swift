@@ -213,7 +213,7 @@ public func carrierCardState(_ state: ConnectionState?, lastTotal: Int? = nil) -
         let kind: CarrierCardState.Kind = snapshot.isStopping ? .stopping : snapshot.problem != nil ? .problem : snapshot.paused ? .paused : snapshot.slots.busy > 0 ? .running : .idle
         return CarrierCardState(kind: kind, slots: (snapshot.slots.busy, snapshot.slots.total))
     case .incompatible?: return CarrierCardState(kind: .problem, slots: nil)
-    case .stopped?: return CarrierCardState(kind: .stopped, slots: lastTotal.map { (0, $0) })
+    case .stopped?, .unreachable?: return CarrierCardState(kind: .stopped, slots: lastTotal.map { (0, $0) })
     case nil: return CarrierCardState(kind: .connecting, slots: nil)
     }
 }

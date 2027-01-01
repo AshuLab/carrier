@@ -59,7 +59,7 @@ public func yourTurn(_ snapshot: PanelSnapshot, canAnswer: Bool = false, quota: 
 }
 
 /// Answer, Decide or Choose when the epic's page has that piece.
-private func rowAction(_ epic: PanelEpic, quota: QuotaCan, stopping: Bool, now: Int, bundle: Bundle?, locale: Locale) -> String? {
+func rowAction(_ epic: PanelEpic, quota: QuotaCan, stopping: Bool, now: Int, bundle: Bundle?, locale: Locale) -> String? {
     switch epic.needsHumanKind {
     case "agent_needs_human", "triage_human": Copy.epicsYourTurnAnswer(bundle: bundle, locale: locale)
     case "review_limit" where epic.positions?.reviewer.blockers.isEmpty == false, "lead_limit" where epic.positions?.reviewer.blockers.isEmpty == false:

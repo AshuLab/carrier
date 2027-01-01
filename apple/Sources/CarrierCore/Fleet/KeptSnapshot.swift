@@ -5,7 +5,7 @@ import Foundation
 struct KeptSnapshot: VersionedState {
     static let currentSchemaVersion = 1
     var schemaVersion = currentSchemaVersion
-    /// The Carrier folder it was read in: a file copied from another one is not shown.
+    /// The Carrier folder it was read in, or on the iPhone the host it is of: a file of another one is not shown.
     var folder: String
     var snapshot: PanelSnapshot
 }
@@ -23,10 +23,13 @@ public struct SnapshotKeeper {
     /// The last snapshot heard, else the one on disk.
     public private(set) var kept: PanelSnapshot?
 
-    public init(places: CarrierPlaces) {
-        folder = places.folder
-        file = StateFile(fileURL: URL(fileURLWithPath: places.fleetSnapshot), label: "fleet-snapshot")
-        if case .loaded(let read) = file.loadResult(), read.folder == places.folder { kept = read.snapshot }
+    public init(places: CarrierPlaces) { self.init(file: URL(fileURLWithPath: places.fleetSnapshot), of: places.folder) }
+
+    /// The snapshot of `owner` in `file`; nil keeps it in memory only.
+    init(file url: URL?, of owner: String) {
+        folder = owner
+        file = StateFile(fileURL: url, label: "fleet-snapshot")
+        if case .loaded(let read) = file.loadResult(), read.folder == owner { kept = read.snapshot }
     }
 
     public mutating func hear(_ state: ConnectionState) {
@@ -42,14 +45,31 @@ public struct SnapshotKeeper {
     private func stored(_ snapshot: PanelSnapshot) -> PanelSnapshot {
         var snapshot = snapshot
         (snapshot.sessions, snapshot.engine, snapshot.watched, snapshot.problem, snapshot.nextCheckAt) = (nil, nil, nil, nil, nil)
-        (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, nil)
+        (snapshot.stopping, snapshot.canStopWhenFinished, snapshot.capabilities) = (nil, nil, nil)
         for index in snapshot.epics.indices {
             (snapshot.epics[index].lastError, snapshot.epics[index].blockerTitles) = (nil, nil)
             (snapshot.epics[index].positions, snapshot.epics[index].needsHumanOptions) = (nil, nil)
+            withoutFreeText(&snapshot.epics[index])
             // Your turn orders the ones that wait by their last activity; a running one's moves all the time
             if snapshot.epics[index].status == .running { snapshot.epics[index].lastActivityAt = nil }
         }
         return snapshot
+    }
+
+    /// What the words of a stop are made of that the engine wrote itself; the others hold what an agent or its tool said.
+    private static let ownParams: Set<String> = [
+        "attempts", "branch", "cap", "cause", "flag", "folder", "found", "harness", "idle", "issue", "key", "label", "limit", "option", "outOptions", "pr", "profile", "ranOut", "repo", "reported", "role",
+        "roles", "round", "runs", "skill", "stage", "times",
+    ]
+
+    /// Takes away why the epic stopped when an agent or its tool said it, and keeps the kind and the cause.
+    private func withoutFreeText(_ epic: inout PanelEpic) {
+        let params = epic.needsHumanParams ?? [:], own = params.filter { Self.ownParams.contains($0.key) }
+        guard epic.needsHumanCode == nil || own.count < params.count else { return }
+        let refused = epic.stopParam("detail") != nil
+        (epic.needsHumanReason, epic.needsHumanParams) = (nil, epic.needsHumanCode == nil ? nil : own)
+        // that there was a detail tells whose account was refused (`errorWords`)
+        if refused, epic.needsHumanCode != nil { epic.needsHumanParams?["detail"] = "-" }
     }
 
     private func still(_ snapshot: PanelSnapshot) -> PanelSnapshot {
@@ -63,10 +83,10 @@ public struct SnapshotKeeper {
         switch state {
         case .running(let snapshot)?: return ShownSnapshot(snapshot: snapshot, off: false)
         case .incompatible?, nil: return nil
-        case .stopped?:
+        case .stopped?, .unreachable?:
             guard var snapshot = kept else { return nil }
             (snapshot.problem, snapshot.nextCheckAt, snapshot.sessions) = (nil, nil, nil)
-            (snapshot.stopping, snapshot.canStopWhenFinished) = (nil, nil)
+            (snapshot.stopping, snapshot.canStopWhenFinished, snapshot.capabilities) = (nil, nil, nil)
             return ShownSnapshot(snapshot: snapshot, off: true)
         }
     }

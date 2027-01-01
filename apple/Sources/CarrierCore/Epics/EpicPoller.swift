@@ -1,10 +1,14 @@
 import Foundation
 
-public struct EpicRef: Hashable {
+/// An epic of one host: two hosts may know the same issue.
+public struct EpicRef: Hashable, Sendable {
+    /// `ServerChoice.id`.
+    public var host: String
     public var repo: String
     public var issue: Int
 
-    public init(repo: String, issue: Int) {
+    public init(host: String = ServerChoice.thisMacID, repo: String, issue: Int) {
+        self.host = host
         self.repo = repo
         self.issue = issue
     }
@@ -121,6 +125,8 @@ public final class EpicPoller {
     /// How many pages of events one poll may read for the sessions to count: the socket is local and a page takes milliseconds, so
     /// the counts of an epic with many sessions arrive in a poll or two instead of one session per second.
     static let pagesPerPoll = 8
+    /// A page with this many events may be followed by another.
+    private static let fullPage = 200
 
     public private(set) var data: [EpicRef: EpicData] = [:]
     private var focus: EpicFocus?
@@ -132,6 +138,8 @@ public final class EpicPoller {
     /// The sessions whose read failed: asked again later, not marked as read.
     private var countFailed: [String: Date] = [:]
     private let now: () -> Date
+    /// Told that something else is to be read, for whoever runs `poll` to run it now (`EngineLink.wakeTick`).
+    public var onShow: (() -> Void)?
     private let onUpdate: (EpicRef, EpicData) -> Void
     private let onCapabilities: (Set<Capability>) -> Void
     private var capabilities: Set<Capability> = []
@@ -161,6 +169,7 @@ public final class EpicPoller {
         lock.lock()
         requested.append(next)
         lock.unlock()
+        onShow?()
     }
 
     private func apply(_ next: EpicFocus?) {
@@ -192,7 +201,9 @@ public final class EpicPoller {
             refreshedAt = arrival
             do { try client.refreshEpic(repo: key.repo, issue: key.issue) } catch ControlError.remote, ControlError.badLine, ControlError.timeout {}
         }
-        for kind in Kind.allCases where isDue(kind, focus, moment) {
+        // an engine that says when something changed is polled only then: everything on screen may have
+        let pushes = capabilities.contains(.subscribe)
+        for kind in Kind.allCases where isDue(kind, focus, moment, pushes: pushes) {
             lastAsked[kind] = moment
             asked += 1
             do {
@@ -205,6 +216,7 @@ public final class EpicPoller {
                     do {
                         if let reply = try client.events(executionId: id, after: after) {
                             took(reply, of: id, key)
+                            if reply.events.count >= Self.fullPage { client.readAgainSoon() }
                             if reply.structured == false { try tail(id, key, client) }
                         }
                     } catch ControlError.remote, ControlError.badLine, ControlError.timeout {
@@ -216,8 +228,9 @@ public final class EpicPoller {
             }
         }
         for _ in 0..<Self.pagesPerPoll {
-            guard try count(focus, client, moment) else { break }
+            guard try count(focus, client, moment) else { return }
         }
+        client.readAgainSoon()
     }
 
     /// One page of the events of the first session still to count; false when there is none left.
@@ -233,8 +246,7 @@ public final class EpicPoller {
                 countFailed[id] = moment
                 return true
             }
-            // a full page may be followed by another
-            if reply.running == false && reply.events.count < 200 { counted.insert(id) }
+            if reply.running == false && reply.events.count < Self.fullPage { counted.insert(id) }
         } catch ControlError.remote, ControlError.badLine, ControlError.timeout {
             countFailed[id] = moment
             mark(id, key, unreadable: true)
@@ -267,14 +279,14 @@ public final class EpicPoller {
         update(key) { $0.transcripts[id, default: Transcript()].unreadable = unreadable }
     }
 
-    private func isDue(_ kind: Kind, _ focus: EpicFocus, _ moment: Date) -> Bool {
+    private func isDue(_ kind: Kind, _ focus: EpicFocus, _ moment: Date, pushes: Bool) -> Bool {
         switch kind {
         case .epic, .sessions: break
         case .events:
             guard let id = focus.transcript else { return false }
             if data[focus.epic]?.transcripts[id]?.running == false { return false }
         }
-        guard let last = lastAsked[kind] else { return true }
+        guard pushes == false, let last = lastAsked[kind] else { return true }
         return moment.timeIntervalSince(last) >= kind.interval
     }
 

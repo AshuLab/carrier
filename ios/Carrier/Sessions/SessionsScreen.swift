@@ -21,9 +21,12 @@ struct SessionsScreen: View {
     private let openKey: SessionKey?
     /// The new session open beside the list.
     private let openDraft: NewChat?
+    /// What the side menu opens over the list.
+    private let pages: MenuPages
     private var sidebar: Bool { openBeside != nil }
 
-    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>, openKey: SessionKey? = nil, openDraft: NewChat? = nil, openBeside: ((SessionKey) -> Void)? = nil) {
+    init(servers: PhoneServers, list: SessionsList, path: Binding<NavigationPath>, pages: MenuPages, openKey: SessionKey? = nil, openDraft: NewChat? = nil, openBeside: ((SessionKey) -> Void)? = nil) {
+        self.pages = pages
         self.openDraft = openDraft
         self.openKey = openKey
         self.openBeside = openBeside
@@ -83,6 +86,7 @@ struct SessionsScreen: View {
             ToolbarItem(placement: .topBarTrailing) { SessionsFilterMenu(list: list) }
         }
         .chatDestinations(servers: servers, list: list)
+        .modifier(pages)
         .folderDestinations(servers: servers, list: list, openKey: openKey, open: open)
         .sessionAlerts(list: list, renaming: $renaming, title: $newTitle)
         .snoozeDialog(for: $snoozing, list: list)
@@ -146,7 +150,7 @@ struct SessionsScreen: View {
         SessionsFooter(snoozed: list.snoozedCount, archived: list.archivedCount) { path.append($0) }
     }
 
-    /// Every server was hidden from Sessions: the list says so, and the way back is the Remote Hosts tab.
+    /// Every server was hidden from Sessions: the list says so, and the way back is the side menu, or Remote Hosts on a wide screen.
     private var allHidden: some View {
         EmptyStateView(
             icon: .eyeOff, title: Copy.phoneHiddenTitle(count: list.hosts.count), line: Copy.phoneHiddenLine(count: list.hosts.count),
@@ -346,12 +350,12 @@ extension View {
         if open { listRowBackground(Color.openRow).accessibilityAddTraits(.isSelected) } else { self }
     }
 
-    @ViewBuilder fileprivate func sessionsListStyle(sidebar: Bool) -> some View {
+    @ViewBuilder func sessionsListStyle(sidebar: Bool) -> some View {
         if sidebar { listStyle(.sidebar) } else { listStyle(.insetGrouped) }
     }
 
     /// A row of the sidebar has no card, as the Mac's: only the session open beside the list has a fill.
-    @ViewBuilder fileprivate func sidebarRow(_ sidebar: Bool, open: Bool) -> some View {
+    @ViewBuilder func sidebarRow(_ sidebar: Bool, open: Bool) -> some View {
         if sidebar {
             listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: Tokens.Space.s4, leading: Tokens.Space.s12, bottom: Tokens.Space.s4, trailing: Tokens.Space.s12))

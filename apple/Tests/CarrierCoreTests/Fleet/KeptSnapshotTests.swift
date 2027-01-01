@@ -103,7 +103,28 @@ private func heard(_ home: Home, _ snapshot: PanelSnapshot) -> SnapshotKeeper {
     var snapshot = try fixture("snapshot.json")
     snapshot.epics[0].needsHumanOptions = [.init(title: "a", detail: "secret")]
     snapshot.epics[0].positions = .init(reviewer: .init(slot: "reviewer", name: nil, blockers: ["secret"]), author: nil, more: nil)
+    (snapshot.epics[0].needsHumanReason, snapshot.epics[0].needsHumanCode, snapshot.epics[0].needsHumanParams) = ("secret-reason", "epic.stop.agentNeedsHuman", ["reason": .string("secret-reason")])
     _ = heard(home, snapshot)
     let read = try #require(SnapshotKeeper(places: home.places).kept)
     #expect(read.epics[0].needsHumanOptions == nil && read.epics[0].positions == nil)
+    #expect(try String(contentsOfFile: home.places.fleetSnapshot, encoding: .utf8).contains("secret") == false)
+}
+
+@Test func whyAnEpicStoppedIsKeptWhenTheEngineSaidItAndItsCauseAlways() throws {
+    let home = Home()
+    var snapshot = try fixture("snapshot.json")
+    func stop(_ index: Int, _ kind: String, _ code: String, _ params: [String: TextParam]) {
+        (snapshot.epics[index].status, snapshot.epics[index].needsHumanKind, snapshot.epics[index].needsHumanReason) = (.needsHuman, kind, "why")
+        (snapshot.epics[index].needsHumanCode, snapshot.epics[index].needsHumanParams) = (code, params)
+    }
+    stop(0, "timeout", "epic.stop.timeout", ["stage": "ship", "limit": "4 h"])
+    stop(1, "usage_limit", "epic.stop.usageLimitWakeRefused", ["cause": "serverError", "why": "secret"])
+    stop(2, "auth", "epic.stop.auth", ["profile": "p", "detail": "secret"])
+    let live = snapshot
+    _ = heard(home, snapshot)
+    let read = try #require(SnapshotKeeper(places: home.places).kept)
+    #expect(read.epics[0].needsHumanReason == "why" && read.epics[0].needsHumanParams == live.epics[0].needsHumanParams)
+    #expect(interventionLine(read.epics[1], bundle: english.bundle, locale: english.locale) != "no quota")
+    #expect(errorWords(read.epics[2], bundle: english.bundle, locale: english.locale) == errorWords(live.epics[2], bundle: english.bundle, locale: english.locale))
+    #expect(try String(contentsOfFile: home.places.fleetSnapshot, encoding: .utf8).contains("secret") == false)
 }

@@ -1,5 +1,4 @@
 import CarrierCore
-import CarrierUI
 import SwiftUI
 
 /// The Agent output tab of an epic that is shipping but has no output yet: the steps before the first agent, in a card like the queued
@@ -17,10 +16,12 @@ struct StartingView: View {
 }
 
 /// The steps of a start, an epic's or Fleet's own.
-struct StartStepsCard: View {
+public struct StartStepsCard: View {
     let steps: [StartStep]
 
-    var body: some View {
+    public init(steps: [StartStep]) { self.steps = steps }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                 if index > 0 { Divider() }

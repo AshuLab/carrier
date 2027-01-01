@@ -7,6 +7,7 @@ extension ControlClient {
     /// What the engine reports, decoded from the reply as it is read; a snapshot this app cannot read throws `SnapshotError` with the field.
     public func snapshot() throws -> PanelSnapshot {
         var snapshot = try request("snapshot", as: PanelSnapshot.self, decoding: decodeSnapshot)
+        snapshot.capabilities = capabilities
         if capabilities.contains(.stopWhenFinished) { snapshot.canStopWhenFinished = true }
         return snapshot
     }

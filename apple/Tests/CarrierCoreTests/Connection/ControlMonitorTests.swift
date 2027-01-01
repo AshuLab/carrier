@@ -30,6 +30,19 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
     #expect(seen.states == [.stopped])
 }
 
+@Test func theTriesOfAnEngineThatDoesNotAnswerGetFurtherApartUpToTheCap() {
+    func waits(cap: TimeInterval) -> [TimeInterval] {
+        var intervals: [TimeInterval] = []
+        ControlMonitor(
+            address: { .unix(path: "/tmp/no-carrier-\(UUID().uuidString.prefix(8)).sock") }, retryInterval: 3, retryCap: { cap },
+            wait: { intervals.append($0); return intervals.count < 7 }, log: { _ in }, onChange: { _ in }
+        ).run()
+        return intervals
+    }
+    #expect(waits(cap: 60) == [3, 6, 12, 24, 48, 60, 60])
+    #expect(waits(cap: 0) == Array(repeating: 3, count: 7))
+}
+
 @Test func aHigherProtocolSaysTheAppIsOlderAndSendsNothing() {
     var asked = false
     let server = TestServer { connection in
@@ -78,7 +91,8 @@ private func observe(path: String, waits: Int) -> (states: [ConnectionState], in
 
     // waits: 1 after the first snapshot, 1 after the second, then the closed connection: 3
     let seen = observe(path: server.path, waits: 3)
-    let expected = try decodeSnapshot(fixture())
+    var expected = try decodeSnapshot(fixture())
+    expected.capabilities = []
     #expect(seen.states == [.running(expected), .running(expected), .stopped])
     #expect(seen.intervals == [1, 1, 3])
 }

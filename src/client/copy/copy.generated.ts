@@ -10255,8 +10255,8 @@ export function epicsTimelineCheckingFixes(locale: string, args: { count: number
 
 export function epicsTimelineAttending(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "Working on the suggestion", "other": "Working on the " + formatNumber(locale, args.count) + " suggestions" });
-    case 'es': return pluralOf(locale, args.count, { "one": "Atiende la sugerencia", "other": "Atiende las " + formatNumber(locale, args.count) + " sugerencias" });
+    case 'en': return pluralOf(locale, args.count, { "=0": "Working on the suggestions", "one": "Working on the suggestion", "other": "Working on the " + formatNumber(locale, args.count) + " suggestions" });
+    case 'es': return pluralOf(locale, args.count, { "=0": "Atiende las sugerencias", "one": "Atiende la sugerencia", "other": "Atiende las " + formatNumber(locale, args.count) + " sugerencias" });
   }
 }
 

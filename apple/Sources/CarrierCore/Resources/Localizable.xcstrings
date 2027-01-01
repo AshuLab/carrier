@@ -35835,6 +35835,12 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Working on the suggestions"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",
@@ -35863,6 +35869,12 @@
               "formatSpecifier": "lld",
               "variations": {
                 "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Atiende las sugerencias"
+                    }
+                  },
                   "one": {
                     "stringUnit": {
                       "state": "translated",

@@ -61,7 +61,8 @@ private func running(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> Flee
         } else if epic.stage == .fix {
             (
                 Copy.epicsTimelineVerb(kind: .fix, bundle: bundle, locale: locale), .symbol("wrench.adjustable.fill"),
-                Copy.epicsTimelineFixing(count: epic.blockers, bundle: bundle, locale: locale)
+                // no blockers is the pass after an approval, for the suggestions, which the snapshot does not count
+                epic.blockers > 0 ? Copy.epicsTimelineFixing(count: epic.blockers, bundle: bundle, locale: locale) : Copy.epicsTimelineAttending(count: 0, bundle: bundle, locale: locale)
             )
         } else if epic.stage == .review {
             (

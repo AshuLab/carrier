@@ -9,8 +9,8 @@ import Testing
 // What the Fleet activity shows, from a snapshot and a time: each step of the epic of `fleet-activity.json`, the file `--fixture-live-activity` moves through.
 
 /// A snapshot with these epics running and `queue` waiting.
-func fleetSnapshot(_ epics: [[String: Any]], queue: [[String: Any]] = []) throws -> PanelSnapshot {
-    let base: [String: Any] = ["now": 0, "startedAt": 0, "repos": 1, "paused": false, "slots": ["busy": 1, "total": 3], "done": [Any]()]
+func fleetSnapshot(_ epics: [[String: Any]], queue: [[String: Any]] = [], stopping: Bool = false) throws -> PanelSnapshot {
+    let base: [String: Any] = ["now": 0, "startedAt": 0, "repos": 1, "paused": false, "slots": ["busy": 1, "total": 3], "done": [Any](), "stopping": stopping]
     return try decodeSnapshot(JSONSerialization.data(withJSONObject: base.merging(["epics": epics, "queue": queue]) { $1 }))
 }
 
@@ -102,6 +102,14 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
     @Test func whatTheLeadReviewerAskedForIsAFixToo() throws {
         let epic = try lead(fleetSnapshot([fleetEpic(["stage": "fix", "leadFix": true, "round": 2, "blockers": 1])]))
         #expect((epic.step, epic.line) == ("Fixing", "Fixing the change"))
+    }
+
+    /// After an approval with suggestions the builder gets a pass for them: the snapshot has no count, so the line has no number.
+    @Test func aFixWithNoBlockersWorksOnTheSuggestions() throws {
+        let snapshot = try fleetSnapshot([fleetEpic(["stage": "fix", "round": 1, "blockers": 0])])
+        #expect(try lead(snapshot).step == "Fixing")
+        #expect(try lead(snapshot).line == "Working on the suggestions")
+        #expect(try lead(snapshot, spanish).line == "Atiende las sugerencias")
     }
 
     @Test func withSeveralItIsTheOneThatEnteredItsStepLast() throws {

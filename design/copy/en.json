@@ -1887,7 +1887,7 @@
   "epicsTimelineMaking": "Making the change",
   "epicsTimelineFixing": "{count, plural, =0 {Fixing the changes} one {Fixing the change} other {Fixing the # changes}}",
   "epicsTimelineCheckingFixes": "{count, plural, =0 {Checking the fixes} one {Checking the fix} other {Checking the # fixes}}",
-  "epicsTimelineAttending": "{count, plural, one {Working on the suggestion} other {Working on the # suggestions}}",
+  "epicsTimelineAttending": "{count, plural, =0 {Working on the suggestions} one {Working on the suggestion} other {Working on the # suggestions}}",
   "epicsTimelineApprovedSuggestions": "{count, plural, one {approved, # suggestion} other {approved, # suggestions}}",
   "epicsTimelineLooking": "Looking at the pull request",
   "epicsTimelineLookingWhole": "Looking at the whole pull request",

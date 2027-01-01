@@ -1887,7 +1887,7 @@
   "epicsTimelineMaking": "Hace el cambio",
   "epicsTimelineFixing": "{count, plural, =0 {Arregla los cambios} one {Arregla el cambio} other {Arregla los # cambios}}",
   "epicsTimelineCheckingFixes": "{count, plural, =0 {Comprueba los arreglos} one {Comprueba el arreglo} other {Comprueba los # arreglos}}",
-  "epicsTimelineAttending": "{count, plural, one {Atiende la sugerencia} other {Atiende las # sugerencias}}",
+  "epicsTimelineAttending": "{count, plural, =0 {Atiende las sugerencias} one {Atiende la sugerencia} other {Atiende las # sugerencias}}",
   "epicsTimelineApprovedSuggestions": "{count, plural, one {aprobado, # sugerencia} other {aprobado, # sugerencias}}",
   "epicsTimelineLooking": "Mira el pull request",
   "epicsTimelineLookingWhole": "Mira el pull request completo",

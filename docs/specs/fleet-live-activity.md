@@ -35,6 +35,7 @@ Closed it names no project and no epic, so it is safe on a shared screen.
 | Build, a single issue | Build | symbol | Making the change |
 | Review | Review 1 | symbol | Looking at the pull request |
 | Fixes | Fixing | symbol | Fixing the 2 changes |
+| The pass after an approval with suggestions | Fixing | symbol | Working on the suggestions (the timeline says how many; the snapshot has no count of them, so here there is no number) |
 | The next review | Review 2 | symbol | Checking the 2 fixes |
 | Final review | Final | symbol | Looking at the whole pull request |
 | Ready for test | Ready, green | symbol | It is ready, and a button that opens the pull request |
@@ -60,7 +61,9 @@ Ready stays five minutes.
 Needs you and Failed leave an hour after the stop: the icon's dot and the notifications, which do not change, keep saying it.
 macOS lets it start only while a window of Carrier is on screen, covered by others or not.
 With the window closed or minimized, or Carrier hidden, it starts when the window is next on screen, if an epic is still under way; the icon and the notifications cover the time between.
-Once started, closing the window changes nothing; quitting Carrier, or Fleet stopping, ends it.
+Once started, closing the window changes nothing; quitting Carrier, or stopping Fleet from it, ends it at once.
+When the engine stops answering for any other reason (a lost connection, a restart, an update), the activity stays as it was for 60 seconds and ends only if no news came by then: macOS would not let another start with the window closed.
+One the person dismissed stays away until the engine says that nothing is under way; a break in the connection does not bring it back.
 
 **What it lets do**: its buttons open the epic in Carrier or the pull request, and nothing else.
 A switch in Settings › Notifications turns it off, and it is on by default.

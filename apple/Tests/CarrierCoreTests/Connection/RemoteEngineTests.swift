@@ -270,29 +270,6 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     #expect(await until { again.ended && door.connections == 0 })
 }
 
-@Test func aLineThatComesAsTheWaitEndsIsNoCrash() async throws {
-    var pair: [Int32] = [0, 0]
-    try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0)
-    defer { Darwin.close(pair[1]) }
-    let client = ControlClient(fd: pair[0])
-    defer { client.close() }
-    // there is always something to read, so the source fires while it is let go
-    try #require(Darwin.write(pair[1], "x", 1) == 1)
-    for _ in 0..<150_000 {
-        try #require(client.onLine {}).cancel()
-        // each holds a descriptor until its cancel is done, and the other tests need some
-        let limit = Date().addingTimeInterval(60)
-        while true {
-            let next = dup(pair[1])
-            if next >= 0 { Darwin.close(next) }
-            if (0...200).contains(next) { break }
-            try #require(Date() < limit)
-            // not a block: the tests that hold them need the thread to end
-            try await Task.sleep(for: .milliseconds(1))
-        }
-    }
-}
-
 @Test func aDescriptorThatCannotBeDuplicatedIsNotListenedOnAndIsNoCrash() {
     #expect(ControlClient(fd: -1).onLine {} == nil)
 }

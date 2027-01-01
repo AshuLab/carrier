@@ -95,7 +95,7 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
 
 @MainActor @Test func whatAHostSaidBeforeAPauseIsNotOfferedWhenItSaysNothingAfter() async throws {
     // takes the connection and never says hello
-    let mute = TestServer { _ in Thread.sleep(forTimeInterval: 3) }
+    let mute = TestServer { _ in Thread.sleep(forTimeInterval: 10) }
     defer { mute.stop() }
     let connection = HostConnection(
         choice: .thisMac, address: HostAddress(remote: nil, local: { [path = mute.path] in .unix(path: path) }), links: { SessionsLink(address: $0, log: { _ in }) }, offerStore: .shared,

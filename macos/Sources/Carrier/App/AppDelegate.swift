@@ -92,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.menu = menu
         statusItem = item
         watchCarrier(stateLine)
+        FleetActivityKeeper.shared?.followSwitch()
         FleetActivityKeeper.shared?.followWindows()
         SystemNotificationCentre.shared.attachDelegate()
         // what macOS says about the microphone, and then, for a real run, the shortcut of the global dictation and the audio sweep (which also reads the

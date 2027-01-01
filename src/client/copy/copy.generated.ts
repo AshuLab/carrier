@@ -28670,6 +28670,20 @@ export function notificationsProblemDetail(locale: string): string {
   }
 }
 
+export function notificationsFleetActivity(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Live Activity";
+    case 'es': return "Actividad en vivo";
+  }
+}
+
+export function notificationsFleetActivityDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The step of the epics under way, in the Dynamic Island or the menu bar";
+    case 'es': return "El paso de los epics en marcha, en la Dynamic Island o en la barra de menús";
+  }
+}
+
 export function notificationsChatNeedsAttentionDetail(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "A session, or one it started, waits for an approval or an answer";

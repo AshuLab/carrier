@@ -102,13 +102,15 @@ When it is there:
 - When the engine falls silent for any other reason (a lost connection, `carrier restart`, an update of the app), it stays as it was for 60 seconds from the first silence, and ends only if no news came by then. An engine that is back with an epic under way goes on with the same activity, which matters with the window closed: macOS would refuse another.
 - One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
 - One the system ends (it gives an activity eight hours) is replaced by the same rule; one the person takes away stays away until the engine says that nothing is under way, also across a silence.
+- The switch "Live Activity" of Settings › Notifications (`notify.fleetActivity`, on by default) turns it off, which ends it at once; on again, it starts by the same rule as any other, also after the person took it away. Before macOS 27.3 there is no such row, on the page or in the search.
+- When the person does not allow Carrier's activities in the system's settings, the log says it once and nothing is tried until macOS says that they do; then it starts by the same rule.
 
 ## Where it lives in the code
 
 - `CarrierCore/Fleet/`: `FleetState` (the sidebar row, the Start item), `FleetSetupFlow` (steps), `FleetDraft` (choices, defaults, the request), `FleetFacts` (what `getEngineSetup` says), `FleetSetupText` (the words each step shows), `FleetCreate` (what Finish came to). Pure values, tested in `apple/Tests/CarrierCoreTests/Fleet/`.
 - `Carrier/Features/Fleet/`: `FleetSetupView` holds the flow and the draft; `FleetModel` reads the facts; one view per step (`Fleet*Step`), `FleetSetupParts` and `FleetNotices` the shared pieces, from the Onboarding's.
 - The sidebar row is `CarrierRow`, the detail pane `PanelView` and `FleetHomeView`, the Start item `MenuControls`; the Settings empty state is in `SettingsPages`.
-- The Fleet activity: `FleetActivity` says what shows from a snapshot and a time, `FleetActivityKeeper` starts, updates and ends it over the port `CarrierCore/Platform/FleetActivitySystem.swift` (`FleetActivityTests`, `FleetActivityKeeperTests` with a fake). `SystemFleetActivity` is the port over ActivityKit and `FleetActivityKeeper+App` follows the windows, both in `Carrier/Platform/`; the views are `CarrierUI/Epics/FleetActivityViews.swift`, put in place by the extension (`macos/Sources/FleetActivity`). `AppDelegate` feeds it the engine's states.
+- The Fleet activity: `FleetActivity` says what shows from a snapshot and a time, `FleetActivityKeeper` starts, updates and ends it over the port `CarrierCore/Platform/FleetActivitySystem.swift` (`FleetActivityTests`, `FleetActivityKeeperTests` with a fake). `SystemFleetActivity` is the port over ActivityKit and `FleetActivityKeeper+App` follows the windows and the switch, both in `Carrier/Platform/`; the views are `CarrierUI/Epics/FleetActivityViews.swift`, put in place by the extension (`macos/Sources/FleetActivity`). `AppDelegate` feeds it the engine's states.
 - The host side: `createEngineConfig` and `getEngineSetup` in `src/sessions/engine-requests.ts`, the file in `src/config/engine-create.ts` ([ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 
 ## Testing it

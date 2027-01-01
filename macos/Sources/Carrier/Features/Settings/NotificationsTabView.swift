@@ -11,6 +11,7 @@ struct NotificationsTabView: View {
     @AppStorage(Preference.notifyNeedsYou) private var needsYou
     @AppStorage(Preference.notifyReadyForTest) private var readyForTest
     @AppStorage(Preference.notifyProblem) private var problem
+    @AppStorage(Preference.notifyFleetActivity) private var fleetActivity
     @AppStorage(Preference.notifyChatNeedsAttention) private var chatNeedsAttention
     @AppStorage(Preference.notifyChatDone) private var chatDone
     @AppStorage(Preference.notifyChatFailed) private var chatFailed
@@ -26,7 +27,7 @@ struct NotificationsTabView: View {
     @State private var testAdvice: String?
 
     var body: some View {
-        let page = notificationsPage()
+        let page = notificationsPage(offersFleetActivity: FleetActivityKeeper.isOffered)
         SettingsPageBody(reset: { AppPreferences().reset(.notifications) }) {
             // the permission itself is on the Permissions page; here only what its being denied costs
             if permission == .denied {
@@ -41,6 +42,11 @@ struct NotificationsTabView: View {
                 }
                 SettingsTabRow(id: "a-problem", title: page.problem.title, detail: page.problem.detail) {
                     Toggle(page.problem.title, isOn: $problem).labelsHidden().toggleStyle(.switch)
+                }
+                if let row = page.fleetActivity {
+                    SettingsTabRow(id: "live-activity", title: row.title, detail: row.detail) {
+                        Toggle(row.title, isOn: $fleetActivity).labelsHidden().toggleStyle(.switch)
+                    }
                 }
             }
             SettingsGroup(id: "chat", title: page.groupChat) {

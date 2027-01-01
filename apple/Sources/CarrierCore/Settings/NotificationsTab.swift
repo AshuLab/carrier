@@ -9,6 +9,9 @@ extension AppPreferences {
     /// No banner while the app's window is in front; on until turned off.
     public var notifiesOnlyWhenAway: Bool { value(Preference.notifyOnlyWhenAway) }
 
+    /// The Fleet activity shows while an epic is under way; on until turned off.
+    public var showsFleetActivity: Bool { value(Preference.notifyFleetActivity) }
+
     /// The Dock icon shows the count of what needs a person; on until turned off.
     public var showsDockBadge: Bool { value(Preference.notifyDockBadge) }
 

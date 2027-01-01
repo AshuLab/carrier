@@ -21,6 +21,10 @@ import Foundation
     /// What the system shows; nil while it has no activity of ours.
     private var shown: FleetActivityContent?
     private var windowOnScreen = false
+    /// The switch of Settings › Notifications.
+    private var isOn = true
+    /// Whether the person allows it in the system's settings; while they do not, nothing is asked of the system.
+    private var isAllowed = true
     /// The person took the activity away: it stays away until nothing is under way.
     private var dismissed = false
     /// Which silence of the engine is being waited out; nil while it answers or the wait is over.
@@ -40,6 +44,7 @@ import Foundation
         words = (bundle, locale)
         system.endLeftovers()
         system.onLoss = { [weak self] in self?.lost($0) }
+        system.onAllowance = { [weak self] in self?.allow($0) }
     }
 
     public func hear(_ state: ConnectionState) {
@@ -103,6 +108,15 @@ import Foundation
         start()
     }
 
+    /// The person's switch in Settings: off ends it at once, and on shows what is under way, also when they had taken the activity away.
+    public func turn(on: Bool) {
+        guard on != isOn else { return }
+        isOn = on
+        guard on else { return end() }
+        dismissed = false
+        start()
+    }
+
     /// The person stops Fleet from this app: the silence that follows is its end. It lapses after half a minute, so a stop that never happens does not make the next lost connection an end.
     public func expectStop() { stopAskedUntil = now().addingTimeInterval(30) }
 
@@ -140,12 +154,22 @@ import Foundation
     }
 
     private func start() {
-        guard let wanted, shown == nil, windowOnScreen, dismissed == false else { return }
+        guard let wanted, shown == nil, isOn, isAllowed, windowOnScreen, dismissed == false else { return }
         switch system.start(wanted) {
         case .started: shown = wanted.content
         case .needsWindow: break
+        case .notAllowed: allow(false)
         case .refused(let reason): log("the Fleet activity did not start: \(reason)")
         }
+    }
+
+    /// Said in the log once, when it stops being allowed. Allowed again, it shows what is under way: the system may have told its end as a dismissal.
+    private func allow(_ allowed: Bool) {
+        guard allowed != isAllowed else { return }
+        isAllowed = allowed
+        guard allowed else { return log("the Fleet activity is not shown: macOS does not allow Carrier's Live Activities") }
+        dismissed = false
+        start()
     }
 
     private func end() {

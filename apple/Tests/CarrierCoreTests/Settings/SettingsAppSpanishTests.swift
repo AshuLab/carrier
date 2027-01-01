@@ -34,13 +34,23 @@ private let l = spanish.locale
 }
 
 @Test func theNotificationsPageSaysTheSameEnglishAsBefore() {
-    let page = notificationsPage(bundle: english.bundle, locale: english.locale)
+    let page = notificationsPage(offersFleetActivity: true, bundle: english.bundle, locale: english.locale)
     #expect(page.needsAttention == PageRowText(title: "Needs attention", detail: "An epic stopped and waits for you"))
     #expect(page.chatNeedsAttention == PageRowText(title: "Needs attention", detail: "A session, or one it started, waits for an approval or an answer") && page.chatNeedsAttentionLabel == "Chat needs attention")
     #expect(page.chatFailed == PageRowText(title: "Failed", detail: "A session could not start, or its turn ended in an error") && page.chatFailedLabel == "Chat failed")
     #expect(page.dock.detail == "The number on the Dock icon: epics that need you or are ready for test, and sessions waiting for you")
     #expect(page.quiet.detail == "No banners or sounds. Notifications still reach Notification Center")
     #expect(page.checking == "Checking…" && page.openSystemSettings == "Open System Settings")
+}
+
+@Test func theSwitchOfTheFleetActivityIsOnThePageOnlyWhereTheSystemHasActivities() {
+    #expect(notificationsPage(offersFleetActivity: false, bundle: b, locale: l).fleetActivity == nil)
+    #expect(
+        notificationsPage(offersFleetActivity: true, bundle: b, locale: l).fleetActivity
+            == PageRowText(title: "Actividad en vivo", detail: "El paso de los epics en marcha, en la Dynamic Island o en la barra de menús"))
+    #expect(
+        notificationsPage(offersFleetActivity: true, bundle: english.bundle, locale: english.locale).fleetActivity
+            == PageRowText(title: "Live Activity", detail: "The step of the epics under way, in the Dynamic Island or the menu bar"))
 }
 
 @Test func thePermissionAndTheReminderAreSaidInSpanish() {

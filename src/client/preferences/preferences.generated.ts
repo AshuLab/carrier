@@ -61,6 +61,7 @@ export interface Preferences {
   "notify.needsYou": boolean;
   "notify.readyForTest": boolean;
   "notify.problem": boolean;
+  "notify.fleetActivity": boolean;
   "notify.chatNeedsAttention": boolean;
   "notify.chatDone": boolean;
   "notify.chatFailed": boolean;
@@ -369,6 +370,7 @@ export const preferenceDefaults = {
   "notify.needsYou": true,
   "notify.readyForTest": true,
   "notify.problem": true,
+  "notify.fleetActivity": true,
   "notify.chatNeedsAttention": true,
   "notify.chatDone": true,
   "notify.chatFailed": true,
@@ -631,6 +633,7 @@ export const preferenceShapes = {
   "notify.needsYou": "boolean",
   "notify.readyForTest": "boolean",
   "notify.problem": "boolean",
+  "notify.fleetActivity": "boolean",
   "notify.chatNeedsAttention": "boolean",
   "notify.chatDone": "boolean",
   "notify.chatFailed": "boolean",
@@ -943,6 +946,7 @@ export const preferencePages = {
   "notify.needsYou": 'notifications',
   "notify.readyForTest": 'notifications',
   "notify.problem": 'notifications',
+  "notify.fleetActivity": 'notifications',
   "notify.chatNeedsAttention": 'notifications',
   "notify.chatDone": 'notifications',
   "notify.chatFailed": 'notifications',

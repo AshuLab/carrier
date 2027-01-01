@@ -98,7 +98,7 @@ public func epicMenu(_ snapshot: PanelSnapshot, showEpics: Bool, bundle: Bundle?
 
 private func roundBadge(_ epic: PanelEpic) -> String? { epic.round.map { "\($0)/\(epic.maxReviews)" } }
 
-private func slicesBadge(_ slices: PanelEpic.Slices?) -> String? {
+func slicesBadge(_ slices: PanelEpic.Slices?) -> String? {
     guard let slices, slices.total > 0 else { return nil }
     return "\(slices.done)/\(slices.total)"
 }

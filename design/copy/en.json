@@ -1912,6 +1912,8 @@
   "epicsTimelineThenLead": "If it approves, it is ready for test. If it asks for changes, the builder fixes them and it looks again.",
   "epicsTimelineThenMerged": "You merge it on GitHub once you have tested it.",
   "epicsTimelineThenResume": "It goes on when you resume it.",
+  "fleetActivityBuildSlices": "Build {done, number}/{total, number}",
+  "fleetActivityFinal": "Final",
   "epicsAnswerTitle": "{stage, select, triage {Triage needs your answer} review {The reviewer needs your answer} lead {The lead reviewer needs your answer} other {The builder needs your answer}}",
   "epicsAnswerStopped": "{stage, select, triage {It stopped during triage} refine {It stopped while refining} review {It stopped during the review} fix {It stopped during the fixes} lead {It stopped during the final review} other {It stopped during the build}}",
   "epicsAnswerAsks": "{stage, select, triage {Triage asks · choose one or write} review {The reviewer asks · choose one or write} lead {The lead reviewer asks · choose one or write} other {The builder asks · choose one or write}}",

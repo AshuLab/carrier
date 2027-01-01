@@ -10428,6 +10428,20 @@ export function epicsTimelineThenResume(locale: string): string {
   }
 }
 
+export function fleetActivityBuildSlices(locale: string, args: { done: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Build " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
+    case 'es': return "Construcción " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
+  }
+}
+
+export function fleetActivityFinal(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Final";
+    case 'es': return "Final";
+  }
+}
+
 export function epicsAnswerTitle(locale: string, args: { stage: 'triage' | 'review' | 'lead' | 'other' }): string {
   switch (languageOf(locale)) {
     case 'en': return ({ "triage": "Triage needs your answer", "review": "The reviewer needs your answer", "lead": "The lead reviewer needs your answer", "other": "The builder needs your answer" })[args.stage];

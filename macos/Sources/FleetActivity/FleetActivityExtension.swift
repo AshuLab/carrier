@@ -1,4 +1,5 @@
 import CarrierCore
+import CarrierUI
 import SwiftUI
 import WidgetKit
 
@@ -14,16 +15,33 @@ struct FleetActivityExtension: WidgetBundle {
 struct FleetActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FleetActivityAttributes.self) { context in
-            Text(context.state.step)
+            let epic = context.state.lead
+            VStack(spacing: Tokens.Space.s8) {
+                HStack {
+                    FleetActivityPlace(epic)
+                    Spacer()
+                    FleetActivityStep(epic, stale: context.isStale)
+                }
+                .padding(.horizontal, Tokens.Space.s20).padding(.top, Tokens.Space.s14)
+                FleetActivityWords(epic)
+            }
+            .activityBackgroundTint(.black)
         } dynamicIsland: { context in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.bottom) { Text(context.state.step) }
+            let epic = context.state.lead
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    FleetActivityPlace(epic).padding(.leading, Tokens.Space.s20).padding(.top, Tokens.Space.s3)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    FleetActivityStep(epic, stale: context.isStale).padding(.trailing, Tokens.Space.s20).padding(.top, Tokens.Space.s3)
+                }
+                DynamicIslandExpandedRegion(.bottom) { FleetActivityWords(epic) }
             } compactLeading: {
-                EmptyView()
+                FleetActivityMark()
             } compactTrailing: {
-                Text(context.state.step)
+                FleetActivityStep(epic, stale: context.isStale)
             } minimal: {
-                Text(context.state.step)
+                FleetActivityNarrow(epic, stale: context.isStale)
             }
         }
     }

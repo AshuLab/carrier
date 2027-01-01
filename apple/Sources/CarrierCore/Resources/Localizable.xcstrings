@@ -40030,6 +40030,40 @@
         }
       }
     },
+    "fleetActivityBuildSlices %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build %1$lld/%2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Construcción %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "fleetActivityFinal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final"
+          }
+        }
+      }
+    },
     "fleetControlFailed": {
       "extractionState": "manual",
       "localizations": {

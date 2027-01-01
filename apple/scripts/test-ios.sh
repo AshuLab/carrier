@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds and tests the Apple package for the iOS simulator, and builds the iPhone app (ios/) when it exists. Run it before a change touching apple/ or ios/ lands.
-# It is the only iOS check: GitHub's macos runners have no Xcode 27 yet, and the package declares iOS 27, so a workflow could only test an older iOS than the one that ships.
+# It is the only iOS check: there is no iOS workflow yet.
 # Picks the newest installed iOS simulator runtime that has an iPhone and uses the device by its UDID, never by a name. Fails if that runtime is older than iOS 27.
 # Runs from anywhere in the clone. Needs Xcode 27 and its iOS 27 simulator runtime. Exits non-zero on the first failure; the derived data it creates is deleted on exit.
 # Known limit: the app's scheme is the first one `xcodebuild -list` shows for the first project in ios/; upgrade to a named scheme when ios/ has more than one.

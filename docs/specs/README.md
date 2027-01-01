@@ -89,6 +89,7 @@ Specs of one area that build on each other are listed oldest first.
 - [agent-output-quiet-log](agent-output-quiet-log.md): the Agent output tab reads as one quiet, ordered log. Implemented (v0.1.0).
 - [file-diff-in-files-changed](file-diff-in-files-changed.md): a changed file opens to the edited fragment. Implemented (v0.1.0); its tab was removed by fleet-timeline-and-answers.
 - [fleet-timeline-and-answers](fleet-timeline-and-answers.md): each epic is one timeline, and a stopped epic is answered from the app. Implemented (unreleased).
+- [fleet-live-activity](fleet-live-activity.md): the step of this Mac's epics in the Dynamic Island and the menu bar. Spec.
 
 ## macOS app: sessions
 

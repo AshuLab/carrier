@@ -5,8 +5,10 @@ import Foundation
 /// the first icon. Look in `Contents/Resources` first; `Bundle.module` stays the answer for `swift run` and the tests.
 let carrierResources: Bundle = {
     let main = Bundle.main
-    // an extension (`Carrier.app/PlugIns/Share.appex`) carries no copy: it reads the app's
-    let folder = main.bundleURL.pathExtension == "appex" ? main.bundleURL.deletingLastPathComponent().deletingLastPathComponent() : main.resourceURL
-    if let url = folder?.appendingPathComponent("Apple_CarrierCore.bundle"), let bundle = Bundle(url: url) { return bundle }
+    // the Mac's extension (`Contents/PlugIns/FleetActivity.appex`) has a copy of its own, with the words only; the iPhone's (`Carrier.app/PlugIns/Share.appex`) has none and reads the app's
+    let app = main.bundleURL.pathExtension == "appex" ? main.bundleURL.deletingLastPathComponent().deletingLastPathComponent() : nil
+    for folder in [main.resourceURL, app].compactMap({ $0 }) {
+        if let bundle = Bundle(url: folder.appendingPathComponent("Apple_CarrierCore.bundle")) { return bundle }
+    }
     return Bundle.module
 }()

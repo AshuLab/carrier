@@ -169,6 +169,7 @@ export const chatTurns = sqliteTable(
     noCommit: integer({ mode: 'boolean' }), // set when there was nothing to take a snapshot of: not a repository, or one with no commit
     leftOut: text({ mode: 'json' }).$type<string[]>(), // the untracked files over the size cap its snapshot does not have
     providerTurnId: text(), // the provider's own id of it, what a fork is cut at; null when it gave none
+    isPersonAway: integer({ mode: 'boolean' }).notNull().default(false), // the session's own at its end, which a fork of it starts with
   },
   (table) => [index('chat_turns_session').on(table.sessionId)],
 );

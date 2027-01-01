@@ -1138,8 +1138,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
     if (event.kind === 'turn_end') {
       const startedAt = live.turn?.startedAt ?? clock.now();
-      const { harness, agent, folder, parentSessionId } = row(sessionId);
-      const turn = db.insert(chatTurns).values({ sessionId, startedAt, harness, agent, nativeId: live.conversation.nativeId ?? null, model: event.model ?? null, outcome: event.outcome, durationMs: clock.now() - startedAt, toolCalls: live.turn?.toolCalls ?? 0, usage: event.usage ?? null, endEventId: eventId, providerTurnId: event.providerTurnId ?? null }).returning({ id: chatTurns.id }).get();
+      const { harness, agent, folder, parentSessionId, isPersonAway } = row(sessionId);
+      const turn = db.insert(chatTurns).values({ sessionId, startedAt, harness, agent, nativeId: live.conversation.nativeId ?? null, model: event.model ?? null, outcome: event.outcome, durationMs: clock.now() - startedAt, toolCalls: live.turn?.toolCalls ?? 0, usage: event.usage ?? null, endEventId: eventId, providerTurnId: event.providerTurnId ?? null, isPersonAway }).returning({ id: chatTurns.id }).get();
       const waits = event.providerTurnId !== undefined && parentSessionId === null && inRepository(folder); // its mark is the snapshot's to give
       if (event.outcome === 'ok') keepSnapshot(sessionId, folder, turn.id, waits ? eventId : undefined);
       const ran = live.turn;
@@ -2899,7 +2899,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...(source.agent === chosen.name ? currentOptions(source.options ?? {}) : keptAccess(source.options ?? {})) },
             plan,
             forkedFromSessionId: sessionId,
-            isPersonAway: true, // the turn it starts from may be of when they were away: its first message says where they are
+            isPersonAway: turn.isPersonAway,
             forkedAtEventId: eventId,
             forkPending: { nativeId: turn.nativeId, turnId: turn.providerTurnId! },
             state: 'preparing',

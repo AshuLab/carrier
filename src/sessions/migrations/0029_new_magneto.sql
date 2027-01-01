@@ -1,1 +1,0 @@
-ALTER TABLE `sessions` ADD `isPersonAway` integer DEFAULT false NOT NULL;

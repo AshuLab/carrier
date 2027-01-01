@@ -234,7 +234,7 @@ The apps send nothing, so an older one works too.
 - Through an SSH tunnel, or from the host's own Tailscale address, nobody can tell the device: `sent_from` says that it is another one and that Carrier does not know which.
 - A device Tailscale did not name has only an address, which says nothing to an agent: it counts as one Carrier does not know.
 - A new session keeps the device with its plan until its message is sent; a retry takes the device it is retried from.
-- A fork can start from a turn of when the person was away, so its first message always says where they are, also from the host.
+- Each turn keeps where the person was when it ended, and a fork starts with that of its turn: from the host, its first message says that they are back only when they were away then.
 - The name is the machine's in Tailscale; to change it, rename the machine there.
 
 These count as being at the host, because nothing tells them apart from it:

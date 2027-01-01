@@ -4633,13 +4633,22 @@ describe('forking a session', () => {
   const noticesIn = (s: Forking, sessionId: string) => eventsOf(s, sessionId).filter((e) => e.kind === 'notice').map(({ code, params }) => ({ code, params }));
   const added = (s: Forking) => s.git.calls.filter(({ args }) => args[0] === 'worktree' && args[1] === 'add');
 
-  test('the first message of a fork says where the person is, though the source was told later that they are back', async () => {
+  test('a fork knows where the person was at its turn: it says that they are back only after one of when they were away', async () => {
     const s = forking();
-    const source = await sourceOf(s);
-    const id = await fork(s, source.id, source.ends[0]!);
-    await say(s, id, 'on the fork', 'turn-c');
-    await say(s, id, 'and on', 'turn-d');
-    expect(s.claude.conversations.at(-1)!.sent).toEqual([expect.stringMatching(/^<carrier-context kind="device">[^]*The person is now at [^]*\n\non the fork$/), 'and on']);
+    const { session } = await s.sessions.open({ agent: 'claude', folder: work });
+    const ends: number[] = [];
+    for (const [text, device] of [['home'], ['away', { event: 'device' as const, name: 'macbook', os: 'macOS' }], ['back']] as const) {
+      await s.sessions.send({ sessionId: session.id, text, device });
+      s.claude.conversations[0]!.emit({ kind: 'turn_end', outcome: 'ok', providerTurnId: text });
+      await tick();
+      ends.push(eventsOf(s, session.id).filter((e) => e.kind === 'turn_end').at(-1)!.id);
+    }
+    const first: string[] = [];
+    for (const end of ends) {
+      await say(s, await fork(s, session.id, end), 'go', undefined);
+      first.push(s.claude.conversations.at(-1)!.sent[0]!);
+    }
+    expect(first).toEqual(['go', expect.stringMatching(/The person is now at [^]*\n\ngo$/), 'go']);
   });
 
   test('a fork of a session with no title is not titled "Fork: " and its notice does not quote an empty title', async () => {

@@ -52,7 +52,7 @@ extension CallController {
         let reach = Array(reachable(from: SessionKey(host: mac.id, id: last?.id ?? "")).prefix(last == nil ? 20 : 19))
         var options = ["permissionMode": "auto", "effort": "low"]
         options["model"] = brain
-        var plan = SessionPlan(agent: agent.name, workspace: .scratch, options: options, text: "Greet me in one short sentence, without using tools.")
+        var plan = SessionPlan(agent: agent.name, workspace: .scratch, options: options, text: "")
         plan.references = reach + (last.map { [.session($0.id, token: "@" + ($0.title ?? Copy.callsOperator()))] } ?? [])
         plan.call = CallPlan(language: language.rawValue, before: last?.id)
         let id = try await mac.client.open(plan: plan)

@@ -64,7 +64,9 @@ export async function startGateway({ address, token, serverId, version, sockets,
   const join = (client: WebSocket, upstream: Socket, caller: Caller, service: ServiceName) => {
     upstreams.add(upstream);
     // before anything of the client's, so no client can say that it is another device
-    if (service === 'sessions') upstream.write(`${JSON.stringify({ event: 'device', name: caller.device?.name ?? null, os: caller.device?.os ?? null } satisfies ConnectedDevice)}\n`);
+    // a device Tailscale said nothing about is named by its address, which means nothing to an agent
+    const name = caller.device === undefined || caller.device.name === caller.device.address ? null : caller.device.name;
+    if (service === 'sessions') upstream.write(`${JSON.stringify({ event: 'device', name, os: caller.device?.os ?? null } satisfies ConnectedDevice)}\n`);
     const left = connected?.(caller.device);
     const end = joinService(client, upstream, {
       heartbeatMs,

@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - What Carrier tells an agent beside your words (another session wrote this, a session you started ended, you talked over the call) now has one form, which the agent cannot take for something you wrote.
-  The history of a call no longer shows those notes as if you had said them.
+  The history of a call no longer shows those notes, nor the order to greet you, as if you had said them.
 
 ### Fixed
 

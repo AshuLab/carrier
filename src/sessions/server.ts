@@ -317,7 +317,7 @@ export type ChatControls = {
   /** Answers at once with the session, `preparing`; the steps run in the background. */
   openPlan(args: Omit<OpenPlan, 'id' | 'cmd'> & { device?: ConnectedDevice }): Promise<unknown>;
   /** Repeats the steps of a failed preparation that did not finish; answers the session, `preparing` again. */
-  retryPreparation(args: Args<'retryPreparation'>): Promise<unknown>;
+  retryPreparation(args: Args<'retryPreparation'> & { device?: ConnectedDevice }): Promise<unknown>;
   /** Stops the running step and deletes the session; answers the plan, for the draft to take back. */
   cancelPreparation(args: Args<'cancelPreparation'>): Promise<unknown>;
   resume(args: Args<'resume'>): Promise<unknown>;
@@ -501,7 +501,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
     case 'open':
       return 'plan' in request ? controls.openPlan({ plan: request.plan, device }) : controls.open({ agent: request.agent, folder: request.folder, options: request.options, worktree: request.worktree });
     case 'retryPreparation':
-      return controls.retryPreparation({ sessionId: request.sessionId });
+      return controls.retryPreparation({ sessionId: request.sessionId, device });
     case 'cancelPreparation':
       return controls.cancelPreparation({ sessionId: request.sessionId });
     case 'resume':

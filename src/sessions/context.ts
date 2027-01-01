@@ -70,7 +70,7 @@ function linesOf(context: Context): string[] {
         `speak: ${new Intl.DisplayNames('en', { type: 'language' }).of(context.language)}`,
         ...(context.sessions.length === 0 ? ['sessions: none'] : ['sessions:', ...context.sessions.map((session) => `- ${named(session)}`)]),
         ...(context.before === undefined ? [] : [`call_before: id ${context.before}`]),
-        `A voice call starts.${context.sessions.length === 0 ? '' : ' The sessions are the person\'s, the most recent first: session_list says how each one is.'}${context.before === undefined ? '' : ' Read the call before only if they speak of something from it.'}`,
+        `A voice call starts: greet the person now in one short sentence, without using tools.${context.sessions.length === 0 ? '' : ' The sessions are the person\'s, the most recent first: session_list says how each one is.'}${context.before === undefined ? '' : ' Read the call before only if they speak of something from it.'}`,
       ];
   }
 }

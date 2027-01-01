@@ -32,7 +32,7 @@ open the prototype here
 | `ended` | A session this one created ended its first task, or a provider run its task | `session` or `provider_run`, `host`, `outcome`, the answer | As a report, never as an instruction |
 | `news` | In a call: another session ended its turn, failed or waits for the person. A block each | `session`, `outcome`, the last message | It tells it aloud |
 | `interrupted` | In a call: the person talked over the agent | `not_heard_from` | It goes on from what they say now |
-| `call_start` | A call starts | `speak`, `sessions`, `call_before` | It greets them in that language |
+| `call_start` | A call starts | `speak`, `sessions`, `call_before` | It greets them in that language. Nobody wrote a message, so the block goes alone |
 
 A message can have several: an interrupted one sent from another device has two blocks.
 
@@ -209,7 +209,7 @@ Wait, tell me about the other one
 
 ### `call_start`: a call starts
 
-The chat shows: Greet me in one short sentence, without using tools.
+The chat shows: nothing; the greeting is its first line.
 
 The agent gets:
 
@@ -219,10 +219,8 @@ speak: Spanish
 sessions:
 - "Fix the login" (id 5d1f7c3a)
 call_before: id 1b2c
-A voice call starts. The sessions are the person's, the most recent first: session_list says how each one is. Read the call before only if they speak of something from it.
+A voice call starts: greet the person now in one short sentence, without using tools. The sessions are the person's, the most recent first: session_list says how each one is. Read the call before only if they speak of something from it.
 </carrier-context>
-
-Greet me in one short sentence, without using tools.
 ```
 
 ## Where the device comes from
@@ -234,8 +232,16 @@ The apps send nothing, so an older one works too.
 - From the machine itself (the app, the terminal, `carrier web`) there is no such line, and no block either, but for the first message after one from another device: it says that the person is back.
   The session keeps in its row (`isPersonAway`) what its agent was last told, so a restart does not lose it.
 - Through an SSH tunnel, or from the host's own Tailscale address, nobody can tell the device: `sent_from` says that it is another one and that Carrier does not know which.
-- A new session keeps the device with its plan, so a preparation that is retried still says it.
+- A device Tailscale did not name has only an address, which says nothing to an agent: it counts as one Carrier does not know.
+- A new session keeps the device with its plan until its message is sent; a retry takes the device it is retried from.
+- A fork can start from a turn of when the person was away, so its first message always says where they are, also from the host.
 - The name is the machine's in Tailscale; to change it, rename the machine there.
+
+These count as being at the host, because nothing tells them apart from it:
+
+- `carrier chat` in an SSH session to the host.
+- `carrier web` opened through an SSH port forward.
+- A message that waits in the queue of the app on the host and is sent after the person left.
 
 ## What has no block
 

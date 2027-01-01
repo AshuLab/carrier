@@ -192,6 +192,12 @@ test('the sessions service is told which device connects before anything of the 
   unknown.client.send('{"id":1}');
   await unknown.next();
   expect(devices.at(-1)).toEqual({ event: 'device', name: null, os: null });
+  const unnamed = open((await gateway(undefined, undefined, { device: async () => ({ ...phone, name: phone.address, os: null }) })).port, '/sessions');
+  await unnamed.opened;
+  await unnamed.next();
+  unnamed.client.send('{"id":1}');
+  await unnamed.next();
+  expect(devices.at(-1)).toEqual({ event: 'device', name: null, os: null }); // its address says nothing
 });
 
 test('a service that is not running is a 503', async () => {

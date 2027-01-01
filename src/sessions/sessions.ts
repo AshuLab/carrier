@@ -1687,8 +1687,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       live.awaitingAnswer = true;
       const creator = creatorOf(sessionId);
       live.turn = openTurn(creator === undefined);
-      // a retry sends the same message again, which the conversation already shows
-      if (db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'user'))).limit(1).get() === undefined) store(sessionId, { kind: 'user', text: plan.text, ...(plan.references !== undefined && { references: plan.references }), ...(creator !== undefined && { from: { sessionId: creator.sessionId, title: creator.title, ...('serverId' in creator && { serverId: creator.serverId }) } }) });
+      // a call starts with no message, and a retry sends the same one again, which the conversation already shows
+      if (plan.text !== '' && db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'user'))).limit(1).get() === undefined) store(sessionId, { kind: 'user', text: plan.text, ...(plan.references !== undefined && { references: plan.references }), ...(creator !== undefined && { from: { sessionId: creator.sessionId, title: creator.title, ...('serverId' in creator && { serverId: creator.serverId }) } }) });
       try {
         const worded = wordsFor(plan.text, plan.references ?? [], titleNow);
         const context = creator !== undefined ? contextOf(creator) : plan.call !== undefined ? callStart(plan.call, plan.references ?? []) : whereIs(sessionId, plan.device);
@@ -2852,7 +2852,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const plan = { ...asked, text: claimAttachments(asked.text, id) };
       const created = db
         .insert(sessions)
-        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, scratch: plan.workspace.kind === scratchKind && plan.call === undefined, call: plan.call !== undefined, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
+        .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, scratch: plan.workspace.kind === scratchKind && plan.call === undefined, call: plan.call !== undefined, plan, title: titleOf(plan.text) || null, titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now, reaches: sessionIdsIn(plan.references ?? []), ...creator })
         .returning()
         .get();
       rowChanged(created.id);
@@ -2899,7 +2899,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             options: { ...(chosen.model && { model: chosen.model }), ...chosen.options, ...(source.agent === chosen.name ? currentOptions(source.options ?? {}) : keptAccess(source.options ?? {})) },
             plan,
             forkedFromSessionId: sessionId,
-            isPersonAway: source.isPersonAway,
+            isPersonAway: true, // the turn it starts from may be of when they were away: its first message says where they are
             forkedAtEventId: eventId,
             forkPending: { nativeId: turn.nativeId, turnId: turn.providerTurnId! },
             state: 'preparing',
@@ -2921,12 +2921,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     },
 
     /** Repeats the steps of a failed preparation that did not finish; what was made (the worktree, the checkout) is reused. */
-    async retryPreparation({ sessionId }: { sessionId: string }) {
+    async retryPreparation({ sessionId, device }: { sessionId: string; device?: ConnectedDevice }) {
       const current = row(sessionId);
       if (current.state === 'preparing') throw new ChatRefused('session.retry.preparing', 'This session is still being prepared, so there is nothing to try again');
       if (current.plan === null || preparing.has(sessionId)) throw new ChatRefused('session.retry.notFailed', 'This session is not in a failed preparation, so there is nothing to try again');
       if (deleting.has(sessionId)) throw new ChatRefused('session.deleting', 'This session is being deleted');
       const { plan } = current;
+      let kept: Plan | ForkPlan = plan;
       let start: () => void;
       if ('fork' in plan) {
         const chosen = listed().find((candidate) => candidate.name === current.agent);
@@ -2934,10 +2935,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         const launch = launchOf(chosen);
         start = () => beginFork(sessionId, launch, plan);
       } else {
-        const target = targetOf(plan, sessionId);
-        start = () => begin(sessionId, target, plan);
+        const { device: _before, ...asked } = plan;
+        const again: Plan = { ...asked, ...(device !== undefined && { device }) }; // the person may retry it from another place
+        kept = again;
+        const target = targetOf(again, sessionId);
+        start = () => begin(sessionId, target, again);
       }
-      const updated = db.update(sessions).set({ state: 'preparing', lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).returning().get();
+      const updated = db.update(sessions).set({ plan: kept, state: 'preparing', lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).returning().get();
       rowChanged(sessionId);
       start();
       return { session: summary(updated) };

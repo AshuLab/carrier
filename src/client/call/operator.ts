@@ -80,7 +80,7 @@ export async function dial({ connection, sessions }: CallHost, { agent, model: w
       workspace: { kind: 'scratch' },
       agent,
       options: chooseAll(options, { permissionMode: 'auto', effort: 'low', ...(model !== undefined && { model }) }),
-      text: 'Greet me in one short sentence, without using tools.',
+      text: '',
       references,
       call: { language, ...(last !== undefined && { before: last.id }) },
     },

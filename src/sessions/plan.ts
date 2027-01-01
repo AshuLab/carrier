@@ -27,13 +27,14 @@ export const plan = z
     workspace,
     agent: z.string().min(1).optional(),
     options: z.record(z.string(), z.string()).optional(),
-    text: z.string().min(1),
+    text: z.string(),
     references: references.optional(),
     // the session of a voice call, which is told to speak and not to write: in which language, and the call before it. The sessions it may reach are its `references`
     call: z.strictObject({ language: z.string().regex(/^[a-z]{2}$/), before: z.string().min(1).max(100).optional() }).optional(),
     branch: branch.optional(),
     worktree: z.strictObject({ name: z.string().max(1000).optional(), startFrom: z.enum(['remote', 'local']).optional() }).optional(),
   })
+  .refine((p) => p.text !== '' || p.call !== undefined) // a call starts with nobody's words
   .refine((p) => (p.workspace.kind !== newProjectKind && p.workspace.kind !== scratchKind) || (p.branch === undefined && p.worktree === undefined)); // a new project has no commits, and a scratch folder no git
 
 /** A plan as the client sent it. */

@@ -67,6 +67,7 @@ test('a call: its session is in no list, what is said goes to its agent, and tal
   const { sessions, sessionId, operator, voice, calls, answers } = await calling();
   expect(operator.sent[0]).toContain(`(id ${sessionId})`);
   expect(operator.sent[0]).toContain('speak: Spanish');
+  expect(operator.sent[0]).toMatch(/<\/carrier-context>$/); // no words of the person, who said nothing yet
   expect([sessions.state().sessions.map(({ id }) => id), sessions.state().calls.map(({ id }) => id)]).toEqual([[sessionId], [calls.sessionId()]]);
 
   voice.ears().began();

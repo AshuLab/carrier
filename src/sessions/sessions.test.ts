@@ -2296,14 +2296,15 @@ describe('a scratch session', () => {
     const { session: other } = await s.sessions.openPlan({ plan: planFor({ text: 'Fix the login' }) });
     const { session: last } = await s.sessions.openPlan({ plan: scratchPlan({ call: { language: 'es' } }) });
     const references = [other.id, last.id].map((sessionId) => ({ kind: 'session' as const, token: `@${sessionId}`, sessionId }));
-    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ call: { language: 'es', before: last.id }, references, text: 'Greet me' }) });
-    await vi.waitFor(() => expect(s.claude.conversations.flatMap(({ sent }) => sent).filter((text) => text.endsWith('Greet me'))).toHaveLength(1));
-    const call = s.claude.conversations.find(({ sent }) => sent[0]?.endsWith('Greet me'))!;
-    expect(call.sent[0]).toBe(`<carrier-context kind="call_start">\nspeak: Spanish\nsessions:\n- "Fix the login" (id ${other.id})\ncall_before: id ${last.id}\nA voice call starts. The sessions are the person's, the most recent first: session_list says how each one is. Read the call before only if they speak of something from it.\n</carrier-context>\n\nGreet me`);
+    const { session } = await s.sessions.openPlan({ plan: scratchPlan({ call: { language: 'es', before: last.id }, references, text: '' }) });
+    const called = () => s.claude.conversations.find(({ sent }) => sent[0]?.includes('call_before'));
+    await vi.waitFor(() => expect(called()).toBeDefined());
+    const call = called()!;
+    expect(call.sent[0]).toBe(`<carrier-context kind="call_start">\nspeak: Spanish\nsessions:\n- "Fix the login" (id ${other.id})\ncall_before: id ${last.id}\nA voice call starts: greet the person now in one short sentence, without using tools. The sessions are the person's, the most recent first: session_list says how each one is. Read the call before only if they speak of something from it.\n</carrier-context>`);
     call.emit({ kind: 'turn_end', outcome: 'ok' });
     await s.sessions.send({ sessionId: session.id, text: 'wait', unheard: 'It is done.' });
     expect(call.sent[1]).toBe('<carrier-context kind="interrupted">\nnot_heard_from: "It is done."\nThe person talked over you: they did not hear that sentence nor what came after it.\n</carrier-context>\n\nwait');
-    expect(userTexts(s, session.id)).toEqual(['Greet me', 'wait']);
+    expect(userTexts(s, session.id)).toEqual(['wait']); // nobody wrote the greeting's order
   });
 
   test('of a voice call says so in the list and opens with the instructions of a call, again when it wakes', async () => {
@@ -4631,6 +4632,15 @@ describe('forking a session', () => {
   const stepsIn = (s: Forking, sessionId: string) => eventsOf(s, sessionId).filter((e) => e.kind === 'step').map((e) => (e.step === 'action' ? `action:${e.action}:${e.status}` : `${e.step}:${e.status}`));
   const noticesIn = (s: Forking, sessionId: string) => eventsOf(s, sessionId).filter((e) => e.kind === 'notice').map(({ code, params }) => ({ code, params }));
   const added = (s: Forking) => s.git.calls.filter(({ args }) => args[0] === 'worktree' && args[1] === 'add');
+
+  test('the first message of a fork says where the person is, though the source was told later that they are back', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    const id = await fork(s, source.id, source.ends[0]!);
+    await say(s, id, 'on the fork', 'turn-c');
+    await say(s, id, 'and on', 'turn-d');
+    expect(s.claude.conversations.at(-1)!.sent).toEqual([expect.stringMatching(/^<carrier-context kind="device">[^]*The person is now at [^]*\n\non the fork$/), 'and on']);
+  });
 
   test('a fork of a session with no title is not titled "Fork: " and its notice does not quote an empty title', async () => {
     const s = forking();
@@ -7073,6 +7083,20 @@ describe('the device a message comes from', () => {
     expect(s.sessions.list({}).sessions[0]).not.toHaveProperty('isPersonAway');
   });
 
+  test('a retry says where the person is now, not where they first wrote from', async () => {
+    const s = setup();
+    s.claude.setup = (conversation) => void (conversation.reply = () => { throw new Error('pipe closed'); });
+    const { session } = await s.sessions.openPlan({ plan: planFor({ text: 'first' }), device });
+    const failed = () => vi.waitFor(() => expect(s.sessions.list({}).sessions[0]).toMatchObject({ state: 'idle', preparation: 'failed' }));
+    await failed();
+    await s.sessions.retryPreparation({ sessionId: session.id });
+    await vi.waitFor(() => expect(s.claude.conversations[1]?.sent).toEqual(['first']));
+    await failed();
+    s.claude.setup = (conversation) => void (conversation.reply = () => {});
+    await s.sessions.retryPreparation({ sessionId: session.id, device });
+    await vi.waitFor(() => expect(s.claude.conversations[2]?.sent).toEqual([`${block}first`]));
+  });
+
   /** Everything the service gives an app of its sessions. */
   const shown = (s: ReturnType<typeof setup>) => {
     const { sessions } = s.sessions.list({});
@@ -7092,7 +7116,7 @@ describe('the device a message comes from', () => {
     await vi.waitFor(() => expect(me.conversation.sent.at(-1)).toContain('kind="ended"'));
     me.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
 
-    const { session: call } = await s.sessions.openPlan({ plan: scratchPlan({ agent: 'autonomous', call: { language: 'es' } }) });
+    const { session: call } = await s.sessions.openPlan({ plan: scratchPlan({ agent: 'autonomous', text: '', call: { language: 'es' } }) });
     await vi.waitFor(() => expect(s.claude.conversations.at(-1)!.sent[0]).toContain('kind="call_start"'));
     const operator = s.claude.conversations.at(-1)!;
     operator.emit({ kind: 'turn_end', outcome: 'ok' });

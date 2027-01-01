@@ -1,6 +1,6 @@
 # 0099 - The end of a created session's first task wakes its creator once
 
-- Status: accepted; amended by [0114](0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md): a voice call is not woken this way
+- Status: accepted; amended by [0114](0114-a-voice-call-is-a-session-that-speaks-and-the-voice-stays-on-the-mac.md): a voice call is not woken this way; amended by [0129](0129-carrier-says-what-it-adds-to-a-message-in-one-tag.md): the message that wakes it says so in a block
 - Date: 2026-12-17
 
 ## Context

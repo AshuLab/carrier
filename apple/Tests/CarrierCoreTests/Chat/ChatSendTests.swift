@@ -137,6 +137,25 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     #expect(host.unheard == ["It is done.", "And then", nil])
 }
 
+@MainActor @Test func whatThePersonTalkedOverNeverGoesWithOtherWords() async {
+    let host = FakeChat()
+    let chat = model(host)
+    host.refuse["send"] = ControlError.remote(.words("no"))
+    await chat.say("yes", naming: [], unheard: "It is done.")
+    host.refuse["send"] = nil
+    chat.draft = "typed"
+    await chat.submit()
+    #expect(host.unheard == [nil])
+    host.state = .idle
+    await chat.poll()
+    await chat.say("yes, go on", naming: [])
+    #expect(host.unheard == [nil, nil])
+    // one that was on its way when they talked over the next sentence leaves it for its own words
+    host.beforeSend = { chat.unheard = ("And then", "wait") }
+    await chat.say("first", naming: [])
+    #expect(host.unheard.last == .some(nil) && chat.unheard?.sentence == "And then")
+}
+
 private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "hold on") }
 
 @MainActor @Test func aQueuedMessageTheHostRefusesComesBackToTheBoxWithTheReason() async {

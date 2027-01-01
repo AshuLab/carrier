@@ -70,8 +70,8 @@ import Observation
     public internal(set) var working = false
     /// The message typed while the agent answered: one at a time, sent when the turn ends.
     public internal(set) var queued: String? { didSet { if queued != oldValue { keepUnsent() } } }
-    /// In a voice call, the sentence the person talked over: it goes with the next message the host takes, so one that waits in the queue keeps it.
-    @ObservationIgnored var unheard: String?
+    /// In a voice call, the sentence the person talked over and what they said then: it goes only with those words, also when they wait in the queue.
+    @ObservationIgnored var unheard: (sentence: String, said: String)?
     /// The files dropped on the box, which go with the next message; kept like the draft.
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
     /// Sends the files of the box to the session's host as they are dropped.

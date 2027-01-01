@@ -3,7 +3,7 @@ import Foundation
 /// One connection to a service, kept between requests: what the app asks again and again (a list, a conversation's events, the hello's capabilities) goes
 /// through it, so a poll opens no connection and a hello is read once.
 /// It is opened when there is none, when the service went away, or when the address is another one (the person changed server), and a request that finds it
-/// closed is made once more on a new one, since the service may have been replaced since the last request. An error reply is the caller's and the connection stays;
+/// closed is made once more on a new one, since the service may have been replaced since the last request. An error reply, or one that does not decode, is the caller's and the connection stays;
 /// any other failure drops it, except the first timeout of a remote connection: a slow path is not a dead one, so it is probed, and dropped when a later request times out too with no answer in between.
 actor KeptConnection {
     private var current: (address: ServiceAddress, connection: ServiceConnection)?
@@ -25,9 +25,12 @@ actor KeptConnection {
                 return value
             } catch {
                 if error is CancellationError { throw error }
-                if case ControlError.remote = error {
+                switch error {
+                // a reply that does not decode came whole: a new connection would get the same one
+                case ControlError.remote, ControlError.badLine:
                     answered(connection)
                     throw error
+                default: break
                 }
                 if case ControlError.timeout = error, address.isLocal == false {
                     guard let slow, slow.connection === connection else {

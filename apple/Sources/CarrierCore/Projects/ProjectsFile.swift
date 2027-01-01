@@ -183,7 +183,9 @@ public func isSameFolder(_ a: String, _ b: String) -> Bool { normalizedFolder(a)
 
 /// A folder written one way whatever it was written as: `~` expanded, symlinks resolved, no trailing slash.
 public func normalizedFolder(_ path: String) -> String {
-    URL(fileURLWithPath: (path as NSString).expandingTildeInPath).resolvingSymlinksInPath().path
+    let folder = URL(filePath: (path as NSString).expandingTildeInPath, directoryHint: .isDirectory)
+    // a Linux host's folder: macOS mounts /home on demand, and looking at any path in it takes about 30 ms
+    return (path.hasPrefix("/home/") ? folder : folder.resolvingSymlinksInPath()).path
 }
 
 /// The file on disk.

@@ -194,6 +194,17 @@ private func registry(folder: String = "/tmp/cc-host-connections") -> ServerRegi
     #expect(remote.accepted == 2)
 }
 
+// Dropping it made the app connect again at once, ask the same and drop it again, without end (#1941).
+@Test func aReplyThatIsNotUnderstoodKeepsTheConnection() async throws {
+    let remote = try RemoteHostServer(.serving(version: "0.27.0"))
+    defer { remote.stop() }
+    let address = ServiceAddress.webSocket(url: try #require(URL(string: "\(remote.url)/sessions")), token: "")
+    let kept = KeptConnection()
+    await #expect(throws: ControlError.badLine) { try await kept.perform(address) { _ in throw ControlError.badLine } }
+    try await kept.perform(address) { _ in }
+    #expect(remote.accepted == 1)
+}
+
 // Two hosts at once, each answering its own.
 
 @MainActor @Test func twoHostsAreConnectedAtOnceAndEachAnswersItsOwnSessions() async throws {

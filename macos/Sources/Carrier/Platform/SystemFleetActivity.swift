@@ -8,15 +8,25 @@ import Foundation
     private typealias Live = Activity<FleetActivityAttributes>
 
     var onLoss: @MainActor (FleetActivityLoss) -> Void = { _ in }
+    var onAllowance: @MainActor (Bool) -> Void = { _ in }
+    private let authorization = ActivityAuthorizationInfo()
     private var live: Live?
     private var watch: Task<Void, Never>?
     private var last: Task<Void, Never>?
+
+    init() {
+        let updates = authorization.activityEnablementUpdates
+        Task { [weak self] in
+            for await allowed in updates { self?.onAllowance(allowed) }
+        }
+    }
 
     func endLeftovers() {
         for left in Live.activities { then { await left.end(nil, dismissalPolicy: .immediate) } }
     }
 
     func start(_ activity: FleetActivity) -> FleetActivityStart {
+        guard authorization.areActivitiesEnabled else { return .notAllowed }
         do {
             let started = try Live.request(attributes: FleetActivityAttributes(), content: content(activity))
             live = started
@@ -29,6 +39,8 @@ import Foundation
             return .started
         } catch ActivityAuthorizationError.visibility {
             return .needsWindow
+        } catch ActivityAuthorizationError.denied {
+            return .notAllowed
         } catch {
             return .refused((error as? ActivityAuthorizationError)?.failureReason ?? "\(error)")
         }

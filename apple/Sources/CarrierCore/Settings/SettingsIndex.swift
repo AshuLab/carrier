@@ -60,6 +60,11 @@ public func scratchResultIsListed(_ entry: SettingsEntry, offered: Bool) -> Bool
     offered || (entry.page == .sessions && entry.groupID == "scratch-sessions") == false
 }
 
+/// Whether a search result is listed: the row of the Fleet activity is only drawn where the system can show one (`notificationsPage`), so it is not found otherwise.
+public func fleetActivityResultIsListed(_ entry: SettingsEntry, offered: Bool) -> Bool {
+    offered || (entry.page == .notifications && entry.rowID == "live-activity") == false
+}
+
 /// Every searchable place in the language of `bundle` and `locale`, in the order of the sidebar and of each page, so a search lists its results as
 /// the pages are listed. The identifiers, the anchors and the order are the same in every language.
 public func buildSettingsIndex(of pages: [SettingsPage] = SettingsPage.allCases, bundle: Bundle? = nil, locale: Locale = .current) -> [SettingsEntry] {
@@ -148,6 +153,7 @@ struct IndexBuilder {
             return page(.notifications, "carrier", "notificationsGroupCarrier", [
                 ("needs-attention", "notificationsNeedsAttention", "notificationsNeedsAttentionDetail"), ("ready-for-test", "notificationsReady", "notificationsReadyDetail"),
                 ("a-problem", "notificationsProblem", "notificationsProblemDetail"),
+                ("live-activity", "notificationsFleetActivity", "notificationsFleetActivityDetail"),
             ]) + page(.notifications, "chat", "notificationsGroupChat", [("needs-attention", "notificationsNeedsAttention", "notificationsChatNeedsAttentionDetail"), ("done", "notificationsChatDone", "notificationsChatDoneDetail"), ("failed", "notificationsChatFailed", "notificationsChatFailedDetail")])
                 + page(.notifications, "terminal", "notificationsGroupTerminal", [("from-programs", "notificationsTerminal", "notificationsTerminalDetail")])
                 + page(.notifications, "delivery", "notificationsGroupDelivery", [

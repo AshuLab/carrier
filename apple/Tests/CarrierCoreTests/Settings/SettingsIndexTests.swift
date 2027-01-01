@@ -156,3 +156,12 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     // every other place is listed either way
     for entry in englishIndex where scratch.contains(entry) == false { #expect(scratchResultIsListed(entry, offered: false)) }
 }
+
+@Test func theSwitchOfTheFleetActivityIsSearchedForOnlyWhereTheSystemHasActivities() throws {
+    let row = try #require(found("live activity").first { $0.rowID == "live-activity" })
+    #expect(row.page == .notifications && row.groupID == "carrier")
+    #expect(found("dynamic island").contains(row) && found("actividad en vivo", spanish).contains { $0.id == row.id })
+    #expect(englishIndex.filter { fleetActivityResultIsListed($0, offered: true) == false }.isEmpty)
+    #expect(englishIndex.filter { fleetActivityResultIsListed($0, offered: false) == false } == [row])
+    #expect(phoneSettingsIndex(englishIndex).contains { $0.rowID == "live-activity" } == false, "only the Mac has it")
+}

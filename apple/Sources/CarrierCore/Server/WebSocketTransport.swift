@@ -45,7 +45,8 @@ public final class WebSocketTransport: Transport, @unchecked Sendable {
             }
         }
         let heartbeat = Task.detached { [weak self] in
-            while Task.isCancelled == false {
+            // a probe of a connection that ended returns at once: going on would spin, and hold the thread that the reader needs to close it
+            while Task.isCancelled == false, self?.isOpen == true {
                 guard let due = self?.heard.withLock({ $0 }).advanced(by: idle) else { return }
                 if ContinuousClock.now < due {
                     try? await Task.sleep(until: due, clock: .continuous)

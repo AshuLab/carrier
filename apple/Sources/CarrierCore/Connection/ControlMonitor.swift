@@ -173,7 +173,10 @@ public final class ControlMonitor {
         let pace = pollEvery?() ?? pollInterval
         guard pushes, let wake else { return wait(pace) }
         if try client.takeNotice() == false {
-            guard let heard = client.onLine(wake) else { return wait(pace) }
+            guard let heard = client.onLine(wake) else {
+                log("no descriptor to hear the engine on, it is read at the pace")
+                return wait(pace)
+            }
             defer { heard.cancel() }
             guard wait(safety()) else { return false }
             // woken by something else, or it is time: read now

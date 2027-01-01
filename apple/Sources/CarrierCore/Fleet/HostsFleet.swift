@@ -134,7 +134,7 @@ import Observation
     /// Sends `command` to its engine and reads it again; what to tell the person when it did not get there or was refused, nil when it was done.
     public func send(_ command: Command) async -> String? {
         let (address, name) = (connection.engineAddress, connection.name)
-        let failure: String? = await Task.detached {
+        let failure: String? = await apart {
             do {
                 try CarrierCore.send(command, to: address)
                 return nil
@@ -143,7 +143,7 @@ import Observation
             } catch {
                 return Copy.phoneFleetFailed(name: name)
             }
-        }.value
+        }
         connection.engine.refresh()
         return failure
     }
@@ -175,10 +175,15 @@ import Observation
         answers.finished(epic, box, piece: piece, result: result, host: connection.name)
     }
 
-    /// The engine answers when the epic has started, which may take it half a minute: it waits out of the way of the other tasks.
+    /// Waits for an engine out of the way of the other tasks: on a thread of theirs it would hold the very ones that bring the answer of a remote host.
+    private func apart<Value: Sendable>(_ work: @escaping @Sendable () -> Value) async -> Value {
+        await withCheckedContinuation { done in DispatchQueue.global().async { done.resume(returning: work()) } }
+    }
+
+    /// The engine answers when the epic has started, which may take it half a minute.
     private func ask(_ request: @escaping @Sendable (ServiceAddress) -> ResumeResult) async -> ResumeResult {
         let address = connection.engineAddress
-        let result = await withCheckedContinuation { done in DispatchQueue.global().async { done.resume(returning: request(address)) } }
+        let result = await apart { request(address) }
         connection.engine.refresh()
         return result
     }

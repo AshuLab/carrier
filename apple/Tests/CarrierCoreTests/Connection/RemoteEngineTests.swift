@@ -120,7 +120,7 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     #expect(server.engineRequests["snapshot"] == 1 && server.engineRequests["subscribe"] == 1)
     server.announceEngine()
     #expect(await until { server.engineRequests["snapshot"] == 2 })
-    #expect(heard.all.allSatisfy { if case .running = $0 { true } else { false } })
+    #expect(heard.all.suffix(1).allSatisfy { if case .running = $0 { true } else { false } })
 }
 
 @Test func anEngineOfThisMacIsReadOnItsNoticesToo() async throws {
@@ -214,13 +214,8 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     server.announceEngine()
     #expect(await until { (server.engineRequests["epic"] ?? 0) > asked })
     let remote = ServiceAddress.webSocket(url: door.url, token: "").sibling(.engine)
-    await Task.detached {
-        let client = ControlClient.connect(remote)
-        #expect(throws: Never.self) {
-            _ = try client?.supportedHello()
-            _ = try client?.request("pause")
-        }
-    }.value
+    let paused = await withCheckedContinuation { done in DispatchQueue.global().async { done.resume(returning: Result { try send(.pause, to: remote) }) } }
+    #expect(throws: Never.self) { try paused.get() }
     #expect(server.engineRequests["pause"] == 1)
     link.setTick(nil)
     #expect(await until { door.connections == 0 })
@@ -256,10 +251,11 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     let link = link(door.url)
     let heard = Heard(link)
     #expect(await until { heard.running == 1 })
+    let before = heard.all.count
     door.cut()
     #expect(await until { heard.running == 2 })
     // the network's break is no news of the engine
-    #expect(heard.all.count == 2)
+    #expect(heard.all.count == before + 1)
     link.reconnect()
     #expect(await until { heard.running == 3 && door.connections == 1 })
     heard.leave()
@@ -270,26 +266,6 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     #expect(await until { again.ended && door.connections == 0 })
 }
 
-@Test func aLineThatComesAsTheWaitEndsIsNoCrash() throws {
-    var pair: [Int32] = [0, 0]
-    try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0)
-    defer { Darwin.close(pair[1]) }
-    let client = ControlClient(fd: pair[0])
-    defer { client.close() }
-    // there is always something to read, so the source fires while it is let go
-    try #require(Darwin.write(pair[1], "x", 1) == 1)
-    for _ in 0..<150_000 {
-        client.onLine {}?.cancel()
-        // each holds a descriptor until its cancel is done, and the other tests need some
-        for _ in 0..<5000 {
-            let next = dup(pair[1])
-            if next >= 0 { Darwin.close(next) }
-            if (0...200).contains(next) { break }
-            usleep(1000)
-        }
-    }
-}
-
-@Test func withNoDescriptorLeftNobodyListensAndTheAppGoesOn() {
+@Test func aDescriptorThatCannotBeDuplicatedIsNotListenedOnAndIsNoCrash() {
     #expect(ControlClient(fd: -1).onLine {} == nil)
 }

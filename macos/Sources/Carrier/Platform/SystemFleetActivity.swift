@@ -46,10 +46,13 @@ import Foundation
         }
     }
 
-    func update(_ activity: FleetActivity) {
+    func update(_ activity: FleetActivity, opens: Bool) {
         guard let live else { return }
         let content = content(activity)
-        then { await live.update(content) }
+        let lead = activity.content.lead
+        // an alert is what opens it, and macOS 27.3 plays its own tone with each, whatever sound it is given (docs/research/mac-live-activity-spike.md#also-seen)
+        let alert = opens ? AlertConfiguration(title: "\(lead.step)", body: "\(lead.line)", sound: .default) : nil
+        then { await live.update(content, alertConfiguration: alert) }
     }
 
     func end() {

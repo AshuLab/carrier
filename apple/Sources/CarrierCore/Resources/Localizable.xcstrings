@@ -40076,6 +40076,23 @@
         }
       }
     },
+    "fleetActivityReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
     "fleetControlFailed": {
       "extractionState": "manual",
       "localizations": {

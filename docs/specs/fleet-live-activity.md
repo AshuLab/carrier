@@ -54,11 +54,13 @@ The words are the ones the epic timeline already uses, in Carrier's language.
 **What comes first**: an epic that needs the person, then one that failed, then whichever changed last.
 Needs you and Failed therefore take the closed view from the running ones.
 When an epic comes to need the person or fails, the activity opens by itself for a few seconds.
+It opens on the epic shown first, so only for that one's stop: one that comes behind another only updates it, and opens it when it is the first, if it has not yet.
 A quota stop that waits for the person's choice is Needs you; only one that goes on by itself is grey.
 
 **When it comes and goes**: it starts with the first epic under way and ends after the last; Fleet on with nothing running, or only a queue, shows nothing.
 Ready stays five minutes.
 Needs you and Failed leave an hour after the stop: the icon's dot and the notifications, which do not change, keep saying it.
+A quota stop that waited and then needs the person's choice counts its hour from that change.
 macOS lets it start only while a window of Carrier is on screen, covered by others or not.
 With the window closed or minimized, or Carrier hidden, it starts when the window is next on screen, if an epic is still under way; the icon and the notifications cover the time between.
 Once started, closing the window changes nothing; quitting Carrier, or stopping Fleet from it, ends it at once.

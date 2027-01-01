@@ -11,6 +11,10 @@ extension FleetActivityContent.Tone {
         if stale { return .fleetActivityQuiet }
         return switch self {
         case .working: Color(RGBA(hex: Tokens.Status.working.dark))
+        case .needsYou: Color(RGBA(hex: Tokens.Status.attention.dark))
+        case .failed: Color(RGBA(hex: Tokens.Status.failed.dark))
+        case .ready: Color(RGBA(hex: Tokens.Status.done.dark))
+        case .waiting: .fleetActivityQuiet
         }
     }
 }
@@ -91,7 +95,7 @@ public struct FleetActivityPlace: View {
     }
 }
 
-/// The open view under its first row: the epic and what is being done.
+/// The open view under its first row: the epic and what is being done, or why it stopped. A stop takes three lines at most, so that its button will fit under them.
 public struct FleetActivityWords: View {
     private let epic: FleetActivityContent.Epic
 
@@ -99,7 +103,7 @@ public struct FleetActivityWords: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-            Text(epic.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(2)
+            Text(epic.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(epic.titleLines)
             Text(epic.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

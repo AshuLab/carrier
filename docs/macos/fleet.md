@@ -70,8 +70,8 @@ An engine with a problem says it in the block.
 
 ## The Fleet activity
 
-On macOS 27.3 or later the step of this Mac's running epic shows as a Live Activity, in the Dynamic Island or in the menu bar of a Mac without one, while Carrier is behind other windows ([spec](../specs/fleet-live-activity.md)).
-An epic that stopped or is ready is not shown yet, and with several running it is the one that entered its step last.
+On macOS 27.3 or later the step of this Mac's epic under way shows as a Live Activity, in the Dynamic Island or in the menu bar of a Mac without one, while Carrier is behind other windows ([spec](../specs/fleet-live-activity.md)).
+With several it is one: first an epic that needs the person, then one that failed, then whichever changed last (entered its step, stopped on its quota or became ready).
 
 What it shows, in the words of the epic's timeline:
 
@@ -80,14 +80,28 @@ What it shows, in the words of the epic's timeline:
 | Triage, Refine | the step | the mark and the step's symbol | what is being done |
 | Build | the step, with the slices when there are ("Build 3/5") | the slices alone ("3/5"), or the mark and the symbol | the same |
 | Review, a fix, the final review | the step, with the review's number ("Review 2") | the mark and the step's symbol | the same |
+| An agent asks | Needs you, amber | the mark and a triangle | the question in the place of the title, and who asks it |
+| The reviewer and the builder disagree, or a quota stop that waits for the person's choice | Needs you, amber | the mark and a triangle | what happened |
+| Stopped on an error | Failed, red | the mark and an octagon | the cause and how to fix it, as the epic's page says them |
+| Ready for test | Ready, green | the mark and a seal | the pull request that waits for the test |
+| No quota, and it goes on by itself | the time it goes on, or its date when that is a day away or more, or "No quota" once that time has passed or while Fleet is paused; grey | the mark and an hourglass | no quota, and when it goes on |
 
 Open, it also has the repository and the epic's title, which is cut when it is too long for the system; closed it names neither.
+Each state has a symbol of its own, so the colour is never the only clue, whatever "Tell states apart by shape" says.
+A retry that Fleet makes by itself is still the step it retries.
+
+When an epic comes to need the person or fails, macOS opens the activity by itself for some seconds, once for each stop: not for a stop from before the app opened, nor again after a break with the engine or for other news of the same stop.
+It opens on the epic that is shown first, so a stop that comes behind another only updates it, and opens it if it comes to be the first.
+macOS opens it only with an alert, and plays its own tone with it, besides the sound of the notification: a silent one is not possible ([what was tried](../research/mac-live-activity-spike.md#also-seen)).
 
 When it is there:
 
 - It starts with the first epic under way, is told of a change only when what it shows differs, and ends after the last. A queue with nothing running shows nothing.
+- An epic that needs the person or failed leaves an hour after it stopped, also when it had stopped before the app opened, and one that is ready after five minutes; the next one under way takes its place.
+  The hour of a quota stop that waited by itself and then needs the person counts from the moment the app hears of that change, which is a stop of its own; if the app was not open, from the first stop.
+  None of this needs news from the engine or a window, and an hour that passed while the Mac slept ends when it wakes.
 - macOS lets it start only while a window of Carrier is on screen, covered by others or not. With the window closed or minimized, Carrier hidden or the screen locked, it starts when a window is next on screen; that is not an error and nothing is tried on a timer. macOS learns of a window a moment after the app opens it, so each change of the windows is looked at twice, the second time a second later. Once started it needs no window.
-- Quitting Carrier ends it at once, and so does stopping Fleet from the app, now or when its agents finish.
+- Quitting Carrier ends it at once, and so does stopping Fleet from the app, now or when its agents finish. While that stop waits for an agent at work, a silence of the engine is a break like any other.
 - When the engine falls silent for any other reason (a lost connection, `carrier restart`, an update of the app), it stays as it was for 60 seconds from the first silence, and ends only if no news came by then. An engine that is back with an epic under way goes on with the same activity, which matters with the window closed: macOS would refuse another.
 - One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
 - One the system ends (it gives an activity eight hours) is replaced by the same rule; one the person takes away stays away until the engine says that nothing is under way, also across a silence.
@@ -104,6 +118,6 @@ When it is there:
 
 ## Testing it
 
-`--fixture-live-activity` (with `--fixture`) starts the real Fleet activity over a made-up epic that goes through its steps ([README](../../macos/README.md#fixture-mode)); no other fixture starts one.
+`--fixture-live-activity` (with `--fixture`) starts the real Fleet activity over a made-up epic that goes through its steps and its stops ([README](../../macos/README.md#fixture-mode)); no other fixture starts one.
 `--fixture-no-engine-config` (with `--fixture`) starts a fixture with no `engine.json` ([README](../../macos/README.md)): the setup answers the login `diegog` and two bots, and `createEngineConfig` makes the file in the scratch home and refuses with `alreadySetUp` when it is there.
 `FleetFixtureTests` runs the wizard's requests against it; the views have no unit tests, and the smoke check covers them.

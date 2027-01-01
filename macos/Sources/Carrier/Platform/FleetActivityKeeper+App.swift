@@ -36,6 +36,9 @@ extension FleetActivityKeeper {
         // with the screen locked or asleep, or the person in another space or account, macOS counts no window; a covered one has no occlusion to change when that ends
         follow([NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification], of: NSWorkspace.shared.notificationCenter)
         follow([Notification.Name("com.apple.screenIsUnlocked")], of: DistributedNotificationCenter.default())
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.wake() }
+        }
         lookAtWindows()
         lookAgain()
     }

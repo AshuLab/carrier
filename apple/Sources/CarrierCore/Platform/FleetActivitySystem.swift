@@ -21,14 +21,15 @@ public enum FleetActivityLoss: Sendable {
 /// The one activity the system keeps for Carrier. The app's is ActivityKit (`Carrier/Platform/SystemFleetActivity.swift`), the tests of `FleetActivityKeeper` take a fake.
 /// What is asked is done in the order it was asked.
 @MainActor public protocol FleetActivitySystem: AnyObject {
-    /// Called when the activity is gone and nobody here ended it.
+    /// Called when the activity is gone and nobody here ended it; never for one that `end` was asked of, however late the system tells it.
     var onLoss: @MainActor (FleetActivityLoss) -> Void { get set }
     /// Called when the system says whether the person allows Carrier's activities in its settings; it may say the same twice.
     var onAllowance: @MainActor (Bool) -> Void { get set }
     /// Ends the ones an earlier run left, which died without ending them.
     func endLeftovers()
     func start(_ activity: FleetActivity) -> FleetActivityStart
-    func update(_ activity: FleetActivity)
+    /// `opens`: the system opens it by itself for some seconds, which is how it says that an epic wants the person.
+    func update(_ activity: FleetActivity, opens: Bool)
     func end()
     /// Waits until what was asked is done, for a process that is about to end.
     func finish()

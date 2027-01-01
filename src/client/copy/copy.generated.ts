@@ -10442,6 +10442,13 @@ export function fleetActivityFinal(locale: string): string {
   }
 }
 
+export function fleetActivityReady(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Ready";
+    case 'es': return "Listo";
+  }
+}
+
 export function epicsAnswerTitle(locale: string, args: { stage: 'triage' | 'review' | 'lead' | 'other' }): string {
   switch (languageOf(locale)) {
     case 'en': return ({ "triage": "Triage needs your answer", "review": "The reviewer needs your answer", "lead": "The lead reviewer needs your answer", "other": "The builder needs your answer" })[args.stage];

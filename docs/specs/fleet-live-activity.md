@@ -43,8 +43,9 @@ Closed it names no project and no epic, so it is safe on a shared screen.
 | Stopped on an error | Failed, red | symbol | Why, and a button that opens the epic |
 | No quota, goes on by itself | The time it goes on, grey | symbol | No quota, and when it goes on |
 
-**Open**, one epic shows its title, its line and its steps, with the slices inside Build; a step that is not known for the epic is not drawn.
-There are about 250 points of width, so the text is large and little: the title at 19 points, the line at 15, the button at 16, and of the steps only the current one has its name, at 14.
+**Open**, one epic shows its title, its line and its steps, with the current one wider and the slices inside Build; a step that is not known for the epic is not drawn.
+How it is laid out was settled by the person on their Mac ([the baseline](../research/mac-live-activity-spike.md#the-open-view-the-baseline)): large text, few words, and everything well inside the round corners.
+The step is named once, in the first row; the bar below has no names.
 Several show as a list, each with its step: at most three rows, in the order below, and "… and 2 more".
 When there is something to do, its button takes the place of the steps, which keeps every view under the 160 points Apple gives the expanded one on the iPhone.
 The words are the ones the epic timeline already uses, in Carrier's language.
@@ -80,7 +81,7 @@ On a macOS older than 27.3 nothing changes, and the switch is not shown.
 
 ## Decisions
 
-- **The first story is a gate.** It was done on 2027-01-01 ([what it found](../research/mac-live-activity-spike.md)). No other story starts before a person has read it and said to go on, since an activity that cannot start with the window closed is less than what was first asked.
+- **The first story was a gate**, passed on 2027-01-01 ([what it found](../research/mac-live-activity-spike.md)): the person accepted that the activity cannot start with the window closed, and said to go on.
 - **What shows is a pure rule**, as the timeline and the notifications are: a snapshot, the one before and a time go in, and a small value comes out. The extension draws that value and decides nothing. The value is plain and `Codable`, under the 4 KB Apple allows, so a long title or question is cut before it is sent.
 - **Only the snapshot is read.** The `sessions` and `epic` replies are read only for the epic on screen, and a second reader would cost battery. So Triage and Refine are drawn only while the epic is in them, and Final only when `agents.lead` or `lead` says there is one.
 - **"Changed last" is kept by the app**, comparing each snapshot with the one before: step, round, slices, stop. The engine has no such field and gets none.

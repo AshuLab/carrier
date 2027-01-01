@@ -46,9 +46,9 @@ What is known is that a new one cannot start without a window on screen, so an a
 ### 4. The room
 
 - Closed, `Build 3/5`, `3 … Review 2` and `Needs you` fit beside the mark.
-- Open, the content measured 252 points wide, much narrower than the mockups (376).
-- There, the names of the six steps only fit at 9 points, and the person who tried it found the view too small.
-- With the title at 19 points, the line at 15, the button at 16 and only the current step named, at 14, it fits and reads well.
+- Open, macOS made the view between 240 and 274 points wide, by its content; the mockups had 376.
+- There, the names of the six steps only fit at 9 points, and the person who tried it found the view too small, and then too close to the corners.
+- What they accepted is [below](#the-open-view-the-baseline).
 
 ### 5. With another app
 
@@ -60,6 +60,25 @@ What is known is that a new one cannot start without a window on screen, so an a
 
 - A click on the closed activity opens it, and a button in it opens its address in the app, with the app behind and no window. The address of the activity itself (`widgetURL`) also arrived.
 - An update with an alert opens the activity by itself for a few seconds, then it closes.
+
+## The open view: the baseline
+
+The person chose this one on 2027-01-01, after three tries on their Mac.
+
+![An epic being built](mac-live-activity-spike/open-build.png)
+
+![An epic that needs the person](mac-live-activity-spike/open-needs-you.png)
+
+The values are the ones given to SwiftUI; on screen they come out about a tenth smaller.
+
+- **First row**, in the leading and trailing regions, at the sides of the camera: the mark and the repository at 14 points, grey, and the step at 14, semibold, in its colour. 20 points of padding at the outer side and 3 above, over the margin of the system.
+- **The rest**, in the bottom region, with 20 points of padding at the sides and 14 below: the title at 18, semibold; 3 points under it the line at 15, grey; 14 points under that the button or the bar.
+- **Button**: a capsule as wide as the text area and 36 high, in the colour of the state, with black text at 16, semibold.
+- **Bar**: 8 high, 5 between steps, 20 wide each step but the current one, which takes the rest and is cut in its slices, 2 apart: full for the done ones, at 35% for the others. Done steps green, the ones to come grey.
+
+On screen the content is then about 25 points from the sides and 15 to 20 from the bottom, clear of corners of about 45 points of radius.
+The height was 137 points with the button and 115 with the bar, with a title of one line.
+A title of two lines, a long repository name and the list of several epics were not tried.
 
 ## Also seen
 

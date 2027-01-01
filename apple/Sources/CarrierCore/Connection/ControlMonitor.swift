@@ -173,7 +173,7 @@ public final class ControlMonitor {
         let pace = pollEvery?() ?? pollInterval
         guard pushes, let wake else { return wait(pace) }
         if try client.takeNotice() == false {
-            let heard = client.onLine(wake)
+            guard let heard = client.onLine(wake) else { return wait(pace) }
             defer { heard.cancel() }
             guard wait(safety()) else { return false }
             // woken by something else, or it is time: read now

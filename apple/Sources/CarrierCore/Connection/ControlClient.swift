@@ -282,10 +282,12 @@ public final class ControlClient {
     /// There is more to read than the last requests brought, as with a notice.
     func readAgainSoon() { changed = true }
 
-    /// Calls `heard` once when the engine says something, until what is returned is cancelled.
-    func onLine(_ heard: @escaping () -> Void) -> DispatchSourceRead {
+    /// Calls `heard` once when the engine says something, until what is returned is cancelled; nil when the process has no descriptor left to listen on.
+    func onLine(_ heard: @escaping () -> Void) -> DispatchSourceRead? {
         // on a descriptor of its own: this one may be closed while the source still looks at it
         let copy = dup(fd)
+        // a source over no descriptor ends the process
+        guard copy >= 0 else { return nil }
         let source = DispatchSource.makeReadSource(fileDescriptor: copy, queue: .global(qos: .utility))
         source.setEventHandler { [weak source] in
             // whoever waited may have let it go as the line came

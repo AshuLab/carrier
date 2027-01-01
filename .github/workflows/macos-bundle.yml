@@ -79,21 +79,6 @@ jobs:
         run: |
           scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch arm64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
           scripts/check-desktop-mac.sh
-      - name: "PROBE, removed in the next commit: the release's own steps, ad hoc"
-        env:
-          ARCH: arm64
-        run: |
-          KC="$RUNNER_TEMP/probe.keychain-db"; PW="$(openssl rand -base64 32)"
-          security create-keychain -p "$PW" "$KC" && security set-keychain-settings -lut 7200 "$KC" && security unlock-keychain -p "$PW" "$KC" && echo "PROBE: keychain unlocked" || echo "PROBE: KEYCHAIN FAILED"
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/k.pem" -out "$RUNNER_TEMP/c.pem" -days 2 -subj "/CN=probe" -addext extendedKeyUsage=codeSigning 2> /dev/null
-          openssl pkcs12 -export -legacy -inkey "$RUNNER_TEMP/k.pem" -in "$RUNNER_TEMP/c.pem" -out "$RUNNER_TEMP/c.p12" -passout pass:probe
-          security import "$RUNNER_TEMP/c.p12" -k "$KC" -P probe -T /usr/bin/codesign -T /usr/bin/security && security set-key-partition-list -S apple-tool:,apple: -s -k "$PW" "$KC" > /dev/null && echo "PROBE: certificate imported" || echo "PROBE: IMPORT FAILED"
-          cp /bin/ls "$RUNNER_TEMP/ls"; codesign --force --sign "$(security find-identity "$KC" | awk '/probe/ {print $2; exit}')" --keychain "$KC" "$RUNNER_TEMP/ls" && echo "PROBE: signed with the keychain's key" || echo "PROBE: SIGN FAILED"
-          security delete-keychain "$KC"
-          sed 's/SIGNING_MODE=developer-id/SIGNING_MODE=adhoc/' .claude/skills/release/step.sh > "$RUNNER_TEMP/step.sh"; chmod +x "$RUNNER_TEMP/step.sh"
-          for NAME in "Build the app" "Sign the app" "Disk image" "Checksum" "Check the disk image"; do echo "== $NAME"; "$RUNNER_TEMP/step.sh" app "$NAME"; done
-          openssl rand -base64 32 | macos/.build/artifacts/sparkle/Sparkle/bin/sign_update -p --ed-key-file - out/*.dmg > /dev/null && echo "PROBE: sign_update runs"
-          ls -l out; xcrun vtool -show-build check/Carrier.app/Contents/MacOS/Carrier
       # a tar, because an artifact loses the symlinks and the modes of a bundle
       - name: Pack the app
         run: tar -czf "$RUNNER_TEMP/app.tar.gz" -C macos Carrier.app
@@ -146,21 +131,6 @@ jobs:
         run: |
           scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch x86_64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
           scripts/check-desktop-mac.sh
-      - name: "PROBE, removed in the next commit: the release's own steps, ad hoc"
-        env:
-          ARCH: x86_64
-        run: |
-          KC="$RUNNER_TEMP/probe.keychain-db"; PW="$(openssl rand -base64 32)"
-          security create-keychain -p "$PW" "$KC" && security set-keychain-settings -lut 7200 "$KC" && security unlock-keychain -p "$PW" "$KC" && echo "PROBE: keychain unlocked" || echo "PROBE: KEYCHAIN FAILED"
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/k.pem" -out "$RUNNER_TEMP/c.pem" -days 2 -subj "/CN=probe" -addext extendedKeyUsage=codeSigning 2> /dev/null
-          openssl pkcs12 -export -legacy -inkey "$RUNNER_TEMP/k.pem" -in "$RUNNER_TEMP/c.pem" -out "$RUNNER_TEMP/c.p12" -passout pass:probe
-          security import "$RUNNER_TEMP/c.p12" -k "$KC" -P probe -T /usr/bin/codesign -T /usr/bin/security && security set-key-partition-list -S apple-tool:,apple: -s -k "$PW" "$KC" > /dev/null && echo "PROBE: certificate imported" || echo "PROBE: IMPORT FAILED"
-          cp /bin/ls "$RUNNER_TEMP/ls"; codesign --force --sign "$(security find-identity "$KC" | awk '/probe/ {print $2; exit}')" --keychain "$KC" "$RUNNER_TEMP/ls" && echo "PROBE: signed with the keychain's key" || echo "PROBE: SIGN FAILED"
-          security delete-keychain "$KC"
-          sed 's/SIGNING_MODE=developer-id/SIGNING_MODE=adhoc/' .claude/skills/release/step.sh > "$RUNNER_TEMP/step.sh"; chmod +x "$RUNNER_TEMP/step.sh"
-          for NAME in "Build the app" "Sign the app" "Disk image" "Checksum" "Check the disk image"; do echo "== $NAME"; "$RUNNER_TEMP/step.sh" app "$NAME"; done
-          openssl rand -base64 32 | macos/.build/artifacts/sparkle/Sparkle/bin/sign_update -p --ed-key-file - out/*.dmg > /dev/null && echo "PROBE: sign_update runs"
-          ls -l out; xcrun vtool -show-build check/Carrier.app/Contents/MacOS/Carrier
       # a tar, because an artifact loses the symlinks and the modes of a bundle
       - name: Pack the app
         run: tar -czf "$RUNNER_TEMP/app.tar.gz" -C macos Carrier.app

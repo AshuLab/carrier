@@ -82,7 +82,7 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
     defer { phone.end(next) }
     #expect(next.hosts.filter { $0.value.kept != nil }.map(\.id).sorted() == ids)
     next.foreground(true)
-    #expect(await until { next.hosts.count { $0.value.mode == .away } >= 2 })
+    #expect(await until { next.hosts.filter { ids.contains($0.id) }.allSatisfy { $0.value.mode == .away } })
     let list = next.list()
     #expect(list.rows(.running).isEmpty == false && list.rows(.running).allSatisfy(\.dimmed) && list.waiting == 0)
 
@@ -94,8 +94,13 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
 }
 
 @MainActor @Test func whatAHostSaidBeforeAPauseIsNotOfferedWhenItSaysNothingAfter() async throws {
-    // takes the connection and never says hello
-    let mute = TestServer { _ in Thread.sleep(forTimeInterval: 3) }
+    // takes the connection and never ends its hello, and what comes keeps the app's limit for an answer from passing
+    let mute = TestServer { connection in
+        for _ in 0..<60 {
+            connection.send(" ")
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
     defer { mute.stop() }
     let connection = HostConnection(
         choice: .thisMac, address: HostAddress(remote: nil, local: { [path = mute.path] in .unix(path: path) }), links: { SessionsLink(address: $0, log: { _ in }) }, offerStore: .shared,
@@ -216,5 +221,7 @@ private let phoneFixtures = testPaths().root.appendingPathComponent("ios/Carrier
     #expect(fleet.rows.filter { $0.id != studio.id }.map(\.command) == [.pause], "of one host")
     phone.hosts.stopAll()
     #expect(await studio.send(.resume) == Copy.phoneFleetFailed(name: "Mac Studio"))
+    // the other one is not on screen, so it is read again in 20 seconds unless something is asked of it
+    await fleet.checkNow()
     #expect(await until { fleet.rows.allSatisfy { $0.command == nil } }, "nothing is offered on a host that does not answer")
 }

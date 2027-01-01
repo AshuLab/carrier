@@ -244,6 +244,7 @@ import XCTest
         let fleet = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fleet, ")).firstMatch
         XCTAssertTrue(fleet.waitForExistence(timeout: 10))
         reach(fleet)
+        keep("host")
         fleet.tap()
         XCTAssertTrue(words("Work Mac only").waitForExistence(timeout: 10))
         XCTAssertTrue(epic("Export reports to CSV").exists)

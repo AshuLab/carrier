@@ -25,6 +25,7 @@ The Simulator has no camera, so fixture mode helps walk the onboarding (`PhoneSe
   What is done to them (pause, resume, an answer) stays until the app closes.
   `--fixture-fleet <idle|none|paused|stopped|repo|old|connecting>` shows one case: nothing to do, no Fleet anywhere, the first host paused or refused a repository, the second one stopped 4 seconds in, too old for claims or still connecting.
   `--fixture-epic <issue>` opens the page of that epic, and `--fixture-epic-agent` the session of its newest agent over it; the agents of the running ones do one thing more every 3 seconds.
+- `--fixture-open code` shows the pieces that draw code, and `--fixture-code-at <block|long|file|diff>` scrolls to one; `--fixture-open feed` shows the feed's views of the agent's work, and `--fixture-feed-at <steps|live|failed|handover|handback|prep>` scrolls to one.
 - `--fixture-no-projects` leaves every host with no project.
 - `--fixture-open call` shows a call with no sound and no host, walking through what it does; `--fixture-call <joining|hearing|thinking|speaking|asking|muted|stopped>` stays on one, `--fixture-call-words` shows what is said and `--fixture-call-write` the message box.
 - `--fixture-project-page <name>` opens the Projects tab on that project's page (the first project of that name), `--fixture-project-sessions` goes on into the list of its sessions and `--fixture-project-at disk` scrolls the page to Worktrees and disk, with no tapping.

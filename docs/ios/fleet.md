@@ -19,7 +19,7 @@ Why the app joins them and no host knows another: [ADR 0128](../adr/app/0128-the
 
 - The sections are Your turn, Ready to test, Left halfway, Running, Queued and Finished, with the empty ones left out and Finished folded.
 - An issue is one row whatever hosts know it: one past the queue wins over a queued one, one that is not cancelled over a cancelled one, and then the newest.
-  Of two queued ones, the one of a host that would take it now: what a host out of reach last said of its queue is old.
+  Of two queued ones, the one of a host that would take it now, then of one that answers: what a host out of reach last said of its queue is old.
   An issue queued again after it ended is queued, and one cancelled because another host took it is in no section.
 - A row names its host with two or more hosts, and never in the queue, which nobody has taken.
 - A queued epic says that it starts when there is room only while its host takes epics: not stopped, paused, stopping or out of reach.

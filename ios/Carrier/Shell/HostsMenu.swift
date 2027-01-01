@@ -78,7 +78,7 @@ struct HostsMenu: View {
 
     /// The one thing that gets the host going again, under its line.
     @ViewBuilder private func fix(_ title: String, prominent: Bool, action: @escaping () -> Void) -> some View {
-        let button = Button(title, action: action).font(.subheadline.weight(.semibold)).buttonBorderShape(.capsule)
+        let button = Button(title, action: action).font(.subheadline.weight(.semibold)).buttonBorderShape(.capsule).controlSize(.large)
         Group {
             if prominent {
                 button.buttonStyle(.borderedProminent).tint(Color(Tokens.Status.attention)).foregroundStyle(Color.onAttention)

@@ -103,6 +103,7 @@ public final class StopFlag: @unchecked Sendable {
     private let condition = NSCondition()
     private var stopped = false
     private var woken = false
+    private var hurried = false
 
     public init() {}
 
@@ -125,6 +126,21 @@ public final class StopFlag: @unchecked Sendable {
         woken = true
         condition.broadcast()
         condition.unlock()
+    }
+
+    /// The same, by who wants a read now: `takeHurry` says so once, also when a `wake` came with it.
+    public func hurry() {
+        condition.lock()
+        hurried = true
+        condition.unlock()
+        wake()
+    }
+
+    public func takeHurry() -> Bool {
+        condition.lock()
+        defer { condition.unlock() }
+        defer { hurried = false }
+        return hurried
     }
 
     /// Sleeps `seconds`, or less when `set` or `wake` is called meanwhile; false once it is set, which ends the caller's loop.

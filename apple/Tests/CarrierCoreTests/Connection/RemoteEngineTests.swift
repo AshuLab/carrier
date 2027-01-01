@@ -155,6 +155,27 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     #expect(await until { safe.running >= 1 && (server.engineRequests["snapshot"] ?? 0) >= reads + 4 })
 }
 
+@Test(arguments: [true, false]) func aReadThatIsAskedForIsNotLostBehindANotice(asked: Bool) throws {
+    let server = try engine()
+    defer { server.stop() }
+    let stop = StopFlag()
+    var waits: [TimeInterval] = []
+    ControlMonitor(
+        address: { .unix(path: server.socketPath) }, pollEvery: { 1000 },
+        wait: { seconds in
+            waits.append(seconds)
+            guard waits.count == 1 else { return false }
+            // both come before the thread that waits has gone on
+            server.announceEngine()
+            Thread.sleep(forTimeInterval: 0.1)
+            if asked { stop.hurry() } else { stop.wake() }
+            return stop.wait(seconds)
+        }, wake: stop.wake, hurried: stop.takeHurry, safety: { 3600 }, log: { _ in }, onChange: { _ in }
+    ).run()
+    #expect(server.engineRequests["snapshot"] == (asked ? 2 : 1), "a notice alone waits for the pace")
+    #expect(waits.count == 2 && (waits[1] == 3600) == asked)
+}
+
 @Test func anEngineThatSaysNothingIsReadAtThePace() async throws {
     let server = try engine(old: true)
     defer { server.stop() }

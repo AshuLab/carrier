@@ -158,6 +158,8 @@ extension FleetList {
             #expect(row.epic.host == "studio" && row.dimmed == false && row.line == "Starts when there is room")
         }
     }
+    let paused = studio(.running(snapshot(queue: [queued(1, ago: 2)], paused: true)))
+    #expect(list(box(.unreachable, kept: old), paused).rows(.queued).first?.dimmed == false, "one that answers before one that does not")
     let asleep = try #require(page(1, box(.unreachable, kept: old)))
     #expect(asleep.notice(now: now, bundle: english.bundle, locale: english.locale)?.title == "linux-box is not answering", "nobody has it")
 }

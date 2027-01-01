@@ -159,11 +159,14 @@ struct FleetEntry {
 
     private var isCancelled: Bool { if case .ended(let epic) = subject { epic.status == .cancelled } else { false } }
 
+    /// How close its host is to taking it from the queue: it would now, it answers but is paused or stopping, or it does not run.
+    private var nearness: Int { host.takesNew ? 2 : host.mode == .running ? 1 : 0 }
+
     /// Whether this one is shown when `other` is the same issue.
     private func wins(over other: FleetEntry) -> Bool {
         switch (section == .queued, other.section == .queued) {
         // the one that would take it: what a host out of reach last said of its queue is old
-        case (true, true): return host.takesNew == other.host.takesNew ? at < other.at : host.takesNew
+        case (true, true): return nearness == other.nearness ? at < other.at : nearness > other.nearness
         // an issue labelled again after it ended waits again
         case (true, false): return other.section == .finished && at > other.at
         case (false, true): return section != .finished || at >= other.at

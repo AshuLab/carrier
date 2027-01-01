@@ -57,6 +57,8 @@ public final class ControlMonitor {
     private var failures = 0
     private let wait: (TimeInterval) -> Bool
     private let wake: (() -> Void)?
+    /// Whether a read was asked for since it was last called, which does not wait for the pace.
+    private let hurried: () -> Bool
     private let safety: () -> TimeInterval
     private let onChange: (ConnectionState) -> Void
     private let log: (String) -> Void
@@ -83,6 +85,7 @@ public final class ControlMonitor {
         retryCap: @escaping () -> TimeInterval = { 0 },
         wait: @escaping (TimeInterval) -> Bool,
         wake: (() -> Void)? = nil,
+        hurried: @escaping () -> Bool = { false },
         safety: @escaping () -> TimeInterval = { PollPace.safetySeconds(looking: PollPace.shared.looking) },
         log: @escaping (String) -> Void,
         readsSnapshot: Bool = true,
@@ -96,6 +99,7 @@ public final class ControlMonitor {
         self.retryCap = retryCap
         self.wait = wait
         self.wake = wake
+        self.hurried = hurried
         self.safety = safety
         self.log = log
         self.readsSnapshot = readsSnapshot
@@ -173,9 +177,10 @@ public final class ControlMonitor {
             defer { heard.cancel() }
             guard wait(safety()) else { return false }
             // woken by something else, or it is time: read now
-            if try client.takeNotice() == false { return true }
+            if try client.takeNotice() == false || hurried() { return true }
         }
         let left = pace - Date().timeIntervalSince(readAt)
+        defer { _ = hurried() }
         return left <= 0 || wait(left)
     }
 }

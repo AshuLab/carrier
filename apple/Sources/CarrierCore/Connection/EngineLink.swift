@@ -85,11 +85,11 @@ public final class EngineLink: @unchecked Sendable {
     /// Reads the state and the open epic now and not at the end of the wait.
     public func refresh() {
         let flags = state.withLock { [$0.reading, $0.epic] }
-        flags.forEach { $0?.wake() }
+        flags.forEach { $0?.hurry() }
     }
 
     /// Runs the tick now: what is on screen is another epic.
-    public func wakeTick() { state.withLock { $0.epic }?.wake() }
+    public func wakeTick() { state.withLock { $0.epic }?.hurry() }
 
     /// Whether what shows the engine is on screen: while it is not, an engine that says nothing is read every `unwatchedSeconds`, and one that does no more often than that.
     public func watch(_ watched: Bool) {
@@ -164,7 +164,7 @@ public final class EngineLink: @unchecked Sendable {
 
     private func read(until stop: StopFlag) {
         ControlMonitor(
-            address: address, pollEvery: { [self] in wait() }, retryInterval: retry, retryCap: { [self] in retryCap() }, wait: stop.wait, wake: stop.wake, safety: safety, log: log,
+            address: address, pollEvery: { [self] in wait() }, retryInterval: retry, retryCap: { [self] in retryCap() }, wait: stop.wait, wake: stop.wake, hurried: stop.takeHurry, safety: safety, log: log,
             onChange: { [self] in publish($0, from: stop) }
         ).run()
     }
@@ -175,7 +175,7 @@ public final class EngineLink: @unchecked Sendable {
         guard stop.isSet == false else { return }
         // what this connection reports of the engine is the other one's to tell
         ControlMonitor(
-            address: address, pollEvery: pace, retryInterval: retry, retryCap: { [self] in retryCap() }, wait: stop.wait, wake: stop.wake, safety: safety, log: { [log] in log("epic connection: \($0)") }, readsSnapshot: false,
+            address: address, pollEvery: pace, retryInterval: retry, retryCap: { [self] in retryCap() }, wait: stop.wait, wake: stop.wake, hurried: stop.takeHurry, safety: safety, log: { [log] in log("epic connection: \($0)") }, readsSnapshot: false,
             tick: { [self] client in try state.withLock { $0.tick }?(client) }, onChange: { _ in }
         ).run()
     }

@@ -85,4 +85,5 @@ A title of two lines, a long repository name and the list of several epics were 
 
 - An app that quits without ending its activity, or is killed, leaves it in the island. The next launch finds it in `Activity.activities` and can end it.
 - macOS kept drawing with the old extension after it was replaced, until its process ended and the version changed.
+- An alert always sounds ([#2353](https://github.com/AshuLab/carrier/issues/2353)). `AlertSound` has only `.default` and `.named`, and the log of `MenuBarAgent` shows the default tone (Rebound) with every name tried: a silent WAV or CAF in the app's resources or the extension's, by name, by path, with no extension, an empty name and a sound of the system.
 - Not tried: a Mac without a Dynamic Island, an Intel Mac, VoiceOver.

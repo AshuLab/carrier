@@ -14,7 +14,7 @@ import Testing
         asked.append("start \(activity.content.lead.step)")
         return answer
     }
-    func update(_ activity: FleetActivity) { asked.append("update \(activity.content.lead.step)") }
+    func update(_ activity: FleetActivity, opens: Bool) { asked.append("\(opens ? "open" : "update") \(activity.content.lead.step)") }
     func end() { asked.append("end") }
     func finish() { asked.append("finish") }
 
@@ -35,6 +35,8 @@ import Testing
     private var due: [(at: Date, work: @MainActor () -> Void)] = []
 
     func after(_ seconds: TimeInterval, _ work: @escaping @MainActor () -> Void) { due.append((now.addingTimeInterval(seconds), work)) }
+    /// The Mac sleeps: the time passes and no timer runs.
+    func sleep(_ seconds: TimeInterval) { now = now.addingTimeInterval(seconds) }
     func pass(_ seconds: TimeInterval) {
         now = now.addingTimeInterval(seconds)
         let ready = due.filter { $0.at <= now }
@@ -250,6 +252,118 @@ import Testing
         keeper.hear(try running())
         keeper.hear(.stopped)
         #expect(system.news() == ["start Build"])
+    }
+
+    /// The engine says once more that no agent is at work before it ends, so a silence with one at work is a break.
+    @Test func aBreakWhileAStopWaitsForTheAgentsHasItsGrace() throws {
+        let agent: [String: Any] = ["executionId": "e", "repo": "acme/tienda-web", "issue": 128, "stage": "ship", "harness": "claude", "model": "m", "startedAt": 0]
+        func stopping(_ sessions: [[String: Any]]) throws -> ConnectionState { .running(try fleetSnapshot([fleetEpic()], stopping: true, sessions: sessions)) }
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        keeper.expectStop()
+        keeper.hear(try stopping([agent]))
+        keeper.hear(.unreachable)
+        keeper.hear(.unreachable)
+        time.pass(59)
+        #expect(system.news() == ["start Build"])
+        // back, and the stop is still the person's
+        keeper.hear(try stopping([agent]))
+        time.pass(60)
+        keeper.hear(try stopping([]))
+        #expect(system.news() == [])
+        keeper.hear(.stopped)
+        #expect(system.news() == ["end"])
+        // pressed again while it waits, it is a stop now
+        keeper.hear(try running())
+        keeper.expectStop()
+        keeper.hear(try stopping([agent]))
+        keeper.expectStop()
+        keeper.hear(try stopping([agent]))
+        keeper.hear(.stopped)
+        #expect(system.news() == ["start Build", "end"])
+    }
+
+    // MARK: the ones that stop
+
+    private func stopped(_ kind: String, at: TimeInterval, _ fields: [String: Any] = [:]) throws -> ConnectionState { .running(try fleetSnapshot([stoppedEpic(kind, at: at, fields)])) }
+
+    @Test(arguments: ["agent_needs_human", "timeout"]) func itOpensByItselfOnceForEachStop(kind: String) throws {
+        let word = kind == "timeout" ? "Failed" : "Needs you"
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        keeper.windows(onScreen: false)
+        keeper.hear(try stopped(kind, at: 0))
+        #expect(system.news() == ["start Build", "open \(word)"])
+        // other news of the same stop, and a break with the engine
+        keeper.hear(try stopped(kind, at: 0, ["title": "Renamed"]))
+        keeper.hear(.unreachable)
+        keeper.hear(try stopped(kind, at: 0, ["title": "Renamed"]))
+        #expect(system.news() == ["update \(word)"])
+        // answered, it shows its step again, and its next stop is another
+        keeper.hear(try running())
+        keeper.hear(try stopped(kind, at: 5))
+        #expect(system.news() == ["update Build", "open \(word)"])
+    }
+
+    @Test func itDoesNotOpenForAStopFromBeforeThisRunNorForOneThatGoesOnByItself() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try stopped("timeout", at: -60))
+        keeper.hear(try stopped("timeout", at: -60, ["title": "Renamed"]))
+        keeper.hear(try stopped("usage_limit", at: 0, ["resumeAt": 7_200_000]))
+        #expect(system.news().filter { $0.hasPrefix("open") } == [])
+    }
+
+    @Test func aStopWithNoActivityYetStartsItAndOpensIt() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(.running(try fleetSnapshot([])))
+        keeper.hear(try stopped("timeout", at: 0))
+        #expect(system.news() == ["start Failed", "open Failed"])
+    }
+
+    @Test func aStopWhileItIsAwayIsNotOpenedLater() throws {
+        keeper.hear(try running())
+        keeper.hear(try stopped("timeout", at: 0))
+        keeper.windows(onScreen: true)
+        keeper.hear(try stopped("timeout", at: 0))
+        #expect(system.news() == ["start Failed"])
+    }
+
+    @Test func aStopLeavesAfterItsHourWithNoNewsAndNoWindow() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        keeper.windows(onScreen: false)
+        keeper.hear(.running(try fleetSnapshot([stoppedEpic("timeout"), fleetEpic(["issue": 3])])))
+        _ = system.news()
+        time.pass(3599)
+        #expect(system.news() == [])
+        time.pass(1)
+        #expect(system.news() == ["update Build"])
+    }
+
+    @Test func readyEndsAfterFiveMinutesWithNoNews() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(.running(try fleetSnapshot([], done: [doneEpic(at: 0)])))
+        time.pass(299)
+        #expect(system.news() == ["start Ready"])
+        time.pass(1)
+        #expect(system.news() == ["end"])
+        keeper.hear(.running(try fleetSnapshot([], done: [doneEpic(at: 0)])))
+        #expect(system.news() == [])
+    }
+
+    @Test func anHourThatPassedWhileTheMacSleptEndsItWhenItWakes() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try stopped("timeout", at: 0))
+        time.sleep(7200)
+        #expect(system.news() == ["start Failed"])
+        keeper.look()
+        #expect(system.news() == ["end"])
+        // the engine's connection may be lost before the app hears that the Mac woke
+        keeper.hear(try stopped("timeout", at: 7200))
+        keeper.hear(.unreachable)
+        time.sleep(7200)
+        keeper.look()
+        #expect(system.news() == ["start Failed", "open Failed", "end"])
     }
 
     @Test func aStopThatNeverHappenedDoesNotMakeALaterBreakAnEnd() throws {

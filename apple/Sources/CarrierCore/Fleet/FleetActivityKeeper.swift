@@ -10,6 +10,12 @@ import Foundation
     private let words: (bundle: Bundle?, locale: Locale)
     private let log: (String) -> Void
     private let after: (TimeInterval, @escaping @MainActor () -> Void) -> Void
+    /// The engine's last news, looked at again when time alone changes what it shows; nil once its silence is over the grace.
+    private var snapshot: PanelSnapshot?
+    /// When it is to be looked at again; nil while no timer waits.
+    private var looksAt: Date?
+    /// The stops already known, each of which opens the activity at most once; nil before the first news, whose stops are from before this run and open nothing.
+    private var knownStops: Set<String>?
     /// What should be on show; nil with nothing under way, and while the engine says nothing.
     private var wanted: FleetActivity?
     /// What the system shows; nil while it has no activity of ours.
@@ -22,6 +28,8 @@ import Foundation
     private var silences = 0
     /// Until when a stop of Fleet is the person's own, asked for in this app; nil when none was.
     private var stopAskedUntil: Date?
+    /// That stop waits for the agents, for as long as they take.
+    private var stopWaits = false
 
     public init(
         system: any FleetActivitySystem, now: @escaping () -> Date = Date.init, bundle: Bundle? = nil, locale: Locale = .current,
@@ -37,24 +45,56 @@ import Foundation
     public func hear(_ state: ConnectionState) {
         guard case .running(let snapshot) = state else { return fellSilent() }
         silence = nil
-        if stopAskedUntil != nil {
-            // a stop that waits for the agents is the person's for as long as it waits
-            if snapshot.isStopping { stopAskedUntil = .distantFuture } else if stopAskedUntil == .distantFuture { stopAskedUntil = nil }
+        if snapshot.isStopping == false {
+            stopWaits = false
+        } else if stopAskedUntil != nil, stopWaits == false {
+            (stopWaits, stopAskedUntil) = (true, nil)
         }
+        self.snapshot = snapshot
+        show(snapshot, isNews: true)
+    }
+
+    /// Decides again with the time that is now: a stop leaves after its hour with no news from the engine. Told too when the Mac wakes, since no timer runs while it sleeps.
+    public func look() {
+        if let snapshot { show(snapshot, isNews: false) }
+    }
+
+    private func show(_ snapshot: PanelSnapshot, isNews: Bool) {
+        let next = fleetActivity(snapshot, now: now(), bundle: words.bundle, locale: words.locale)
+        lookAgain(at: next?.changesAt)
         let before = wanted?.content
-        wanted = fleetActivity(snapshot, now: now(), bundle: words.bundle, locale: words.locale)
-        guard let wanted else {
-            dismissed = false
-            return end()
+        // in a silence nothing starts, and a dismissal holds: only what is shown follows the time
+        if silence == nil {
+            wanted = next
+            if next == nil { dismissed = false }
         }
-        guard shown != nil else {
+        let opens = isNews && hasNewStop(next?.stops ?? [])
+        guard let next else { return end() }
+        if shown == nil {
             // a start that was refused is not tried again for the same news: the window coming on screen is what tries it
-            if wanted.content != before { start() }
-            return
+            if next.content != before { start() }
+            // only an update opens it
+            guard opens, shown != nil else { return }
         }
-        guard shown != wanted.content else { return }
-        shown = wanted.content
-        system.update(wanted)
+        guard opens || shown != next.content else { return }
+        shown = next.content
+        system.update(next, opens: opens)
+    }
+
+    private func hasNewStop(_ stops: Set<String>) -> Bool {
+        defer { knownStops = (knownStops ?? []).union(stops) }
+        return knownStops.map { stops.isSubset(of: $0) == false } ?? false
+    }
+
+    private func lookAgain(at date: Date?) {
+        // a timer for another time is left to fire: it finds nothing to change
+        guard let date, date != looksAt else { return }
+        looksAt = date
+        after(max(0, date.timeIntervalSince(now()))) { [weak self] in
+            guard let self else { return }
+            if looksAt == date { looksAt = nil }
+            look()
+        }
     }
 
     /// Whether a window of the app is on screen, covered by others or not; told each time something of the windows changes.
@@ -67,11 +107,11 @@ import Foundation
     public func expectStop() { stopAskedUntil = now().addingTimeInterval(30) }
 
     /// The person asked Fleet to go on after all.
-    public func expectRunning() { stopAskedUntil = nil }
+    public func expectRunning() { (stopAskedUntil, stopWaits) = (nil, false) }
 
     /// The app is quitting.
     public func quit() {
-        wanted = nil
+        (wanted, snapshot) = (nil, nil)
         end()
         system.finish()
     }
@@ -79,20 +119,22 @@ import Foundation
     /// The engine says nothing, or nothing this app can read: what was under way may well go on, so what is shown stays for the grace.
     private func fellSilent() {
         wanted = nil
-        let asked = stopAskedUntil.map { now() < $0 } == true
+        // one that waits for the agents happens once none is at work: with one at work, this is a break like any other
+        let asked = stopAskedUntil.map { now() < $0 } == true || (stopWaits && snapshot.map { $0.sessions?.isEmpty != false } == true)
         stopAskedUntil = nil
-        if asked {
-            silence = nil
+        if asked { (silence, stopWaits) = (nil, false) }
+        guard asked == false, shown != nil else {
+            snapshot = nil
             return end()
         }
         // each failed try to reach the engine is told too: the grace counts from the first
-        guard shown != nil, silence == nil else { return }
+        guard silence == nil else { return }
         silences += 1
         let this = silences
         silence = this
         after(Self.grace) { [weak self] in
             guard let self, silence == this else { return }
-            silence = nil
+            (silence, snapshot) = (nil, nil)
             end()
         }
     }

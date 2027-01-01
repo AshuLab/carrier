@@ -12,6 +12,11 @@
     { "stage": "fix", "round": 1, "blockers": 2 },
     { "stage": "review", "round": 2, "blockers": 2 },
     { "stage": "review", "round": 2, "lead": true },
+    { "done": true, "prNumber": 130 },
+    { "status": "needs_human", "needsHumanKind": "agent_needs_human", "needsHumanReason": "Save the card for next time?" },
+    { "status": "needs_human", "needsHumanKind": "review_limit", "stage": "review", "round": 5, "blockers": 2 },
+    { "status": "needs_human", "needsHumanKind": "retries_exhausted" },
+    { "status": "needs_human", "needsHumanKind": "usage_limit", "resumeAt": 7200000 },
     null
   ]
 }

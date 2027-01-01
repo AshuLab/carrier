@@ -1,7 +1,7 @@
 import Foundation
 
 extension FixtureServer {
-    /// A snapshot for each step of the one epic of `fleet-activity.json`, in order; a step that is null has only a queue.
+    /// A snapshot for each step of the one epic of `fleet-activity.json`, in order; a step that is null has only a queue, and one with `done` has the epic ready for test.
     public static func fleetActivitySnapshots(_ fixtures: String) throws -> [[String: Any]] {
         func read(_ name: String) throws -> [String: Any] {
             let path = fixtures + "/" + name
@@ -15,19 +15,31 @@ extension FixtureServer {
             snapshot["stopping"] = nil
             snapshot["problem"] = nil
             let step = step as? [String: Any]
-            snapshot["epics"] = step.map { [epic.merging($0) { $1 }] } ?? []
+            let isDone = step?["done"] as? Bool == true
+            snapshot["epics"] = isDone ? [] : step.map { [epic.merging($0) { $1 }] } ?? []
+            if isDone { snapshot["done"] = [epic.merging(step!) { $1 }] }
             snapshot["queue"] = step == nil ? [epic] : []
             return snapshot
         }
     }
 
-    /// The engine says `snapshot` from now on, its epics having entered their step now, and whoever is subscribed is told.
-    public func show(snapshot: [String: Any]) {
+    /// `snapshot` as if its epics had entered their step, stopped or ended at `now` (ms); the time a quota comes back counts from there in the file.
+    public static func moved(_ snapshot: [String: Any], to now: Int) -> [String: Any] {
         var snapshot = snapshot
-        let now = Date().epochMilliseconds
         snapshot["now"] = now
-        snapshot["epics"] = (snapshot["epics"] as? [[String: Any]] ?? []).map { $0.merging(["stageSince": now]) { $1 } }
-        guard let body = try? JSONSerialization.data(withJSONObject: snapshot, options: .sortedKeys) else { return }
+        snapshot["epics"] = (snapshot["epics"] as? [[String: Any]] ?? []).map { epic in
+            var epic = epic.merging(["stageSince": now]) { $1 }
+            if epic["status"] as? String == "needs_human" { epic["finishedAt"] = now }
+            if let wait = epic["resumeAt"] as? Int { epic["resumeAt"] = now + wait }
+            return epic
+        }
+        snapshot["done"] = (snapshot["done"] as? [[String: Any]] ?? []).map { $0.merging(["finishedAt": now]) { $1 } }
+        return snapshot
+    }
+
+    /// The engine says `snapshot` from now on, moved to this moment, and whoever is subscribed is told.
+    public func show(snapshot: [String: Any]) {
+        guard let body = try? JSONSerialization.data(withJSONObject: Self.moved(snapshot, to: Date().epochMilliseconds), options: .sortedKeys) else { return }
         locked { shownSnapshot = body }
         announceEngine()
     }

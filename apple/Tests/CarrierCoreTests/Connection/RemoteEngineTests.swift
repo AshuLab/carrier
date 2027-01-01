@@ -270,7 +270,7 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
     #expect(await until { again.ended && door.connections == 0 })
 }
 
-@Test func aLineThatComesAsTheWaitEndsIsNoCrash() throws {
+@Test func aLineThatComesAsTheWaitEndsIsNoCrash() async throws {
     var pair: [Int32] = [0, 0]
     try #require(socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0)
     defer { Darwin.close(pair[1]) }
@@ -287,7 +287,8 @@ private func engine(old: Bool = false) throws -> FixtureServer { try FixtureServ
             if next >= 0 { Darwin.close(next) }
             if (0...200).contains(next) { break }
             try #require(Date() < limit)
-            usleep(1000)
+            // not a block: the tests that hold them need the thread to end
+            try await Task.sleep(for: .milliseconds(1))
         }
     }
 }

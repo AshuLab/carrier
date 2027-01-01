@@ -7,7 +7,7 @@ import SwiftUI
 /// the way to change it, in one place. Dictation and Notifications keep only a notice with a link here while one of them is in the way.
 struct PermissionsTabView: View {
     @ObservedObject private var status = PermissionsStatus.shared
-    private let page = notificationsPage()
+    private let page = notificationsPage(offersFleetActivity: false)
 
     static let notificationsSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!
 
@@ -88,7 +88,7 @@ struct PermissionChip: View {
     var checking = false
 
     var body: some View {
-        Badge(checking ? notificationsPage().checking : answer.text(), tone: checking ? .neutral : tint).lineLimit(1)
+        Badge(checking ? notificationsPage(offersFleetActivity: false).checking : answer.text(), tone: checking ? .neutral : tint).lineLimit(1)
     }
 
     private var tint: BadgeTone {

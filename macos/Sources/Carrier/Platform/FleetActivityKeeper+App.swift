@@ -2,6 +2,9 @@ import AppKit
 import CarrierCore
 
 extension FleetActivityKeeper {
+    /// Whether this macOS has activities of a Mac app: where it has none, Settings has no switch for them.
+    nonisolated static var isOffered: Bool { if #available(macOS 27.3, *) { true } else { false } }
+
     /// nil where no activity of the system may start: before macOS 27.3, and in a run that is not the person's (`showsRealActivity`).
     static let shared: FleetActivityKeeper? = {
         guard #available(macOS 27.3, *), showsRealActivity(CommandLine.arguments) else { return nil }
@@ -12,6 +15,14 @@ extension FleetActivityKeeper {
     nonisolated static func showsRealActivity(_ arguments: [String]) -> Bool {
         if arguments.contains("--selftest") || arguments.contains("--smoke-window") { return false }
         return arguments.contains("--fixture") == false || arguments.contains("--fixture-live-activity")
+    }
+
+    /// Follows the switch of Settings › Notifications, its Reset included.
+    func followSwitch() {
+        turn(on: AppPreferences().showsFleetActivity)
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.turn(on: AppPreferences().showsFleetActivity) }
+        }
     }
 
     /// Follows the app's windows. macOS counts any of them, covered whole by others too, and not a minimized one, a closed one or those of a hidden app.

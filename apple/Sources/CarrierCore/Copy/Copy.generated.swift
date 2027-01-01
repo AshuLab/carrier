@@ -17124,6 +17124,14 @@ public enum Copy {
         String(localized: "notificationsProblemDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func notificationsFleetActivity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsFleetActivity", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsFleetActivityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsFleetActivityDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func notificationsChatNeedsAttentionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsChatNeedsAttentionDetail", bundle: bundle ?? carrierResources, locale: locale)
     }

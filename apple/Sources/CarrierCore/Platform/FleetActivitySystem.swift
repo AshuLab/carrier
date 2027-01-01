@@ -5,6 +5,8 @@ public enum FleetActivityStart: Equatable, Sendable {
     case started
     /// macOS starts one only while a window of the app is on screen: no error, and the window coming back is what tries again.
     case needsWindow
+    /// The person does not allow Carrier's activities in the system's settings: `onAllowance` says when they do.
+    case notAllowed
     case refused(String)
 }
 
@@ -21,6 +23,8 @@ public enum FleetActivityLoss: Sendable {
 @MainActor public protocol FleetActivitySystem: AnyObject {
     /// Called when the activity is gone and nobody here ended it.
     var onLoss: @MainActor (FleetActivityLoss) -> Void { get set }
+    /// Called when the system says whether the person allows Carrier's activities in its settings; it may say the same twice.
+    var onAllowance: @MainActor (Bool) -> Void { get set }
     /// Ends the ones an earlier run left, which died without ending them.
     func endLeftovers()
     func start(_ activity: FleetActivity) -> FleetActivityStart

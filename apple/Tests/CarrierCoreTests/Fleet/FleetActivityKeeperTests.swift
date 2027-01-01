@@ -6,6 +6,7 @@ import Testing
 /// The system's activity, written down: what was asked of it, in order.
 @MainActor private final class FakeSystem: FleetActivitySystem {
     var onLoss: @MainActor (FleetActivityLoss) -> Void = { _ in }
+    var onAllowance: @MainActor (Bool) -> Void = { _ in }
     var asked: [String] = []
     var answer = FleetActivityStart.started
 
@@ -128,6 +129,95 @@ import Testing
         keeper.windows(onScreen: true)
         keeper.hear(try running())
         #expect(log.lines == ["the Fleet activity did not start: not allowed"])
+    }
+
+    @Test func theSwitchEndsItAtOnceAndBringsItBackWithWhatIsUnderWay() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        keeper.turn(on: true)
+        #expect(system.news() == ["start Build"])
+        keeper.turn(on: false)
+        #expect(system.news() == ["end"])
+        keeper.hear(try running(["stage": "review", "round": 1]))
+        keeper.windows(onScreen: true)
+        #expect(system.news() == [])
+        keeper.turn(on: true)
+        #expect(system.news() == ["start Review 1"])
+    }
+
+    @Test func turnedOnItWaitsForAWindowAndForAnEpic() throws {
+        keeper.turn(on: false)
+        keeper.hear(try running())
+        keeper.turn(on: true)
+        #expect(system.news() == [])
+        keeper.windows(onScreen: true)
+        #expect(system.news() == ["start Build"])
+        keeper.turn(on: false)
+        keeper.hear(.running(try fleetSnapshot([])))
+        keeper.turn(on: true)
+        #expect(system.news() == ["end"])
+    }
+
+    @Test func turnedOffAndOnItComesBackAfterADismissal() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        system.onLoss(.dismissed)
+        keeper.turn(on: false)
+        keeper.turn(on: true)
+        #expect(system.news() == ["start Build", "start Build"])
+    }
+
+    @Test func turnedOffAndOnInABreakItWaitsForTheEngine() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        keeper.hear(.stopped)
+        keeper.turn(on: false)
+        keeper.turn(on: true)
+        #expect(system.news() == ["start Build", "end"])
+        keeper.hear(try running())
+        #expect(system.news() == ["start Build"])
+        // the grace of that break ends nothing
+        time.pass(60)
+        #expect(system.news() == [])
+    }
+
+    @Test func notAllowedByTheSystemItIsNotTriedAgainUntilItIsAndTheLogSaysItOnce() throws {
+        system.answer = .notAllowed
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        #expect(system.news() == ["start Build"])
+        system.onAllowance(false)
+        keeper.hear(try running(["stage": "review", "round": 1]))
+        keeper.windows(onScreen: true)
+        keeper.turn(on: false)
+        keeper.turn(on: true)
+        #expect(system.news() == [])
+        #expect(log.lines == ["the Fleet activity is not shown: macOS does not allow Carrier's Live Activities"])
+        system.answer = .started
+        system.onAllowance(true)
+        #expect(system.news() == ["start Review 1"])
+        // the system may say the same twice
+        system.onAllowance(true)
+        #expect(system.news() == [])
+    }
+
+    /// The system takes away the one on show when the person stops allowing it, and may tell that as a dismissal, before or after it says so.
+    @Test(arguments: [true, false], [FleetActivityLoss.ended, .dismissed])
+    func takenAwayByTheSystemsSettingsItComesBackWhenAllowed(lossFirst: Bool, loss: FleetActivityLoss) throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        _ = system.news()
+        system.answer = .notAllowed
+        if lossFirst { system.onLoss(loss) }
+        system.onAllowance(false)
+        if lossFirst == false { system.onLoss(loss) }
+        _ = system.news()
+        keeper.hear(try running(["stage": "review", "round": 1]))
+        #expect(system.news() == [])
+        #expect(log.lines.count == 1)
+        system.answer = .started
+        system.onAllowance(true)
+        #expect(system.news() == ["start Review 1"])
     }
 
     @Test func oneTheSystemEndsIsReplacedByTheRuleOfTheFirst() throws {

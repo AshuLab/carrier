@@ -4517,6 +4517,8 @@
   "notificationsReadyDetail": "An epic finished and has a PR to try",
   "notificationsProblem": "A problem",
   "notificationsProblemDetail": "GitHub refuses a repo, or Fleet stops by itself",
+  "notificationsFleetActivity": "Live Activity",
+  "notificationsFleetActivityDetail": "The step of the epics under way, in the Dynamic Island or the menu bar",
   "notificationsChatNeedsAttentionDetail": "A session, or one it started, waits for an approval or an answer",
   "notificationsChatNeedsAttentionLabel": "Chat needs attention",
   "notificationsChatDone": "Done",

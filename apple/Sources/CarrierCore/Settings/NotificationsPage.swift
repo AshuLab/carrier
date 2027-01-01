@@ -10,6 +10,8 @@ public struct NotificationsPage: Equatable, Sendable {
     public let needsAttention: PageRowText
     public let ready: PageRowText
     public let problem: PageRowText
+    /// The switch of the Fleet activity; nil where the system has none, and the row is not drawn.
+    public let fleetActivity: PageRowText?
     public let chatNeedsAttention: PageRowText
     public let chatNeedsAttentionLabel: String
     public let chatDone: PageRowText
@@ -31,7 +33,8 @@ public struct NotificationsPage: Equatable, Sendable {
     public let sendTest: String
 }
 
-public func notificationsPage(bundle: Bundle? = nil, locale: Locale = .current) -> NotificationsPage {
+/// `offersFleetActivity`: whether this Mac can show the Fleet activity (macOS 27.3 or later).
+public func notificationsPage(offersFleetActivity: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> NotificationsPage {
     func row(_ title: String, _ detail: String) -> PageRowText { PageRowText(title: title, detail: detail) }
     let carrier = (
         row(Copy.notificationsNeedsAttention(bundle: bundle, locale: locale), Copy.notificationsNeedsAttentionDetail(bundle: bundle, locale: locale)),
@@ -55,6 +58,7 @@ public func notificationsPage(bundle: Bundle? = nil, locale: Locale = .current) 
         groupTerminal: Copy.notificationsGroupTerminal(bundle: bundle, locale: locale),
         groupDelivery: Copy.notificationsGroupDelivery(bundle: bundle, locale: locale),
         needsAttention: carrier.0, ready: carrier.1, problem: carrier.2,
+        fleetActivity: offersFleetActivity ? row(Copy.notificationsFleetActivity(bundle: bundle, locale: locale), Copy.notificationsFleetActivityDetail(bundle: bundle, locale: locale)) : nil,
         chatNeedsAttention: chat.0, chatNeedsAttentionLabel: Copy.notificationsChatNeedsAttentionLabel(bundle: bundle, locale: locale),
         chatDone: chat.1, chatDoneLabel: Copy.notificationsChatDoneLabel(bundle: bundle, locale: locale),
         chatFailed: chat.2, chatFailedLabel: Copy.notificationsChatFailedLabel(bundle: bundle, locale: locale),

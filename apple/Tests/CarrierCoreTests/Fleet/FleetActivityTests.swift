@@ -171,6 +171,32 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         #expect(try lead(fleetSnapshot([fleetEpic(["title": ""])])).title == "tienda-web #128")
     }
 
+    // MARK: what it opens
+
+    @Test func onlyWhatWantsSomethingOfThePersonHasAButton() throws {
+        let shown = try moments().dropLast().map { try lead($0).button }
+        let epic = FleetAddress.epic(repo: "acme/tienda-web", issue: 128)
+        func button(_ title: String, _ address: FleetAddress) -> FleetActivityContent.Button { .init(title: title, address: address) }
+        #expect(shown == Array(repeating: nil, count: 8) + [
+            button("Open the pull request", .pullRequest(repo: "acme/tienda-web", issue: 128)), button("Answer in Carrier", epic), button("Open in Carrier", epic), button("Open in Carrier", epic), nil,
+        ])
+        #expect(try moments().dropLast().compactMap { try lead($0, after: 0, spanish).button?.title } == ["Abrir el pull request", "Responder en Carrier", "Abrir en Carrier", "Abrir en Carrier"])
+    }
+
+    @Test func readyWithNoPullRequestOpensTheEpic() throws {
+        let button = try lead(fleetSnapshot([], done: [doneEpic(at: at, ["prNumber": NSNull()])])).button
+        #expect(button == .init(title: "Open in Carrier", address: .epic(repo: "acme/tienda-web", issue: 130)))
+    }
+
+    @Test func aClickOutsideTheButtonOpensTheEpicItShowsOrFleetWithSeveral() throws {
+        for snapshot in try moments().dropLast() { #expect(try #require(activity(snapshot)).content.address == .epic(repo: "acme/tienda-web", issue: 128)) }
+        let several = try fleetSnapshot([fleetEpic(), stoppedEpic("timeout", at: at, ["issue": 7])])
+        #expect(activity(several)?.content.address == .home)
+        #expect(activity(several)?.content.lead.button?.address == .epic(repo: "acme/tienda-web", issue: 7))
+        // the stop leaves after its hour, and one is left
+        #expect(activity(several, after: 3600)?.content.address == .epic(repo: "acme/tienda-web", issue: 128))
+    }
+
     // MARK: the ones that stopped, wait or ended
 
     @Test func aQuotaStopThatWaitsForTheChoiceNeedsThePersonAndARetryRuns() throws {

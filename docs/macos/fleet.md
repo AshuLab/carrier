@@ -90,6 +90,20 @@ Open, it also has the repository and the epic's title, which is cut when it is t
 Each state has a symbol of its own, so the colour is never the only clue, whatever "Tell states apart by shape" says.
 A retry that Fleet makes by itself is still the step it retries.
 
+Open, an epic that needs the person, failed or is ready has a button under its words, in its colour:
+
+| Moment | Button | Opens |
+| --- | --- | --- |
+| An agent or the triage asks | Answer in Carrier | the epic |
+| Any other Needs you, and Failed | Open in Carrier | the epic |
+| Ready for test | Open the pull request | the pull request, in the browser |
+| Ready for test, with no pull request | Open in Carrier | the epic |
+
+With the button the words take three lines at most, a question two of them, so the view stays in the height macOS gives.
+A click anywhere else in the activity opens the epic it shows, or Fleet's home when more than one epic is in it.
+The window comes back closed, minimized, hidden or on another page.
+Nothing is answered, resumed or cancelled from the activity.
+
 When an epic comes to need the person or fails, macOS opens the activity by itself for some seconds, once for each stop: not for a stop from before the app opened, nor again after a break with the engine or for other news of the same stop.
 It opens on the epic that is shown first, so a stop that comes behind another only updates it, and opens it if it comes to be the first.
 macOS opens it only with an alert, and plays its own tone with it, besides the sound of the notification: a silent one is not possible ([what was tried](../research/mac-live-activity-spike.md#also-seen)).
@@ -108,16 +122,31 @@ When it is there:
 - The switch "Live Activity" of Settings › Notifications (`notify.fleetActivity`, on by default) turns it off, which ends it at once; on again, it starts by the same rule as any other, also after the person took it away. Before macOS 27.3 there is no such row, on the page or in the search.
 - When the person does not allow Carrier's activities in the system's settings, the log says it once and nothing is tried until macOS says that they do; then it starts by the same rule.
 
+### Its addresses
+
+The button and the click open an address that the app answers to:
+
+- `<scheme>://epic/<owner>/<repository>/<issue>`: that epic.
+- `<scheme>://pull/<owner>/<repository>/<issue>`: the pull request of that epic, in the browser.
+- `<scheme>://fleet`: Fleet's home.
+
+The scheme is the app's bundle id (`dev.ashulab.carrier`, and `dev.ashulab.carrier.dev` for Carrier Dev), so one never opens the other's; the server code an iPhone scans is a `carrier:` link, which the Mac app does not take.
+Any web page or app can open an address, so what comes in one is not trusted: it is read whole or not at all, and it can only choose what is on screen.
+One that is malformed, or names an epic the app does not list, only opens the window.
+The web address of a pull request is made of the repository and the number the engine said, never of the address, and is GitHub's.
+An address that opens the app waits for the first news of the engine, which says which epics there are.
+
 ## Where it lives in the code
 
 - `CarrierCore/Fleet/`: `FleetState` (the sidebar row, the Start item), `FleetSetupFlow` (steps), `FleetDraft` (choices, defaults, the request), `FleetFacts` (what `getEngineSetup` says), `FleetSetupText` (the words each step shows), `FleetCreate` (what Finish came to). Pure values, tested in `apple/Tests/CarrierCoreTests/Fleet/`.
 - `Carrier/Features/Fleet/`: `FleetSetupView` holds the flow and the draft; `FleetModel` reads the facts; one view per step (`Fleet*Step`), `FleetSetupParts` and `FleetNotices` the shared pieces, from the Onboarding's.
 - The sidebar row is `CarrierRow`, the detail pane `PanelView` and `FleetHomeView`, the Start item `MenuControls`; the Settings empty state is in `SettingsPages`.
-- The Fleet activity: `FleetActivity` says what shows from a snapshot and a time, `FleetActivityKeeper` starts, updates and ends it over the port `CarrierCore/Platform/FleetActivitySystem.swift` (`FleetActivityTests`, `FleetActivityKeeperTests` with a fake). `SystemFleetActivity` is the port over ActivityKit and `FleetActivityKeeper+App` follows the windows and the switch, both in `Carrier/Platform/`; the views are `CarrierUI/Epics/FleetActivityViews.swift`, put in place by the extension (`macos/Sources/FleetActivity`). `AppDelegate` feeds it the engine's states.
+- The Fleet activity: `FleetActivity` says what shows from a snapshot and a time, `FleetActivityKeeper` starts, updates and ends it over the port `CarrierCore/Platform/FleetActivitySystem.swift` (`FleetActivityTests`, `FleetActivityKeeperTests` with a fake). `SystemFleetActivity` is the port over ActivityKit and `FleetActivityKeeper+App` follows the windows and the switch, both in `Carrier/Platform/`; the views are `CarrierUI/Epics/FleetActivityViews.swift`, put in place by the extension (`macos/Sources/FleetActivity`). `FleetAddress` is the addresses and `fleetDestination` where each leads (`FleetAddressTests`, most of it what is refused); `FleetAddressOpener` in `Carrier/App/` goes there, and `build-app.sh` declares the scheme. `AppDelegate` feeds it the engine's states.
 - The host side: `createEngineConfig` and `getEngineSetup` in `src/sessions/engine-requests.ts`, the file in `src/config/engine-create.ts` ([ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 
 ## Testing it
 
 `--fixture-live-activity` (with `--fixture`) starts the real Fleet activity over a made-up epic that goes through its steps and its stops ([README](../../macos/README.md#fixture-mode)); no other fixture starts one.
+Over it, `open -g 'dev.ashulab.carrier.dev://epic/acme/tienda-web/128'` opens its epic as a click on the activity does; look first that Carrier Dev is running with `--fixture`, or macOS opens it on the real Carrier folder.
 `--fixture-no-engine-config` (with `--fixture`) starts a fixture with no `engine.json` ([README](../../macos/README.md)): the setup answers the login `diegog` and two bots, and `createEngineConfig` makes the file in the scratch home and refuses with `alreadySetUp` when it is there.
 `FleetFixtureTests` runs the wizard's requests against it; the views have no unit tests, and the smoke check covers them.

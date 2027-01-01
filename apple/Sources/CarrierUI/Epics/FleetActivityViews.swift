@@ -95,16 +95,28 @@ public struct FleetActivityPlace: View {
     }
 }
 
-/// The open view under its first row: the epic and what is being done, or why it stopped. A stop takes three lines at most, so that its button will fit under them.
+/// The open view under its first row: the epic and what is being done, or why it stopped and the button to go to it. With a button the words take three lines at most, which keeps the view in the height macOS gives.
 public struct FleetActivityWords: View {
     private let epic: FleetActivityContent.Epic
+    private let stale: Bool
+    private let scheme: String
 
-    public init(_ epic: FleetActivityContent.Epic) { self.epic = epic }
+    /// `scheme`: the one of the app's addresses, which the extension knows by its own identifier.
+    public init(_ epic: FleetActivityContent.Epic, stale: Bool, scheme: String = FleetAddress.scheme(ofBundle: Bundle.main.bundleIdentifier)) { (self.epic, self.stale, self.scheme) = (epic, stale, scheme) }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-            Text(epic.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(epic.titleLines)
-            Text(epic.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(2)
+        VStack(alignment: .leading, spacing: Tokens.Space.s14) {
+            VStack(alignment: .leading, spacing: Tokens.Space.s3) {
+                Text(epic.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(epic.titleLines)
+                Text(epic.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(epic.button == nil ? 2 : 3 - epic.titleLines)
+            }
+            if let button = epic.button, let address = button.address.url(scheme: scheme) {
+                Link(destination: address) {
+                    Text(button.title).scaledFont(16, weight: .semibold).foregroundStyle(.black).lineLimit(1)
+                        .frame(maxWidth: .infinity).frame(height: 36)
+                        .background(epic.tone.color(stale: stale), in: Capsule())
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Tokens.Space.s20).padding(.bottom, Tokens.Space.s14)

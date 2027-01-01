@@ -566,7 +566,8 @@ import Testing
         keeper.hear(.running(try fleetSnapshot([asks])))
         _ = system.news()
         keeper.hear(.running(try fleetSnapshot([asks, failed])))
-        #expect(system.news() == [])
+        // with two of them a click opens Fleet's home
+        #expect(system.news() == ["update Needs you"])
         // the first one is answered
         keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
         keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))

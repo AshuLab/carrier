@@ -1915,6 +1915,8 @@
   "fleetActivityBuildSlices": "Constr. {done, number}/{total, number}",
   "fleetActivityFinal": "Final",
   "fleetActivityReady": "Listo",
+  "fleetActivityAnswer": "Responder en Carrier",
+  "fleetActivityOpen": "Abrir en Carrier",
   "epicsAnswerTitle": "{stage, select, triage {El triaje necesita tu respuesta} review {El revisor necesita tu respuesta} lead {El revisor líder necesita tu respuesta} other {El constructor necesita tu respuesta}}",
   "epicsAnswerStopped": "{stage, select, triage {Se detuvo en el triaje} refine {Se detuvo en el refinamiento} review {Se detuvo en la revisión} fix {Se detuvo en los arreglos} lead {Se detuvo en la revisión final} other {Se detuvo en la construcción}}",
   "epicsAnswerAsks": "{stage, select, triage {El triaje pregunta · elige una o escribe} review {El revisor pregunta · elige una o escribe} lead {El revisor líder pregunta · elige una o escribe} other {El constructor pregunta · elige una o escribe}}",

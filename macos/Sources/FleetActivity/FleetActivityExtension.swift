@@ -23,9 +23,9 @@ struct FleetActivityWidget: Widget {
                     FleetActivityStep(epic, stale: context.isStale)
                 }
                 .padding(.horizontal, Tokens.Space.s20).padding(.top, Tokens.Space.s14)
-                FleetActivityWords(epic)
+                FleetActivityWords(epic, stale: context.isStale)
             }
-            .activityBackgroundTint(.black)
+            .activityBackgroundTint(.black).widgetURL(context.state.ownAddress)
         } dynamicIsland: { context in
             let epic = context.state.lead
             return DynamicIsland {
@@ -35,7 +35,7 @@ struct FleetActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     FleetActivityStep(epic, stale: context.isStale).padding(.trailing, Tokens.Space.s20).padding(.top, Tokens.Space.s3)
                 }
-                DynamicIslandExpandedRegion(.bottom) { FleetActivityWords(epic) }
+                DynamicIslandExpandedRegion(.bottom) { FleetActivityWords(epic, stale: context.isStale) }
             } compactLeading: {
                 FleetActivityMark()
             } compactTrailing: {
@@ -43,6 +43,12 @@ struct FleetActivityWidget: Widget {
             } minimal: {
                 FleetActivityNarrow(epic, stale: context.isStale)
             }
+            .widgetURL(context.state.ownAddress)
         }
     }
+}
+
+extension FleetActivityContent {
+    /// What a click outside the button opens, in the scheme of the app this extension is inside of.
+    fileprivate var ownAddress: URL? { address.url(scheme: FleetAddress.scheme(ofBundle: Bundle.main.bundleIdentifier)) }
 }

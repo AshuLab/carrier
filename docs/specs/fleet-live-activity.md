@@ -23,7 +23,8 @@ The engine, the sessions service and the protocol do not change: the app already
 
 **Closed**, the Carrier mark is on one side of the camera and the step, in a word, on the other.
 With several epics the count goes beside the mark and the step is the one of the epic that changed last ("3 · Review 2"), so each advance is seen as it happens.
-When macOS gives less room the word becomes its number or symbol, and when another app has the island Carrier is a bubble with that alone.
+When another app has an activity too, macOS leaves each its narrow form, in the island or in a bubble beside it.
+Carrier's is then the mark with the symbol, or the slices alone ("3/5"), which do not fit beside the mark.
 Closed it names no project and no epic, so it is safe on a shared screen.
 
 | Moment | Closed | Narrow or bubble | Open |
@@ -42,19 +43,23 @@ Closed it names no project and no epic, so it is safe on a shared screen.
 | Stopped on an error | Failed, red | symbol | Why, and a button that opens the epic |
 | No quota, goes on by itself | The time it goes on, grey | symbol | No quota, and when it goes on |
 
-**Open**, one epic shows its title, its line and its steps, with the current one wider and the slices inside Build; a step that is not known for the epic is not drawn.
+**Open**, one epic shows its title, its line and its steps, with the slices inside Build; a step that is not known for the epic is not drawn.
+There are about 250 points of width, so the text is large and little: the title at 19 points, the line at 15, the button at 16, and of the steps only the current one has its name, at 14.
 Several show as a list, each with its step: at most three rows, in the order below, and "… and 2 more".
 When there is something to do, its button takes the place of the steps, which keeps every view under the 160 points Apple gives the expanded one on the iPhone.
 The words are the ones the epic timeline already uses, in Carrier's language.
 
 **What comes first**: an epic that needs the person, then one that failed, then whichever changed last.
 Needs you and Failed therefore take the closed view from the running ones.
+When an epic comes to need the person or fails, the activity opens by itself for a few seconds.
 A quota stop that waits for the person's choice is Needs you; only one that goes on by itself is grey.
 
 **When it comes and goes**: it starts with the first epic under way and ends after the last; Fleet on with nothing running, or only a queue, shows nothing.
 Ready stays five minutes.
 Needs you and Failed leave an hour after the stop: the icon's dot and the notifications, which do not change, keep saying it.
-Closing the window changes nothing; quitting Carrier, or Fleet stopping, ends it.
+macOS lets it start only while a window of Carrier is on screen, covered by others or not.
+With the window closed or minimized, or Carrier hidden, it starts when the window is next on screen, if an epic is still under way; the icon and the notifications cover the time between.
+Once started, closing the window changes nothing; quitting Carrier, or Fleet stopping, ends it.
 
 **What it lets do**: its buttons open the epic in Carrier or the pull request, and nothing else.
 A switch in Settings › Notifications turns it off, and it is on by default.
@@ -75,17 +80,18 @@ On a macOS older than 27.3 nothing changes, and the switch is not shown.
 
 ## Decisions
 
-- **The first story is a gate.** Questions 1 and 2 can end the feature, or change when it starts, which is the person's call again. No other story starts before a person has read the answers, and story 1 itself waits for the person's word: on 2026-12-31 they put the code on hold.
+- **The first story is a gate.** It was done on 2027-01-01 ([what it found](../research/mac-live-activity-spike.md)). No other story starts before a person has read it and said to go on, since an activity that cannot start with the window closed is less than what was first asked.
 - **What shows is a pure rule**, as the timeline and the notifications are: a snapshot, the one before and a time go in, and a small value comes out. The extension draws that value and decides nothing. The value is plain and `Codable`, under the 4 KB Apple allows, so a long title or question is cut before it is sent.
 - **Only the snapshot is read.** The `sessions` and `epic` replies are read only for the epic on screen, and a second reader would cost battery. So Triage and Refine are drawn only while the epic is in them, and Final only when `agents.lead` or `lead` says there is one.
 - **"Changed last" is kept by the app**, comparing each snapshot with the one before: step, round, slices, stop. The engine has no such field and gets none.
 - **An update is sent only when the value differs.** The time in a step is a date the system counts from, never a number sent each second.
 - **Quitting and dying.** A quit ends the activity; each update carries a date after which the system marks it stale, and the next launch ends whatever an earlier run left.
-- **Eight hours.** Apple documents that as the longest life of one activity; what happens after is question 3.
+- **Eight hours.** Apple documents that as the longest life of one activity, and the spike did not wait for it. When the system ends one and an epic is still under way, Carrier starts another by the same rule as the first: at once with a window on screen, or when there is one.
+- **A start refused for lack of a window is not an error.** It is not logged as one nor retried on a timer: the window coming on screen is what tries again.
 - **The address of a button is validated as input from outside**: any app can open it. It can only select an epic that the app already lists.
 - **The toolchain.** The `macos-26` runners stop at the macOS 26.5 SDK, which has no ActivityKit for the Mac. The jobs that build the app go to GitHub's `xcode-27` runner with Xcode 27.3 chosen by name, since its default is 27.1. The app's own minimum stays macOS 26, with the new code behind an availability check.
-- **How the extension is built** (a SwiftPM product put in an `.appex` by `build-app.sh`, or an Xcode project for it alone) is chosen in story 1, by what works; the first is preferred, since the app has no Xcode project.
-- **The extension is the first code of the app that may need the sandbox**; if it does, its entitlements are a file of its own and `Carrier.entitlements` does not change.
+- **How the extension is built**: without an Xcode project, its executable put in an `.appex` by `build-app.sh`. The spike did it with the compiler alone.
+- **The extension has the sandbox, the app does not.** Without `com.apple.security.app-sandbox` the activity starts and is drawn empty, with no error, so the check of the built app looks for it. Its entitlements are a file of its own and `Carrier.entitlements` does not change.
 
 **Lost**
 
@@ -111,11 +117,9 @@ On a macOS older than 27.3 nothing changes, and the switch is not shown.
 
 ## Open questions
 
-Story 1 answers them, on a real Mac; nobody can answer them by talking, and the first two can stop the feature.
+The spike answered the rest ([research](../research/mac-live-activity-spike.md)).
 
-1. Does a Live Activity work in an app signed with a Developer ID and distributed outside the App Store, and which entitlements does its extension need? Apple does not say. It needs the release's certificate, which is not on the Mac where this was written.
-2. Can the app start one while it is not in front? On iOS, in general, it cannot, and Carrier is nearly always behind when an epic starts.
-3. What happens at eight hours: can Carrier start another from behind?
-4. Does "Build 3/5" fit beside the camera, and "3" beside the mark? Apple publishes no sizes for the Mac.
-5. When does macOS give the island to another app, and is Carrier then a bubble or nothing?
-6. Do buttons and the click work as on the iPhone, and can the activity open by itself for a moment when an epic needs the person?
+1. Does it work signed with the Developer ID, notarized and downloaded? It needs the release's certificate, so story 2 answers it, before anything is drawn.
+2. What does the system do at eight hours? The rule above holds either way; it is looked at when an activity lives that long.
+3. Does a window in another space, or under a full-screen app, count as on screen? Story 8 tries it.
+4. How does it look on a Mac without a Dynamic Island? Nobody has seen it there.

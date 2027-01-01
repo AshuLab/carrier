@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The Mac, iPhone and iPad apps no longer connect to a host again and again, using a whole core, when it answers something the app does not understand.
 - The Mac app's sidebar no longer stalls with projects of a Linux host: it does not look for that host's `/home` folders on this Mac.
+- With many sessions, opening or reading one no longer waits as long for the list of sessions: the sessions service makes the list about eight times faster.
 
 ## [0.47.0] - 2027-01-01
 

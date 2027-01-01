@@ -185,7 +185,10 @@ public func isSameFolder(_ a: String, _ b: String) -> Bool { normalizedFolder(a)
 public func normalizedFolder(_ path: String) -> String {
     let folder = URL(filePath: (path as NSString).expandingTildeInPath, directoryHint: .isDirectory)
     // a Linux host's folder: macOS mounts /home on demand, and looking at any path in it takes about 30 ms
-    return (path.hasPrefix("/home/") ? folder : folder.resolvingSymlinksInPath()).path
+    guard path.hasPrefix("/home/") else { return folder.resolvingSymlinksInPath().path }
+    let plain = folder.standardized
+    // one that leaves /home with `..` is a folder of this Mac, which what guards a deletion must see
+    return ((plain.path + "/").hasPrefix("/home/") ? plain : plain.resolvingSymlinksInPath()).path
 }
 
 /// The file on disk.

@@ -650,6 +650,18 @@ private struct RemoteRig {
     #expect(seen.all == [chunk, chunk * 2, chunk, chunk * 2, chunk * 3, chunk * 4] && rig.remote.accepted == 2)
 }
 
+// The host holds an upload with the connection that began it, and with no id nothing else takes it away.
+@Test func anUploadWhoseIdIsNotUnderstoodEndsItsConnection() async throws {
+    let rig = try await RemoteRig()
+    defer { rig.stop() }
+    let url = try rig.file("one.zip", chunks: 1)
+    rig.remote.beginUploadsOddly(true)
+    await #expect(throws: ControlError.badLine) { try await rig.client.uploadAttachment(url) { _ in } }
+    rig.remote.beginUploadsOddly(false)
+    _ = try await rig.client.uploadAttachment(url) { _ in }
+    #expect(rig.remote.accepted == 2)
+}
+
 @Test func anUploadCancelledWhileTheHostBeginsItIsTakenAway() async throws {
     let rig = try await RemoteRig()
     defer { rig.stop() }

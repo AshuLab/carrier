@@ -357,6 +357,11 @@ extension HostConnection {
         } catch ControlError.remote(let reason) {
             // the host answered and refused (a providers.json that does not match): what it said before stays, and it is read again when the host says it changed
             NSLog("Carrier: the host %@ refused to say what it offers: %@", id, "\(reason)")
+        } catch ControlError.badLine {
+            // it would answer the same again: what it said before stays, and it is asked again on the safety read and not at each read of the sessions
+            guard target == address.current else { return }
+            offersReadAt = Date()
+            NSLog("Carrier: what the host %@ offers was not understood", id)
         } catch {
             // the host did not answer: the sessions' own read says so, and the next connect reads again
         }

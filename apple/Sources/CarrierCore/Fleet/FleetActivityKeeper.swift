@@ -15,9 +15,8 @@ import Foundation
     private var snapshot: PanelSnapshot?
     /// When it is to be looked at again; nil while no timer waits.
     private var looksAt: Date?
-    /// The stops waiting for their quota in the last news, by `stopKey`, and since when each of those that no longer wait needs the person.
-    private var waiting: Set<String> = []
-    private var choices: [String: Date] = [:]
+    /// Kept through a silence of the engine, however long: what changed in it is seen when it is back.
+    private var past = FleetActivityPast()
     /// The stops that open nothing any more: the ones announced, and those of the first news, which are from before this run; nil before it.
     private var knownStops: Set<String>?
     /// What should be on show; nil with nothing under way, and while the engine says nothing.
@@ -64,7 +63,7 @@ import Foundation
             (stopWaits, stopAskedUntil) = (true, nil)
         }
         self.snapshot = snapshot
-        remember(snapshot)
+        past.hear(snapshot, now: now())
         look()
     }
 
@@ -75,18 +74,10 @@ import Foundation
         look()
     }
 
-    /// The engine does not say when an epic that waited for its quota came to need the person, so it is the moment the change is heard.
-    private func remember(_ snapshot: PanelSnapshot) {
-        let asking = Set(snapshot.epics.filter(\.needsYou).map(stopKey))
-        choices = choices.filter { asking.contains($0.key) }
-        for key in asking.intersection(waiting) { choices[key] = now() }
-        waiting = Set(snapshot.epics.filter(\.isWaiting).map(stopKey))
-    }
-
     /// Decides with the time that is now: a stop leaves after its hour with no news from the engine.
     private func look() {
         guard let snapshot else { return }
-        let next = fleetActivity(snapshot, now: now(), choices: choices, bundle: words.bundle, locale: words.locale)
+        let next = fleetActivity(snapshot, now: now(), past: past, bundle: words.bundle, locale: words.locale)
         lookAgain(at: next?.changesAt)
         let before = wanted?.content
         // in a silence nothing starts, and a dismissal holds: only what is shown follows the time

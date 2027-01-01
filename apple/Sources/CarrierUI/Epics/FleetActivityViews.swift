@@ -56,6 +56,22 @@ public struct FleetActivityStep: View {
     }
 }
 
+/// Closed, before the camera: the mark, and how many epics are under way when they are several.
+public struct FleetActivityLeading: View {
+    private let content: FleetActivityContent
+
+    public init(_ content: FleetActivityContent) { self.content = content }
+
+    public var body: some View {
+        HStack(spacing: Tokens.Space.s5) {
+            FleetActivityMark()
+            if let several = content.several {
+                Text("\(several.count)").scaledFont(14, weight: .semibold).foregroundStyle(.white).lineLimit(1).accessibilityLabel(several.title)
+            }
+        }
+    }
+}
+
 /// What is left beside another app's activity: the mark and the step's symbol, or the slices alone.
 public struct FleetActivityNarrow: View {
     private let epic: FleetActivityContent.Epic
@@ -80,22 +96,80 @@ public struct FleetActivityNarrow: View {
     }
 }
 
-/// The open view's first row, before the camera: whose it is.
+/// The open view's first row, before the camera: whose it is, or how many they are.
 public struct FleetActivityPlace: View {
-    private let epic: FleetActivityContent.Epic
+    private let content: FleetActivityContent
 
-    public init(_ epic: FleetActivityContent.Epic) { self.epic = epic }
+    public init(_ content: FleetActivityContent) { self.content = content }
 
     public var body: some View {
         HStack(spacing: Tokens.Space.s4) {
             FleetActivityMark()
-            Text(epic.repo).scaledFont(14).lineLimit(1)
+            Text(content.several?.title ?? content.lead.repo).scaledFont(14).lineLimit(1)
         }
         .foregroundStyle(Color.fleetActivityQuiet)
     }
 }
 
-/// The open view under its first row: the epic and what is being done, or why it stopped. A stop takes three lines at most, so that its button will fit under them.
+/// The open view's first row, after the camera: the step of the epic the view opens with. A list has none there, since each row has its own, but for a lead that wants the person, whose words take the whole width.
+public struct FleetActivityTrailing: View {
+    private let content: FleetActivityContent
+    private let stale: Bool
+
+    public init(_ content: FleetActivityContent, stale: Bool) { (self.content, self.stale) = (content, stale) }
+
+    public var body: some View {
+        if content.several == nil || content.lead.tone.wantsPerson { FleetActivityStep(content.lead, stale: stale) }
+    }
+}
+
+/// The open view under its first row: the one epic, or the list of several.
+public struct FleetActivityBottom: View {
+    private let content: FleetActivityContent
+    private let stale: Bool
+
+    public init(_ content: FleetActivityContent, stale: Bool) { (self.content, self.stale) = (content, stale) }
+
+    public var body: some View {
+        if let several = content.several { FleetActivityList(content.lead, several, stale: stale) } else { FleetActivityWords(content.lead) }
+    }
+}
+
+/// Several epics, each a line with its title, cut when long, and its step, whole. A lead that wants the person has two lines: its question, or its title and why it stopped.
+private struct FleetActivityList: View {
+    private let lead: FleetActivityContent.Epic
+    private let several: FleetActivityContent.Several
+    private let stale: Bool
+
+    init(_ lead: FleetActivityContent.Epic, _ several: FleetActivityContent.Several, stale: Bool) { (self.lead, self.several, self.stale) = (lead, several, stale) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+            if lead.tone.wantsPerson {
+                VStack(alignment: .leading, spacing: Tokens.Space.s3) {
+                    Text(lead.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(lead.titleLines)
+                    if lead.titleLines == 1 { Text(lead.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
+                }
+            } else {
+                row(lead.title, step: lead.step, tone: lead.tone)
+            }
+            ForEach(Array(several.rows.enumerated()), id: \.offset) { row($1.title, step: $1.step, tone: $1.tone) }
+            if let more = several.more { Text(more).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Tokens.Space.s20).padding(.bottom, Tokens.Space.s14)
+    }
+
+    private func row(_ title: String, step: String, tone: FleetActivityContent.Tone) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s12) {
+            Text(title).scaledFont(15).foregroundStyle(.white).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text(step).scaledFont(14, weight: .semibold).foregroundStyle(tone.color(stale: stale)).lineLimit(1).fixedSize()
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The open view of one epic under its first row: the epic and what is being done, or why it stopped. A stop takes three lines at most, so that its button will fit under them.
 public struct FleetActivityWords: View {
     private let epic: FleetActivityContent.Epic
 

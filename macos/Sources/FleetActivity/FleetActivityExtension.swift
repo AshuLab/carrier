@@ -15,29 +15,28 @@ struct FleetActivityExtension: WidgetBundle {
 struct FleetActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: FleetActivityAttributes.self) { context in
-            let epic = context.state.lead
             VStack(spacing: Tokens.Space.s8) {
                 HStack {
-                    FleetActivityPlace(epic)
+                    FleetActivityPlace(context.state)
                     Spacer()
-                    FleetActivityStep(epic, stale: context.isStale)
+                    FleetActivityTrailing(context.state, stale: context.isStale)
                 }
                 .padding(.horizontal, Tokens.Space.s20).padding(.top, Tokens.Space.s14)
-                FleetActivityWords(epic)
+                FleetActivityBottom(context.state, stale: context.isStale)
             }
             .activityBackgroundTint(.black)
         } dynamicIsland: { context in
             let epic = context.state.lead
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    FleetActivityPlace(epic).padding(.leading, Tokens.Space.s20).padding(.top, Tokens.Space.s3)
+                    FleetActivityPlace(context.state).padding(.leading, Tokens.Space.s20).padding(.top, Tokens.Space.s3)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    FleetActivityStep(epic, stale: context.isStale).padding(.trailing, Tokens.Space.s20).padding(.top, Tokens.Space.s3)
+                    FleetActivityTrailing(context.state, stale: context.isStale).padding(.trailing, Tokens.Space.s20).padding(.top, Tokens.Space.s3)
                 }
-                DynamicIslandExpandedRegion(.bottom) { FleetActivityWords(epic) }
+                DynamicIslandExpandedRegion(.bottom) { FleetActivityBottom(context.state, stale: context.isStale) }
             } compactLeading: {
-                FleetActivityMark()
+                FleetActivityLeading(context.state)
             } compactTrailing: {
                 FleetActivityStep(epic, stale: context.isStale)
             } minimal: {

@@ -34,8 +34,34 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
         public var line: String
     }
 
-    /// The epic the closed and the narrow forms speak of.
+    /// What there is to show besides the lead when more than one epic is under way.
+    public struct Several: Codable, Hashable, Sendable {
+        /// One of the epics behind the lead, a line of the open list.
+        public struct Row: Codable, Hashable, Sendable {
+            /// The epic's own, of one that asks too.
+            public var title: String
+            public var step: String
+            public var tone: Tone
+        }
+
+        /// All of them, the lead and the ones without a row included.
+        public var count: Int
+        /// The same in words ("3 epics"), in the place of the repository.
+        public var title: String
+        public var rows: [Row]
+        /// "… and 2 more"; nil when each has its row.
+        public var more: String?
+    }
+
+    /// The epic the closed and the narrow forms speak of, and the first of the list.
     public var lead: Epic
+    /// nil with one epic.
+    public var several: Several?
+}
+
+extension FleetActivityContent.Tone {
+    /// It stopped and does not go on without the person: open, a list gives it the room to say why.
+    public var wantsPerson: Bool { self == .needsYou || self == .failed }
 }
 
 /// What the activity shows, and until when it can be believed with no news.
@@ -60,25 +86,31 @@ public struct FleetActivity: Equatable, Sendable {
 
 /// nil when no epic is under way: there is no activity then. First an epic that needs the person, then one that failed, then whichever changed last;
 /// one that needs the person or failed leaves an hour after it stopped, and one that is ready after five minutes.
-/// `choices`: when each epic that waited for its quota was seen to need the person instead, by `stopKey`. The engine keeps the time of the first stop, hours before maybe, so its hour counts from there.
-public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, choices: [String: Date] = [:], time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> FleetActivity? {
+/// `past`: what was heard before, `snapshot` included; with none, the one that changed last is the one the engine says entered its step last.
+public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActivityPast = FleetActivityPast(), time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> FleetActivity? {
+    func listed(_ moment: Moment, _ repo: String, _ issue: Int, _ title: String?) -> Listed {
+        let key = epicKey(repo, issue)
+        // the stops are ordered by when they stopped
+        let change = moment.rank < 2 ? nil : past.change(of: key)
+        return Listed(moment: moment, key: key, title: epicTitle(title, repo: repo, issue: issue), change: change ?? .init(heard: moment.since, began: moment.since))
+    }
     let all = snapshot.epics.map { epic in
-        switch epic.status {
-        case .running: Moment(epic: running(epic, bundle: bundle, locale: locale), rank: 2, since: Date(ms: epic.stageSince))
-        case .needsHuman where epic.isWaiting: waiting(epic, now: now, time: time, bundle: bundle, locale: locale)
-        case .needsHuman: stopped(epic, now: now, choice: choices[stopKey(epic)], time: time, bundle: bundle, locale: locale)
-        }
-    } + snapshot.done.compactMap { ready($0, bundle: bundle, locale: locale) }
-    let shown = all.filter { $0.leavesAt.map { now < $0 } ?? true }
-    guard let first = shown.min(by: { ($0.rank, $1.since) < ($1.rank, $0.since) }) else { return nil }
+        let moment =
+            switch epic.status {
+            case .running: Moment(epic: running(epic, bundle: bundle, locale: locale), rank: 2, since: Date(ms: epic.stageSince))
+            case .needsHuman where epic.isWaiting: waiting(epic, now: now, time: time, bundle: bundle, locale: locale)
+            case .needsHuman: stopped(epic, lostWait: past.lostWaits[stopKey(epic)], now: now, time: time, bundle: bundle, locale: locale)
+            }
+        return listed(moment, epic.repo, epic.issue, epic.title)
+    } + snapshot.done.compactMap { done in ready(done, bundle: bundle, locale: locale).map { listed($0, done.repo, done.issue, done.title) } }
+    let inOrder = all.filter { $0.moment.leavesAt.map { now < $0 } ?? true }.sorted(by: goesBefore)
+    let shown = inOrder.map(\.moment)
+    guard let first = shown.first else { return nil }
     return FleetActivity(
-        content: FleetActivityContent(lead: first.epic), staleAt: now.addingTimeInterval(FleetActivity.believed),
+        content: FleetActivityContent(lead: first.epic, several: several(inOrder, bundle: bundle, locale: locale)), staleAt: now.addingTimeInterval(FleetActivity.believed),
         changesAt: shown.flatMap { $0.changes + [$0.leavesAt].compactMap { $0 } }.filter { now < $0 }.min(), stops: Set(shown.compactMap(\.stop)), leadStop: first.stop
     )
 }
-
-/// Tells one stop of an epic from its next, and from the other epics'.
-func stopKey(_ epic: PanelEpic) -> String { "\(epic.repo)#\(epic.issue) \(answerStop(epic))" }
 
 /// One epic that may be shown, and its place among the others.
 private struct Moment {
@@ -92,6 +124,43 @@ private struct Moment {
     var changes: [Date] = []
     /// Tells one stop that wants the person from the next, of this epic and of the others.
     var stop: String?
+}
+
+/// A moment among the others.
+private struct Listed {
+    var moment: Moment
+    var key: String
+    var title: String
+    var change: FleetActivityPast.Change
+}
+
+/// Two that changed in the same news go by the engine's time, and with the same time by their name: the order never depends on the one they came in.
+private func goesBefore(_ one: Listed, _ other: Listed) -> Bool {
+    (one.moment.rank, other.change.heard, other.change.began, one.key) < (other.moment.rank, one.change.heard, one.change.began, other.key)
+}
+
+/// nil with one. A lead that wants the person takes two lines, so the line of the rest counts as a row there: the list is never higher than macOS allows.
+private func several(_ all: [Listed], bundle: Bundle?, locale: Locale) -> FleetActivityContent.Several? {
+    guard all.count > 1 else { return nil }
+    let rows = all.count > 3 && all[0].moment.epic.tone.wantsPerson ? 1 : 2
+    let left = all.count - 1 - rows
+    return .init(
+        count: all.count, title: Copy.fleetActivityEpics(count: all.count, bundle: bundle, locale: locale),
+        rows: all.dropFirst().prefix(rows).map { .init(title: cut(flat($0.title), bytes: 120), step: $0.moment.epic.step, tone: $0.moment.epic.tone) },
+        more: left > 0 ? Copy.epicsMenuMore(count: left, bundle: bundle, locale: locale) : nil)
+}
+
+/// One that waited for its quota and lost its time is taken for a wait while it may be a resume by hand on its way. After that it needs the person,
+/// and its hour counts from the change: the engine keeps the time of the first stop, hours before maybe.
+private func stopped(_ epic: PanelEpic, lostWait: FleetActivityPast.LostWait?, now: Date, time: TimeFormat, bundle: Bundle?, locale: Locale) -> Moment {
+    guard let lostWait else { return stopped(epic, now: now, choice: nil, time: time, bundle: bundle, locale: locale) }
+    let until = lostWait.heard.addingTimeInterval(FleetActivityPast.resumeTakes)
+    guard now < until else { return stopped(epic, now: now, choice: lostWait.heard, time: time, bundle: bundle, locale: locale) }
+    var epic = epic
+    epic.resumeAt = lostWait.resumeAt
+    var moment = waiting(epic, now: now, time: time, bundle: bundle, locale: locale)
+    moment.changes.append(until)
+    return moment
 }
 
 private func stopped(_ epic: PanelEpic, now: Date, choice: Date?, time: TimeFormat, bundle: Bundle?, locale: Locale) -> Moment {
@@ -166,11 +235,12 @@ private func ready(_ done: PanelSnapshot.DoneEpic, bundle: Bundle?, locale: Loca
 
 private func epicTitle(_ title: String?, repo: String, issue: Int) -> String { title.flatMap { $0.isEmpty ? nil : $0 } ?? "\(shortName(repo)) #\(issue)" }
 
+/// A question of several paragraphs is read as one.
+private func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+
 /// The value the extension draws, with each text cut so that it fits in what macOS carries.
 private func shown(_ repo: String, title: String, titleLines: Int, step: String, symbol: String, tone: FleetActivityContent.Tone, line: String) -> FleetActivityContent.Epic {
-    // a question of several paragraphs is read as one
-    func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
-    return .init(repo: cut(shortName(repo), bytes: 200), title: cut(flat(title), bytes: 600), titleLines: titleLines, step: step, narrow: .symbol(symbol), tone: tone, line: cut(flat(line), bytes: 600))
+    .init(repo: cut(shortName(repo), bytes: 200), title: cut(flat(title), bytes: 600), titleLines: titleLines, step: step, narrow: .symbol(symbol), tone: tone, line: cut(flat(line), bytes: 600))
 }
 
 private func running(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> FleetActivityContent.Epic {

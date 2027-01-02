@@ -100,6 +100,24 @@ import Testing
         #expect(height(long, width: 240) == height(short, width: 240))
     }
 
+    /// The closed and the narrow forms say whose it is and its step, and never the question, which only the open view says.
+    @Test func voiceOverNamesTheEpicInEveryState() throws {
+        func lead(_ fields: [String: Any]) throws -> Content.Epic {
+            let epic: [String: Any] = [
+                "repo": "acme/tienda-web", "issue": 128, "title": "One-step checkout", "status": "needs_human", "stage": "ship", "maxReviews": 5, "blockers": 0, "stageSince": 0, "finishedAt": 0, "issueUrl": "",
+            ]
+            let snapshot: [String: Any] = ["now": 0, "startedAt": 0, "repos": 1, "paused": false, "slots": ["busy": 1, "total": 3], "done": [Any](), "queue": [Any](), "epics": [epic.merging(fields) { $1 }]]
+            let decoded = try decodeSnapshot(JSONSerialization.data(withJSONObject: snapshot))
+            return try #require(fleetActivity(decoded, now: Date(timeIntervalSince1970: 1), bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US"))).content.lead
+        }
+        let asks = try lead(["needsHumanKind": "agent_needs_human", "needsHumanReason": "Save the card for next time?"])
+        #expect((asks.title, asks.spokenAlone, asks.spokenOpen) == ("Save the card for next time?", "One-step checkout, Needs you", "One-step checkout, Needs you"))
+        let failed = try lead(["needsHumanKind": "timeout"])
+        #expect((failed.spokenAlone, failed.spokenOpen) == ("One-step checkout, Failed", "Failed"))
+        let runs = try lead(["status": "running", "stage": "review", "round": 1])
+        #expect((runs.spokenAlone, runs.spokenOpen) == ("One-step checkout, Review 1, 1 of 3 steps done", "Review 1"))
+    }
+
     /// The side before the camera has the room of the other one, 94 points at least.
     @Test func theCountFitsBesideTheMark() {
         let width = NSHostingController(rootView: FleetActivityLeading(content("es", count: 88))).sizeThatFits(in: CGSize(width: 1000, height: 100)).width

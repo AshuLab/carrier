@@ -108,6 +108,7 @@ Open, one epic that runs has its steps in a bar under its words, with no names, 
 An epic that has a button or waits for its quota, and a list, have no bar and no time.
 
 VoiceOver says the epic, its step and how much is done ("One-step checkout, Review 1, 1 of 3 steps done"), in the open view, in each row of the list and in the closed and narrow forms; on the screen these two still name no epic.
+Of an epic that asks it says the epic's own title and its step, and the question only in the open view.
 
 Open, an epic that needs the person, failed or is ready has a button under its words, in its colour:
 

@@ -225,6 +225,15 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         #expect(try lead(moments()[3], after: 0, spanish).spoken == "Construye el epic: 3 de 5 slices listos, 0 de 3 pasos hechos")
     }
 
+    /// The question takes the place of the title on the screen, and VoiceOver still has to say whose it is.
+    @Test func onlyOneThatAsksCarriesItsOwnTitleBesideTheQuestion() throws {
+        #expect(try moments().dropLast().map { try lead($0).asker } == Array(repeating: nil, count: 9) + ["One-step checkout", nil, nil, nil])
+        #expect(try lead(fleetSnapshot([stoppedEpic("agent_needs_human", at: at, ["title": "", "needsHumanReason": "Save the card?"])])).asker == "tienda-web #128")
+        #expect(try lead(fleetSnapshot([stoppedEpic("agent_needs_human", at: at)])).asker == nil)
+        let long = try lead(fleetSnapshot([stoppedEpic("agent_needs_human", at: at, ["title": String(repeating: "ñ", count: 900), "needsHumanReason": "Save the card?"])]))
+        #expect(try #require(long.asker).utf8.count <= 120)
+    }
+
     @Test func itCarriesTheSettingThatTellsStatesApartByShape() throws {
         let snapshot = try fleetSnapshot([fleetEpic()])
         for byShape in [true, false] { #expect(fleetActivity(snapshot, now: noon, byShape: byShape)?.content.lead.steps?.byShape == byShape) }
@@ -361,7 +370,7 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
             #expect(try JSONEncoder().encode(#require(fleetActivity(fleetSnapshot(many), now: noon)).content).count < 4096)
             // the longest repository an address can name, and a button
             let (long, name) = (String(repeating: character, count: 5000), String(repeating: "a", count: 100))
-            let asks = try fleetSnapshot(many + [stoppedEpic("agent_needs_human", at: at, ["repo": "\(name)/\(name)", "needsHumanReason": long])])
+            let asks = try fleetSnapshot(many + [stoppedEpic("agent_needs_human", at: at, ["repo": "\(name)/\(name)", "title": long, "needsHumanReason": long])])
             let asked = try #require(activity(asks, after: 0, spanish)).content
             #expect(asked.lead.button?.address == .epic(repo: "\(name)/\(name)", issue: 128))
             #expect(try JSONEncoder().encode(asked).count < 4096)

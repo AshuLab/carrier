@@ -24,6 +24,8 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
         public var repo: String
         /// The epic's, or the question an agent asks.
         public var title: String
+        /// The epic's own title when `title` is a question, for VoiceOver; nil when `title` is the epic's.
+        public var asker: String?
         /// How many lines the title may take: a stop's own takes one, so that its reason has two and there is room for a button.
         public var titleLines = 2
         /// The step in a word ("Review 2"), which closed is all there is to read: it names no project and no epic.
@@ -216,13 +218,16 @@ private func stopped(_ epic: PanelEpic, now: Date, choice: Date?, time: TimeForm
     default:
         line = errorWords(epic, bundle: bundle, locale: locale) ?? reason ?? Copy.notificationEpicNeedsAttentionBody(bundle: bundle, locale: locale)
     }
-    return Moment(
+    var moment = Moment(
         epic: shown(
             epic.repo, title: title, titleLines: titleLines, step: failed ? Copy.sidebarFailed(bundle: bundle, locale: locale) : Copy.epicsStateNeedsAttention(bundle: bundle, locale: locale),
             symbol: failed ? "xmark.octagon.fill" : "exclamationmark.triangle.fill", tone: failed ? .failed : .needsYou, line: line, button: button),
         address: button.address, rank: failed ? 1 : 0, since: since, leavesAt: since.addingTimeInterval(FleetActivity.stopStays),
         changes: epic.quotaBackAt.map { changes(ofQuotaAt: Date(ms: $0), now: now, time: time) } ?? [], stop: stopKey(epic) + (choice.map { " \($0.epochMilliseconds)" } ?? "")
     )
+    // the question has the two lines
+    if titleLines == 2 { moment.epic.asker = cut(flat(epicTitle(epic.title, repo: epic.repo, issue: epic.issue)), bytes: 120) }
+    return moment
 }
 
 /// Stopped on its quota, and it goes on by itself: closed it says when, by the clock within a day and by the date after that, and no time once it has passed.

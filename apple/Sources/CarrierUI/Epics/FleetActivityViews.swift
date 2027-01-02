@@ -20,8 +20,11 @@ extension FleetActivityContent.Tone {
 }
 
 extension FleetActivityContent.Epic {
-    /// What VoiceOver says of a form that shows only the step: whose it is too, which the screen does not.
-    fileprivate var spokenAlone: String { "\(title), \(spoken)" }
+    /// What VoiceOver says of a form that shows only the step: whose it is too, which the screen does not. Never the question of one that asks.
+    var spokenAlone: String { "\(asker ?? title), \(spoken)" }
+
+    /// The step of the open view, which says the title by itself: with a question there, the epic is named here.
+    var spokenOpen: String { asker == nil ? step : spokenAlone }
 }
 
 extension Color {
@@ -126,7 +129,7 @@ public struct FleetActivityTrailing: View {
     public init(_ content: FleetActivityContent, stale: Bool) { (self.content, self.stale) = (content, stale) }
 
     public var body: some View {
-        if content.several == nil || content.lead.button != nil { FleetActivityStep(content.lead, stale: stale).accessibilityLabel(content.lead.step) }
+        if content.several == nil || content.lead.button != nil { FleetActivityStep(content.lead, stale: stale).accessibilityLabel(content.lead.spokenOpen) }
     }
 }
 

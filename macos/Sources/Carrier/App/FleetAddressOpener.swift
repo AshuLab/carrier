@@ -11,8 +11,11 @@ import CarrierCore
     private var state: ConnectionState?
     /// Asked for before that.
     private var waiting: URL?
+    /// An address came since the app was launched, whatever it says. macOS hands over the one that launches the app before `applicationDidFinishLaunching`, so before the engine's first state.
+    private(set) var wasAsked = false
 
     func open(_ url: URL) {
+        wasAsked = true
         guard let state else { return waiting = url }
         let known = FleetModel.shared.shown(state)?.snapshot
         switch fleetDestination(FleetAddress(url, scheme: scheme), in: known) {

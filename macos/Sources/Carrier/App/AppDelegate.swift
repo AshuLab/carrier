@@ -307,7 +307,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let exists = await StartController.shared.refreshConfig()
             guard shouldStartOnOpen(
                 enabled: AppPreferences().value(Preference.engineStartOnOpen), firstState: state,
-                startReady: StartController.shared.missing.isEmpty && exists, fixture: fixtureServer != nil, alreadyTried: tried
+                startReady: StartController.shared.missing.isEmpty && exists, fixture: fixtureServer != nil, alreadyTried: tried,
+                askedByAddress: FleetAddressOpener.shared.wasAsked
             ) else { return }
             StartController.shared.start()
         }

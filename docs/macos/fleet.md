@@ -143,6 +143,9 @@ Any web page or app can open an address, so what comes in one is not trusted: it
 One that is malformed, or names an epic the app does not list, only opens the window.
 The web address of a pull request is made of the repository and the number the engine said, never of the address, and is GitHub's.
 An address that opens the app waits for the first news of the engine, which says which epics there are.
+An address never starts Fleet: when one launches the app, a valid one or not, "Start Fleet when the app opens" does nothing in that launch, and the person can still start it by hand (`shouldStartOnOpen`).
+The rest of what the app does when it opens goes on as in any launch, since the address has no say in it: it starts the sessions service, asks an agent nothing is kept of for its models, looks for updates and brings an older Homebrew `carrier` up to date.
+Nothing remembers an address: each time one is opened, its page comes back to the front, also when the same one is repeated.
 
 ## Where it lives in the code
 

@@ -105,6 +105,7 @@ public func engineNotConfiguredNotice(configExists: Bool, bundle: Bundle? = nil,
 
 /// Whether opening the app starts Carrier: the person asked for it, the first state the monitor delivered is stopped, Start
 /// Carrier is enabled, it is not `--fixture`, and this launch has not looked yet.
-public func shouldStartOnOpen(enabled: Bool, firstState: ConnectionState, startReady: Bool, fixture: Bool, alreadyTried: Bool) -> Bool {
-    enabled && firstState == .stopped && startReady && fixture == false && alreadyTried == false
+/// `askedByAddress`: an address of the app (`FleetAddress`) came in this launch. Any web page can open one, and it must not set agents to work: the person can still press Start.
+public func shouldStartOnOpen(enabled: Bool, firstState: ConnectionState, startReady: Bool, fixture: Bool, alreadyTried: Bool, askedByAddress: Bool) -> Bool {
+    askedByAddress == false && enabled && firstState == .stopped && startReady && fixture == false && alreadyTried == false
 }

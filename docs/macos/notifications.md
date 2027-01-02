@@ -7,6 +7,7 @@ Every kind is on until the person turns it off (Settings › Notifications); wha
 
 A notification is for something a person has to do, or has to know to do the next thing: an epic or a session waits for a decision, something is ready to try, something stopped or failed.
 Each is told once, when it begins, and again only if the person chose to be reminded.
+The [Fleet activity](fleet-activity.md) is not one: it shows a state and is none of the kinds below, though macOS opens it, with a tone of its own, for some of the same stops.
 
 ## How one is made
 

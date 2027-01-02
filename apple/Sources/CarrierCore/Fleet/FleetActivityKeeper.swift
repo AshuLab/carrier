@@ -1,6 +1,6 @@
 import Foundation
 
-/// Keeps the system's activity in step with what this Mac's engine says: one while an epic is under way, told of a change only when what it shows differs (docs/macos/fleet.md#the-fleet-activity).
+/// Keeps the system's activity in step with what this Mac's engine says: one while an epic is under way, told of a change only when what it shows differs (docs/macos/fleet-activity.md).
 /// It lives as long as the app, with its window closed too.
 @MainActor public final class FleetActivityKeeper {
     /// How long the activity outlives the engine's silence: a lost connection or an engine that restarts comes back in seconds, and macOS would not let another start with the window closed.

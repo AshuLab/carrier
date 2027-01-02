@@ -1,6 +1,6 @@
 import Foundation
 
-// What the Fleet activity shows, decided from a snapshot (docs/macos/fleet.md#the-fleet-activity). The extension that draws it gets this value and decides nothing.
+// What the Fleet activity shows, decided from a snapshot (docs/macos/fleet-activity.md). The extension that draws it gets this value and decides nothing.
 
 /// What the activity shows now. Plain and small: macOS carries it to another process and takes at most 4 KB.
 public struct FleetActivityContent: Codable, Hashable, Sendable {

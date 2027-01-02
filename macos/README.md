@@ -208,6 +208,8 @@ How the app looks is in [ui](../docs/ui.md); what it does, area by area, is in `
 - [Chat](../docs/macos/chat.md): the conversation, changing the agent, and the context and limits beside the microphone.
 - [Files](../docs/macos/files.md): the panel beside a conversation that shows the folder the session works in.
 - [Epics](../docs/macos/epics.md): the timeline, the resume card, slices and findings, and the agents' sessions.
+- [Fleet](../docs/macos/fleet.md): where the epic automation stands and its setup wizard.
+- [Fleet activity](../docs/macos/fleet-activity.md): the epics' step in the Dynamic Island or the menu bar.
 - [Projects](../docs/macos/projects.md): the Projects page, a new project and a project's defaults.
 - [New session](../docs/macos/new-session.md): the plan, the workspace and the preparation.
 - [Terminal](../docs/macos/terminal.md): standalone terminals, tabs and splits, the session drawer and Settings › Terminal.

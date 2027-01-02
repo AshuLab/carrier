@@ -1,6 +1,6 @@
 import Foundation
 
-/// The addresses the Mac app answers to, which the Fleet activity's button and click open (docs/macos/fleet.md#its-addresses).
+/// The addresses the Mac app answers to, which the Fleet activity's button and click open (docs/macos/fleet-activity.md#its-addresses).
 /// Any web page or app can open one, so an address only names something the app may already list: it carries no order, no text to show and no link to follow.
 public enum FleetAddress: Codable, Hashable, Sendable {
     /// `<scheme>://fleet`

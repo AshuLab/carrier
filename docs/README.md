@@ -29,6 +29,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [files](macos/files.md): Files: the panel beside a conversation that shows the folder the session works in.
 - [epics](macos/epics.md): Epics: the timeline, answering an agent, the resume card, slices and findings, and the Agent output.
 - [fleet](macos/fleet.md): Fleet: where it stands (the badge), the setup wizard that makes `engine.json`, what Settings shows with no file, and the old-host and already-exists cases.
+- [fleet-activity](macos/fleet-activity.md): the Fleet activity: what the Live Activity in the Dynamic Island or the menu bar shows, when it comes and goes, its addresses and how to try it.
 - [projects](macos/projects.md): Projects: the Projects page, a new project, a folder chosen for a session and a project's defaults.
 - [terminal](macos/terminal.md): Terminal: the terminal of the app, Carrier's own.
 - [dictation](macos/dictation.md): Dictation: recognizers, the microphone, the global shortcut and the Dictation page.

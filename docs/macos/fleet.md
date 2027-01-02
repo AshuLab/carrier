@@ -3,6 +3,7 @@
 What the app shows of Fleet, the epic automation (the engine), and how it sets Fleet up when there is no `engine.json`: the words, the states and the setup wizard.
 The name and the decision to make the file through the host are [ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md); nothing in code is renamed, so the sockets, `engine.json` and `carrier start` keep saying engine.
 Where the pages are: [Settings](settings.md) (the Fleet group: Watching, Roles, Identities, Behavior; [settings-carrier](settings-carrier.md)); its epics and their agents' sessions are in [epics](epics.md); starting it is in [lifecycle](lifecycle.md#start-carrier).
+What it shows outside the window, in the Dynamic Island or the menu bar, is the [Fleet activity](fleet-activity.md).
 
 ## Where it stands
 
@@ -68,109 +69,14 @@ While something is missing (a program, a GitHub identity, a repository) the bloc
 A file the engine cannot load says "Fleet can't read its settings" and that it keeps the last good ones.
 An engine with a problem says it in the block.
 
-## The Fleet activity
-
-On macOS 27.3 or later the step of this Mac's epic under way shows as a Live Activity, in the Dynamic Island or in the menu bar of a Mac without one, while Carrier is behind other windows ([spec](../specs/fleet-live-activity.md)).
-With several it is one: first an epic that needs the person, then one that failed, then whichever changed last (its step, its round or its slices, stopped on its quota or became ready).
-The engine does not say which changed last, so the app compares each of its news with the one before; of the first news it is the epic that entered its step last.
-Two that change in the same news go by the time the engine gives their step, and with the same time by their name, so the answer is steady.
-A break with the engine changes nothing of this, and slices that an engine just started has not read yet are no change.
-
-What it shows, in the words of the epic's timeline:
-
-| Moment | Closed, beside the mark | Beside another app's activity | Open |
-| --- | --- | --- | --- |
-| Triage, Refine | the step | the mark and the step's symbol | what is being done |
-| Build | the step, with the slices when there are ("Build 3/5") | the slices alone ("3/5"), or the mark and the symbol | the same |
-| Review, a fix, the final review | the step, with the review's number ("Review 2") | the mark and the step's symbol | the same |
-| An agent asks | Needs you, amber | the mark and a triangle | the question in the place of the title, and who asks it |
-| The reviewer and the builder disagree, or a quota stop that waits for the person's choice | Needs you, amber | the mark and a triangle | what happened |
-| Stopped on an error | Failed, red | the mark and an octagon | the cause and how to fix it, as the epic's page says them |
-| Ready for test | Ready, green | the mark and a seal | the pull request that waits for the test |
-| No quota, and it goes on by itself | the time it goes on, or its date when that is a day away or more, or "No quota" once that time has passed or while Fleet is paused; grey | the mark and an hourglass | no quota, and when it goes on |
-
-Open, it also has the repository and the epic's title, which is cut when it is too long for the system; closed it names neither.
-With several, closed has their count beside the mark ("3", then the step of the one that leads), and the narrow form is the one of that epic, with no count.
-The count is of every epic the activity could show: the ones that run, wait or are ready, and the ones that need the person or failed while their hour lasts.
-Open, they are a list in the same order: the count in the place of the repository, then a row for each with its title, cut when long, and its step, whole; three at most, and "… and 2 more".
-When the one that leads has a button, its words and the button take the place of the list: the first row names its repository instead of the count, as with one epic, since a question does not say whose it is, its step is beside the camera, and the others are only counted, "… and 2 more" under its words.
-Each state has a symbol of its own, so the colour is never the only clue, whatever "Tell states apart by shape" says.
-A retry that Fleet makes by itself is still the step it retries.
-
-Open, one epic that runs has its steps in a bar under its words, with no names, since the first row says the one it is in:
-
-- The done ones are green, the current one is wider and purple, and the ones to come are grey. In Build the current one is cut in its slices, the done ones full.
-- They are the steps of the epic's timeline, as far as the engine's news say: Triage and Refine only while the epic is in them, each review it had, one more after a fix that answers changes while the limit allows it, the final review only with a lead reviewer, and Ready for test at the end.
-- A single issue has no slices, and more slices than can be told apart are one piece, filled as far as they are done.
-- With "Tell states apart by shape", or the system's "Differentiate without colour", the steps to come and the slices that are not done are outlines.
-- The time in the step is at the end of the title's row, under the name of the step. macOS counts it from the moment the engine gives for the step, so the app sends nothing for it; a retry that begins the step again begins its time too.
-
-An epic that has a button or waits for its quota, and a list, have no bar and no time.
-
-VoiceOver says the epic, its step and how much is done ("One-step checkout, Review 1, 1 of 3 steps done"), in the open view, in each row of the list and in the closed and narrow forms; on the screen these two still name no epic.
-Of an epic that asks it says the epic's own title and its step, and the question only in the open view.
-
-Open, an epic that needs the person, failed or is ready has a button under its words, in its colour:
-
-| Moment | Button | Opens |
-| --- | --- | --- |
-| An agent or the triage asks | Answer in Carrier | the epic |
-| Any other Needs you, and Failed | Open in Carrier | the epic |
-| Ready for test | Open the pull request | the pull request, in the browser |
-| Ready for test, with no pull request | Open in Carrier | the epic |
-
-With the button the words take three lines at most, a question two of them and how many more there are the last one, so the view stays under the 160 points that macOS gives.
-A click anywhere else in the activity opens the epic it shows, or Fleet's home when more than one epic is in it.
-The window comes back closed, minimized, hidden or on another page.
-Nothing is answered, resumed or cancelled from the activity.
-
-When an epic comes to need the person or fails, macOS opens the activity by itself for some seconds, once for each stop: not for a stop from before the app opened, nor again after a break with the engine or for other news of the same stop.
-It opens on the epic that is shown first, so a stop that comes behind another only updates it, and opens it if it comes to be the first.
-macOS opens it only with an alert, and plays its own tone with it, besides the sound of the notification: a silent one is not possible ([what was tried](../research/mac-live-activity-spike.md#also-seen)).
-
-When it is there:
-
-- It starts with the first epic under way, is told of a change only when what it shows differs, and ends after the last. A queue with nothing running shows nothing.
-- An epic that needs the person or failed leaves an hour after it stopped, also when it had stopped before the app opened, and one that is ready after five minutes; the next one under way takes its place.
-  The hour of a quota stop that waited by itself and then needs the person counts from the moment the app hears of that change, which is a stop of its own; if the app was not open, from the first stop.
-  The change counts once it has held for 45 seconds, and until then the epic is still shown as waiting: one resumed by hand loses its time at once too, and runs up to half a minute later.
-  None of this needs news from the engine or a window, and an hour that passed while the Mac slept ends when it wakes.
-- macOS lets it start only while a window of Carrier is on screen, covered by others or not. With the window closed or minimized, Carrier hidden or the screen locked, it starts when a window is next on screen; that is not an error and nothing is tried on a timer. macOS learns of a window a moment after the app opens it, so each change of the windows is looked at twice, the second time a second later. Once started it needs no window.
-- Quitting Carrier ends it at once, and so does stopping Fleet from the app, now or when its agents finish. While that stop waits for an agent at work, a silence of the engine is a break like any other.
-- When the engine falls silent for any other reason (a lost connection, `carrier restart`, an update of the app), it stays as it was for 60 seconds from the first silence, and ends only if no news came by then. An engine that is back with an epic under way goes on with the same activity, which matters with the window closed: macOS would refuse another.
-- One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
-- One the system ends (it gives an activity eight hours) is replaced by the same rule; one the person takes away stays away until the engine says that nothing is under way, also across a silence.
-- The switch "Live Activity" of Settings › Notifications (`notify.fleetActivity`, on by default) turns it off, which ends it at once; on again, it starts by the same rule as any other, also after the person took it away. Before macOS 27.3 there is no such row, on the page or in the search.
-- When the person does not allow Carrier's activities in the system's settings, the log says it once and nothing is tried until macOS says that they do; then it starts by the same rule.
-
-### Its addresses
-
-The button and the click open an address that the app answers to:
-
-- `<scheme>://epic/<owner>/<repository>/<issue>`: that epic.
-- `<scheme>://pull/<owner>/<repository>/<issue>`: the pull request of that epic, in the browser.
-- `<scheme>://fleet`: Fleet's home.
-
-The scheme is the app's bundle id (`dev.ashulab.carrier`, and `dev.ashulab.carrier.dev` for Carrier Dev), so one never opens the other's; the server code an iPhone scans is a `carrier:` link, which the Mac app does not take.
-Any web page or app can open an address, so what comes in one is not trusted: it is read whole or not at all, and it can only choose what is on screen.
-One that is malformed, or names an epic the app does not list, only opens the window.
-The web address of a pull request is made of the repository and the number the engine said, never of the address, and is GitHub's.
-An address that opens the app waits for the first news of the engine, which says which epics there are.
-An address never starts Fleet: when one launches the app, a valid one or not, "Start Fleet when the app opens" does nothing in that launch, and the person can still start it by hand (`shouldStartOnOpen`).
-The rest of what the app does when it opens goes on as in any launch, since the address has no say in it: it starts the sessions service, asks an agent nothing is kept of for its models, looks for updates and brings an older Homebrew `carrier` up to date.
-Nothing remembers an address: each time one is opened, its page comes back to the front, also when the same one is repeated.
-
 ## Where it lives in the code
 
 - `CarrierCore/Fleet/`: `FleetState` (the sidebar row, the Start item), `FleetSetupFlow` (steps), `FleetDraft` (choices, defaults, the request), `FleetFacts` (what `getEngineSetup` says), `FleetSetupText` (the words each step shows), `FleetCreate` (what Finish came to). Pure values, tested in `apple/Tests/CarrierCoreTests/Fleet/`.
 - `Carrier/Features/Fleet/`: `FleetSetupView` holds the flow and the draft; `FleetModel` reads the facts; one view per step (`Fleet*Step`), `FleetSetupParts` and `FleetNotices` the shared pieces, from the Onboarding's.
 - The sidebar row is `CarrierRow`, the detail pane `PanelView` and `FleetHomeView`, the Start item `MenuControls`; the Settings empty state is in `SettingsPages`.
-- The Fleet activity: `FleetActivity` says what shows from a snapshot, a time and what was heard before (`FleetActivityPast`), `FleetActivityKeeper` starts, updates and ends it over the port `CarrierCore/Platform/FleetActivitySystem.swift` (`FleetActivityTests`, `FleetActivityKeeperTests` with a fake). `SystemFleetActivity` is the port over ActivityKit and `FleetActivityKeeper+App` follows the windows and the switch, both in `Carrier/Platform/`; the views are `CarrierUI/Epics/FleetActivityViews.swift`, put in place by the extension (`macos/Sources/FleetActivity`). `FleetAddress` is the addresses and `fleetDestination` where each leads (`FleetAddressTests`, most of it what is refused); `FleetAddressOpener` in `Carrier/App/` goes there, and `build-app.sh` declares the scheme. `AppDelegate` feeds it the engine's states.
 - The host side: `createEngineConfig` and `getEngineSetup` in `src/sessions/engine-requests.ts`, the file in `src/config/engine-create.ts` ([ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 
 ## Testing it
 
-`--fixture-live-activity` (with `--fixture`) starts the real Fleet activity over a made-up epic that goes through its steps and its stops, or over several with `--fixture-several-epics` ([README](../../macos/README.md#fixture-mode)); no other fixture starts one.
-Over it, `open -g 'dev.ashulab.carrier.dev://epic/acme/tienda-web/128'` opens its epic as a click on the activity does; look first that Carrier Dev is running with `--fixture`, or macOS opens it on the real Carrier folder.
 `--fixture-no-engine-config` (with `--fixture`) starts a fixture with no `engine.json` ([README](../../macos/README.md)): the setup answers the login `diegog` and two bots, and `createEngineConfig` makes the file in the scratch home and refuses with `alreadySetUp` when it is there.
 `FleetFixtureTests` runs the wizard's requests against it; the views have no unit tests, and the smoke check covers them.

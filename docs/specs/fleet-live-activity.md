@@ -1,6 +1,6 @@
 # Fleet shows as a Live Activity on the Mac
 
-Status: spec
+Status: implemented (unreleased)
 
 Source: AshuLab/carrier#2348
 
@@ -26,6 +26,7 @@ With several epics the count goes beside the mark and the step is the one of the
 When another app has an activity too, macOS leaves each its narrow form, in the island or in a bubble beside it.
 Carrier's is then the mark with the symbol, or the slices alone ("3/5"), which do not fit beside the mark.
 Closed it names no project and no epic, so it is safe on a shared screen.
+VoiceOver does say the title of the epic there, since a step alone does not say whose it is.
 
 | Moment | Closed | Narrow or bubble | Open |
 | --- | --- | --- | --- |
@@ -45,6 +46,7 @@ Closed it names no project and no epic, so it is safe on a shared screen.
 | No quota, goes on by itself | The time it goes on, grey | symbol | No quota, and when it goes on |
 
 **Open**, one epic shows its title, its line and its steps, with the current one wider and the slices inside Build; a step that is not known for the epic is not drawn.
+The time in the step is at the end of the title's row, counted by macOS.
 How it is laid out was settled by the person on their Mac ([the baseline](../research/mac-live-activity-spike.md#the-open-view-the-baseline)): large text, few words, and everything well inside the round corners.
 The step is named once, in the first row; the bar below has no names.
 Several show as a list, each with its step: at most three rows, in the order below, and "… and 2 more".
@@ -57,12 +59,13 @@ The words are the ones the epic timeline already uses, in Carrier's language.
 Needs you and Failed therefore take the closed view from the running ones.
 When an epic comes to need the person or fails, the activity opens by itself for a few seconds.
 It opens on the epic shown first, so only for that one's stop: one that comes behind another only updates it, and opens it when it is the first, if it has not yet.
+macOS plays its own tone then, and gives no way to silence it.
 A quota stop that waits for the person's choice is Needs you; only one that goes on by itself is grey.
 
 **When it comes and goes**: it starts with the first epic under way and ends after the last; Fleet on with nothing running, or only a queue, shows nothing.
 Ready stays five minutes.
 Needs you and Failed leave an hour after the stop: the icon's dot and the notifications, which do not change, keep saying it.
-A quota stop that waited and then needs the person's choice counts its hour from that change.
+A quota stop that waited and then needs the person's choice counts its hour from that change, which is believed after 45 seconds: an epic resumed by hand looks the same until it runs.
 macOS lets it start only while a window of Carrier is on screen, covered by others or not.
 With the window closed or minimized, or Carrier hidden, it starts when the window is next on screen, if an epic is still under way; the icon and the notifications cover the time between.
 Once started, closing the window changes nothing; quitting Carrier, or stopping Fleet from it, ends it at once.
@@ -127,7 +130,7 @@ On a macOS older than 27.3 nothing changes, and the switch is not shown.
 
 The spike answered the rest ([research](../research/mac-live-activity-spike.md)).
 
-1. Does it work signed with the Developer ID, notarized and downloaded? It needs the release's certificate, so story 2 answers it, before anything is drawn.
+1. Does it work signed with the Developer ID, notarized and downloaded? It needs the release's certificate, so the first signed build answers it ([what to check](../releasing.md#5-the-first-real-release-what-only-a-real-tag-proves)).
 2. What does the system do at eight hours? The rule above holds either way; it is looked at when an activity lives that long.
-3. Does a window in another space, or under a full-screen app, count as on screen? Story 8 tries it.
+3. Does a window in another space, or under a full-screen app, count as on screen? It was not tried: the app looks again when the person changes space, so the worst case is that it starts later.
 4. How does it look on a Mac without a Dynamic Island? Nobody has seen it there.

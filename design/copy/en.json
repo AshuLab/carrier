@@ -1913,6 +1913,7 @@
   "epicsTimelineThenMerged": "You merge it on GitHub once you have tested it.",
   "epicsTimelineThenResume": "It goes on when you resume it.",
   "fleetActivityBuildSlices": "Build {done, number}/{total, number}",
+  "fleetActivityEpics": "{count, plural, one {# epic} other {# epics}}",
   "fleetActivityFinal": "Final",
   "fleetActivityReady": "Ready",
   "fleetActivityAnswer": "Answer in Carrier",

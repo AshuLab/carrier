@@ -50,11 +50,11 @@ extension AppDelegate {
         }
     }
 
-    /// `--fixture-live-activity [seconds]`: the real Fleet activity over the fixture, whose one epic goes to its next step every so many seconds (10 when none is given) and begins again after the last.
+    /// `--fixture-live-activity [seconds]`: the real Fleet activity over the fixture, whose one epic goes to its next step every so many seconds (10 when none is given) and begins again after the last; with `--fixture-several-epics`, over its moments with several.
     func moveFleetActivityFixture() {
         guard let server = fixtureServer, let fixtures = Self.fixturesPath() else { return }
         do {
-            let snapshots = try FixtureServer.fleetActivitySnapshots(fixtures)
+            let snapshots = try FixtureServer.fleetActivitySnapshots(fixtures, several: CommandLine.arguments.contains("--fixture-several-epics"))
             var step = 0
             func show() {
                 server.show(snapshot: snapshots[step % snapshots.count])

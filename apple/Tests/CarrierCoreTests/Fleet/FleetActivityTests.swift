@@ -36,8 +36,8 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
     /// 08:00 in the morning at `noon`.
     private func clock(_ language: (bundle: Bundle, locale: Locale) = english) -> TimeFormat { TimeFormat(hours: .h24, locale: language.locale, timeZone: .gmt) }
 
-    private func activity(_ snapshot: PanelSnapshot, after seconds: TimeInterval = 0, _ language: (bundle: Bundle, locale: Locale) = english) -> FleetActivity? {
-        fleetActivity(snapshot, now: noon.addingTimeInterval(seconds), time: clock(language), bundle: language.bundle, locale: language.locale)
+    private func activity(_ snapshot: PanelSnapshot, after seconds: TimeInterval = 0, _ language: (bundle: Bundle, locale: Locale) = english, past: FleetActivityPast = FleetActivityPast()) -> FleetActivity? {
+        fleetActivity(snapshot, now: noon.addingTimeInterval(seconds), past: past, time: clock(language), bundle: language.bundle, locale: language.locale)
     }
 
     private func lead(_ snapshot: PanelSnapshot, after seconds: TimeInterval = 0, _ language: (bundle: Bundle, locale: Locale) = english) throws -> FleetActivityContent.Epic {
@@ -153,6 +153,123 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         #expect(try lead(snapshot).title == "Newer")
     }
 
+    // MARK: several
+
+    /// What leads after each of these news, a second apart.
+    private func leads(_ news: [[[String: Any]]]) throws -> [String] {
+        var past = FleetActivityPast()
+        return try news.enumerated().map { second, epics in
+            let snapshot = try fleetSnapshot(epics)
+            past.hear(snapshot, now: noon.addingTimeInterval(TimeInterval(second)))
+            return try #require(activity(snapshot, after: TimeInterval(second), past: past)).content.lead.title
+        }
+    }
+
+    private func epic(_ name: String, since: TimeInterval = -100, _ fields: [String: Any] = [:]) -> [String: Any] {
+        fleetEpic(["issue": name.utf8.reduce(0) { $0 * 31 + Int($1) }, "title": name, "stageSince": Int((at + since) * 1000)].merging(fields) { $1 })
+    }
+
+    @Test(arguments: ["step", "round", "slices", "lead", "preparing"]) func theOneThatChangedLastLeadsAndStays(what: String) throws {
+        let changes: [String: ([String: Any], [String: Any])] = [
+            "step": (["stage": "ship"], ["stage": "review", "round": 1]), "round": (["stage": "review", "round": 1], ["stage": "review", "round": 2]),
+            "slices": (["slices": ["done": 1, "total": 5]], ["slices": ["done": 2, "total": 5]]), "lead": (["stage": "review", "round": 1], ["stage": "review", "round": 1, "lead": true]),
+            "preparing": (["preparing": "triage"], ["preparing": "refine"]),
+        ]
+        let (before, after) = try #require(changes[what])
+        // b entered its step last, then a changes with the time of its step as it was
+        let (a, b) = (epic("a", since: -100, before), epic("b", since: -50))
+        #expect(try leads([[a, b], [epic("a", since: -100, after), b], [b, epic("a", since: -100, after)]]) == ["b", "a", "a"])
+    }
+
+    @Test func otherNewsOfAnEpicAreNoAdvance() throws {
+        let (a, b) = (epic("a"), epic("b", since: -50))
+        // a retry begins the same step again
+        #expect(try leads([[a, b], [epic("a", since: 1, ["lastError": "x", "blockers": 3, "lastActivityAt": 9]), b]]) == ["b", "b"])
+    }
+
+    @Test func twoThatChangeInTheSameNewsGiveOneSteadyAnswer() throws {
+        let review: [String: Any] = ["stage": "review", "round": 1]
+        let (a, b) = (epic("a", since: 0.5, review), epic("b", since: 0.6, review))
+        #expect(try leads([[epic("a"), epic("b")], [a, b], [b, a], [a, b]]).suffix(3) == ["b", "b", "b"])
+        // the slices have no time of their own, and here the steps began at once
+        func at(_ name: String, _ done: Int) -> [String: Any] { epic(name, ["slices": ["done": done, "total": 5]]) }
+        #expect(try leads([[at("a", 1), at("b", 1)], [at("b", 2), at("a", 2)], [at("a", 2), at("b", 2)]]) == ["a", "a", "a"])
+    }
+
+    /// An engine that starts again knows the slices only after its first check of GitHub.
+    @Test func theSlicesAnEngineHasNotReadYetAreNoAdvance() throws {
+        let (known, unknown) = (epic("a", ["slices": ["done": 2, "total": 5]]), epic("a"))
+        let b = epic("b", since: -50)
+        #expect(try leads([[known, b], [unknown, b], [known, b]]) == ["b", "b", "b"])
+        #expect(try leads([[unknown, b], [known, b], [epic("a", ["slices": ["done": 3, "total": 5]]), b]]) == ["b", "b", "a"])
+    }
+
+    @Test func oneThatComesOrGoesOnOrIsReadyLeads() throws {
+        let b = epic("b", since: -50)
+        #expect(try leads([[b], [b, epic("a")]]) == ["b", "a"])
+        #expect(try leads([[stoppedEpic("timeout", at: at - 9000, ["issue": 1, "title": "a"]), b], [epic("a", ["issue": 1]), b]]) == ["b", "a"])
+        var past = FleetActivityPast()
+        past.hear(try fleetSnapshot([epic("a", ["issue": 130]), b]), now: noon)
+        let ready = try fleetSnapshot([b], done: [doneEpic(at: at + 1)])
+        past.hear(ready, now: noon.addingTimeInterval(1))
+        #expect(activity(ready, after: 1, past: past)?.content.lead.step == "Ready")
+    }
+
+    @Test func eachEpicIsARowWithItsStepThreeAtMostAndTheRestAreCounted() throws {
+        let epics = [epic("a", since: -1), epic("b", since: -2, ["stage": "review", "round": 2]), epic("c", since: -3, ["slices": ["done": 1, "total": 4]]), epic("d", since: -4), epic("e", since: -5)]
+        func several(_ count: Int, _ language: (bundle: Bundle, locale: Locale) = english) throws -> FleetActivityContent.Several? { try #require(activity(fleetSnapshot(Array(epics.prefix(count))), after: 0, language)).content.several }
+        #expect(try several(1) == nil)
+        #expect(try several(2) == .init(count: 2, title: "2 epics", rows: [.init(title: "b", step: "Review 2", tone: .working)], more: nil))
+        #expect(try several(3)?.rows.map(\.step) == ["Review 2", "Build 1/4"])
+        #expect(try several(3)?.more == nil)
+        #expect(try several(5) == .init(count: 5, title: "5 epics", rows: [.init(title: "b", step: "Review 2", tone: .working), .init(title: "c", step: "Build 1/4", tone: .working)], more: "… and 2 more"))
+        #expect(try several(4, spanish)?.more == "… y 1 más")
+        #expect(try several(4, spanish)?.rows.map(\.step) == ["Revisión 2", "Constr. 1/4"])
+    }
+
+    @Test func oneThatNeedsThePersonLeadsTheListWithItsQuestionAndCountsToo() throws {
+        let asks = stoppedEpic("agent_needs_human", at: at - 9, ["issue": 1, "title": "asks", "needsHumanReason": "Save the card?"])
+        let other = stoppedEpic("agent_needs_human", at: at - 99, ["issue": 2, "title": "asked before", "needsHumanReason": "And the address?"])
+        let content = try #require(activity(fleetSnapshot([epic("a"), other, asks]))).content
+        #expect((content.lead.title, content.lead.step, content.several?.count) == ("Save the card?", "Needs you", 3))
+        // its button takes the room of the rows, and the others are counted
+        #expect(content.lead.button?.title == "Answer in Carrier")
+        #expect(content.several?.rows == [])
+        #expect(content.several?.more == "… and 2 more")
+    }
+
+    @Test func oneThatIsReadyLeadsWithItsButtonTooAndOneBehindHasNone() throws {
+        let ready = try #require(activity(fleetSnapshot([epic("a"), epic("b")], done: [doneEpic(at: at)]))).content
+        #expect((ready.lead.button?.title, ready.place, ready.several?.more) == ("Open the pull request", "tienda-web", "… and 2 more"))
+        #expect(ready.several?.rows == [])
+        let behind = try #require(activity(fleetSnapshot([epic("a", since: -1), epic("b", since: -20)], done: [doneEpic(at: at - 9)]))).content
+        #expect(behind.lead.button == nil)
+        #expect(behind.place == "3 epics")
+        #expect(behind.several?.rows.map(\.step) == ["Ready", "Build"])
+    }
+
+    /// A question does not say whose it is, and closed the count is still there.
+    @Test(arguments: ["agent_needs_human", "review_limit", "timeout"]) func aListLedByOneThatWantsThePersonNamesItsRepository(kind: String) throws {
+        let stop = stoppedEpic(kind, at: at, ["repo": "acme/billing", "issue": 1, "needsHumanReason": "Save the card?"])
+        let content = try #require(activity(fleetSnapshot([epic("a"), stop, epic("b")]))).content
+        #expect((content.place, content.several?.count) == ("billing", 3))
+        #expect(try #require(activity(fleetSnapshot([stop]))).content.place == "billing")
+    }
+
+    @Test func aListOfEpicsThatGoOnSaysHowManyInPlaceOfTheRepository() throws {
+        let waits = stoppedEpic("usage_limit", at: at, ["repo": "acme/billing", "issue": 1, "resumeAt": Int((at + 60) * 1000)])
+        #expect(try #require(activity(fleetSnapshot([epic("a"), epic("b")]))).content.place == "2 epics")
+        #expect(try #require(activity(fleetSnapshot([epic("a"), waits]))).content.place == "2 epics")
+        #expect(try #require(activity(fleetSnapshot([epic("a"), epic("b")]), after: 0, spanish)).content.place == "2 epics")
+        #expect(try #require(activity(fleetSnapshot([epic("a")]))).content.place == "tienda-web")
+    }
+
+    @Test func oneWhoseHourIsOverIsNotCounted() throws {
+        let snapshot = try fleetSnapshot([stoppedEpic("timeout", at: at - 3000, ["issue": 1]), epic("a"), epic("b")])
+        #expect(activity(snapshot)?.content.several?.count == 3)
+        #expect(activity(snapshot, after: 600)?.content.several?.count == 2)
+    }
+
     @Test func aQueueWithNothingUnderWayShowsNothing() throws {
         #expect(fleetActivity(try fleetSnapshot([], queue: [["repo": "acme/web", "issue": 1]]), now: noon) == nil)
     }
@@ -163,6 +280,16 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
             let content = try #require(fleetActivity(snapshot, now: noon)).content
             #expect(try JSONEncoder().encode(content).count < 4096)
             #expect(content.lead.title.hasSuffix(character + "…"))
+            let many = try (1...5).map { fleetEpic(["issue": $0, "title": String(repeating: character, count: 5000), "repo": "acme/" + String(repeating: character, count: 5000)]) }
+            #expect(try JSONEncoder().encode(#require(fleetActivity(fleetSnapshot(many), now: noon)).content).count < 4096)
+            // the longest repository an address can name, and a button
+            let (long, name) = (String(repeating: character, count: 5000), String(repeating: "a", count: 100))
+            let asks = try fleetSnapshot(many + [stoppedEpic("agent_needs_human", at: at, ["repo": "\(name)/\(name)", "needsHumanReason": long])])
+            let asked = try #require(activity(asks, after: 0, spanish)).content
+            #expect(asked.lead.button?.address == .epic(repo: "\(name)/\(name)", issue: 128))
+            #expect(try JSONEncoder().encode(asked).count < 4096)
+            let alone = try #require(activity(fleetSnapshot([stoppedEpic("timeout", at: at, ["repo": "\(name)/\(name)", "title": long])]))).content
+            #expect(try JSONEncoder().encode(alone).count < 4096)
         }
         let question = try fleetSnapshot([stoppedEpic("agent_needs_human", at: at, ["needsHumanReason": String(repeating: "Which\n\n\"one\"? ", count: 900)])])
         #expect(try JSONEncoder().encode(#require(activity(question)).content).count < 4096)
@@ -242,10 +369,18 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
 
     @Test func aWaitThatBecomesAChoiceCountsItsHourFromTheChange() throws {
         let snapshot = try fleetSnapshot([stoppedEpic("usage_limit", at: at - 5 * 3600)])
-        let choices = [stopKey(snapshot.epics[0]): noon]
-        func shown(after seconds: TimeInterval) -> FleetActivity? { fleetActivity(snapshot, now: noon.addingTimeInterval(seconds), choices: choices, time: clock(), bundle: english.bundle, locale: english.locale) }
+        var past = FleetActivityPast()
+        past.hear(try fleetSnapshot([stoppedEpic("usage_limit", at: at - 5 * 3600, ["resumeAt": Int((at - 60) * 1000)])]), now: noon.addingTimeInterval(-60))
+        past.hear(snapshot, now: noon)
+        func shown(after seconds: TimeInterval) -> FleetActivity? { activity(snapshot, after: seconds, past: past) }
+        // it may be a resume by hand on its way: what it said holds until it would have run
+        #expect(shown(after: 44)?.content.lead.step == "No quota")
+        #expect(shown(after: 44)?.stops == [])
+        #expect(shown(after: 0)?.changesAt == noon.addingTimeInterval(45))
+        #expect(shown(after: 45)?.content.lead.step == "Needs you")
+        #expect(shown(after: 45)?.leadStop != nil)
         #expect(shown(after: 3599)?.content.lead.step == "Needs you")
-        #expect(shown(after: 0)?.changesAt == noon.addingTimeInterval(3600))
+        #expect(shown(after: 45)?.changesAt == noon.addingTimeInterval(3600))
         #expect(shown(after: 3600) == nil)
         // when nobody saw the change, the engine's time is all there is
         #expect(activity(snapshot) == nil)

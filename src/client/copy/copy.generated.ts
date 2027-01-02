@@ -10435,6 +10435,13 @@ export function fleetActivityBuildSlices(locale: string, args: { done: number; t
   }
 }
 
+export function fleetActivityEpics(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic", "other": formatNumber(locale, args.count) + " epics" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic", "other": formatNumber(locale, args.count) + " epics" });
+  }
+}
+
 export function fleetActivityFinal(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "Final";

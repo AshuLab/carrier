@@ -6172,6 +6172,10 @@ public enum Copy {
         String(localized: "fleetActivityOpen", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func fleetActivityStepsDone(done: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetActivityStepsDone \(done) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public enum EpicsAnswerTitle: Sendable { case triage; case review; case lead; case other }
     public static func epicsAnswerTitle(stage: EpicsAnswerTitle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch stage {

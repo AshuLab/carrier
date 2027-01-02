@@ -28,6 +28,8 @@ public struct PanelSnapshot: Codable, Equatable, Sendable {
     public struct Agents: Codable, Equatable, Sendable {
         public var author: Agent
         public var reviewer: Agent
+        /// Absent when no lead reviewer looks at the epic.
+        public var lead: Agent?
     }
 
     public struct Engine: Codable, Equatable, Sendable {

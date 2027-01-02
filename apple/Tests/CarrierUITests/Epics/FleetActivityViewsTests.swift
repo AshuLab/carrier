@@ -23,10 +23,11 @@ import Testing
         let step = Copy.epicsTimelineNoun(kind: .refine, bundle: bundle)
         let hasButton = [.needsYou, .failed, .ready].contains(lead)
         let rows = hasButton ? 0 : 2
-        let row = Content.Several.Row(title: long, step: step, tone: .working)
+        let row = Content.Several.Row(title: long, step: step, tone: .working, spoken: step)
         return Content(
             lead: .init(repo: "tienda-web", title: long, titleLines: titleLines, step: hasButton ? Copy.epicsStateNeedsAttention(bundle: bundle) : step, narrow: .symbol("eye.fill"), tone: lead, line: long,
-                button: hasButton ? .init(title: Copy.epicsTimelineOpenPr(bundle: bundle), address: .epic(repo: "acme/tienda-web", issue: 128)) : nil),
+                button: hasButton ? .init(title: Copy.epicsTimelineOpenPr(bundle: bundle), address: .epic(repo: "acme/tienda-web", issue: 128)) : nil,
+                steps: hasButton || count > 1 ? nil : .init(done: 3, toCome: 2, since: .now), spoken: step),
             several: count == 1 ? nil : .init(
                 count: count, title: Copy.fleetActivityEpics(count: count, bundle: bundle), rows: Array(repeating: row, count: min(rows, count - 1)),
                 more: count - 1 > rows ? Copy.epicsMenuMore(count: count - 1 - rows, bundle: bundle) : nil))
@@ -58,12 +59,44 @@ import Testing
         }
     }
 
+    /// The longest title and line, each in its two lines, and the steps under them.
+    @Test(arguments: ["en", "es"], [240.0, 300]) func anEpicWithItsStepsFitsInTheHeightOfTheSystem(language: String, width: Double) {
+        let content = content(language, count: 1), height = height(content, width: width)
+        #expect(height * drawn + firstRow <= 160, "\(height)")
+        // the bar is there, 8 high and 14 under the words, and the time takes no height
+        var words = content
+        words.lead.steps = nil
+        #expect(height == self.height(words, width: width) + 22)
+        // and a title of one line with a short line is as high as the baseline's, at the width it had
+        var short = content
+        (short.lead.title, short.lead.line) = ("One-step checkout", "Making the change")
+        #expect(self.height(short, width: 280) * drawn + firstRow <= 116)
+    }
+
+    /// 20 each step and 5 between them, and the current one has the rest, cut in its slices, 2 apart.
+    @Test func theBarHasTheMeasuresOfTheBaseline() {
+        let widths = FleetActivityBar.Widths(.init(done: 2, toCome: 3, slices: .init(done: 3, total: 5), since: .now), width: 255)
+        #expect((widths.step, widths.gap, widths.current) == (20, 5, 130))
+        #expect(widths.slice == 24.4)
+        #expect(FleetActivityBar.Widths(.init(done: 1, toCome: 1, since: .now), width: 200).slice == 0)
+    }
+
+    @Test(arguments: [200.0, 260]) func aLongRunOfReviewsOrOfSlicesStaysInsideTheBar(width: Double) {
+        for others in 2...40 {
+            let widths = FleetActivityBar.Widths(.init(done: others - 1, toCome: 1, slices: .init(done: 1, total: 60), since: .now), width: width)
+            #expect(widths.current > 59.999 && widths.step > 0)
+            #expect(abs(widths.current + CGFloat(others) * (widths.step + widths.gap) - width) < 0.001)
+            // too many to be told apart
+            #expect(widths.slice == 0)
+        }
+    }
+
     /// A row is one line whatever its title, so the step beside it has its whole width.
     @Test func aLongTitleTakesNoMoreRoomThanAShortOne() {
         let long = content("es", count: 3)
         var short = long
         short.lead.title = "a"
-        short.several?.rows = (long.several?.rows ?? []).map { .init(title: "a", step: $0.step, tone: $0.tone) }
+        short.several?.rows = (long.several?.rows ?? []).map { .init(title: "a", step: $0.step, tone: $0.tone, spoken: $0.spoken) }
         #expect(height(long, width: 240) == height(short, width: 240))
     }
 

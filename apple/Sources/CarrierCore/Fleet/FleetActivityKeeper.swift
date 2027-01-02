@@ -125,6 +125,9 @@ import Foundation
         start()
     }
 
+    /// A setting that changes how it is drawn may be another.
+    public func lookAtSettings() { look() }
+
     /// The person's switch in Settings: off ends it at once, and on shows what is under way, also when they had taken the activity away.
     public func turn(on: Bool) {
         guard on != isOn else { return }

@@ -34,6 +34,28 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
         public var line: String
         /// Of an epic that wants something of the person.
         public var button: Button?
+        /// Of an epic that runs.
+        public var steps: Steps?
+        /// The step as VoiceOver says it, and how much is done.
+        public var spoken: String
+    }
+
+    /// How far an epic that runs is: only the steps the engine's news say it has.
+    public struct Steps: Codable, Hashable, Sendable {
+        public struct Slices: Codable, Hashable, Sendable {
+            public var done: Int
+            public var total: Int
+        }
+
+        /// The steps before the current one, and the ones after it.
+        public var done: Int
+        public var toCome: Int
+        /// Inside the current one; nil when it has none.
+        public var slices: Slices?
+        /// When it entered the current one: the system counts from it, with no news from the app.
+        public var since: Date
+        /// The person's "Tell states apart by shape", which the extension cannot read.
+        public var byShape = false
     }
 
     /// It only opens something: nothing is answered, resumed or cancelled from the activity.
@@ -50,6 +72,7 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
             public var title: String
             public var step: String
             public var tone: Tone
+            public var spoken: String
         }
 
         /// All of them, the lead and the ones without a row included.
@@ -96,7 +119,8 @@ public struct FleetActivity: Equatable, Sendable {
 /// nil when no epic is under way: there is no activity then. First an epic that needs the person, then one that failed, then whichever changed last;
 /// one that needs the person or failed leaves an hour after it stopped, and one that is ready after five minutes.
 /// `past`: what was heard before, `snapshot` included; with none, the one that changed last is the one the engine says entered its step last.
-public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActivityPast = FleetActivityPast(), time: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> FleetActivity? {
+/// `byShape`: the person's "Tell states apart by shape".
+public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActivityPast = FleetActivityPast(), time: TimeFormat = .stored(), byShape: Bool = AppPreferences().statesByShape, bundle: Bundle? = nil, locale: Locale = .current) -> FleetActivity? {
     func listed(_ moment: Moment, _ repo: String, _ issue: Int, _ title: String?) -> Listed {
         let key = epicKey(repo, issue)
         // the stops are ordered by when they stopped
@@ -106,7 +130,7 @@ public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActiv
     let all = snapshot.epics.map { epic in
         let moment =
             switch epic.status {
-            case .running: Moment(epic: running(epic, bundle: bundle, locale: locale), address: address(epic.repo, epic.issue), rank: 2, since: Date(ms: epic.stageSince))
+            case .running: Moment(epic: running(epic, byShape: byShape, bundle: bundle, locale: locale), address: address(epic.repo, epic.issue), rank: 2, since: Date(ms: epic.stageSince))
             case .needsHuman where epic.isWaiting: waiting(epic, now: now, time: time, bundle: bundle, locale: locale)
             case .needsHuman: stopped(epic, lostWait: past.lostWaits[stopKey(epic)], now: now, time: time, bundle: bundle, locale: locale)
             }
@@ -156,7 +180,7 @@ private func several(_ all: [Listed], bundle: Bundle?, locale: Locale) -> FleetA
     let left = all.count - 1 - rows
     return .init(
         count: all.count, title: Copy.fleetActivityEpics(count: all.count, bundle: bundle, locale: locale),
-        rows: all.dropFirst().prefix(rows).map { .init(title: cut(flat($0.title), bytes: 120), step: $0.moment.epic.step, tone: $0.moment.epic.tone) },
+        rows: all.dropFirst().prefix(rows).map { .init(title: cut(flat($0.title), bytes: 120), step: $0.moment.epic.step, tone: $0.moment.epic.tone, spoken: $0.moment.epic.spoken) },
         more: left > 0 ? Copy.epicsMenuMore(count: left, bundle: bundle, locale: locale) : nil)
 }
 
@@ -262,10 +286,27 @@ private func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhi
 
 /// The value the extension draws, with each text cut so that it fits in what macOS carries.
 private func shown(_ repo: String, title: String, titleLines: Int, step: String, symbol: String, tone: FleetActivityContent.Tone, line: String, button: FleetActivityContent.Button? = nil) -> FleetActivityContent.Epic {
-    .init(repo: cut(shortName(repo), bytes: 200), title: cut(flat(title), bytes: 600), titleLines: titleLines, step: step, narrow: .symbol(symbol), tone: tone, line: cut(flat(line), bytes: 600), button: button)
+    .init(repo: cut(shortName(repo), bytes: 200), title: cut(flat(title), bytes: 600), titleLines: titleLines, step: step, narrow: .symbol(symbol), tone: tone, line: cut(flat(line), bytes: 600), button: button, spoken: step)
 }
 
-private func running(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> FleetActivityContent.Epic {
+/// Its steps are the ones of its timeline, as far as the snapshot knows them: Triage and Refine only while it is in them, Final only with a lead reviewer.
+private func steps(_ epic: PanelEpic, byShape: Bool) -> FleetActivityContent.Steps {
+    let fixesLead = epic.leadFix == true
+    let kind = fixesLead ? .final : timelineKind(of: epic)
+    let done =
+        switch kind {
+        case .review(let number): number
+        case .final: 1 + (epic.round ?? 1)
+        default: 0
+        }
+    // the next review looks at the fixes; an approval's suggestions get none
+    let again = epic.stage == .fix && epic.blockers > 0 && (epic.round ?? 1) < epic.maxReviews
+    let toCome = timelineKinds(after: kind, lead: epic.lead == true || fixesLead || epic.agents?.lead != nil, again: again)
+    let slices = kind == .build ? epic.slices.flatMap { $0.total > 0 ? FleetActivityContent.Steps.Slices(done: min(max($0.done, 0), $0.total), total: $0.total) : nil } : nil
+    return .init(done: done, toCome: toCome.count, slices: slices, since: Date(ms: epic.stageSince), byShape: byShape)
+}
+
+private func running(_ epic: PanelEpic, byShape: Bool, bundle: Bundle?, locale: Locale) -> FleetActivityContent.Epic {
     func noun(_ kind: Copy.EpicsTimelineNoun) -> String { Copy.epicsTimelineNoun(kind: kind, bundle: bundle, locale: locale) }
     let (step, narrow, line): (String, FleetActivityContent.Narrow, String) =
         if epic.preparing == "triage" {
@@ -293,9 +334,12 @@ private func running(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> Flee
         } else {
             (noun(.build), .symbol("hammer.fill"), Copy.epicsTimelineMaking(bundle: bundle, locale: locale))
         }
+    let steps = steps(epic, byShape: byShape)
+    // the line says the slices in words, which the step has as "3/5"
+    let spoken = [steps.slices == nil ? step : line, Copy.fleetActivityStepsDone(done: steps.done, total: steps.done + 1 + steps.toCome, bundle: bundle, locale: locale)]
     return .init(
         repo: cut(shortName(epic.repo), bytes: 200), title: cut(epicTitle(epic.title, repo: epic.repo, issue: epic.issue), bytes: 600),
-        step: step, narrow: narrow, tone: .working, line: line
+        step: step, narrow: narrow, tone: .working, line: line, steps: steps, spoken: spoken.joined(separator: ", ")
     )
 }
 

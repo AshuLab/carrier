@@ -24,7 +24,7 @@ extension FleetActivityContent.Epic {
     var spokenAlone: String { "\(asker ?? title), \(spoken)" }
 
     /// The step of the open view, which says the title by itself: with a question there, the epic is named here.
-    var spokenOpen: String { asker == nil ? step : spokenAlone }
+    var spokenOpen: String { asker == nil ? name : spokenAlone }
 }
 
 extension FleetActivityContent {
@@ -53,7 +53,7 @@ struct FleetActivityMark: View {
         return mark.cgImage(forProposedRect: &rect, context: nil, hints: nil).map { NSImage(cgImage: $0, size: size) } ?? mark
     }()
 
-    public var body: some View {
+    var body: some View {
         Image(nsImage: Self.drawn).renderingMode(.template).resizable().aspectRatio(contentMode: .fit).frame(height: height)
             .accessibilityLabel(Copy.appName())
     }
@@ -170,7 +170,7 @@ private struct FleetActivityList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            row(lead.title, step: lead.rowStep ?? lead.step, tone: lead.tone, spoken: lead.spoken)
+            row(lead.title, step: lead.rowStep, tone: lead.tone, spoken: lead.spoken)
             ForEach(Array(several.rows.enumerated()), id: \.offset) { row($1.title, step: $1.step, tone: $1.tone, spoken: $1.spoken) }
             if let last = noNews ?? several.more { Text(last).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
         }
@@ -293,7 +293,7 @@ struct FleetActivityBar: View {
 
     private var color: Color { tone.color(stale: stale) }
     /// A slice that is not done; by shape it is empty.
-    private var left: Color { byShape ? .clear : color.opacity(0.55) }
+    private var left: Color { byShape ? .clear : stale ? .fleetActivityToCome : color.opacity(0.55) }
 
     @ViewBuilder private func current(_ widths: Widths) -> some View {
         if let slices = steps.slices {

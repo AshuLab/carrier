@@ -25,7 +25,7 @@ import Testing
         let rows = hasButton ? 0 : 2
         let row = Content.Several.Row(title: long, step: step, tone: .working, spoken: step)
         return Content(
-            lead: .init(repo: "tienda-web", title: long, titleLines: titleLines, step: hasButton ? Copy.epicsStateNeedsAttention(bundle: bundle) : step, narrow: .symbol("eye.fill"), tone: lead, line: long,
+            lead: .init(repo: "tienda-web", title: long, titleLines: titleLines, step: hasButton ? Copy.epicsStateNeedsAttention(bundle: bundle) : step, name: step, narrow: .symbol("eye.fill"), tone: lead, line: long,
                 button: hasButton ? .init(title: Copy.epicsTimelineOpenPr(bundle: bundle), address: .epic(repo: "acme/tienda-web", issue: 128)) : nil,
                 steps: hasButton || count > 1 ? nil : .init(done: 3, toCome: 2, since: .now), spoken: step),
             several: count == 1 ? nil : .init(
@@ -133,6 +133,9 @@ import Testing
         #expect((failed.spokenAlone, failed.spokenOpen) == ("One-step checkout, Failed", "Failed"))
         let runs = try lead(["status": "running", "stage": "review", "round": 1])
         #expect((runs.spokenAlone, runs.spokenOpen) == ("One-step checkout, Review 1, 1 of 3 steps done", "Review 1"))
+        // what the screen shortens is said whole
+        #expect(try lead(["status": "running", "lead": true]).spokenOpen == "Final review")
+        #expect(try lead(["needsHumanKind": "usage_limit", "resumeAt": 3_600_000]).spokenOpen == "No quota")
     }
 
     /// The side before the camera has the room of the other one, 94 points at least.

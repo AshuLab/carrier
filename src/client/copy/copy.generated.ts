@@ -10494,7 +10494,7 @@ export function fleetActivityWaits(locale: string): string {
 export function fleetActivityNoNews(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "No recent news";
-    case 'es': return "Sin novedades";
+    case 'es': return "Sin noticias recientes";
   }
 }
 

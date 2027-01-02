@@ -17,8 +17,6 @@ import Foundation
     private var looksAt: Date?
     /// Kept through a silence of the engine, however long: what changed in it is seen when it is back.
     private var past = FleetActivityPast()
-    /// The stops that open nothing any more: the ones announced, and those of the first news, which are from before this run; nil before it.
-    private var knownStops: Set<String>?
     /// What should be on show; nil with nothing under way, and while the engine says nothing.
     private var wanted: FleetActivity?
     /// What the system shows; nil while it has no activity of ours.
@@ -85,27 +83,15 @@ import Foundation
             wanted = next
             if next == nil { dismissed = false }
         }
-        let opens = silence == nil && announces(next)
         guard let next else { return end() }
         if shown == nil {
             // a start that was refused is not tried again for the same news: the window coming on screen is what tries it
             if next.content != before { start() }
-            // only an update opens it
-            guard opens, shown != nil else { return }
+            return
         }
-        guard opens || shown != next.content else { return }
+        guard shown != next.content else { return }
         shown = next.content
-        system.update(next, opens: opens)
-    }
-
-    /// Whether the stop shown first was not announced yet. One behind another is not: it waits until it is the first.
-    private func announces(_ next: FleetActivity?) -> Bool {
-        guard knownStops != nil else {
-            knownStops = next?.stops ?? []
-            return false
-        }
-        guard let stop = next?.leadStop else { return false }
-        return knownStops?.insert(stop).inserted == true
+        system.update(next)
     }
 
     private func lookAgain(at date: Date?) {

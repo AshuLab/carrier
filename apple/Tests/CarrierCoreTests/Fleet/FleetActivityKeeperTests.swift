@@ -19,7 +19,7 @@ import Testing
         if answer == .started { live += 1 }
         return answer
     }
-    func update(_ activity: FleetActivity, opens: Bool) { asked.append("\(opens ? "open" : "update") \(said(activity))") }
+    func update(_ activity: FleetActivity) { asked.append("update \(said(activity))") }
     private func said(_ activity: FleetActivity) -> String { activity.content.lead.step + (activity.content.several.map { " of \($0.count)" } ?? "") }
     func end() {
         asked.append("end")
@@ -163,7 +163,7 @@ import Testing
         #expect(system.news() == ["start Build", "end", "start Build", "update Review 1"])
     }
 
-    @Test(arguments: [true, false]) func aStopNeitherStartsNorOpensItWithTheSwitchOffOrNotAllowed(byTheSwitch: Bool) throws {
+    @Test(arguments: [true, false]) func aStopDoesNotStartItWithTheSwitchOffOrNotAllowed(byTheSwitch: Bool) throws {
         let set = { (on: Bool) in if byTheSwitch { keeper.turn(on: on) } else { system.onAllowance(on) } }
         keeper.windows(onScreen: true)
         keeper.hear(try running())
@@ -171,7 +171,6 @@ import Testing
         #expect(system.news() == ["start Build", "end"])
         keeper.hear(try stopped("timeout", at: 0))
         #expect(system.news() == [])
-        // allowed again it is shown, and the stop is no longer news
         set(true)
         #expect(system.news() == ["start Failed"])
     }
@@ -420,45 +419,21 @@ import Testing
 
     private func stopped(_ kind: String, at: TimeInterval, _ fields: [String: Any] = [:]) throws -> ConnectionState { .running(try fleetSnapshot([stoppedEpic(kind, at: at, fields)])) }
 
-    @Test(arguments: ["agent_needs_human", "timeout"]) func itOpensByItselfOnceForEachStop(kind: String) throws {
+    @Test(arguments: ["agent_needs_human", "timeout"]) func aStopIsToldWithNoWindowAndItsStepComesBackWhenAnswered(kind: String) throws {
         let word = kind == "timeout" ? "Failed" : "Needs you"
         keeper.windows(onScreen: true)
         keeper.hear(try running())
         keeper.windows(onScreen: false)
         keeper.hear(try stopped(kind, at: 0))
-        #expect(system.news() == ["start Build", "open \(word)"])
+        #expect(system.news() == ["start Build", "update \(word)"])
         // other news of the same stop, and a break with the engine
         keeper.hear(try stopped(kind, at: 0, ["title": "Renamed"]))
         keeper.hear(.unreachable)
         keeper.hear(try stopped(kind, at: 0, ["title": "Renamed"]))
         #expect(system.news() == ["update \(word)"])
-        // answered, it shows its step again, and its next stop is another
         keeper.hear(try running())
         keeper.hear(try stopped(kind, at: 5))
-        #expect(system.news() == ["update Build", "open \(word)"])
-    }
-
-    @Test func itDoesNotOpenForAStopFromBeforeThisRunNorForOneThatGoesOnByItself() throws {
-        keeper.windows(onScreen: true)
-        keeper.hear(try stopped("timeout", at: -60))
-        keeper.hear(try stopped("timeout", at: -60, ["title": "Renamed"]))
-        keeper.hear(try stopped("usage_limit", at: 0, ["resumeAt": 7_200_000]))
-        #expect(system.news().filter { $0.hasPrefix("open") } == [])
-    }
-
-    @Test func aStopWithNoActivityYetStartsItAndOpensIt() throws {
-        keeper.windows(onScreen: true)
-        keeper.hear(.running(try fleetSnapshot([])))
-        keeper.hear(try stopped("timeout", at: 0))
-        #expect(system.news() == ["start Failed", "open Failed"])
-    }
-
-    @Test func aStopWhileItIsAwayIsNotOpenedLater() throws {
-        keeper.hear(try running())
-        keeper.hear(try stopped("timeout", at: 0))
-        keeper.windows(onScreen: true)
-        keeper.hear(try stopped("timeout", at: 0))
-        #expect(system.news() == ["start Failed"])
+        #expect(system.news() == ["update Build", "update \(word)"])
     }
 
     @Test func aStopLeavesAfterItsHourWithNoNewsAndNoWindow() throws {
@@ -496,7 +471,7 @@ import Testing
         keeper.hear(.unreachable)
         time.sleep(7200)
         keeper.wake()
-        #expect(system.news() == ["start Failed", "open Failed", "end"])
+        #expect(system.news() == ["start Failed", "end"])
     }
 
     @Test func aSleepShorterThanTheHourDoesNotMakeItLonger() throws {
@@ -525,7 +500,7 @@ import Testing
 
     // MARK: a quota that waited
 
-    @Test func aWaitThatBecomesThePersonsChoiceIsANewStopWithItsOwnHour() throws {
+    @Test func aWaitThatBecomesThePersonsChoiceHasItsOwnHour() throws {
         keeper.windows(onScreen: true)
         keeper.hear(try running())
         keeper.hear(try stopped("usage_limit", at: 0, ["resumeAt": 18_000_000]))
@@ -536,7 +511,7 @@ import Testing
         keeper.hear(try stopped("usage_limit", at: 0))
         #expect(system.news() == [])
         time.pass(45)
-        #expect(system.news() == ["open Needs you"])
+        #expect(system.news() == ["update Needs you"])
         time.pass(3554)
         #expect(system.news() == [])
         time.pass(1)
@@ -548,11 +523,11 @@ import Testing
         _ = system.news()
         keeper.hear(try stopped("usage_limit", at: 0))
         time.pass(45)
-        #expect(system.news() == ["open Needs you"])
+        #expect(system.news() == ["update Needs you"])
     }
 
     /// The engine takes the time of the wait away at once and runs the epic up to half a minute later.
-    @Test func aWaitResumedByHandOpensNothing() throws {
+    @Test func aWaitResumedByHandNeverSaysItNeedsThePerson() throws {
         keeper.windows(onScreen: true)
         keeper.hear(try running())
         keeper.hear(try stopped("usage_limit", at: 0, ["resumeAt": 18_000_000]))
@@ -606,12 +581,10 @@ import Testing
         time.pass(30)
         keeper.hear(try stopped("usage_limit", at: -18_000))
         time.pass(45)
-        #expect(system.news() == ["open Needs you"])
+        #expect(system.news() == ["update Needs you"])
     }
 
-    // MARK: which stop opens it
-
-    @Test func aStopBehindAnotherOpensItOnlyOnceItIsTheFirst() throws {
+    @Test func aStopBehindAnotherIsToldOnceItIsTheFirst() throws {
         let (asks, failed) = (stoppedEpic("review_limit", at: 0), stoppedEpic("timeout", at: 5, ["issue": 9]))
         keeper.windows(onScreen: true)
         keeper.hear(try running())
@@ -622,19 +595,11 @@ import Testing
         // the first one is answered
         keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
         keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
-        #expect(system.news() == ["open Failed of 2"])
-        // a newer question goes first and opens it, and the failure behind it was already said
+        #expect(system.news() == ["update Failed of 2"])
+        // a newer question goes first
         keeper.hear(.running(try fleetSnapshot([stoppedEpic("review_limit", at: 10), failed])))
         keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
-        #expect(system.news() == ["open Needs you of 2", "update Failed of 2"])
-    }
-
-    @Test func aStopBehindAnotherFromBeforeThisRunNeverOpensIt() throws {
-        let (asks, failed) = (stoppedEpic("review_limit", at: -60), stoppedEpic("timeout", at: -50, ["issue": 9]))
-        keeper.windows(onScreen: true)
-        keeper.hear(.running(try fleetSnapshot([asks, failed])))
-        keeper.hear(.running(try fleetSnapshot([fleetEpic(), failed])))
-        #expect(system.news() == ["start Needs you of 2", "update Failed of 2"])
+        #expect(system.news() == ["update Needs you of 2", "update Failed of 2"])
     }
 
     @Test func aStopThatNeverHappenedDoesNotMakeALaterBreakAnEnd() throws {

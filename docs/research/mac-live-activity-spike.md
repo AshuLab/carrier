@@ -61,6 +61,7 @@ What is known is that a new one cannot start without a window on screen, so an a
 
 - A click on the closed activity opens it, and a button in it opens its address in the app, with the app behind and no window. The address of the activity itself (`widgetURL`) also arrived.
 - An update with an alert opens the activity by itself for a few seconds, then it closes.
+  Carrier does not use it: the person chose so on 2027-01-01, for its sound and for shared screens.
 
 ## The open view: the baseline
 

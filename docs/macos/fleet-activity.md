@@ -45,7 +45,7 @@ An epic that has a button or waits for its quota, and a list, have no bar and no
 ### Several epics
 
 First goes an epic that needs the person, then one that failed, then whichever changed last: its step, its round or its slices, or it stopped on its quota or became ready.
-The one that goes first leads: the closed and narrow forms speak of it, and the activity opens by itself only for it.
+The one that goes first leads: the closed and narrow forms speak of it.
 
 - Closed, the count is beside the mark, before the step of the one that leads ("3", "Review 2"); narrow, there is no count.
 - The count is of every epic the activity could show: the ones that run, wait for their quota or are ready, and the ones that need the person or failed, each while it stays ([below](#when-it-comes-and-goes)).
@@ -110,12 +110,11 @@ None of this needs news from the engine or a window, and a time that passed whil
 - One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
 - When the person does not allow Carrier's activities in the system's settings, the log says it once and nothing is tried until macOS says that they do.
 
-## When it opens by itself
+## It never opens by itself
 
-When the epic that leads comes to need the person or fails, macOS opens the activity for some seconds, once for each stop.
-A stop behind another only updates it, and opens it if it comes to lead.
-It does not open for a stop from before the app opened, nor again after a break with the engine or for other news of the same stop.
-macOS opens it only with an alert, and plays its own tone with it, besides the sound of the [notification](notifications.md), and also with the app's sounds off: a silent one is not possible ([what was tried](../research/mac-live-activity-spike.md#also-seen)).
+Only a click opens it.
+macOS can open an activity with an alert, and Carrier asks for none: each plays macOS's own tone, which cannot be silenced ([what was tried](../research/mac-live-activity-spike.md#also-seen)), and would show the epic or its question on a shared screen.
+The word and its colour change when an epic comes to need the person or fails, and the [notification](notifications.md) is what calls.
 
 ## Its addresses
 

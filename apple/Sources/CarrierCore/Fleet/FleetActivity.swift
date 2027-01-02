@@ -112,10 +112,6 @@ public struct FleetActivity: Equatable, Sendable {
     public var staleAt: Date
     /// When what it shows may be another with no news from the engine; nil when only its news change it.
     public var changesAt: Date?
-    /// The stops that want the person, while their hour lasts.
-    public var stops: Set<String> = []
-    /// The one of them that is shown first, if it is one: the only one the activity may open for, since it opens on that epic.
-    public var leadStop: String?
 }
 
 /// nil when no epic is under way: there is no activity then. First an epic that needs the person, then one that failed, then whichever changed last;
@@ -143,7 +139,7 @@ public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActiv
     guard let first = shown.first else { return nil }
     return FleetActivity(
         content: FleetActivityContent(lead: first.epic, several: several(inOrder, bundle: bundle, locale: locale), address: shown.count == 1 ? first.address : .home), staleAt: now.addingTimeInterval(FleetActivity.believed),
-        changesAt: shown.flatMap { $0.changes + [$0.leavesAt].compactMap { $0 } }.filter { now < $0 }.min(), stops: Set(shown.compactMap(\.stop)), leadStop: first.stop
+        changesAt: shown.flatMap { $0.changes + [$0.leavesAt].compactMap { $0 } }.filter { now < $0 }.min()
     )
 }
 
@@ -158,8 +154,6 @@ private struct Moment {
     var leavesAt: Date?
     /// The times at which its words are others.
     var changes: [Date] = []
-    /// Tells one stop that wants the person from the next, of this epic and of the others.
-    var stop: String?
 }
 
 /// A moment among the others.
@@ -223,7 +217,7 @@ private func stopped(_ epic: PanelEpic, now: Date, choice: Date?, time: TimeForm
             epic.repo, title: title, titleLines: titleLines, step: failed ? Copy.sidebarFailed(bundle: bundle, locale: locale) : Copy.epicsStateNeedsAttention(bundle: bundle, locale: locale),
             symbol: failed ? "xmark.octagon.fill" : "exclamationmark.triangle.fill", tone: failed ? .failed : .needsYou, line: line, button: button),
         address: button.address, rank: failed ? 1 : 0, since: since, leavesAt: since.addingTimeInterval(FleetActivity.stopStays),
-        changes: epic.quotaBackAt.map { changes(ofQuotaAt: Date(ms: $0), now: now, time: time) } ?? [], stop: stopKey(epic) + (choice.map { " \($0.epochMilliseconds)" } ?? "")
+        changes: epic.quotaBackAt.map { changes(ofQuotaAt: Date(ms: $0), now: now, time: time) } ?? []
     )
     // the question has the two lines
     if titleLines == 2 { moment.epic.asker = cut(flat(epicTitle(epic.title, repo: epic.repo, issue: epic.issue)), bytes: 120) }

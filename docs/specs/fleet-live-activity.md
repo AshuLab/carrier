@@ -26,7 +26,7 @@ With several epics the count goes beside the mark and the step is the one of the
 When another app has an activity too, macOS leaves each its narrow form, in the island or in a bubble beside it.
 Carrier's is then the mark with the symbol, or the slices alone ("3/5"), which do not fit beside the mark.
 Closed it names no project and no epic, so it is safe on a shared screen.
-That holds only while it is closed: open, by a click or by itself when an epic needs the person or fails, it shows the repository and the title or the question, and the switch is what avoids it.
+That holds only while it is closed: open, by a click, it shows the repository and the title or the question.
 VoiceOver does say the title of the epic there, since a step alone does not say whose it is.
 
 | Moment | Closed | Narrow or bubble | Open |
@@ -58,9 +58,7 @@ The words are the ones the epic timeline already uses, in Carrier's language.
 
 **What comes first**: an epic that needs the person, then one that failed, then whichever changed last.
 Needs you and Failed therefore take the closed view from the running ones.
-When an epic comes to need the person or fails, the activity opens by itself for a few seconds.
-It opens on the epic shown first, so only for that one's stop: one that comes behind another only updates it, and opens it when it is the first, if it has not yet.
-macOS plays its own tone then, and gives no way to silence it.
+The activity never opens by itself, also when an epic comes to need the person or fails: its word and its colour change, and the notification is what calls.
 A quota stop that waits for the person's choice is Needs you; only one that goes on by itself is grey.
 
 **When it comes and goes**: it starts with the first epic under way and ends after the last; Fleet on with nothing running, or only a queue, shows nothing.
@@ -117,6 +115,7 @@ On a macOS older than 27.3 nothing changes, and the switch is not shown.
 - A "numbers only" privacy option: closed it names nothing.
 - Doing nothing, with the icon and the notifications as they are: neither says the step.
 - The desktop (Electron) app too: it is possible in principle, with the same extension and a native bridge, but it would be its first native code, and both apps can be open at once over the same Fleet. The person chose the native app only.
+- Opening by itself for some seconds when an epic needs the person or fails: it was built, and the person dropped it. macOS plays its own tone each time, with Carrier's sound off and in Quiet hours too, and it shows the question on a shared screen.
 - Keeping Needs you until it is answered: an activity that stays all day is no longer looked at.
 
 ## Out of scope

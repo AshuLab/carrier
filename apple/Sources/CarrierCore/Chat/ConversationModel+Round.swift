@@ -2,6 +2,24 @@ import Foundation
 import Observation
 
 extension ConversationModel {
+    /// One round: reads pages until one is not full, then rebuilds the feed when something changed. A round asked for while one is under
+    /// way (an action's, or the one `deliver` asks from inside a round) is not a second reader of the same cursor: the one under way goes
+    /// round once more when it ends.
+    public func poll() async {
+        guard polling == false else {
+            again = true
+            return
+        }
+        polling = true
+        defer { polling = false }
+        repeat {
+            again = false
+            // a round goes on when its view leaves: the model may be kept for the next one, and a cut round would read there as a host that failed
+            await Task { await round() }.value
+            await deliverQueued()
+        } while again
+    }
+
     func round() async {
         // a round can be asked for from an action while another ends, so each interval has its own id
         let signpost = Signposts.poll.beginInterval("conversation poll", id: Signposts.poll.makeSignpostID())

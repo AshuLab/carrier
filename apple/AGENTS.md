@@ -17,6 +17,7 @@ The app's own tests, the structure rules and the dev build are run from `macos/`
 ## Tree
 
 - `Sources/CarrierCore/<Area>/`, `Sources/CarrierUI/`: the two targets. The generated files (`*.generated.swift`, `Resources/Localizable.xcstrings`) are written by `pnpm design`; never edit them by hand.
+- The Fleet activity, the Mac app's Live Activity: what it shows and when is in `CarrierCore/Fleet/FleetActivity*.swift`, its views in `CarrierUI/Epics/FleetActivityViews.swift`, which the Mac's widget extension draws ([fleet-activity](../docs/macos/fleet-activity.md)).
 - `Tests/CarrierCoreTests` and `Tests/CarrierUITests`: Swift Testing. A test that also needs the `Carrier` target lives in `macos/Tests/CarrierTests`.
 - `Tests/Fixtures`: the contract fixtures, JSON the engine's TypeScript tests write with `UPDATE_FIXTURES=1 pnpm test` and the Swift tests of both packages decode; `macos/build-app.sh` bundles them for `--fixture`.
 - A test finds the fixtures, the sources and the repository root with `testPaths()` (`TestPaths.swift` of `CarrierCoreTests`), never by climbing from `#filePath`.

@@ -226,6 +226,7 @@ export default defineConfig({
           items: [
             { text: 'Menu bar and Dock', link: '/mac/your-mac/menu-bar-and-dock' },
             { text: 'Notifications', link: '/mac/your-mac/notifications' },
+            { text: 'Live Activity', link: '/mac/your-mac/live-activity' },
             { text: 'Keep awake', link: '/mac/your-mac/keep-awake' },
             { text: 'Command palette', link: '/mac/your-mac/command-palette' },
             { text: 'Updates', link: '/mac/your-mac/updates' },

@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The agent knows when you write from another device: "open it here" means your MacBook or your iPhone, and not the machine the agent runs on.
   It needs `carrier server` and the sessions service of that machine on this version; the apps need nothing.
+- In the Mac app, on macOS 27.3 or later, Fleet has a Live Activity: the step of this Mac's epics ("Build 3/5", "Review 2", "Needs you") in the Dynamic Island, or in the menu bar of a Mac without one, while you work in another app.
+  Open it to see how far the epic is, or your epics in a list; a button takes you to the epic that needs you, or to the pull request that is ready.
+  It opens by itself when an epic needs you or fails.
+  macOS lets it appear only while a Carrier window is on screen, behind others or not.
+  Turn it off with Live Activity in Settings › Notifications.
 
 ### Changed
 

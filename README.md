@@ -62,7 +62,7 @@ Everything that changed: [changelog](CHANGELOG.md).
 - **Every machine in one list.** Add another Mac or a Linux box, over Tailscale or with a token, and see all their sessions together ([the server](docs/server.md)).
 - **Projects.** Clone, create and clean up your repositories and their worktrees and branches ([projects](docs/macos/projects.md)).
 - **Usage.** What is left on each account, live, and [where the tokens went](docs/macos/usage.md).
-- **While you do something else.** [Notifications](docs/macos/notifications.md) when a session ends or needs you, a menu bar icon that shows what runs, and [keep awake](docs/macos/keep-awake.md) so the Mac does not sleep while agents work.
+- **While you do something else.** [Notifications](docs/macos/notifications.md) when a session ends or needs you, a menu bar icon that shows what runs, the step of your epics in the [Dynamic Island or the menu bar](docs/macos/fleet-activity.md) (macOS 27.3 or later), and [keep awake](docs/macos/keep-awake.md) so the Mac does not sleep while agents work.
 - **Made your own.** Themes and backgrounds, a [command palette](docs/macos/palette.md) and shortcuts you can change, your own instructions for every session, and the Mac app in English or Spanish.
 
 There is no Carrier account and no server of ours in between: repos, sessions and history stay on your machines, and what a model reads goes to the provider you chose.

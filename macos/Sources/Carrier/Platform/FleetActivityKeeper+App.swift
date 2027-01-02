@@ -17,11 +17,14 @@ extension FleetActivityKeeper {
         return arguments.contains("--fixture") == false || arguments.contains("--fixture-live-activity")
     }
 
-    /// Follows the switch of Settings › Notifications, its Reset included.
+    /// Follows the switch of Settings › Notifications, its Reset included, and "Tell states apart by shape" of Settings › Appearance.
     func followSwitch() {
         turn(on: AppPreferences().showsFleetActivity)
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.turn(on: AppPreferences().showsFleetActivity) }
+            MainActor.assumeIsolated {
+                self?.turn(on: AppPreferences().showsFleetActivity)
+                self?.lookAtSettings()
+            }
         }
     }
 

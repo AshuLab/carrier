@@ -10470,6 +10470,13 @@ export function fleetActivityOpen(locale: string): string {
   }
 }
 
+export function fleetActivityStepsDone(locale: string, args: { done: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return formatNumber(locale, args.done) + " of " + formatNumber(locale, args.total) + " steps done";
+    case 'es': return formatNumber(locale, args.done) + " de " + formatNumber(locale, args.total) + " pasos hechos";
+  }
+}
+
 export function epicsAnswerTitle(locale: string, args: { stage: 'triage' | 'review' | 'lead' | 'other' }): string {
   switch (languageOf(locale)) {
     case 'en': return ({ "triage": "Triage needs your answer", "review": "The reviewer needs your answer", "lead": "The lead reviewer needs your answer", "other": "The builder needs your answer" })[args.stage];

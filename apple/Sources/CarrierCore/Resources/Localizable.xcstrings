@@ -40188,6 +40188,23 @@
         }
       }
     },
+    "fleetActivityStepsDone %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld steps done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld pasos hechos"
+          }
+        }
+      }
+    },
     "fleetControlFailed": {
       "extractionState": "manual",
       "localizations": {

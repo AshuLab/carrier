@@ -153,6 +153,92 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         #expect(try lead(snapshot).title == "Newer")
     }
 
+    // MARK: its steps
+
+    private func steps(_ fields: [String: Any]) throws -> FleetActivityContent.Steps { try #require(lead(fleetSnapshot([fleetEpic(fields)])).steps) }
+
+    /// Triage and Refine only while it is in them; the last one always to come is Ready.
+    @Test func eachMomentOfAnEpicThatRunsHasItsSteps() throws {
+        let shown = try moments().dropLast().map { try lead($0).steps }
+        #expect(shown.map { $0.map { [$0.done, $0.toCome] } } == [[0, 3], [0, 3], [0, 2], [0, 2], [1, 1], [1, 2], [2, 1], [3, 1]] + Array(repeating: nil, count: 5))
+        #expect(shown.compactMap { $0 }.map(\.slices) == [nil, nil, nil, .init(done: 3, total: 5), nil, nil, nil, nil])
+        #expect(shown.compactMap { $0 }.allSatisfy { $0.since == noon })
+    }
+
+    @Test func finalIsAStepOnlyWithALeadReviewer() throws {
+        let agent = ["harness": "claude", "model": "m"]
+        let (without, with) = (["author": agent, "reviewer": agent], ["author": agent, "reviewer": agent, "lead": agent])
+        for (fields, count) in [(["preparing": "triage"], 3), ([:], 2), (["stage": "review", "round": 1], 1)] as [([String: Any], Int)] {
+            #expect(try steps(fields.merging(["agents": without]) { $1 }).toCome == count)
+            #expect(try steps(fields.merging(["agents": with]) { $1 }).toCome == count + 1)
+        }
+        // in it, and back from it to the builder
+        for fields in [["stage": "review", "round": 2, "lead": true], ["stage": "fix", "round": 2, "leadFix": true, "blockers": 1]] as [[String: Any]] {
+            #expect(try [steps(fields).done, steps(fields).toCome] == [3, 1])
+        }
+    }
+
+    /// The next review looks at the fixes; the suggestions of an approval and the last review allowed have none after them.
+    @Test func aFixHasAnotherReviewAfterItOnlyWhenThereIsSomethingToCheck() throws {
+        #expect(try steps(["stage": "fix", "round": 1, "blockers": 2]).toCome == 2)
+        #expect(try steps(["stage": "fix", "round": 1, "blockers": 0]).toCome == 1)
+        #expect(try steps(["stage": "fix", "round": 5, "blockers": 2]).toCome == 1)
+    }
+
+    @Test func aSingleIssueAndAnotherStepHaveNoSlices() throws {
+        #expect(try steps(["slices": ["done": 0, "total": 0]]).slices == nil)
+        #expect(try steps(["slices": ["done": 5, "total": 5], "stage": "review", "round": 1]).slices == nil)
+        #expect(try steps(["slices": ["done": 5, "total": 5], "preparing": "refine"]).slices == nil)
+    }
+
+    /// The bar and the page of the epic name the same steps.
+    @Test func itsStepsAreTheOnesOfTheEpicsTimeline() throws {
+        let agent = PanelSnapshot.Agent(harness: "claude", model: "m")
+        func session(_ stage: String, _ round: Int?, at: Int, _ status: String = "finished", _ outcome: String? = nil) -> SessionsReply.Session {
+            .init(executionId: "\(stage) \(at)", stage: stage, role: "author", round: round, agent: agent, status: status, startedAt: at, finishedAt: at + 1, result: outcome.map { .init(outcome: $0, summary: "") })
+        }
+        for snapshot in try moments() {
+            guard let epic = snapshot.epics.first, epic.status == .running else { continue }
+            var past: [SessionsReply.Session] = []
+            if epic.stage != .ship { past.append(session("ship", nil, at: 1)) }
+            if epic.stage == .fix || (epic.round ?? 1) > 1 { past.append(session("review", 1, at: 2, "finished", "changes_requested")) }
+            if epic.lead == true { past.append(session("review", 2, at: 3, "finished", "completed")) }
+            let timeline = epicTimeline(.active(epic), sessions: SessionsReply(sessions: past.reversed()), reply: nil, now: 9, bundle: english.bundle, locale: english.locale)
+            let steps = try #require(lead(snapshot).steps)
+            #expect(timeline.map(\.state) == Array(repeating: .done, count: steps.done) + [.current] + Array(repeating: .toCome, count: steps.toCome))
+        }
+    }
+
+    /// The system counts the time from a date, so the same news later are the same value and nothing is sent.
+    @Test func theTimeInTheStepNeedsNoUpdate() throws {
+        let snapshot = try fleetSnapshot([fleetEpic(["stageSince": Int((at - 90) * 1000)])])
+        #expect(try lead(snapshot).steps?.since == noon.addingTimeInterval(-90))
+        #expect(activity(snapshot)?.content == activity(snapshot, after: 3600)?.content)
+        #expect(activity(snapshot)?.changesAt == nil)
+    }
+
+    @Test func voiceOverSaysTheStepAndHowMuchIsDone() throws {
+        #expect(try moments().dropLast().map { try lead($0).spoken } == [
+            "Triage, 0 of 4 steps done", "Refine, 0 of 4 steps done", "Build, 0 of 3 steps done", "Building the epic: 3 of 5 slices done, 0 of 3 steps done", "Review 1, 1 of 3 steps done",
+            "Fixing, 1 of 4 steps done", "Review 2, 2 of 4 steps done", "Final, 3 of 5 steps done", "Ready", "Needs you", "Needs you", "Failed", "10:00",
+        ])
+        #expect(try lead(moments()[3], after: 0, spanish).spoken == "Construye el epic: 3 de 5 slices listos, 0 de 3 pasos hechos")
+    }
+
+    /// The question takes the place of the title on the screen, and VoiceOver still has to say whose it is.
+    @Test func onlyOneThatAsksCarriesItsOwnTitleBesideTheQuestion() throws {
+        #expect(try moments().dropLast().map { try lead($0).asker } == Array(repeating: nil, count: 9) + ["One-step checkout", nil, nil, nil])
+        #expect(try lead(fleetSnapshot([stoppedEpic("agent_needs_human", at: at, ["title": "", "needsHumanReason": "Save the card?"])])).asker == "tienda-web #128")
+        #expect(try lead(fleetSnapshot([stoppedEpic("agent_needs_human", at: at)])).asker == nil)
+        let long = try lead(fleetSnapshot([stoppedEpic("agent_needs_human", at: at, ["title": String(repeating: "ñ", count: 900), "needsHumanReason": "Save the card?"])]))
+        #expect(try #require(long.asker).utf8.count <= 120)
+    }
+
+    @Test func itCarriesTheSettingThatTellsStatesApartByShape() throws {
+        let snapshot = try fleetSnapshot([fleetEpic()])
+        for byShape in [true, false] { #expect(fleetActivity(snapshot, now: noon, byShape: byShape)?.content.lead.steps?.byShape == byShape) }
+    }
+
     // MARK: several
 
     /// What leads after each of these news, a second apart.
@@ -219,10 +305,10 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         let epics = [epic("a", since: -1), epic("b", since: -2, ["stage": "review", "round": 2]), epic("c", since: -3, ["slices": ["done": 1, "total": 4]]), epic("d", since: -4), epic("e", since: -5)]
         func several(_ count: Int, _ language: (bundle: Bundle, locale: Locale) = english) throws -> FleetActivityContent.Several? { try #require(activity(fleetSnapshot(Array(epics.prefix(count))), after: 0, language)).content.several }
         #expect(try several(1) == nil)
-        #expect(try several(2) == .init(count: 2, title: "2 epics", rows: [.init(title: "b", step: "Review 2", tone: .working)], more: nil))
+        #expect(try several(2) == .init(count: 2, title: "2 epics", rows: [.init(title: "b", step: "Review 2", tone: .working, spoken: "Review 2, 2 of 4 steps done")], more: nil))
         #expect(try several(3)?.rows.map(\.step) == ["Review 2", "Build 1/4"])
         #expect(try several(3)?.more == nil)
-        #expect(try several(5) == .init(count: 5, title: "5 epics", rows: [.init(title: "b", step: "Review 2", tone: .working), .init(title: "c", step: "Build 1/4", tone: .working)], more: "… and 2 more"))
+        #expect(try several(5) == .init(count: 5, title: "5 epics", rows: [.init(title: "b", step: "Review 2", tone: .working, spoken: "Review 2, 2 of 4 steps done"), .init(title: "c", step: "Build 1/4", tone: .working, spoken: "Building the epic: 1 of 4 slices done, 0 of 3 steps done")], more: "… and 2 more"))
         #expect(try several(4, spanish)?.more == "… y 1 más")
         #expect(try several(4, spanish)?.rows.map(\.step) == ["Revisión 2", "Constr. 1/4"])
     }
@@ -284,7 +370,7 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
             #expect(try JSONEncoder().encode(#require(fleetActivity(fleetSnapshot(many), now: noon)).content).count < 4096)
             // the longest repository an address can name, and a button
             let (long, name) = (String(repeating: character, count: 5000), String(repeating: "a", count: 100))
-            let asks = try fleetSnapshot(many + [stoppedEpic("agent_needs_human", at: at, ["repo": "\(name)/\(name)", "needsHumanReason": long])])
+            let asks = try fleetSnapshot(many + [stoppedEpic("agent_needs_human", at: at, ["repo": "\(name)/\(name)", "title": long, "needsHumanReason": long])])
             let asked = try #require(activity(asks, after: 0, spanish)).content
             #expect(asked.lead.button?.address == .epic(repo: "\(name)/\(name)", issue: 128))
             #expect(try JSONEncoder().encode(asked).count < 4096)

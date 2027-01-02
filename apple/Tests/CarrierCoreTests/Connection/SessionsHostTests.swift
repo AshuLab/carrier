@@ -322,6 +322,14 @@ private func hello(protocol version: Int = 3) -> String {
     #expect(plan == SessionPlan(agent: "claude", workspace: .newProject("my-app"), text: "hi"))
 }
 
+@Test func thePlanOfACallSaysItsLanguageAndTheCallBefore() {
+    var call = SessionPlan(agent: "claude", workspace: .scratch, text: "hi")
+    call.call = CallPlan(language: "es", before: "abc")
+    #expect(call.wire == #"{"workspace":{"kind":"scratch"},"agent":"claude","text":"hi","call":{"language":"es","before":"abc"}}"#)
+    call.call = CallPlan(language: "en", before: nil)
+    #expect(call.wire.contains(#""call":{"language":"en"}"#))
+}
+
 // docs/adr/sessions/0105: a scratch plan goes on the wire as the `scratch` kind with nothing else of a plan changed, and a cancelled one is read back
 @Test func aScratchPlanGoesOnTheWireAsTheScratchKindAndNothingElseChanges() throws {
     let scratch = SessionPlan(agent: "claude", workspace: .scratch, options: ["model": "haiku"], text: "hi")

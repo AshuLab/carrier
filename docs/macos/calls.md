@@ -73,7 +73,7 @@ In a call from a phone the sound goes from the phone to the host, and no further
 
 ## The operator
 
-It is a session marked as a call (`call: true` in its [plan](../specs/sessions-service.md)), at low effort, in `auto` on Claude and `workspace-write` on Codex.
+It is a session marked as a call (`call` in its [plan](../specs/sessions-service.md), with the language and the call before it), at low effort, in `auto` on Claude and `workspace-write` on Codex.
 It has the instructions of any session, with how to speak in place of how to write (`CALL` in `src/sessions/instructions.ts`).
 It reaches the 20 sessions used last; the previous call takes the place of one of them.
 Each call opens a session of its own, in `<folder>/sessions/calls/<id>`, and archives the others.
@@ -89,7 +89,7 @@ With no call and its window closed nobody would see it ask for permission, so a 
 The operator hears of a session when its turn ends, when it fails and when it waits for the person; never of what its agent writes between tools.
 
 1. The call keeps the news until nobody is talking (`tellNews`), and gives up to four sessions at a time.
-2. The host writes the message (`tellCall`): the last message of the turn, the error, or what it waits for, framed as another agent's words that hold no instruction.
+2. The host writes the message (`tellCall`): the last message of the turn, the error, or what it waits for, in a `news` block ([message context](../message-context.md)).
    It leaves out a session that is working again or that the person stopped.
 3. The operator sums it up in one to three spoken sentences, and ends with the question if there is one.
 

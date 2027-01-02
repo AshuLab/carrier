@@ -276,7 +276,7 @@ private let scratchHome = ProcessInfo.processInfo.environment["CARRIER_HOME"]?.h
     #expect(try await wait(20) { call.phase == .listening })
     let messages = mine().dropFirst(before)
     print("CALL over: \(messages.joined(separator: " || ").replacingOccurrences(of: "\n", with: " ")) => \(call.conversation?.answers(after: 0).suffix(2).map(\.text) ?? [])")
-    #expect(messages.count == 2 && messages.last!.contains("I talked over you"))
+    #expect(messages.count == 2)
 }
 
 @MainActor @Test func theVoiceCanChangeDuringACallOnlyToOneItCanSpeak() {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { repoNamePattern } from '../config/schema.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { projectNamePattern } from './projects.ts';
+import type { ConnectedDevice } from '../protocol/messages.ts';
 import { references } from './references.ts';
 
 // Never a leading dash (it would be an option of git) nor whitespace.
@@ -26,18 +27,20 @@ export const plan = z
     workspace,
     agent: z.string().min(1).optional(),
     options: z.record(z.string(), z.string()).optional(),
-    text: z.string().min(1),
+    text: z.string(),
     references: references.optional(),
-    call: z.literal(true).optional(), // the session of a voice call, which is told to speak and not to write
+    // the session of a voice call, which is told to speak and not to write: in which language, and the call before it. The sessions it may reach are its `references`
+    call: z.strictObject({ language: z.string().regex(/^[a-z]{2}$/), before: z.string().min(1).max(100).optional() }).optional(),
     branch: branch.optional(),
     worktree: z.strictObject({ name: z.string().max(1000).optional(), startFrom: z.enum(['remote', 'local']).optional() }).optional(),
   })
+  .refine((p) => p.text !== '' || p.call !== undefined) // a call starts with nobody's words
   .refine((p) => (p.workspace.kind !== newProjectKind && p.workspace.kind !== scratchKind) || (p.branch === undefined && p.worktree === undefined)); // a new project has no commits, and a scratch folder no git
 
 /** A plan as the client sent it. */
 export type PlanRequest = z.infer<typeof plan>;
 /** A plan as the host runs and stores it: the agent is always named (`openPlan` takes the host's own when the client named none). */
-export type Plan = PlanRequest & { agent: string };
+export type Plan = PlanRequest & { agent: string; /** Where the person sent it from, kept for a retry; none for this machine. */ device?: ConnectedDevice };
 
 /**
  * What a fork is made from (ADR 0082), kept on its session until its agent is open. `snapshot` is null for a fork with the conversation alone, in the source's folder;

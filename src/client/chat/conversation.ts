@@ -209,9 +209,9 @@ export function conversationStore(host: HostConnection, sessionId: string, copie
 
     // What the person does. Each one rejects with `Refused` when the host says no and `Disconnected` when it did not answer; what it changes comes back as a read.
     /** Sends a message, waking the agent when it sleeps. `steer` puts it into the turn that is open instead of being refused for it; with `command`, the text is what follows its name. */
-    send: (text: string, { steer, command, references = [] }: { steer?: boolean; command?: string; references?: Reference[] } = {}) =>
+    send: (text: string, { steer, command, references = [], unheard }: { steer?: boolean; command?: string; references?: Reference[]; /** In a voice call, the sentence the person talked over. */ unheard?: string } = {}) =>
       inTurn(async () => {
-        const message = { sessionId, text, ...(command !== undefined && { command }), ...(references.length > 0 && { references }), ...(steer && { steer }) };
+        const message = { sessionId, text, ...(command !== undefined && { command }), ...(references.length > 0 && { references }), ...(steer && { steer }), ...(unheard !== undefined && { unheard }) };
         try {
           await host.ask('send', message);
         } catch (error) {

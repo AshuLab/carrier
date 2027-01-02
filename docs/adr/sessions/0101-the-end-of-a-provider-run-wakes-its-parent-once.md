@@ -1,6 +1,6 @@
 # 0101 - The end of a provider run wakes its parent once
 
-- Status: accepted
+- Status: accepted; amended by [0129](0129-carrier-says-what-it-adds-to-a-message-in-one-tag.md): the message that wakes it says so in a block
 - Date: 2026-12-17
 
 ## Context

@@ -16,10 +16,11 @@ test('a session is told of the tools only when it has them, and a delegated one 
   expect(chatInstructions({ mcp: true })).toContain('`provider_run_wait`, never `sleep`');
 });
 
-test('the instructions say what a wake is, and a delegated session is not told of it', () => {
-  expect(chatInstructions({ mcp: true })).toContain('A wake is a message that says it was written by the agent of a session you created or of a provider run you started, not typed by the person');
-  expect(chatInstructions({ mcp: true })).toContain('once for each provider run, unless you waited for it with `session_wait` or `provider_run_wait`');
-  expect(chatInstructions({ mcp: true, child: true })).not.toContain('A wake');
+test('every kind of context is explained to the sessions that get it, and a delegated session gets none', () => {
+  const [session, call] = [chatInstructions({ mcp: false }), chatInstructions({ mcp: true, call: true })];
+  for (const kind of ['device', 'session', 'call', 'ended']) expect(session).toContain(`- \`${kind}\`: `);
+  for (const kind of ['news', 'interrupted', 'call_start']) expect(call).toContain(kind);
+  expect(chatInstructions({ mcp: true, child: true })).not.toContain('carrier-context');
 });
 
 test('an agent is told to wait for sessions with session_wait and runs with provider_run_wait, never with sleep, and session_create no longer says it is not told when one ends', () => {
@@ -83,9 +84,9 @@ test('the session of a call is told to speak, after what the person asks of ever
   const text = chatInstructions({ mcp: true, call: true, user: 'Always answer with a table.' });
   expect(text).toContain('`session_send`');
   expect(text).not.toContain('mermaid');
-  expect(text).toContain('(Carrier, not the person)'); // how `tellCall` starts what it gives it
+  expect(text).toContain('`news` block'); // what `tellCall` gives it
   expect(text.indexOf('This session is a voice call')).toBeGreaterThan(text.indexOf('Always answer with a table.'));
-  expect(chatInstructions({ mcp: true })).not.toContain('voice call');
+  expect(chatInstructions({ mcp: true })).not.toContain('This session is a voice call');
 });
 
 test('a session is told it can show HTML pages only when it has the tool: not a delegated one, nor a call', () => {

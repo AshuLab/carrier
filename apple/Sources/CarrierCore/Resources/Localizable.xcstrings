@@ -40076,6 +40076,210 @@
         }
       }
     },
+    "fleetActivityCause.account": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent’s account was refused"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechazaron la cuenta del agente"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.identity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its GitHub identity does not work"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su identidad de GitHub no sirve"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet hit an unexpected error"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fleet tuvo un error inesperado"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.pullRequest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pull request cannot be used"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pull request no se puede usar"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.retries": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent failed every time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente falló todas las veces"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.reviewers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A reviewer gave no verdict"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltó el veredicto de un revisor"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.signIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent could not sign in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente no pudo iniciar sesión"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.skill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A skill it needs is missing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta un skill que necesita"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.timeout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent ran out of time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente se quedó sin tiempo"
+          }
+        }
+      }
+    },
+    "fleetActivityCause.workspace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its folder could not be set up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo preparar su carpeta"
+          }
+        }
+      }
+    },
+    "fleetActivityDeniedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is not letting Carrier show them, so the step of your epics is not in sight."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no deja que Carrier las muestre, así que el paso de tus epics no está a la vista."
+          }
+        }
+      }
+    },
+    "fleetActivityDeniedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Activities are not allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las actividades en vivo no están permitidas"
+          }
+        }
+      }
+    },
     "fleetActivityEpics %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -40154,6 +40358,23 @@
         }
       }
     },
+    "fleetActivityNoNews": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recent news"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin noticias recientes"
+          }
+        }
+      }
+    },
     "fleetActivityOpen": {
       "extractionState": "manual",
       "localizations": {
@@ -40201,6 +40422,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld de %2$lld pasos hechos"
+          }
+        }
+      }
+    },
+    "fleetActivityWaits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En espera"
           }
         }
       }

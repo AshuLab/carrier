@@ -25,13 +25,20 @@ struct NotificationsTabView: View {
     @AppStorage(Preference.notifyQuietEnd) private var quietEnd
     @State private var permission: NotificationPermission?
     @State private var testAdvice: String?
+    @State private var activityDenied = false
+
+    /// Where macOS has its switch of each app's Live Activities.
+    private static let activitiesSettingsURL = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension")!
 
     var body: some View {
-        let page = notificationsPage(offersFleetActivity: FleetActivityKeeper.isOffered)
+        let page = notificationsPage()
         SettingsPageBody(reset: { AppPreferences().reset(.notifications) }) {
             // the permission itself is on the Permissions page; here only what its being denied costs
             if permission == .denied {
                 PermissionNotice(title: Copy.permissionsNotificationsDeniedTitle(), detail: Copy.permissionsNotificationsDeniedDetail(), open: openPermissions)
+            }
+            if activityDenied, fleetActivity {
+                PermissionNotice(title: Copy.fleetActivityDeniedTitle(), detail: Copy.fleetActivityDeniedDetail(), button: Copy.dictationOpenSystemSettings()) { NSWorkspace.shared.open(Self.activitiesSettingsURL) }
             }
             SettingsGroup(id: "carrier", title: page.groupCarrier) {
                 SettingsTabRow(id: "needs-attention", title: page.needsAttention.title, detail: page.needsAttention.detail, first: true) {
@@ -43,9 +50,9 @@ struct NotificationsTabView: View {
                 SettingsTabRow(id: "a-problem", title: page.problem.title, detail: page.problem.detail) {
                     Toggle(page.problem.title, isOn: $problem).labelsHidden().toggleStyle(.switch)
                 }
-                if let row = page.fleetActivity {
-                    SettingsTabRow(id: "live-activity", title: row.title, detail: row.detail) {
-                        Toggle(row.title, isOn: $fleetActivity).labelsHidden().toggleStyle(.switch)
+                if FleetActivityKeeper.isOffered {
+                    SettingsTabRow(id: "live-activity", title: page.fleetActivity.title, detail: page.fleetActivity.detail) {
+                        Toggle(page.fleetActivity.title, isOn: $fleetActivity).labelsHidden().toggleStyle(.switch)
                     }
                 }
             }
@@ -124,6 +131,7 @@ struct NotificationsTabView: View {
     }
 
     private func refresh() {
+        activityDenied = FleetActivityKeeper.isDenied
         readPermission(bundleIdentifier: Bundle.main.bundleIdentifier, reader: reader) {
             permission = $0
             if $0.testAdvice() == nil { testAdvice = nil }

@@ -7,7 +7,7 @@ import SwiftUI
 /// the way to change it, in one place. Dictation and Notifications keep only a notice with a link here while one of them is in the way.
 struct PermissionsTabView: View {
     @ObservedObject private var status = PermissionsStatus.shared
-    private let page = notificationsPage(offersFleetActivity: false)
+    private let page = notificationsPage()
 
     static let notificationsSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!
 
@@ -88,7 +88,7 @@ struct PermissionChip: View {
     var checking = false
 
     var body: some View {
-        Badge(checking ? notificationsPage(offersFleetActivity: false).checking : answer.text(), tone: checking ? .neutral : tint).lineLimit(1)
+        Badge(checking ? notificationsPage().checking : answer.text(), tone: checking ? .neutral : tint).lineLimit(1)
     }
 
     private var tint: BadgeTone {
@@ -100,15 +100,16 @@ struct PermissionChip: View {
     }
 }
 
-/// What Dictation and Notifications say while a permission is in the way: what it costs and a button to the Permissions page, where it is changed. `detail` is the cost.
+/// What Dictation and Notifications say while a permission is in the way: what it costs and a button to the Permissions page, where it is changed. `detail` is the cost; `button` says where else it leads.
 struct PermissionNotice: View {
     let title: String
     let detail: String
+    var button = Copy.permissionsOpen()
     let open: () -> Void
 
     var body: some View {
         SettingsGroup(title: "", card: false) {
-            AlertView(.warning, title: title, line: detail, action: (Copy.permissionsOpen(), open))
+            AlertView(.warning, title: title, line: detail, action: (button, open))
         }
     }
 }

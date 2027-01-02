@@ -30,6 +30,8 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
         public var titleLines = 2
         /// The step in a word ("Review 2"), which closed is all there is to read: it names no project and no epic.
         public var step: String
+        /// The step whole, where `step` is short for the screen ("Final") or is only a time; what VoiceOver says of it.
+        public var name: String
         public var narrow: Narrow
         public var tone: Tone
         /// What is being done, as the epic's timeline says it; of a stop, why.
@@ -40,6 +42,9 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
         public var steps: Steps?
         /// The step as VoiceOver says it, and how much is done.
         public var spoken: String
+
+        /// The step in a row of the list: beside other epics a time alone does not say of what it is.
+        public var rowStep: String { tone == .waiting ? name : step }
     }
 
     /// How far an epic that runs is: only the steps the engine's news say it has.
@@ -92,6 +97,8 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
     public var several: Several?
     /// What a click outside a button opens: the epic it shows, or Fleet's home when it speaks of several.
     public var address = FleetAddress.home
+    /// What it says in words once it is old, since the extension does not know the app's language.
+    public var noNews: String
 
     /// What the open view's first row names: the repository of the epic it speaks of, or how many there are when it is a list that speaks of none.
     /// A lead with a button is named with several too, since its question does not say whose it is.
@@ -100,7 +107,7 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
 
 /// What the activity shows, and until when it can be believed with no news.
 public struct FleetActivity: Equatable, Sendable {
-    /// Half of the longest life macOS gives an activity. An epic can stay for hours in one step and nothing is sent meanwhile, so a shorter one would grey an activity that is right.
+    /// Half of the longest life macOS gives an activity. With the engine answering it is told again before this is over, so only one with no news grows old.
     static let believed: TimeInterval = 4 * 60 * 60
 
     /// How long an epic that needs the person, or that failed, stays after it stopped.
@@ -138,7 +145,7 @@ public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActiv
     let shown = inOrder.map(\.moment)
     guard let first = shown.first else { return nil }
     return FleetActivity(
-        content: FleetActivityContent(lead: first.epic, several: several(inOrder, bundle: bundle, locale: locale), address: shown.count == 1 ? first.address : .home), staleAt: now.addingTimeInterval(FleetActivity.believed),
+        content: FleetActivityContent(lead: first.epic, several: several(inOrder, bundle: bundle, locale: locale), address: shown.count == 1 ? first.address : .home, noNews: Copy.fleetActivityNoNews(bundle: bundle, locale: locale)), staleAt: now.addingTimeInterval(FleetActivity.believed),
         changesAt: shown.flatMap { $0.changes + [$0.leavesAt].compactMap { $0 } }.filter { now < $0 }.min()
     )
 }
@@ -176,7 +183,7 @@ private func several(_ all: [Listed], bundle: Bundle?, locale: Locale) -> FleetA
     let left = all.count - 1 - rows
     return .init(
         count: all.count, title: Copy.fleetActivityEpics(count: all.count, bundle: bundle, locale: locale),
-        rows: all.dropFirst().prefix(rows).map { .init(title: cut(flat($0.title), bytes: 120), step: $0.moment.epic.step, tone: $0.moment.epic.tone, spoken: $0.moment.epic.spoken) },
+        rows: all.dropFirst().prefix(rows).map { .init(title: cut(flat($0.title), bytes: 120), step: $0.moment.epic.rowStep, tone: $0.moment.epic.tone, spoken: $0.moment.epic.spoken) },
         more: left > 0 ? Copy.epicsMenuMore(count: left, bundle: bundle, locale: locale) : nil)
 }
 
@@ -210,7 +217,7 @@ private func stopped(_ epic: PanelEpic, now: Date, choice: Date?, time: TimeForm
     case "usage_limit" where epic.stopParam("cause") != "serverError":
         line = quotaTitle(epic, account: Copy.epicsQuotaProvider(bundle: bundle, locale: locale), now: now.epochMilliseconds, time: time, bundle: bundle, locale: locale)
     default:
-        line = errorWords(epic, bundle: bundle, locale: locale) ?? reason ?? Copy.notificationEpicNeedsAttentionBody(bundle: bundle, locale: locale)
+        line = errorCause(epic, bundle: bundle, locale: locale) ?? reason ?? Copy.notificationEpicNeedsAttentionBody(bundle: bundle, locale: locale)
     }
     var moment = Moment(
         epic: shown(
@@ -239,10 +246,11 @@ private func waiting(_ epic: PanelEpic, now: Date, time: TimeFormat, bundle: Bun
     let goesOn = goesOnLine(epic, now: now.epochMilliseconds, time: time, bundle: bundle, locale: locale)
     // a server error is filed as a quota stop and is not one
     let why = epic.stopParam("cause") == "serverError" ? nil : noQuota
+    let line = [why, goesOn].compactMap { $0 }.joined(separator: " · ")
     return Moment(
         epic: shown(
-            epic.repo, title: epicTitle(epic.title, repo: epic.repo, issue: epic.issue), titleLines: 1, step: step, symbol: "hourglass", tone: .waiting,
-            line: [why, goesOn].compactMap { $0 }.joined(separator: " · ")),
+            epic.repo, title: epicTitle(epic.title, repo: epic.repo, issue: epic.issue), titleLines: 1, step: step, name: why ?? Copy.fleetActivityWaits(bundle: bundle, locale: locale), spoken: line, symbol: "hourglass", tone: .waiting,
+            line: line),
         address: address(epic.repo, epic.issue), rank: 2, since: Date(ms: epic.finishedAt ?? epic.stageSince), changes: changes(ofQuotaAt: at, now: now, time: time)
     )
 }
@@ -268,7 +276,7 @@ private func ready(_ done: PanelSnapshot.DoneEpic, bundle: Bundle?, locale: Loca
         }
     return Moment(
         epic: shown(
-            done.repo, title: epicTitle(done.title, repo: done.repo, issue: done.issue), titleLines: 1, step: Copy.fleetActivityReady(bundle: bundle, locale: locale),
+            done.repo, title: epicTitle(done.title, repo: done.repo, issue: done.issue), titleLines: 1, step: Copy.fleetActivityReady(bundle: bundle, locale: locale), name: Copy.epicsStateReady(bundle: bundle, locale: locale),
             symbol: "checkmark.seal.fill", tone: .ready,
             line: done.prNumber.map { Copy.notificationReadyBodyPullRequest(number: String($0), bundle: bundle, locale: locale) } ?? Copy.notificationReadyBodyDone(bundle: bundle, locale: locale), button: button),
         address: epic, rank: 2, since: since, leavesAt: since.addingTimeInterval(FleetActivity.readyStays)
@@ -284,8 +292,8 @@ private func epicTitle(_ title: String?, repo: String, issue: Int) -> String { t
 private func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
 
 /// The value the extension draws, with each text cut so that it fits in what macOS carries.
-private func shown(_ repo: String, title: String, titleLines: Int, step: String, symbol: String, tone: FleetActivityContent.Tone, line: String, button: FleetActivityContent.Button? = nil) -> FleetActivityContent.Epic {
-    .init(repo: cut(shortName(repo), bytes: 200), title: cut(flat(title), bytes: 600), titleLines: titleLines, step: step, narrow: .symbol(symbol), tone: tone, line: cut(flat(line), bytes: 600), button: button, spoken: step)
+private func shown(_ repo: String, title: String, titleLines: Int, step: String, name: String? = nil, spoken: String? = nil, symbol: String, tone: FleetActivityContent.Tone, line: String, button: FleetActivityContent.Button? = nil) -> FleetActivityContent.Epic {
+    .init(repo: cut(shortName(repo), bytes: 200), title: cut(flat(title), bytes: 600), titleLines: titleLines, step: step, name: name ?? step, narrow: .symbol(symbol), tone: tone, line: cut(flat(line), bytes: 600), button: button, spoken: spoken ?? name ?? step)
 }
 
 /// Its steps are the ones of its timeline, as far as the snapshot knows them: Triage and Refine only while it is in them, Final only with a lead reviewer.
@@ -308,37 +316,38 @@ private func steps(_ epic: PanelEpic, byShape: Bool) -> FleetActivityContent.Ste
 private func running(_ epic: PanelEpic, byShape: Bool, bundle: Bundle?, locale: Locale) -> FleetActivityContent.Epic {
     func noun(_ kind: Copy.EpicsTimelineNoun) -> String { Copy.epicsTimelineNoun(kind: kind, bundle: bundle, locale: locale) }
     let (step, narrow, line): (String, FleetActivityContent.Narrow, String) =
-        if epic.preparing == "triage" {
-            (noun(.triage), .symbol("line.3.horizontal.decrease"), Copy.epicsTimelineDeciding(bundle: bundle, locale: locale))
-        } else if epic.preparing == "refine" {
-            (noun(.refine), .symbol("pencil"), Copy.epicsTimelineSettling(bundle: bundle, locale: locale))
-        } else if epic.lead == true {
-            (Copy.fleetActivityFinal(bundle: bundle, locale: locale), .symbol("magnifyingglass"), Copy.epicsTimelineLookingWhole(bundle: bundle, locale: locale))
-        } else if epic.stage == .fix {
+        switch timelineKind(of: epic) {
+        case .triage: (noun(.triage), .symbol("line.3.horizontal.decrease"), Copy.epicsTimelineDeciding(bundle: bundle, locale: locale))
+        case .refine: (noun(.refine), .symbol("pencil"), Copy.epicsTimelineSettling(bundle: bundle, locale: locale))
+        case .final: (Copy.fleetActivityFinal(bundle: bundle, locale: locale), .symbol("magnifyingglass"), Copy.epicsTimelineLookingWhole(bundle: bundle, locale: locale))
+        case .review where epic.stage == .fix:
             (
                 Copy.epicsTimelineVerb(kind: .fix, bundle: bundle, locale: locale), .symbol("wrench.adjustable.fill"),
                 // no blockers is the pass after an approval, for the suggestions, which the snapshot does not count
                 epic.blockers > 0 ? Copy.epicsTimelineFixing(count: epic.blockers, bundle: bundle, locale: locale) : Copy.epicsTimelineAttending(count: 0, bundle: bundle, locale: locale)
             )
-        } else if epic.stage == .review {
+        case .review(let number):
             (
-                Copy.epicsTimelineReview(number: epic.round ?? 1, bundle: bundle, locale: locale), .symbol("eye.fill"),
-                (epic.round ?? 1) > 1 ? Copy.epicsTimelineCheckingFixes(count: epic.blockers, bundle: bundle, locale: locale) : Copy.epicsTimelineLooking(bundle: bundle, locale: locale)
+                Copy.epicsTimelineReview(number: number, bundle: bundle, locale: locale), .symbol("eye.fill"),
+                number > 1 ? Copy.epicsTimelineCheckingFixes(count: epic.blockers, bundle: bundle, locale: locale) : Copy.epicsTimelineLooking(bundle: bundle, locale: locale)
             )
-        } else if let slices = epic.slices, let count = slicesBadge(slices) {
-            (
-                Copy.fleetActivityBuildSlices(done: slices.done, total: slices.total, bundle: bundle, locale: locale), .count(count),
-                Copy.epicsTimelineBuildingSlices(done: slices.done, total: slices.total, bundle: bundle, locale: locale)
-            )
-        } else {
-            (noun(.build), .symbol("hammer.fill"), Copy.epicsTimelineMaking(bundle: bundle, locale: locale))
+        default:
+            if let slices = epic.slices, let count = slicesBadge(slices) {
+                (
+                    Copy.fleetActivityBuildSlices(done: slices.done, total: slices.total, bundle: bundle, locale: locale), .count(count),
+                    Copy.epicsTimelineBuildingSlices(done: slices.done, total: slices.total, bundle: bundle, locale: locale)
+                )
+            } else {
+                (noun(.build), .symbol("hammer.fill"), Copy.epicsTimelineMaking(bundle: bundle, locale: locale))
+            }
         }
+    let name = timelineKind(of: epic) == .final ? noun(.final) : step
     let steps = steps(epic, byShape: byShape)
     // the line says the slices in words, which the step has as "3/5"
-    let spoken = [steps.slices == nil ? step : line, Copy.fleetActivityStepsDone(done: steps.done, total: steps.done + 1 + steps.toCome, bundle: bundle, locale: locale)]
+    let spoken = [steps.slices != nil ? line : name, Copy.fleetActivityStepsDone(done: steps.done, total: steps.done + 1 + steps.toCome, bundle: bundle, locale: locale)]
     return .init(
         repo: cut(shortName(epic.repo), bytes: 200), title: cut(epicTitle(epic.title, repo: epic.repo, issue: epic.issue), bytes: 600),
-        step: step, narrow: narrow, tone: .working, line: line, steps: steps, spoken: spoken.joined(separator: ", ")
+        step: step, name: name, narrow: narrow, tone: .working, line: line, steps: steps, spoken: spoken.joined(separator: ", ")
     )
 }
 

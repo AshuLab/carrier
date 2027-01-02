@@ -10477,6 +10477,41 @@ export function fleetActivityStepsDone(locale: string, args: { done: number; tot
   }
 }
 
+export function fleetActivityCause(locale: string, args: { kind: 'retries' | 'timeout' | 'identity' | 'account' | 'signIn' | 'workspace' | 'pullRequest' | 'skill' | 'reviewers' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "retries": "The agent failed every time", "timeout": "The agent ran out of time", "identity": "Its GitHub identity does not work", "account": "The agent’s account was refused", "signIn": "The agent could not sign in", "workspace": "Its folder could not be set up", "pullRequest": "The pull request cannot be used", "skill": "A skill it needs is missing", "reviewers": "A reviewer gave no verdict", "other": "Fleet hit an unexpected error" })[args.kind];
+    case 'es': return ({ "retries": "El agente falló todas las veces", "timeout": "El agente se quedó sin tiempo", "identity": "Su identidad de GitHub no sirve", "account": "Rechazaron la cuenta del agente", "signIn": "El agente no pudo iniciar sesión", "workspace": "No se pudo preparar su carpeta", "pullRequest": "El pull request no se puede usar", "skill": "Falta un skill que necesita", "reviewers": "Faltó el veredicto de un revisor", "other": "Fleet tuvo un error inesperado" })[args.kind];
+  }
+}
+
+export function fleetActivityWaits(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Waiting";
+    case 'es': return "En espera";
+  }
+}
+
+export function fleetActivityNoNews(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No recent news";
+    case 'es': return "Sin noticias recientes";
+  }
+}
+
+export function fleetActivityDeniedTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Live Activities are not allowed";
+    case 'es': return "Las actividades en vivo no están permitidas";
+  }
+}
+
+export function fleetActivityDeniedDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "macOS is not letting Carrier show them, so the step of your epics is not in sight.";
+    case 'es': return "macOS no deja que Carrier las muestre, así que el paso de tus epics no está a la vista.";
+  }
+}
+
 export function epicsAnswerTitle(locale: string, args: { stage: 'triage' | 'review' | 'lead' | 'other' }): string {
   switch (languageOf(locale)) {
     case 'en': return ({ "triage": "Triage needs your answer", "review": "The reviewer needs your answer", "lead": "The lead reviewer needs your answer", "other": "The builder needs your answer" })[args.stage];

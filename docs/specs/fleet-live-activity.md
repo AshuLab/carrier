@@ -94,7 +94,8 @@ On a macOS older than 27.3 nothing changes, and the switch is not shown.
 - **What shows is a pure rule**, as the timeline and the notifications are: a snapshot, the one before and a time go in, and a small value comes out. The extension draws that value and decides nothing. The value is plain and `Codable`, under the 4 KB Apple allows, so a long title or question is cut before it is sent.
 - **Only the snapshot is read.** The `sessions` and `epic` replies are read only for the epic on screen, and a second reader would cost battery. So Triage and Refine are drawn only while the epic is in them, and Final only when `agents.lead` or `lead` says there is one.
 - **"Changed last" is kept by the app**, comparing each snapshot with the one before: step, round, slices, stop. The engine has no such field and gets none.
-- **An update is sent only when the value differs.** The time in a step is a date the system counts from, never a number sent each second.
+- **An update is sent only when the value differs, or to renew it.** The time in a step is a date the system counts from, never a number sent each second.
+  While the engine answers, a value that did not change is sent again every two hours, so an epic that stays long in a step is not marked stale.
 - **Quitting and dying.** A quit ends the activity; each update carries a date after which the system marks it stale, and the next launch ends whatever an earlier run left.
 - **Eight hours.** Apple documents that as the longest life of one activity, and the spike did not wait for it. When the system ends one and an epic is still under way, Carrier starts another by the same rule as the first: at once with a window on screen, or when there is one.
 - **A start refused for lack of a window is not an error.** It is not logged as one nor retried on a timer: the window coming on screen is what tries again.

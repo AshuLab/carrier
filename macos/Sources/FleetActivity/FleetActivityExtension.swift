@@ -26,8 +26,7 @@ struct FleetActivityWidget: Widget {
             }
             .activityBackgroundTint(.black).widgetURL(context.state.ownAddress)
         } dynamicIsland: { context in
-            let epic = context.state.lead
-            return DynamicIsland {
+            DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     FleetActivityPlace(context.state).padding(.leading, Tokens.Space.s20).padding(.top, Tokens.Space.s3)
                 }
@@ -38,9 +37,9 @@ struct FleetActivityWidget: Widget {
             } compactLeading: {
                 FleetActivityLeading(context.state)
             } compactTrailing: {
-                FleetActivityStep(epic, stale: context.isStale)
+                FleetActivityStep(context.state, stale: context.isStale)
             } minimal: {
-                FleetActivityNarrow(epic, stale: context.isStale)
+                FleetActivityNarrow(context.state, stale: context.isStale)
             }
             .widgetURL(context.state.ownAddress)
         }

@@ -26,6 +26,7 @@ With several epics the count goes beside the mark and the step is the one of the
 When another app has an activity too, macOS leaves each its narrow form, in the island or in a bubble beside it.
 Carrier's is then the mark with the symbol, or the slices alone ("3/5"), which do not fit beside the mark.
 Closed it names no project and no epic, so it is safe on a shared screen.
+That holds only while it is closed: open, by a click or by itself when an epic needs the person or fails, it shows the repository and the title or the question, and the switch is what avoids it.
 VoiceOver does say the title of the epic there, since a step alone does not say whose it is.
 
 | Moment | Closed | Narrow or bubble | Open |
@@ -128,9 +129,18 @@ On a macOS older than 27.3 nothing changes, and the switch is not shown.
 
 ## Open questions
 
-The spike answered the rest ([research](../research/mac-live-activity-spike.md)).
+The spike answered others ([research](../research/mac-live-activity-spike.md)).
 
 1. Does it work signed with the Developer ID, notarized and downloaded? It needs the release's certificate, so the first signed build answers it ([what to check](../releasing.md#5-the-first-real-release-what-only-a-real-tag-proves)).
 2. What does the system do at eight hours? The rule above holds either way; it is looked at when an activity lives that long.
 3. Does a window in another space, or under a full-screen app, count as on screen? It was not tried: the app looks again when the person changes space, so the worst case is that it starts later.
 4. How does it look on a Mac without a Dynamic Island? Nobody has seen it there.
+
+Built, and still to be seen in Carrier on a real Mac:
+
+- the button, and the click on the open view
+- the bar of steps and the running time
+- the list of several epics
+- the app opening on macOS 26
+- VoiceOver, listened to
+- the permission turned off in the system's settings

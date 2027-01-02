@@ -1,7 +1,8 @@
 # See your epics in a Live Activity
 
 While [Fleet](/fleet/start/what-is-fleet) works on an epic on this Mac, its step stays in sight, whatever app you are in.
-On a MacBook Pro with a Dynamic Island it is there; on any other Mac it is in the menu bar.
+On a MacBook Pro with a Dynamic Island it is there.
+On other Macs, macOS shows Live Activities in the menu bar, as Apple describes it.
 
 ## What you need
 
@@ -15,27 +16,33 @@ It is only in the Mac app, and only for the epics of this Mac, not the ones of y
 ## What it shows
 
 Closed, it is Carrier's mark and one step: `Build 3/5`, `Review 2`, `Final`.
-It names no project and no epic, so you can share your screen.
 With several epics, their number goes beside the mark, and the step is the one of the epic that changed last.
+One that needs you goes before the others, and then one that failed.
 
-An epic that wants something of you goes before the others:
+Besides the steps, you can see:
 
 | You see | It means |
 | --- | --- |
 | **Needs you**, amber | An agent has a question, or there is something to decide |
 | **Failed**, red | It stopped on an error |
 | **Ready**, green | It waits for you to test it |
-| A time, grey | The account has no quota, and the epic goes on by itself then |
+| A time, a date or **No quota**, grey | The account has no quota, or its provider had an error, and the epic goes on by itself |
 
 ## Open it
 
 Click it to see the epic's title, what is being done, how far it is and the time in this step.
-Several epics are a list.
+Several epics are a list, except when the first one has a button: then you see that one, and how many more there are.
 
 When there is something to do, a button opens the epic in Carrier or its pull request in the browser.
 You answer in Carrier, not from the activity.
 
 When an epic needs you or fails, the activity opens by itself for a few seconds, and macOS plays a sound.
+
+## When you share your screen
+
+Closed, it names no project and no epic.
+Open, it shows the repository and the epic's title, or the agent's question, and it can open by itself while you share.
+If that is a problem, [turn it off](#turn-it-off) before.
 
 ## When it goes away
 

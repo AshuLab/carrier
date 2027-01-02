@@ -18,14 +18,15 @@ The words are the ones of the epic's [timeline](epics.md), in the app's language
 | Triage, Refine | the step | the mark and the step's symbol | what is being done |
 | Build | the step, with the slices when there are ("Build 3/5") | the slices alone ("3/5"), or the mark and the symbol | the same |
 | Review, a fix, the final review | the step, with the review's number ("Review 2") | the mark and the step's symbol | the same |
-| An agent asks | Needs you, amber | the mark and a triangle | the question in the place of the title, and who asks it |
+| An agent asks | Needs you, amber | the mark and a triangle | the question in the place of the title, and who asks it, if no other epic is behind |
 | The reviewer and the builder disagree, or a quota stop that waits for the person's choice | Needs you, amber | the mark and a triangle | what happened |
 | Stopped on an error | Failed, red | the mark and an octagon | the cause and how to fix it, as the epic's page says them |
 | Ready for test | Ready, green | the mark and a seal | the pull request that waits for the test |
 | No quota, and it goes on by itself | the time it goes on, or its date when that is a day away or more, or "No quota" once that time has passed or while Fleet is paused; grey | the mark and an hourglass | no quota, and when it goes on |
 
+A server error that goes on by itself is shown as the last one, but open it says only when it goes on.
 On the screen, the closed and narrow forms name no project and no epic.
-Open, it also has the repository and the epic's title.
+Open, one epic also has its repository and its title, or the question in the title's place; a list has the titles and no repository.
 Each state has a symbol of its own, so the colour is never the only clue, whatever "Tell states apart by shape" says.
 A retry that Fleet makes by itself is still the step it retries.
 
@@ -66,14 +67,17 @@ An epic that needs the person, failed or is ready has a button under its words, 
 | Ready for test | Open the pull request | the pull request, in the browser |
 | Ready for test, with no pull request | Open in Carrier | the epic |
 
-With the button the words take three lines at most, how many more epics there are included, so the view stays under the 160 points that macOS gives.
-A click anywhere else in the activity opens the epic it shows, or Fleet's home when more than one epic is in it.
-Either brings the window back when it is closed, minimized, hidden or on another page.
+With the button the words take three lines at most, so the view stays under the 160 points that macOS gives.
+A question takes two of them and who asks the third; any other title takes one, and what happened the rest.
+With other epics behind, the last line says how many more there are, so who asks is not drawn.
+A click on the closed activity only opens it.
+Open, a click anywhere but the button opens the epic it shows, or Fleet's home when more than one epic is in it.
+What opens in Carrier brings the window back when it is closed, minimized, hidden or on another page; the pull request opens only the browser.
 
 ### VoiceOver
 
-In each form VoiceOver says the epic, its step and how much is done ("One-step checkout, Review 1, 1 of 3 steps done"), also in the closed and narrow ones, where the screen names no epic.
-Of an epic that asks they say its title and its step, never the question, which only the open view says.
+In each form VoiceOver says the epic and its step and, of one that runs, how much is done ("One-step checkout, Review 1, 1 of 3 steps done"), also in the closed and narrow ones, where the screen names no epic.
+Of an epic that asks those two say its title and its step, never the question, which only the open view says.
 
 ## When it comes and goes
 

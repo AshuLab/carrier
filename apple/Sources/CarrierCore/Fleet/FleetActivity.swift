@@ -46,7 +46,7 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
 
         /// All of them, the lead and the ones without a row included.
         public var count: Int
-        /// The same in words ("3 epics"), in the place of the repository.
+        /// The same in words ("3 epics").
         public var title: String
         public var rows: [Row]
         /// "… and 2 more"; nil when each has its row.
@@ -57,6 +57,10 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
     public var lead: Epic
     /// nil with one epic.
     public var several: Several?
+
+    /// What the open view's first row names: the repository of the epic it speaks of, or how many there are when it is a list that speaks of none.
+    /// A lead that wants the person is named with several too, since its question does not say whose it is.
+    public var place: String { lead.tone.wantsPerson ? lead.repo : several?.title ?? lead.repo }
 }
 
 extension FleetActivityContent.Tone {

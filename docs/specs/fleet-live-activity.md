@@ -48,6 +48,7 @@ Closed it names no project and no epic, so it is safe on a shared screen.
 How it is laid out was settled by the person on their Mac ([the baseline](../research/mac-live-activity-spike.md#the-open-view-the-baseline)): large text, few words, and everything well inside the round corners.
 The step is named once, in the first row; the bar below has no names.
 Several show as a list, each with its step: at most three rows, in the order below, and "… and 2 more".
+Its first row says how many there are, and when the first epic needs the person or failed it names that epic's repository instead, as with one epic: a question does not say whose it is.
 When there is something to do, its button takes the place of the steps, which keeps every view under the 160 points Apple gives the expanded one on the iPhone.
 The words are the ones the epic timeline already uses, in Carrier's language.
 

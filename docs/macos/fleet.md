@@ -93,7 +93,7 @@ Open, it also has the repository and the epic's title, which is cut when it is t
 With several, closed has their count beside the mark ("3", then the step of the one that leads), and the narrow form is the one of that epic, with no count.
 The count is of every epic the activity could show: the ones that run, wait or are ready, and the ones that need the person or failed while their hour lasts.
 Open, they are a list in the same order: the count in the place of the repository, then a row for each with its title, cut when long, and its step, whole; three at most, and "… and 2 more".
-When the one that leads needs the person or failed, its step is beside the camera and it takes two lines of the whole width, its question or its title and why it stopped; with more than three epics the list then has two, so it stays under the 160 points that macOS gives.
+When the one that leads needs the person or failed, the first row names its repository instead of the count, as with one epic, since a question does not say whose it is; its step is beside the camera and it takes two lines of the whole width, its question or its title and why it stopped; with more than three epics the list then has two, so it stays under the 160 points that macOS gives.
 Each state has a symbol of its own, so the colour is never the only clue, whatever "Tell states apart by shape" says.
 A retry that Fleet makes by itself is still the step it retries.
 

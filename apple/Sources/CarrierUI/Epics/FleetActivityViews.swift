@@ -96,7 +96,7 @@ public struct FleetActivityNarrow: View {
     }
 }
 
-/// The open view's first row, before the camera: whose it is, or how many they are.
+/// The open view's first row, before the camera: whose it is, or how many they are in a list of epics that go on.
 public struct FleetActivityPlace: View {
     private let content: FleetActivityContent
 
@@ -105,7 +105,7 @@ public struct FleetActivityPlace: View {
     public var body: some View {
         HStack(spacing: Tokens.Space.s4) {
             FleetActivityMark()
-            Text(content.several?.title ?? content.lead.repo).scaledFont(14).lineLimit(1)
+            Text(content.place).scaledFont(14).lineLimit(1)
         }
         .foregroundStyle(Color.fleetActivityQuiet)
     }

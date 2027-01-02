@@ -239,6 +239,22 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         #expect((four?.rows.count, four?.more) == (1, "… and 2 more"))
     }
 
+    /// A question does not say whose it is, and closed the count is still there.
+    @Test(arguments: ["agent_needs_human", "review_limit", "timeout"]) func aListLedByOneThatWantsThePersonNamesItsRepository(kind: String) throws {
+        let stop = stoppedEpic(kind, at: at, ["repo": "acme/billing", "issue": 1, "needsHumanReason": "Save the card?"])
+        let content = try #require(activity(fleetSnapshot([epic("a"), stop, epic("b")]))).content
+        #expect((content.place, content.several?.count) == ("billing", 3))
+        #expect(try #require(activity(fleetSnapshot([stop]))).content.place == "billing")
+    }
+
+    @Test func aListOfEpicsThatGoOnSaysHowManyInPlaceOfTheRepository() throws {
+        let waits = stoppedEpic("usage_limit", at: at, ["repo": "acme/billing", "issue": 1, "resumeAt": Int((at + 60) * 1000)])
+        #expect(try #require(activity(fleetSnapshot([epic("a"), epic("b")]))).content.place == "2 epics")
+        #expect(try #require(activity(fleetSnapshot([epic("a"), waits]))).content.place == "2 epics")
+        #expect(try #require(activity(fleetSnapshot([epic("a"), epic("b")]), after: 0, spanish)).content.place == "2 epics")
+        #expect(try #require(activity(fleetSnapshot([epic("a")]))).content.place == "tienda-web")
+    }
+
     @Test func oneWhoseHourIsOverIsNotCounted() throws {
         let snapshot = try fleetSnapshot([stoppedEpic("timeout", at: at - 3000, ["issue": 1]), epic("a"), epic("b")])
         #expect(activity(snapshot)?.content.several?.count == 3)

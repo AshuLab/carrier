@@ -25,19 +25,19 @@
     [
       { "slices": { "done": 3, "total": 5 } },
       { "issue": 131, "title": "Shipping costs in the cart, for each country and each weight", "stage": "review", "round": 1 },
-      { "issue": 140, "title": "Invoices by mail" }
+      { "issue": 140, "title": "Invoices by mail", "repo": "acme/billing" }
     ],
     [
       { "slices": { "done": 3, "total": 5 } },
       { "issue": 131, "title": "Shipping costs in the cart, for each country and each weight", "stage": "review", "round": 2, "blockers": 1 },
-      { "issue": 140, "title": "Invoices by mail" },
+      { "issue": 140, "title": "Invoices by mail", "repo": "acme/billing" },
       { "issue": 142, "title": "A search that forgives typos", "preparing": "triage" },
       { "issue": 143, "title": "Gift cards", "preparing": "refine" }
     ],
     [
       { "slices": { "done": 3, "total": 5 } },
       { "issue": 131, "title": "Shipping costs in the cart, for each country and each weight", "stage": "review", "round": 2, "blockers": 1 },
-      { "issue": 140, "title": "Invoices by mail", "status": "needs_human", "needsHumanKind": "agent_needs_human", "needsHumanReason": "Should an invoice go out again when the person changes their mail after paying?" },
+      { "issue": 140, "title": "Invoices by mail", "repo": "acme/billing", "status": "needs_human", "needsHumanKind": "agent_needs_human", "needsHumanReason": "Should an invoice go out again when the person changes their mail after paying?" },
       { "issue": 142, "title": "A search that forgives typos", "preparing": "refine" }
     ],
     [{ "slices": { "done": 4, "total": 5 } }]

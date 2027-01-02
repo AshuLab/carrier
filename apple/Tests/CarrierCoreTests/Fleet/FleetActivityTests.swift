@@ -446,10 +446,8 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         let both = try fleetSnapshot([stop, fleetEpic(["issue": 3, "title": "runs"])])
         #expect(try lead(both, after: 599).tone != .working)
         #expect(activity(both)?.changesAt == noon.addingTimeInterval(600))
-        #expect(activity(both)?.stops.count == 1)
         #expect(try lead(both, after: 600).title == "runs")
         #expect(activity(both, after: 600)?.changesAt == nil)
-        #expect(activity(both, after: 600)?.stops == [])
         #expect(activity(try fleetSnapshot([stop]), after: 600) == nil)
     }
 
@@ -461,10 +459,8 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         func shown(after seconds: TimeInterval) -> FleetActivity? { activity(snapshot, after: seconds, past: past) }
         // it may be a resume by hand on its way: what it said holds until it would have run
         #expect(shown(after: 44)?.content.lead.step == "No quota")
-        #expect(shown(after: 44)?.stops == [])
         #expect(shown(after: 0)?.changesAt == noon.addingTimeInterval(45))
         #expect(shown(after: 45)?.content.lead.step == "Needs you")
-        #expect(shown(after: 45)?.leadStop != nil)
         #expect(shown(after: 3599)?.content.lead.step == "Needs you")
         #expect(shown(after: 45)?.changesAt == noon.addingTimeInterval(3600))
         #expect(shown(after: 3600) == nil)
@@ -476,7 +472,6 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         let snapshot = try fleetSnapshot([], done: [doneEpic(at: at)])
         #expect(try lead(snapshot, after: 299).step == "Ready")
         #expect(activity(snapshot)?.changesAt == noon.addingTimeInterval(300))
-        #expect(activity(snapshot)?.stops == [])
         #expect(activity(snapshot, after: 300) == nil)
         #expect(activity(try fleetSnapshot([], done: [doneEpic(at: at, ["finishedAt": NSNull()])])) == nil)
     }

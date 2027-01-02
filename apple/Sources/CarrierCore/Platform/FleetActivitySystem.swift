@@ -28,8 +28,8 @@ public enum FleetActivityLoss: Sendable {
     /// Ends the ones an earlier run left, which died without ending them.
     func endLeftovers()
     func start(_ activity: FleetActivity) -> FleetActivityStart
-    /// `opens`: the system opens it by itself for some seconds, which is how it says that an epic wants the person.
-    func update(_ activity: FleetActivity, opens: Bool)
+    /// Never one that opens it: macOS sounds with each, and it would show the epic on a shared screen (docs/specs/fleet-live-activity.md).
+    func update(_ activity: FleetActivity)
     func end()
     /// Waits until what was asked is done, for a process that is about to end.
     func finish()

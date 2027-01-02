@@ -36,13 +36,12 @@ Several epics are a list, except when the first one has a button: then you see t
 When there is something to do, a button opens the epic in Carrier or its pull request in the browser.
 You answer in Carrier, not from the activity.
 
-When an epic needs you or fails, the activity opens by itself for a few seconds, and macOS plays a sound.
+The activity never opens by itself and makes no sound: when an epic needs you or fails, its word and its colour change.
 
 ## When you share your screen
 
 Closed, it names no project and no epic.
-Open, it shows the repository and the epic's title, or the agent's question, and it can open by itself while you share.
-If that is a problem, [turn it off](#turn-it-off) before.
+Open, it shows the repository and the epic's title, or the agent's question, and it opens only when you click it.
 
 ## When it goes away
 

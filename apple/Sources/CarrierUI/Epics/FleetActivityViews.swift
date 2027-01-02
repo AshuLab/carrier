@@ -111,7 +111,7 @@ public struct FleetActivityPlace: View {
     }
 }
 
-/// The open view's first row, after the camera: the step of the epic the view opens with. A list has none there, since each row has its own, but for a lead that wants the person, whose words take the whole width.
+/// The open view's first row, after the camera: the step of the epic the view opens with. A list has none there, since each row has its own.
 public struct FleetActivityTrailing: View {
     private let content: FleetActivityContent
     private let stale: Bool
@@ -119,23 +119,29 @@ public struct FleetActivityTrailing: View {
     public init(_ content: FleetActivityContent, stale: Bool) { (self.content, self.stale) = (content, stale) }
 
     public var body: some View {
-        if content.several == nil || content.lead.tone.wantsPerson { FleetActivityStep(content.lead, stale: stale) }
+        if content.several == nil || content.lead.button != nil { FleetActivityStep(content.lead, stale: stale) }
     }
 }
 
-/// The open view under its first row: the one epic, or the list of several.
+/// The open view under its first row: the one epic, or the list of several. A lead with a button takes the place of the list.
 public struct FleetActivityBottom: View {
     private let content: FleetActivityContent
     private let stale: Bool
+    private let scheme: String
 
-    public init(_ content: FleetActivityContent, stale: Bool) { (self.content, self.stale) = (content, stale) }
+    /// `scheme`: the one of the app's addresses, which the extension knows by its own identifier.
+    public init(_ content: FleetActivityContent, stale: Bool, scheme: String = FleetAddress.scheme(ofBundle: Bundle.main.bundleIdentifier)) { (self.content, self.stale, self.scheme) = (content, stale, scheme) }
 
     public var body: some View {
-        if let several = content.several { FleetActivityList(content.lead, several, stale: stale) } else { FleetActivityWords(content.lead) }
+        if let several = content.several, content.lead.button == nil {
+            FleetActivityList(content.lead, several, stale: stale)
+        } else {
+            FleetActivityWords(content.lead, more: content.several?.more, stale: stale, scheme: scheme)
+        }
     }
 }
 
-/// Several epics, each a line with its title, cut when long, and its step, whole. A lead that wants the person has two lines: its question, or its title and why it stopped.
+/// Several epics, each a line with its title, cut when long, and its step, whole.
 private struct FleetActivityList: View {
     private let lead: FleetActivityContent.Epic
     private let several: FleetActivityContent.Several
@@ -145,14 +151,7 @@ private struct FleetActivityList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            if lead.tone.wantsPerson {
-                VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                    Text(lead.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(lead.titleLines)
-                    if lead.titleLines == 1 { Text(lead.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
-                }
-            } else {
-                row(lead.title, step: lead.step, tone: lead.tone)
-            }
+            row(lead.title, step: lead.step, tone: lead.tone)
             ForEach(Array(several.rows.enumerated()), id: \.offset) { row($1.title, step: $1.step, tone: $1.tone) }
             if let more = several.more { Text(more).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
         }
@@ -169,16 +168,33 @@ private struct FleetActivityList: View {
     }
 }
 
-/// The open view of one epic under its first row: the epic and what is being done, or why it stopped. A stop takes three lines at most, so that its button will fit under them.
-public struct FleetActivityWords: View {
+/// The open view of one epic under its first row: the epic and what is being done, or why it stopped and the button to go to it, which with several are led by it.
+/// With a button the words take three lines at most, how many more there are included, which keeps the view in the height macOS gives.
+struct FleetActivityWords: View {
     private let epic: FleetActivityContent.Epic
+    private let more: String?
+    private let stale: Bool
+    private let scheme: String
 
-    public init(_ epic: FleetActivityContent.Epic) { self.epic = epic }
+    init(_ epic: FleetActivityContent.Epic, more: String?, stale: Bool, scheme: String) { (self.epic, self.more, self.stale, self.scheme) = (epic, more, stale, scheme) }
 
-    public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-            Text(epic.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(epic.titleLines)
-            Text(epic.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(2)
+    /// How many lines the line may take: with others behind, a question leaves it none.
+    private var lines: Int { epic.button == nil ? 2 : 3 - epic.titleLines - (more == nil ? 0 : 1) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s14) {
+            VStack(alignment: .leading, spacing: Tokens.Space.s3) {
+                Text(epic.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(epic.titleLines)
+                if lines > 0 { Text(epic.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(lines) }
+                if let more { Text(more).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
+            }
+            if let button = epic.button, let address = button.address.url(scheme: scheme) {
+                Link(destination: address) {
+                    Text(button.title).scaledFont(16, weight: .semibold).foregroundStyle(.black).lineLimit(1)
+                        .frame(maxWidth: .infinity).frame(height: 36)
+                        .background(epic.tone.color(stale: stale), in: Capsule())
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Tokens.Space.s20).padding(.bottom, Tokens.Space.s14)

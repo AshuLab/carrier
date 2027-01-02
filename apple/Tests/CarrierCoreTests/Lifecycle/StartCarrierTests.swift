@@ -36,8 +36,8 @@ private let homebrew = "/opt/homebrew/bin/carrier"
 
 @Test func openingTheAppStartsCarrierOnlyWhenEveryConditionHolds() throws {
     let running = ConnectionState.running(try decodeSnapshot(Data(contentsOf: testPaths().fixtures.appendingPathComponent("snapshot.json"))))
-    func decide(enabled: Bool = true, first: ConnectionState = .stopped, ready: Bool = true, fixture: Bool = false, tried: Bool = false) -> Bool {
-        shouldStartOnOpen(enabled: enabled, firstState: first, startReady: ready, fixture: fixture, alreadyTried: tried)
+    func decide(enabled: Bool = true, first: ConnectionState = .stopped, ready: Bool = true, fixture: Bool = false, tried: Bool = false, asked: Bool = false) -> Bool {
+        shouldStartOnOpen(enabled: enabled, firstState: first, startReady: ready, fixture: fixture, alreadyTried: tried, askedByAddress: asked)
     }
     #expect(decide())
     #expect(decide(enabled: false) == false)
@@ -46,6 +46,8 @@ private let homebrew = "/opt/homebrew/bin/carrier"
     #expect(decide(ready: false) == false)
     #expect(decide(fixture: true) == false)
     #expect(decide(tried: true) == false)
+    // any web page can open an address, and the launch it causes must not set agents to work
+    #expect(decide(asked: true) == false)
 }
 
 @Test func aToolNodeCouldNotSpawnIsNamedFromTheLog() {

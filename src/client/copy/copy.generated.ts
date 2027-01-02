@@ -10456,6 +10456,20 @@ export function fleetActivityReady(locale: string): string {
   }
 }
 
+export function fleetActivityAnswer(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Answer in Carrier";
+    case 'es': return "Responder en Carrier";
+  }
+}
+
+export function fleetActivityOpen(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open in Carrier";
+    case 'es': return "Abrir en Carrier";
+  }
+}
+
 export function epicsAnswerTitle(locale: string, args: { stage: 'triage' | 'review' | 'lead' | 'other' }): string {
   switch (languageOf(locale)) {
     case 'en': return ({ "triage": "Triage needs your answer", "review": "The reviewer needs your answer", "lead": "The lead reviewer needs your answer", "other": "The builder needs your answer" })[args.stage];

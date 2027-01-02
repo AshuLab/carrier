@@ -40042,6 +40042,23 @@
         }
       }
     },
+    "fleetActivityAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer in Carrier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responder en Carrier"
+          }
+        }
+      }
+    },
     "fleetActivityBuildSlices %lld %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -40133,6 +40150,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Final"
+          }
+        }
+      }
+    },
+    "fleetActivityOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Carrier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en Carrier"
           }
         }
       }

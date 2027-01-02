@@ -13,29 +13,47 @@ import Testing
     /// What the first row and the system's own margins take, seen on macOS 27.3: the baseline's view of 137 points has 91 under it.
     private let firstRow: CGFloat = 46
 
+    /// How much smaller than the values given to SwiftUI the island draws: the 91 are 107 here.
+    private let drawn: CGFloat = 0.85
+
     private let long = String(repeating: "A checkout in one step for every shop ", count: 20)
 
     private func content(_ language: String, lead: Content.Tone = .working, titleLines: Int = 2, count: Int) -> Content {
         let bundle = Copy.bundle(language)
         let step = Copy.epicsTimelineNoun(kind: .refine, bundle: bundle)
-        let rows = count > 3 && lead.wantsPerson ? 1 : 2
+        let hasButton = [.needsYou, .failed, .ready].contains(lead)
+        let rows = hasButton ? 0 : 2
         let row = Content.Several.Row(title: long, step: step, tone: .working)
         return Content(
-            lead: .init(repo: "tienda-web", title: long, titleLines: titleLines, step: lead.wantsPerson ? Copy.epicsStateNeedsAttention(bundle: bundle) : step, narrow: .symbol("eye.fill"), tone: lead, line: long),
-            several: .init(
+            lead: .init(repo: "tienda-web", title: long, titleLines: titleLines, step: hasButton ? Copy.epicsStateNeedsAttention(bundle: bundle) : step, narrow: .symbol("eye.fill"), tone: lead, line: long,
+                button: hasButton ? .init(title: Copy.epicsTimelineOpenPr(bundle: bundle), address: .epic(repo: "acme/tienda-web", issue: 128)) : nil),
+            several: count == 1 ? nil : .init(
                 count: count, title: Copy.fleetActivityEpics(count: count, bundle: bundle), rows: Array(repeating: row, count: min(rows, count - 1)),
-                more: count > 3 ? Copy.epicsMenuMore(count: count - 1 - rows, bundle: bundle) : nil))
+                more: count - 1 > rows ? Copy.epicsMenuMore(count: count - 1 - rows, bundle: bundle) : nil))
     }
 
     private func height(_ content: Content, width: CGFloat) -> CGFloat {
-        NSHostingController(rootView: FleetActivityBottom(content, stale: false)).sizeThatFits(in: CGSize(width: width, height: 1000)).height
+        NSHostingController(rootView: FleetActivityBottom(content, stale: false, scheme: "dev.ashulab.carrier")).sizeThatFits(in: CGSize(width: width, height: 1000)).height
     }
 
     @Test(arguments: ["en", "es"], [240.0, 300]) func aListFitsInTheHeightOfTheSystem(language: String, width: Double) {
         for count in 2...12 {
-            for (tone, titleLines) in [(Content.Tone.working, 2), (.needsYou, 2), (.needsYou, 1), (.failed, 1)] {
-                let height = height(content(language, lead: tone, titleLines: titleLines, count: count), width: width)
-                #expect(height + firstRow <= 160, "\(count) epics, \(tone), \(titleLines) lines: \(height)")
+            let height = height(content(language, count: count), width: width)
+            #expect(height + firstRow <= 160, "\(count) epics: \(height)")
+        }
+    }
+
+    /// The longest question or reason, with one epic and with others behind it.
+    @Test(arguments: ["en", "es"], [240.0, 300]) func anEpicWithItsButtonFitsInTheHeightOfTheSystem(language: String, width: Double) {
+        for count in [1, 2, 12] {
+            for (tone, titleLines) in [(Content.Tone.needsYou, 2), (.needsYou, 1), (.failed, 1), (.ready, 1)] {
+                let content = content(language, lead: tone, titleLines: titleLines, count: count), height = height(content, width: width)
+                #expect(height * drawn + firstRow <= 160, "\(count) epics, \(tone), \(titleLines) lines: \(height)")
+                // the button is a whole one, with its three lines over it
+                var words = content
+                words.lead.button?.address = .epic(repo: "no address", issue: 1)
+                #expect(height == self.height(words, width: width) + 50)
+                #expect(height >= 120)
             }
         }
     }

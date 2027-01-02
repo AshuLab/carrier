@@ -32,6 +32,14 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
         public var tone: Tone
         /// What is being done, as the epic's timeline says it; of a stop, why.
         public var line: String
+        /// Of an epic that wants something of the person.
+        public var button: Button?
+    }
+
+    /// It only opens something: nothing is answered, resumed or cancelled from the activity.
+    public struct Button: Codable, Hashable, Sendable {
+        public var title: String
+        public var address: FleetAddress
     }
 
     /// What there is to show besides the lead when more than one epic is under way.
@@ -49,7 +57,7 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
         /// The same in words ("3 epics").
         public var title: String
         public var rows: [Row]
-        /// "… and 2 more"; nil when each has its row.
+        /// "… and 2 more", which is all there is of the others when the lead has a button; nil when each has its row.
         public var more: String?
     }
 
@@ -57,15 +65,12 @@ public struct FleetActivityContent: Codable, Hashable, Sendable {
     public var lead: Epic
     /// nil with one epic.
     public var several: Several?
+    /// What a click outside a button opens: the epic it shows, or Fleet's home when it speaks of several.
+    public var address = FleetAddress.home
 
     /// What the open view's first row names: the repository of the epic it speaks of, or how many there are when it is a list that speaks of none.
-    /// A lead that wants the person is named with several too, since its question does not say whose it is.
-    public var place: String { lead.tone.wantsPerson ? lead.repo : several?.title ?? lead.repo }
-}
-
-extension FleetActivityContent.Tone {
-    /// It stopped and does not go on without the person: open, a list gives it the room to say why.
-    public var wantsPerson: Bool { self == .needsYou || self == .failed }
+    /// A lead with a button is named with several too, since its question does not say whose it is.
+    public var place: String { lead.button == nil ? several?.title ?? lead.repo : lead.repo }
 }
 
 /// What the activity shows, and until when it can be believed with no news.
@@ -101,7 +106,7 @@ public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActiv
     let all = snapshot.epics.map { epic in
         let moment =
             switch epic.status {
-            case .running: Moment(epic: running(epic, bundle: bundle, locale: locale), rank: 2, since: Date(ms: epic.stageSince))
+            case .running: Moment(epic: running(epic, bundle: bundle, locale: locale), address: address(epic.repo, epic.issue), rank: 2, since: Date(ms: epic.stageSince))
             case .needsHuman where epic.isWaiting: waiting(epic, now: now, time: time, bundle: bundle, locale: locale)
             case .needsHuman: stopped(epic, lostWait: past.lostWaits[stopKey(epic)], now: now, time: time, bundle: bundle, locale: locale)
             }
@@ -111,7 +116,7 @@ public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActiv
     let shown = inOrder.map(\.moment)
     guard let first = shown.first else { return nil }
     return FleetActivity(
-        content: FleetActivityContent(lead: first.epic, several: several(inOrder, bundle: bundle, locale: locale)), staleAt: now.addingTimeInterval(FleetActivity.believed),
+        content: FleetActivityContent(lead: first.epic, several: several(inOrder, bundle: bundle, locale: locale), address: shown.count == 1 ? first.address : .home), staleAt: now.addingTimeInterval(FleetActivity.believed),
         changesAt: shown.flatMap { $0.changes + [$0.leavesAt].compactMap { $0 } }.filter { now < $0 }.min(), stops: Set(shown.compactMap(\.stop)), leadStop: first.stop
     )
 }
@@ -119,6 +124,7 @@ public func fleetActivity(_ snapshot: PanelSnapshot, now: Date, past: FleetActiv
 /// One epic that may be shown, and its place among the others.
 private struct Moment {
     var epic: FleetActivityContent.Epic
+    var address: FleetAddress
     var rank: Int
     /// When it came to this, which is what orders the ones of a rank.
     var since: Date
@@ -143,10 +149,10 @@ private func goesBefore(_ one: Listed, _ other: Listed) -> Bool {
     (one.moment.rank, other.change.heard, other.change.began, one.key) < (other.moment.rank, one.change.heard, one.change.began, other.key)
 }
 
-/// nil with one. A lead that wants the person takes two lines, so the line of the rest counts as a row there: the list is never higher than macOS allows.
+/// nil with one. A lead with a button leaves no room for rows: the others are only counted, and the view is never higher than macOS allows.
 private func several(_ all: [Listed], bundle: Bundle?, locale: Locale) -> FleetActivityContent.Several? {
     guard all.count > 1 else { return nil }
-    let rows = all.count > 3 && all[0].moment.epic.tone.wantsPerson ? 1 : 2
+    let rows = all[0].moment.epic.button == nil ? 2 : 0
     let left = all.count - 1 - rows
     return .init(
         count: all.count, title: Copy.fleetActivityEpics(count: all.count, bundle: bundle, locale: locale),
@@ -173,6 +179,8 @@ private func stopped(_ epic: PanelEpic, now: Date, choice: Date?, time: TimeForm
     var (title, titleLines) = (epicTitle(epic.title, repo: epic.repo, issue: epic.issue), 1)
     let reason = epic.shownNeedsHumanReason(bundle: bundle, locale: locale).flatMap { $0.isEmpty ? nil : $0 }
     let line: String
+    let asks = ["agent_needs_human", "triage_human"].contains(epic.needsHumanKind)
+    let button = FleetActivityContent.Button(title: asks ? Copy.fleetActivityAnswer(bundle: bundle, locale: locale) : Copy.fleetActivityOpen(bundle: bundle, locale: locale), address: address(epic.repo, epic.issue))
     switch epic.needsHumanKind {
     case "agent_needs_human" where reason != nil:
         (title, titleLines) = (reason!, 2)
@@ -187,8 +195,8 @@ private func stopped(_ epic: PanelEpic, now: Date, choice: Date?, time: TimeForm
     return Moment(
         epic: shown(
             epic.repo, title: title, titleLines: titleLines, step: failed ? Copy.sidebarFailed(bundle: bundle, locale: locale) : Copy.epicsStateNeedsAttention(bundle: bundle, locale: locale),
-            symbol: failed ? "xmark.octagon.fill" : "exclamationmark.triangle.fill", tone: failed ? .failed : .needsYou, line: line),
-        rank: failed ? 1 : 0, since: since, leavesAt: since.addingTimeInterval(FleetActivity.stopStays),
+            symbol: failed ? "xmark.octagon.fill" : "exclamationmark.triangle.fill", tone: failed ? .failed : .needsYou, line: line, button: button),
+        address: button.address, rank: failed ? 1 : 0, since: since, leavesAt: since.addingTimeInterval(FleetActivity.stopStays),
         changes: epic.quotaBackAt.map { changes(ofQuotaAt: Date(ms: $0), now: now, time: time) } ?? [], stop: stopKey(epic) + (choice.map { " \($0.epochMilliseconds)" } ?? "")
     )
 }
@@ -212,7 +220,7 @@ private func waiting(_ epic: PanelEpic, now: Date, time: TimeFormat, bundle: Bun
         epic: shown(
             epic.repo, title: epicTitle(epic.title, repo: epic.repo, issue: epic.issue), titleLines: 1, step: step, symbol: "hourglass", tone: .waiting,
             line: [why, goesOn].compactMap { $0 }.joined(separator: " · ")),
-        rank: 2, since: Date(ms: epic.finishedAt ?? epic.stageSince), changes: changes(ofQuotaAt: at, now: now, time: time)
+        address: address(epic.repo, epic.issue), rank: 2, since: Date(ms: epic.finishedAt ?? epic.stageSince), changes: changes(ofQuotaAt: at, now: now, time: time)
     )
 }
 
@@ -228,14 +236,24 @@ private func changes(ofQuotaAt at: Date, now: Date, time: TimeFormat) -> [Date] 
 
 private func ready(_ done: PanelSnapshot.DoneEpic, bundle: Bundle?, locale: Locale) -> Moment? {
     guard let since = done.finishedAt.map({ Date(ms: $0) }) else { return nil }
+    let epic = address(done.repo, done.issue)
+    let button: FleetActivityContent.Button =
+        if done.prNumber != nil, case .epic(let repo, let issue) = epic {
+            .init(title: Copy.epicsTimelineOpenPr(bundle: bundle, locale: locale), address: .pullRequest(repo: repo, issue: issue))
+        } else {
+            .init(title: Copy.fleetActivityOpen(bundle: bundle, locale: locale), address: epic)
+        }
     return Moment(
         epic: shown(
             done.repo, title: epicTitle(done.title, repo: done.repo, issue: done.issue), titleLines: 1, step: Copy.fleetActivityReady(bundle: bundle, locale: locale),
             symbol: "checkmark.seal.fill", tone: .ready,
-            line: done.prNumber.map { Copy.notificationReadyBodyPullRequest(number: String($0), bundle: bundle, locale: locale) } ?? Copy.notificationReadyBodyDone(bundle: bundle, locale: locale)),
-        rank: 2, since: since, leavesAt: since.addingTimeInterval(FleetActivity.readyStays)
+            line: done.prNumber.map { Copy.notificationReadyBodyPullRequest(number: String($0), bundle: bundle, locale: locale) } ?? Copy.notificationReadyBodyDone(bundle: bundle, locale: locale), button: button),
+        address: epic, rank: 2, since: since, leavesAt: since.addingTimeInterval(FleetActivity.readyStays)
     )
 }
+
+/// Fleet's home for a repository no address can name, which GitHub has none of.
+private func address(_ repo: String, _ issue: Int) -> FleetAddress { FleetAddress.isRepo(repo) ? .epic(repo: repo, issue: issue) : .home }
 
 private func epicTitle(_ title: String?, repo: String, issue: Int) -> String { title.flatMap { $0.isEmpty ? nil : $0 } ?? "\(shortName(repo)) #\(issue)" }
 
@@ -243,8 +261,8 @@ private func epicTitle(_ title: String?, repo: String, issue: Int) -> String { t
 private func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
 
 /// The value the extension draws, with each text cut so that it fits in what macOS carries.
-private func shown(_ repo: String, title: String, titleLines: Int, step: String, symbol: String, tone: FleetActivityContent.Tone, line: String) -> FleetActivityContent.Epic {
-    .init(repo: cut(shortName(repo), bytes: 200), title: cut(flat(title), bytes: 600), titleLines: titleLines, step: step, narrow: .symbol(symbol), tone: tone, line: cut(flat(line), bytes: 600))
+private func shown(_ repo: String, title: String, titleLines: Int, step: String, symbol: String, tone: FleetActivityContent.Tone, line: String, button: FleetActivityContent.Button? = nil) -> FleetActivityContent.Epic {
+    .init(repo: cut(shortName(repo), bytes: 200), title: cut(flat(title), bytes: 600), titleLines: titleLines, step: step, narrow: .symbol(symbol), tone: tone, line: cut(flat(line), bytes: 600), button: button)
 }
 
 private func running(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> FleetActivityContent.Epic {

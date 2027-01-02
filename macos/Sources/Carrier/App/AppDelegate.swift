@@ -215,6 +215,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    /// An address of ours, from the Fleet activity or from any other app.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.last else { return }
+        MainActor.assumeIsolated { FleetAddressOpener.shared.open(url) }
+    }
+
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? { dockMenu() }
 
     /// Keeps the menu line current from the engine link, which reads the state once for the menu and the window; the title is set on the main actor, whose queue also runs while the menu is open.
@@ -224,6 +230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             for await state in states {
                 FleetModel.shared.hear(state)
+                FleetAddressOpener.shared.hear(state)
                 StartController.shared.heard(state)
                 IconController.shared?.show(state)
                 KeepAwakeController.shared.epics(working: IconState(state).working)
@@ -300,7 +307,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let exists = await StartController.shared.refreshConfig()
             guard shouldStartOnOpen(
                 enabled: AppPreferences().value(Preference.engineStartOnOpen), firstState: state,
-                startReady: StartController.shared.missing.isEmpty && exists, fixture: fixtureServer != nil, alreadyTried: tried
+                startReady: StartController.shared.missing.isEmpty && exists, fixture: fixtureServer != nil, alreadyTried: tried,
+                askedByAddress: FleetAddressOpener.shared.wasAsked
             ) else { return }
             StartController.shared.start()
         }

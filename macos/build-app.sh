@@ -142,6 +142,7 @@ cp terminal/LICENSE-libghostty-vt "$LICENSES/libghostty-vt/LICENSE"
 cp ../THIRD-PARTY-NOTICES.md "$LICENSES/THIRD-PARTY-NOTICES.md"
 # ditto copies the folder as it is, so the signature below seals it whole (sign-app.sh signs the executable and the addon inside it)
 if [ "$EMBED" = true ]; then ditto "$ENGINE_SRC" "$APP/Contents/Resources/engine"; fi
+# CFBundleURLTypes: the app answers to the addresses whose scheme is its own identifier (FleetAddress), so Carrier and Carrier Dev never open each other's
 # CFBundleLocalizations declares en and es: the app follows the language macOS gives it (no language setting of its own), and macOS's own texts turn Spanish with it
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -162,6 +163,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSSupportsLiveActivities</key><true/>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>$BUNDLE_ID</string><key>CFBundleTypeRole</key><string>Viewer</string><key>CFBundleURLSchemes</key><array><string>$BUNDLE_ID</string></array></dict></array>
 <key>NSMicrophoneUsageDescription</key><string>$MIC_USAGE</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
 <key>NSHumanReadableCopyright</key><string>Copyright © 2026 AshuLab</string>

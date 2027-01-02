@@ -232,11 +232,20 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         let other = stoppedEpic("agent_needs_human", at: at - 99, ["issue": 2, "title": "asked before", "needsHumanReason": "And the address?"])
         let content = try #require(activity(fleetSnapshot([epic("a"), other, asks]))).content
         #expect((content.lead.title, content.lead.step, content.several?.count) == ("Save the card?", "Needs you", 3))
-        // behind the lead a row says which epic it is, not what it asks
-        #expect(content.several?.rows == [.init(title: "asked before", step: "Needs you", tone: .needsYou), .init(title: "a", step: "Build", tone: .working)])
-        // with the line of the rest it gives up a row, for the question to have two lines
-        let four = try #require(activity(fleetSnapshot([epic("a"), epic("b"), other, asks]))).content.several
-        #expect((four?.rows.count, four?.more) == (1, "… and 2 more"))
+        // its button takes the room of the rows, and the others are counted
+        #expect(content.lead.button?.title == "Answer in Carrier")
+        #expect(content.several?.rows == [])
+        #expect(content.several?.more == "… and 2 more")
+    }
+
+    @Test func oneThatIsReadyLeadsWithItsButtonTooAndOneBehindHasNone() throws {
+        let ready = try #require(activity(fleetSnapshot([epic("a"), epic("b")], done: [doneEpic(at: at)]))).content
+        #expect((ready.lead.button?.title, ready.place, ready.several?.more) == ("Open the pull request", "tienda-web", "… and 2 more"))
+        #expect(ready.several?.rows == [])
+        let behind = try #require(activity(fleetSnapshot([epic("a", since: -1), epic("b", since: -20)], done: [doneEpic(at: at - 9)]))).content
+        #expect(behind.lead.button == nil)
+        #expect(behind.place == "3 epics")
+        #expect(behind.several?.rows.map(\.step) == ["Ready", "Build"])
     }
 
     /// A question does not say whose it is, and closed the count is still there.
@@ -273,12 +282,46 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
             #expect(content.lead.title.hasSuffix(character + "…"))
             let many = try (1...5).map { fleetEpic(["issue": $0, "title": String(repeating: character, count: 5000), "repo": "acme/" + String(repeating: character, count: 5000)]) }
             #expect(try JSONEncoder().encode(#require(fleetActivity(fleetSnapshot(many), now: noon)).content).count < 4096)
+            // the longest repository an address can name, and a button
+            let (long, name) = (String(repeating: character, count: 5000), String(repeating: "a", count: 100))
+            let asks = try fleetSnapshot(many + [stoppedEpic("agent_needs_human", at: at, ["repo": "\(name)/\(name)", "needsHumanReason": long])])
+            let asked = try #require(activity(asks, after: 0, spanish)).content
+            #expect(asked.lead.button?.address == .epic(repo: "\(name)/\(name)", issue: 128))
+            #expect(try JSONEncoder().encode(asked).count < 4096)
+            let alone = try #require(activity(fleetSnapshot([stoppedEpic("timeout", at: at, ["repo": "\(name)/\(name)", "title": long])]))).content
+            #expect(try JSONEncoder().encode(alone).count < 4096)
         }
         let question = try fleetSnapshot([stoppedEpic("agent_needs_human", at: at, ["needsHumanReason": String(repeating: "Which\n\n\"one\"? ", count: 900)])])
         #expect(try JSONEncoder().encode(#require(activity(question)).content).count < 4096)
         #expect(try lead(question).title.hasPrefix("Which \"one\"? Which"))
         #expect(try lead(fleetSnapshot([fleetEpic()])).title == "One-step checkout")
         #expect(try lead(fleetSnapshot([fleetEpic(["title": ""])])).title == "tienda-web #128")
+    }
+
+    // MARK: what it opens
+
+    @Test func onlyWhatWantsSomethingOfThePersonHasAButton() throws {
+        let shown = try moments().dropLast().map { try lead($0).button }
+        let epic = FleetAddress.epic(repo: "acme/tienda-web", issue: 128)
+        func button(_ title: String, _ address: FleetAddress) -> FleetActivityContent.Button { .init(title: title, address: address) }
+        #expect(shown == Array(repeating: nil, count: 8) + [
+            button("Open the pull request", .pullRequest(repo: "acme/tienda-web", issue: 128)), button("Answer in Carrier", epic), button("Open in Carrier", epic), button("Open in Carrier", epic), nil,
+        ])
+        #expect(try moments().dropLast().compactMap { try lead($0, after: 0, spanish).button?.title } == ["Abrir el pull request", "Responder en Carrier", "Abrir en Carrier", "Abrir en Carrier"])
+    }
+
+    @Test func readyWithNoPullRequestOpensTheEpic() throws {
+        let button = try lead(fleetSnapshot([], done: [doneEpic(at: at, ["prNumber": NSNull()])])).button
+        #expect(button == .init(title: "Open in Carrier", address: .epic(repo: "acme/tienda-web", issue: 130)))
+    }
+
+    @Test func aClickOutsideTheButtonOpensTheEpicItShowsOrFleetWithSeveral() throws {
+        for snapshot in try moments().dropLast() { #expect(try #require(activity(snapshot)).content.address == .epic(repo: "acme/tienda-web", issue: 128)) }
+        let several = try fleetSnapshot([fleetEpic(), stoppedEpic("timeout", at: at, ["issue": 7])])
+        #expect(activity(several)?.content.address == .home)
+        #expect(activity(several)?.content.lead.button?.address == .epic(repo: "acme/tienda-web", issue: 7))
+        // the stop leaves after its hour, and one is left
+        #expect(activity(several, after: 3600)?.content.address == .epic(repo: "acme/tienda-web", issue: 128))
     }
 
     // MARK: the ones that stopped, wait or ended

@@ -76,7 +76,9 @@ The values are the ones given to SwiftUI; on screen they come out about a tenth 
 - **First row**, in the leading and trailing regions, at the sides of the camera: the mark and the repository at 14 points, grey, and the step at 14, semibold, in its colour. 20 points of padding at the outer side and 3 above, over the margin of the system.
 - **The rest**, in the bottom region, with 20 points of padding at the sides and 14 below: the title at 18, semibold; 3 points under it the line at 15, grey; 14 points under that the button or the bar.
 - **Button**: a capsule as wide as the text area and 36 high, in the colour of the state, with black text at 16, semibold.
-- **Bar**: 8 high, 5 between steps, 20 wide each step but the current one, which takes the rest and is cut in its slices, 2 apart: full for the done ones, at 35% for the others. Done steps green, the ones to come grey.
+- **Bar**: 8 high, 5 between steps, 20 wide each step but the current one, which takes the rest and is cut in its slices, 2 apart: full for the done ones, at 55% for the others.
+  Done steps green, the ones to come white at 38%.
+  The mockup had them at 35% and 25%, about 2:1 over black; the person raised them to the 3:1 that a graphic needs to be seen.
 
 On screen the content is then about 25 points from the sides and 15 to 20 from the bottom, clear of corners of about 45 points of radius.
 The height was 137 points with the button and 115 with the bar, with a title of one line.

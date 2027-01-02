@@ -6,8 +6,11 @@ On other Macs, macOS shows Live Activities in the menu bar, as Apple describes i
 
 ## What you need
 
-- macOS 27.3 or later. On an older macOS, Carrier works the same without it.
-- A Carrier window on screen when it appears. It can be behind other windows, but not closed, minimized or hidden. If it is, the activity appears when a window is back on screen.
+- macOS 27.3 or later.
+  On an older macOS, Carrier works the same without it.
+- A Carrier window on screen when it appears.
+  It can be behind other windows, but not closed, minimized or hidden.
+  If it is, the activity appears when a window is back on screen.
 
 Once it is there, you can close the window.
 
@@ -49,9 +52,17 @@ It leaves when no epic is under way, when you stop Fleet in the app and when you
 An epic that is ready stays five minutes, and one that needs you or failed stays an hour.
 After that hour, the dot on the [menu bar icon](menu-bar-and-dock.md) still tells you.
 
+macOS ends any Live Activity after eight hours, and Carrier's also goes if Fleet does not answer for a minute.
+With epics still under way, it comes back as soon as a Carrier window is on screen.
+
 If you dismiss it, it stays away until Fleet has no epic under way.
+
+If it turns grey and says **No recent news**, Carrier stopped without closing it: open Carrier again.
 
 ## Turn it off
 
 Turn off **Live Activity** in **Settings › Notifications**.
 It goes away at once, and your notifications do not change.
+
+If the switch is on and nothing appears, macOS may not allow Carrier's Live Activities.
+That page then says so, with a button to System Settings.

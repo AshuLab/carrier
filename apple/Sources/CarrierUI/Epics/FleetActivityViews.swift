@@ -27,16 +27,22 @@ extension FleetActivityContent.Epic {
     var spokenOpen: String { asker == nil ? step : spokenAlone }
 }
 
+extension FleetActivityContent {
+    /// What VoiceOver says of the closed and the narrow forms.
+    func spokenAlone(stale: Bool) -> String { stale ? "\(lead.spokenAlone), \(noNews)" : lead.spokenAlone }
+}
+
 extension Color {
     fileprivate static let fleetActivityQuiet = Color.white.opacity(0.55)
-    fileprivate static let fleetActivityToCome = Color.white.opacity(0.25)
+    /// Over black it and the slices that are not done are 3:1 at least, which a graphic needs to be seen.
+    fileprivate static let fleetActivityToCome = Color.white.opacity(0.38)
 }
 
 /// The mark of Carrier as the activity wears it: drawn to a bitmap first, because macOS keeps an SVG of an activity's view as a filled box.
-public struct FleetActivityMark: View {
+struct FleetActivityMark: View {
     private let height: CGFloat
 
-    public init(height: CGFloat = 11) { self.height = height }
+    init(height: CGFloat = 11) { self.height = height }
 
     /// Four times the tallest it is drawn at, so it is sharp on any screen.
     static let drawn: NSImage = {
@@ -55,14 +61,15 @@ public struct FleetActivityMark: View {
 
 /// The step in a word, beside the camera or at the end of the open view's first row.
 public struct FleetActivityStep: View {
-    private let epic: FleetActivityContent.Epic
+    private let content: FleetActivityContent
     private let stale: Bool
 
-    public init(_ epic: FleetActivityContent.Epic, stale: Bool) { (self.epic, self.stale) = (epic, stale) }
+    public init(_ content: FleetActivityContent, stale: Bool) { (self.content, self.stale) = (content, stale) }
 
     public var body: some View {
+        let epic = content.lead
         Text(epic.step).scaledFont(14, weight: .semibold).foregroundStyle(epic.tone.color(stale: stale)).lineLimit(1)
-            .accessibilityLabel(epic.spokenAlone)
+            .accessibilityLabel(content.spokenAlone(stale: stale))
     }
 }
 
@@ -84,12 +91,13 @@ public struct FleetActivityLeading: View {
 
 /// What is left beside another app's activity: the mark and the step's symbol, or the slices alone.
 public struct FleetActivityNarrow: View {
-    private let epic: FleetActivityContent.Epic
+    private let content: FleetActivityContent
     private let stale: Bool
 
-    public init(_ epic: FleetActivityContent.Epic, stale: Bool) { (self.epic, self.stale) = (epic, stale) }
+    public init(_ content: FleetActivityContent, stale: Bool) { (self.content, self.stale) = (content, stale) }
 
     public var body: some View {
+        let epic = content.lead
         Group {
             switch epic.narrow {
             case .symbol(let name):
@@ -102,7 +110,7 @@ public struct FleetActivityNarrow: View {
             }
         }
         .lineLimit(1)
-        .accessibilityElement(children: .ignore).accessibilityLabel(epic.spokenAlone)
+        .accessibilityElement(children: .ignore).accessibilityLabel(content.spokenAlone(stale: stale))
     }
 }
 
@@ -129,7 +137,7 @@ public struct FleetActivityTrailing: View {
     public init(_ content: FleetActivityContent, stale: Bool) { (self.content, self.stale) = (content, stale) }
 
     public var body: some View {
-        if content.several == nil || content.lead.button != nil { FleetActivityStep(content.lead, stale: stale).accessibilityLabel(content.lead.spokenOpen) }
+        if content.several == nil || content.lead.button != nil { FleetActivityStep(content, stale: stale).accessibilityLabel(content.lead.spokenOpen) }
     }
 }
 
@@ -144,26 +152,27 @@ public struct FleetActivityBottom: View {
 
     public var body: some View {
         if let several = content.several, content.lead.button == nil {
-            FleetActivityList(content.lead, several, stale: stale)
+            FleetActivityList(content.lead, several, noNews: stale ? content.noNews : nil)
         } else {
-            FleetActivityWords(content.lead, more: content.several?.more, stale: stale, scheme: scheme)
+            FleetActivityWords(content.lead, more: content.several?.more, noNews: stale ? content.noNews : nil, scheme: scheme)
         }
     }
 }
 
-/// Several epics, each a line with its title, cut when long, and its step, whole.
+/// Several epics, each a line with its title, cut when long, and its step, whole. Once old, what says so takes the place of how many more there are.
 private struct FleetActivityList: View {
     private let lead: FleetActivityContent.Epic
     private let several: FleetActivityContent.Several
-    private let stale: Bool
+    /// nil until it is old.
+    private let noNews: String?
 
-    init(_ lead: FleetActivityContent.Epic, _ several: FleetActivityContent.Several, stale: Bool) { (self.lead, self.several, self.stale) = (lead, several, stale) }
+    init(_ lead: FleetActivityContent.Epic, _ several: FleetActivityContent.Several, noNews: String?) { (self.lead, self.several, self.noNews) = (lead, several, noNews) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            row(lead.title, step: lead.step, tone: lead.tone, spoken: lead.spoken)
+            row(lead.title, step: lead.rowStep ?? lead.step, tone: lead.tone, spoken: lead.spoken)
             ForEach(Array(several.rows.enumerated()), id: \.offset) { row($1.title, step: $1.step, tone: $1.tone, spoken: $1.spoken) }
-            if let more = several.more { Text(more).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
+            if let last = noNews ?? several.more { Text(last).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Tokens.Space.s20).padding(.bottom, Tokens.Space.s14)
@@ -172,7 +181,7 @@ private struct FleetActivityList: View {
     private func row(_ title: String, step: String, tone: FleetActivityContent.Tone, spoken: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s12) {
             Text(title).scaledFont(15).foregroundStyle(.white).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            Text(step).scaledFont(14, weight: .semibold).foregroundStyle(tone.color(stale: stale)).lineLimit(1).fixedSize().accessibilityLabel(spoken)
+            Text(step).scaledFont(14, weight: .semibold).foregroundStyle(tone.color(stale: noNews != nil)).lineLimit(1).fixedSize().accessibilityLabel(spoken)
         }
         .accessibilityElement(children: .combine)
     }
@@ -180,14 +189,18 @@ private struct FleetActivityList: View {
 
 /// The open view of one epic under its first row: the epic and what is being done, or why it stopped and the button to go to it, which with several are led by it.
 /// One that runs has its steps where the others have the button, and the time in the current one under the name of the step.
+/// Once old, what says so takes the place of the line, and neither the time, which the system would go on counting, nor how many more there are is drawn.
 /// With a button the words take three lines at most, how many more there are included, which keeps the view in the height macOS gives.
 struct FleetActivityWords: View {
     private let epic: FleetActivityContent.Epic
     private let more: String?
-    private let stale: Bool
+    /// nil until it is old.
+    private let noNews: String?
     private let scheme: String
 
-    init(_ epic: FleetActivityContent.Epic, more: String?, stale: Bool, scheme: String) { (self.epic, self.more, self.stale, self.scheme) = (epic, more, stale, scheme) }
+    init(_ epic: FleetActivityContent.Epic, more: String?, noNews: String?, scheme: String) { (self.epic, self.more, self.noNews, self.scheme) = (epic, noNews == nil ? more : nil, noNews, scheme) }
+
+    private var stale: Bool { noNews != nil }
 
     /// How many lines the line may take: with others behind, a question leaves it none.
     private var lines: Int { epic.button == nil ? 2 : 3 - epic.titleLines - (more == nil ? 0 : 1) }
@@ -197,10 +210,10 @@ struct FleetActivityWords: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s3) {
                 HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s8) {
                     Text(epic.title).scaledFont(18, weight: .semibold).foregroundStyle(.white).lineLimit(epic.titleLines).frame(maxWidth: .infinity, alignment: .leading)
-                    if let steps = epic.steps { FleetActivityTime(since: steps.since) }
+                    if let steps = epic.steps, stale == false { FleetActivityTime(since: steps.since) }
                 }
                 // the bar says the slices too
-                if lines > 0 { Text(epic.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(lines).accessibilityHidden(epic.steps?.slices != nil) }
+                if lines > 0 { Text(noNews ?? epic.line).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(lines).accessibilityHidden(epic.steps?.slices != nil && stale == false) }
                 if let more { Text(more).scaledFont(15).foregroundStyle(Color.fleetActivityQuiet).lineLimit(1) }
             }
             if let button = epic.button, let address = button.address.url(scheme: scheme) {
@@ -280,7 +293,7 @@ struct FleetActivityBar: View {
 
     private var color: Color { tone.color(stale: stale) }
     /// A slice that is not done; by shape it is empty.
-    private var left: Color { byShape ? .clear : color.opacity(0.35) }
+    private var left: Color { byShape ? .clear : color.opacity(0.55) }
 
     @ViewBuilder private func current(_ widths: Widths) -> some View {
         if let slices = steps.slices {

@@ -62,6 +62,28 @@ func errorWords(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> String? {
     }
 }
 
+/// The same stops in a few words, for where there is no room to say how to fix them.
+func errorCause(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) -> String? {
+    let kind: Copy.FleetActivityCause? =
+        switch epic.needsHumanKind {
+        case "retries_exhausted": .retries
+        case "timeout": .timeout
+        case "auth":
+            switch refused(epic) {
+            case .identity: .identity
+            case .account: .account
+            case .other: .signIn
+            }
+        case "workspace": .workspace
+        case "pr_invalid": .pullRequest
+        case "skill_missing": .skill
+        case "engine_error": .other
+        case "reviewers_failed": .reviewers
+        default: nil
+        }
+    return kind.map { Copy.fleetActivityCause(kind: $0, bundle: bundle, locale: locale) }
+}
+
 // with no detail no GitHub token could be made, so no agent ran; with one, the agent's tool refused its account
 private func refused(_ epic: PanelEpic) -> Copy.EpicsErrorAuth {
     switch epic.needsHumanCode {

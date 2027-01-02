@@ -9,6 +9,8 @@ import Testing
     var onAllowance: @MainActor (Bool) -> Void = { _ in }
     var asked: [String] = []
     var answer = FleetActivityStart.started
+    /// Until when the system believes what it was told last.
+    private(set) var until: Date?
     /// The number of the last one started.
     private(set) var live = 0
     private var ended: Set<Int> = []
@@ -16,10 +18,14 @@ import Testing
     func endLeftovers() { asked.append("end leftovers") }
     func start(_ activity: FleetActivity) -> FleetActivityStart {
         asked.append("start \(said(activity))")
+        until = activity.staleAt
         if answer == .started { live += 1 }
         return answer
     }
-    func update(_ activity: FleetActivity) { asked.append("update \(said(activity))") }
+    func update(_ activity: FleetActivity) {
+        asked.append("update \(said(activity))")
+        until = activity.staleAt
+    }
     private func said(_ activity: FleetActivity) -> String { activity.content.lead.step + (activity.content.several.map { " of \($0.count)" } ?? "") }
     func end() {
         asked.append("end")
@@ -95,6 +101,36 @@ import Testing
         keeper.hear(try running(["lastActivityAt": 99, "executionId": "other", "lastError": "x"]))
         keeper.windows(onScreen: true)
         #expect(system.news() == [])
+    }
+
+    /// The engine is read again and again with nothing new: the system would take for old what is still so.
+    @Test func whatHasNotChangedIsToldAgainBeforeTheSystemTakesItForOld() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        #expect(system.until == time.now.addingTimeInterval(FleetActivity.believed))
+        _ = system.news()
+        for _ in 0..<(10 * 60) {
+            time.pass(60)
+            keeper.hear(try running())
+            #expect(try #require(system.until) > time.now.addingTimeInterval(60))
+        }
+        #expect(system.news() == Array(repeating: "update Build", count: 4))
+        // one that grew old while the Mac slept
+        time.sleep(FleetActivity.believed * 2)
+        keeper.wake()
+        #expect(system.news() == ["update Build"])
+    }
+
+    @Test func inASilenceWhatItShowsIsNotRenewed() throws {
+        keeper.windows(onScreen: true)
+        keeper.hear(try running())
+        time.pass(FleetActivity.believed / 2 - 10)
+        keeper.hear(.unreachable)
+        time.pass(20)
+        keeper.lookAtSettings()
+        #expect(system.news() == ["start Build"])
+        keeper.hear(try running())
+        #expect(system.news() == ["update Build"])
     }
 
     @Test func aQueueWithNothingRunningShowsNothing() throws {

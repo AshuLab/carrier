@@ -1,9 +1,13 @@
+import ActivityKit
 import AppKit
 import CarrierCore
 
 extension FleetActivityKeeper {
     /// Whether this macOS has activities of a Mac app: where it has none, Settings has no switch for them.
     nonisolated static var isOffered: Bool { if #available(macOS 27.3, *) { true } else { false } }
+
+    /// Whether the person does not allow Carrier's activities in the system's settings.
+    nonisolated static var isDenied: Bool { if #available(macOS 27.3, *) { ActivityAuthorizationInfo().areActivitiesEnabled == false } else { false } }
 
     /// nil where no activity of the system may start: before macOS 27.3, and in a run that is not the person's (`showsRealActivity`).
     static let shared: FleetActivityKeeper? = {

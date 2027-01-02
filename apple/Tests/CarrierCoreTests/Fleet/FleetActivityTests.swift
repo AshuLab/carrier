@@ -86,7 +86,7 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
             "Deciding whether it can be done without you", "Settling what changes and what does not", "Making the change", "Building the epic: 3 of 5 slices done",
             "Looking at the pull request", "Fixing the 2 changes", "Checking the 2 fixes", "Looking at the whole pull request",
             "Pull request #130 is waiting for you to test it", "The builder needs your answer", "The reviewer and the builder do not agree",
-            "The agent failed every time it was tried again. Fix what failed, then resume.", "No quota · Goes on at 10:00",
+            "The agent failed every time", "No quota · Goes on at 10:00",
         ])
         // the question is what is read first
         #expect(shown.map(\.title) == Array(repeating: "One-step checkout", count: 9) + ["Save the card for next time?"] + Array(repeating: "One-step checkout", count: 3))
@@ -100,7 +100,7 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
         #expect(shown.map(\.line).prefix(4) == ["Decide si puede hacerse sin ti", "Precisa qué se cambia y qué no", "Hace el cambio", "Construye el epic: 3 de 5 slices listos"])
         #expect(shown.map(\.line).suffix(5) == [
             "El pull request #130 espera que lo pruebes", "El constructor necesita tu respuesta", "El revisor y el constructor no se ponen de acuerdo",
-            "El agente falló cada vez que se volvió a intentar. Corrige lo que falló y reanuda.", "Sin cuota · Sigue a las 10:00",
+            "El agente falló todas las veces", "Sin cuota · Sigue a las 10:00",
         ])
     }
 
@@ -220,10 +220,32 @@ func fleetEpic(_ fields: [String: Any] = [:]) -> [String: Any] {
     @Test func voiceOverSaysTheStepAndHowMuchIsDone() throws {
         #expect(try moments().dropLast().map { try lead($0).spoken } == [
             "Triage, 0 of 4 steps done", "Refine, 0 of 4 steps done", "Build, 0 of 3 steps done", "Building the epic: 3 of 5 slices done, 0 of 3 steps done", "Review 1, 1 of 3 steps done",
-            "Fixing, 1 of 4 steps done", "Review 2, 2 of 4 steps done", "Final, 3 of 5 steps done", "Ready", "Needs you", "Needs you", "Failed", "10:00",
+            "Fixing, 1 of 4 steps done", "Review 2, 2 of 4 steps done", "Final review, 3 of 5 steps done", "Ready for test", "Needs you", "Needs you", "Failed", "No quota · Goes on at 10:00",
         ])
         #expect(try lead(moments()[3], after: 0, spanish).spoken == "Construye el epic: 3 de 5 slices listos, 0 de 3 pasos hechos")
     }
+
+    /// Beside other epics a time alone does not say that it is the quota's, nor of what it is when the provider had an error.
+    @Test func aWaitSaysInItsRowWhatItWaitsFor() throws {
+        let quota = stoppedEpic("usage_limit", at: at, ["issue": 9, "resumeAt": Int((at + 3600) * 1000)])
+        let error = stoppedEpic("usage_limit", at: at - 1, ["issue": 10, "resumeAt": Int((at + 3600) * 1000), "needsHumanParams": ["cause": "serverError"]])
+        let several = try #require(activity(fleetSnapshot([fleetEpic(["stageSince": Int((at + 1) * 1000)]), quota, error]))?.content.several)
+        #expect(several.rows.map(\.step) == ["No quota", "Waiting"])
+        #expect(several.rows.map(\.spoken) == ["No quota · Goes on at 09:00", "Goes on at 09:00"])
+        #expect(try lead(fleetSnapshot([quota, error])).rowStep == "No quota")
+    }
+
+    #if os(macOS)
+    /// With other epics behind, the cause of a failure has one line, and the narrowest view macOS made was 240 wide, 40 of them its margins.
+    @Test(arguments: ["retries_exhausted", "timeout", "auth", "workspace", "pr_invalid", "skill_missing", "engine_error", "reviewers_failed"]) func theCauseOfAFailureIsNeverCut(kind: String) throws {
+        let codes: [[String: Any]] = kind == "auth" ? [[:], ["needsHumanCode": "epic.stop.authProfileRemoved"], ["needsHumanCode": "epic.stop.auth", "needsHumanParams": ["detail": "401"]]] : [[:]]
+        for (language, code) in [english, spanish].flatMap({ language in codes.map { (language, $0) } }) {
+            let line = try lead(fleetSnapshot([stoppedEpic(kind, at: at, code)]), after: 0, language).line
+            let width = (line as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 15)]).width
+            #expect(width <= 234, "\(line): \(width)")
+        }
+    }
+    #endif
 
     /// The question takes the place of the title on the screen, and VoiceOver still has to say whose it is.
     @Test func onlyOneThatAsksCarriesItsOwnTitleBesideTheQuestion() throws {

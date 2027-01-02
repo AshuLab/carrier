@@ -20,11 +20,12 @@ The words are the ones of the epic's [timeline](epics.md), in the app's language
 | Review, a fix, the final review | the step, with the review's number ("Review 2") | the mark and the step's symbol | the same |
 | An agent asks | Needs you, amber | the mark and a triangle | the question in the place of the title, and who asks it, if no other epic is behind |
 | The reviewer and the builder disagree, or a quota stop that waits for the person's choice | Needs you, amber | the mark and a triangle | what happened |
-| Stopped on an error | Failed, red | the mark and an octagon | the cause and how to fix it, as the epic's page says them |
+| Stopped on an error | Failed, red | the mark and an octagon | the cause in a few words (`errorCause`): how to fix it is on the epic's page, where the button leads |
 | Ready for test | Ready, green | the mark and a seal | the pull request that waits for the test |
 | No quota, and it goes on by itself | the time it goes on, or its date when that is a day away or more, or "No quota" once that time has passed or while Fleet is paused; grey | the mark and an hourglass | no quota, and when it goes on |
 
 A server error that goes on by itself is shown as the last one, but open it says only when it goes on.
+In a row of the list, where a time alone does not say of what it is, the first says "No quota" and the second "Waiting".
 On the screen, the closed and narrow forms name no project and no epic.
 Open, one epic also has its repository and its title, or the question in the title's place; a list has the titles and no repository.
 Each state has a symbol of its own, so the colour is never the only clue, whatever "Tell states apart by shape" says.
@@ -34,11 +35,13 @@ A retry that Fleet makes by itself is still the step it retries.
 
 Open, one epic that runs has its steps in a bar under its words, with no names, since the first row says the one it is in:
 
-- The done ones are green, the current one is wider and purple, and the ones to come are grey. In Build the current one is cut in its slices, the done ones full.
+- The done ones are green, the current one is wider and purple, and the ones to come are grey.
+  In Build the current one is cut in its slices, the done ones full.
 - They are the steps of the epic's timeline, as far as the engine's news say: Triage and Refine only while the epic is in them, each review it had, one more after a fix that answers changes while the limit allows it, the final review only with a lead reviewer, and Ready for test at the end.
 - A single issue has no slices, and more slices than can be told apart are one piece, filled as far as they are done.
 - With "Tell states apart by shape", or the system's "Differentiate without colour", the steps to come and the slices that are not done are outlines.
-- The time in the step is at the end of the title's row, under the name of the step. macOS counts it from the moment the engine gives for the step, so the app sends nothing for it; a retry that begins the step again begins its time too.
+- The time in the step is at the end of the title's row, under the name of the step.
+  macOS counts it from the moment the engine gives for the step, so the app sends nothing for it; a retry that begins the step again begins its time too.
 
 An epic that has a button or waits for its quota, and a list, have no bar and no time.
 
@@ -78,10 +81,12 @@ What opens in Carrier brings the window back when it is closed, minimized, hidde
 
 In each form VoiceOver says the epic and its step and, of one that runs, how much is done ("One-step checkout, Review 1, 1 of 3 steps done"), also in the closed and narrow ones, where the screen names no epic.
 Of an epic that asks those two say its title and its step, never the question, which only the open view says.
+Of one that waits for its quota it says so and when it goes on, and it says the steps that the screen shortens whole ("Final review", "Ready for test").
 
 ## When it comes and goes
 
 It starts with the first epic under way, is told of a change only when what it shows differs, and ends after the last.
+While the engine answers, what has not changed is told again once two hours have passed, so macOS does not take it for old.
 A queue with nothing running shows nothing.
 
 **A window to start.**
@@ -107,8 +112,10 @@ None of this needs news from the engine or a window, and a time that passed whil
   While a stop asked for in the app waits for an agent at work, a silence is a break like any other.
 - One the person takes away stays away until the engine says that nothing is under way, also across a silence, or until the switch is turned off and on.
 - One the system ends (Apple gives an activity eight hours) is replaced by the same rule as the first.
-- One left by a Carrier that died is ended by the next launch, and macOS marks it old, which draws it grey, four hours after the last change.
+- One left by a Carrier that died is ended by the next launch, and macOS marks it old four hours after it was last told something.
+  An old one is drawn grey, says "No recent news" in the place of what was being done or of how many more there are, has no running time, and VoiceOver says it too.
 - When the person does not allow Carrier's activities in the system's settings, the log says it once and nothing is tried until macOS says that they do.
+  With the switch on, Settings › Notifications says so above its groups, with a button to the page of System Settings that has them.
 
 ## It never opens by itself
 

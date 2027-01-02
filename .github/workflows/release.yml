@@ -508,6 +508,8 @@ jobs:
           test "$(readlink mount/Applications)" = /Applications || { echo "the disk image has no link to /Applications" >&2; exit 1; }
           # the signature of the app as it is in the image (--deep only to verify: it is never used to sign)
           codesign --verify --deep --strict mount/Carrier.app
+          # as it ships, the widget extension still has its sandbox: without it macOS draws the Fleet activity empty and nothing says so
+          test "$(codesign -d --entitlements - --xml mount/Carrier.app/Contents/PlugIns/FleetActivity.appex 2>/dev/null | plutil -extract 'com\.apple\.security\.app-sandbox' raw -o - - 2>/dev/null)" = true || { echo "the widget extension in the image has no sandbox" >&2; exit 1; }
           if [ "$SIGNING_MODE" = developer-id ]; then
             # what Gatekeeper decides for the stapled image and for the app in it, and the hardened runtime and the Developer ID in the app's signature
             xcrun stapler validate "out/Carrier-$VERSION$SUFFIX.dmg"

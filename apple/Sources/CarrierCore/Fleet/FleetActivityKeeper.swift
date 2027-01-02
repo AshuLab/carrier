@@ -21,6 +21,8 @@ import Foundation
     private var wanted: FleetActivity?
     /// What the system shows; nil while it has no activity of ours.
     private var shown: FleetActivityContent?
+    /// Until when the system believes it, as it was last told.
+    private var shownUntil = Date.distantPast
     private var windowOnScreen = false
     /// The switch of Settings › Notifications.
     private var isOn = true
@@ -30,11 +32,8 @@ import Foundation
     private var refusal: String?
     /// The person took the activity away: it stays away until nothing is under way.
     private var dismissed = false
-    /// Which silence of the engine is being waited out; nil while it answers or the wait is over.
-    private var silence: Int?
-    private var silences = 0
-    /// When the grace of that silence is over.
-    private var graceEnds = Date.distantFuture
+    /// When the silence of the engine has lasted its grace; nil while it answers or the wait is over.
+    private var graceEnds: Date?
     /// Until when a stop of Fleet is the person's own, asked for in this app; nil when none was.
     private var stopAskedUntil: Date?
     /// That stop waits for the agents, for as long as they take.
@@ -54,7 +53,7 @@ import Foundation
 
     public func hear(_ state: ConnectionState) {
         guard case .running(let snapshot) = state else { return fellSilent() }
-        silence = nil
+        graceEnds = nil
         if snapshot.isStopping == false {
             stopWaits = false
         } else if stopAskedUntil != nil, stopWaits == false {
@@ -67,7 +66,7 @@ import Foundation
 
     /// The Mac woke: what was due while it slept is done now, and the timers are set again, since they may have stood still.
     public func wake() {
-        if let silence { waitOut(silence) }
+        waitOut()
         looksAt = nil
         look()
     }
@@ -79,7 +78,7 @@ import Foundation
         lookAgain(at: next?.changesAt)
         let before = wanted?.content
         // in a silence nothing starts, and a dismissal holds: only what is shown follows the time
-        if silence == nil {
+        if graceEnds == nil {
             wanted = next
             if next == nil { dismissed = false }
         }
@@ -89,8 +88,10 @@ import Foundation
             if next.content != before { start() }
             return
         }
-        guard shown != next.content else { return }
-        shown = next.content
+        // while the engine answers, what has not changed is told again before the system takes it for old
+        let fades = graceEnds == nil && shownUntil.timeIntervalSince(now()) < FleetActivity.believed / 2
+        guard shown != next.content || fades else { return }
+        (shown, shownUntil) = (next.content, next.staleAt)
         system.update(next)
     }
 
@@ -142,36 +143,35 @@ import Foundation
         // one that waits for the agents happens once none is at work: with one at work, this is a break like any other
         let asked = stopAskedUntil.map { now() < $0 } == true || (stopWaits && snapshot.map { $0.sessions?.isEmpty != false } == true)
         stopAskedUntil = nil
-        if asked { (silence, stopWaits) = (nil, false) }
+        if asked { (graceEnds, stopWaits) = (nil, false) }
         guard asked == false, shown != nil else {
             snapshot = nil
             return end()
         }
         // each failed try to reach the engine is told too: the grace counts from the first
-        guard silence == nil else { return }
-        silences += 1
-        let this = silences
-        silence = this
+        guard graceEnds == nil else { return }
         graceEnds = now().addingTimeInterval(Self.grace)
-        waitOut(this)
+        waitOut()
     }
 
-    private func waitOut(_ this: Int) {
-        let left = graceEnds.timeIntervalSince(now())
+    private func waitOut() {
+        guard let ends = graceEnds else { return }
+        let left = ends.timeIntervalSince(now())
         guard left > 0 else {
-            (silence, snapshot) = (nil, nil)
+            (graceEnds, snapshot) = (nil, nil)
             return end()
         }
         after(left) { [weak self] in
-            guard let self, silence == this else { return }
-            waitOut(this)
+            // the timer of an earlier silence is left to fire: it has nothing to end
+            guard let self, graceEnds == ends else { return }
+            waitOut()
         }
     }
 
     private func start() {
         guard let wanted, shown == nil, isOn, isAllowed, windowOnScreen, dismissed == false else { return }
         switch system.start(wanted) {
-        case .started: (shown, refusal) = (wanted.content, nil)
+        case .started: (shown, shownUntil, refusal) = (wanted.content, wanted.staleAt, nil)
         case .needsWindow: break
         case .notAllowed: allow(false)
         case .refused(let reason):

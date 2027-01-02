@@ -6176,6 +6176,38 @@ public enum Copy {
         String(localized: "fleetActivityStepsDone \(done) \(total)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public enum FleetActivityCause: Sendable { case retries; case timeout; case identity; case account; case signIn; case workspace; case pullRequest; case skill; case reviewers; case other }
+    public static func fleetActivityCause(kind: FleetActivityCause, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch kind {
+        case .retries: return String(localized: "fleetActivityCause.retries", bundle: bundle ?? carrierResources, locale: locale)
+        case .timeout: return String(localized: "fleetActivityCause.timeout", bundle: bundle ?? carrierResources, locale: locale)
+        case .identity: return String(localized: "fleetActivityCause.identity", bundle: bundle ?? carrierResources, locale: locale)
+        case .account: return String(localized: "fleetActivityCause.account", bundle: bundle ?? carrierResources, locale: locale)
+        case .signIn: return String(localized: "fleetActivityCause.signIn", bundle: bundle ?? carrierResources, locale: locale)
+        case .workspace: return String(localized: "fleetActivityCause.workspace", bundle: bundle ?? carrierResources, locale: locale)
+        case .pullRequest: return String(localized: "fleetActivityCause.pullRequest", bundle: bundle ?? carrierResources, locale: locale)
+        case .skill: return String(localized: "fleetActivityCause.skill", bundle: bundle ?? carrierResources, locale: locale)
+        case .reviewers: return String(localized: "fleetActivityCause.reviewers", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "fleetActivityCause.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func fleetActivityWaits(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetActivityWaits", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetActivityNoNews(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetActivityNoNews", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetActivityDeniedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetActivityDeniedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func fleetActivityDeniedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "fleetActivityDeniedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public enum EpicsAnswerTitle: Sendable { case triage; case review; case lead; case other }
     public static func epicsAnswerTitle(stage: EpicsAnswerTitle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch stage {

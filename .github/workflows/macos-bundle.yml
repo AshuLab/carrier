@@ -2,6 +2,7 @@ name: macOS bundle
 
 # build-app.sh and what the updater needs from the bundle (macos/scripts/check-app.sh), once per architecture the release ships (ADR 0051), and the disk image the release makes of it (macos/make-dmg.sh, on the Apple Silicon one): a cold release build, ~10 min each, so it runs only for a change that can affect the packaging.
 # The two jobs run in parallel, and Intel is cross-compiled on the same Apple Silicon runner. They are two jobs and not a matrix: a skipped matrix job shows its name as the unresolved `${{ matrix.arch }}`.
+# Each app is then opened on macOS 26, the oldest it runs on, on a runner of its architecture: the one that builds it has a newer macOS and a newer SDK.
 # The paths are what build-app.sh, check-app.sh and make-dmg.sh read or write: the scripts, the engine's build (and its Bun), the package, the resources, the key, the fixtures, the notices and the workflows that run it. release.yml builds and checks the bundle again before anything reaches the tap or the update feed.
 # Only a pull request into main that is not a draft, or by hand on a branch; a push to main does not run it.
 on:
@@ -9,10 +10,13 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
+      - '.github/scripts/select-xcode.sh'
       - 'macos/build-app.sh'
       - 'macos/make-dmg.sh'
       - 'macos/sign-app.sh'
       - 'macos/Carrier.entitlements'
+      - 'macos/FleetActivity.entitlements'
+      - 'macos/Sources/FleetActivity/**'
       - 'scripts/build-desktop-mac.sh'
       - 'scripts/check-desktop-mac.sh'
       - 'desktop/**'
@@ -45,10 +49,12 @@ jobs:
   arm64:
     name: Bundle (arm64)
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode
+        run: .github/scripts/select-xcode.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -75,11 +81,20 @@ jobs:
         run: |
           scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch arm64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
           scripts/check-desktop-mac.sh
+      # a tar, because an artifact loses the symlinks and the modes of a bundle
+      - name: Pack the app
+        run: tar -czf "$RUNNER_TEMP/app.tar.gz" -C macos Carrier.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-arm64
+          path: ${{ runner.temp }}/app.tar.gz
+          retention-days: 1
+          overwrite: true
 
   x86_64:
     name: Bundle (x86_64)
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     env:
       CARRIER_ARCH: x86_64
@@ -87,6 +102,8 @@ jobs:
       CARRIER_BUN: arch -x86_64 bun
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode
+        run: .github/scripts/select-xcode.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -116,3 +133,52 @@ jobs:
         run: |
           scripts/build-desktop-mac.sh --engine macos/Carrier.app/Contents/Resources/engine --arch x86_64 --out "$RUNNER_TEMP/Carrier-Desktop.dmg"
           scripts/check-desktop-mac.sh
+      # a tar, because an artifact loses the symlinks and the modes of a bundle
+      - name: Pack the app
+        run: tar -czf "$RUNNER_TEMP/app.tar.gz" -C macos Carrier.app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-x86_64
+          path: ${{ runner.temp }}/app.tar.gz
+          retention-days: 1
+          overwrite: true
+
+  opens-arm64:
+    name: Opens on macOS 26 (arm64)
+    needs: arm64
+    runs-on: macos-26
+    timeout-minutes: 10
+    env:
+      ARCH: arm64
+    steps: &opens
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle-${{ env.ARCH }}
+      # The app's own self-test, over the fixtures and a throwaway Carrier folder: it opens the window and every page of Settings, and says at the end that it is still alive.
+      - name: Open the app
+        run: |
+          sw_vers
+          case "$(sw_vers -productVersion)" in 26.*) ;; *) echo "this runner is not macOS 26" >&2; exit 1 ;; esac
+          tar -xzf app.tar.gz
+          LOG="$RUNNER_TEMP/selftest.log"
+          # SIGPIPE ignored: under --fixture it ends the app with 141 about 15 seconds after it starts
+          (trap '' PIPE; CARRIER_HOME="$RUNNER_TEMP/carrier-home" exec Carrier.app/Contents/MacOS/Carrier --fixture --selftest "$LOG") &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2> /dev/null || true' EXIT
+          for _ in $(seq 240); do
+            if grep -qs "end: process still alive" "$LOG"; then cat "$LOG"; exit 0; fi
+            kill -0 "$APP_PID" 2> /dev/null || { cat "$LOG" || true; echo "the app ended before its self-test did" >&2; exit 1; }
+            sleep 1
+          done
+          cat "$LOG" || true
+          echo "the self-test did not end in 240 s" >&2
+          exit 1
+
+  opens-x86_64:
+    name: Opens on macOS 26 (x86_64)
+    needs: x86_64
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    env:
+      ARCH: x86_64
+    steps: *opens

@@ -24,6 +24,13 @@ let package = Package(
             .product(name: "CarrierTerminal", package: "terminal"),
             .product(name: "MermaidRender", package: "MermaidKit"),
         ]),
+        // the widget extension that draws the Fleet activity: an executable that build-app.sh puts in an .appex, entered where macOS enters every extension
+        .executableTarget(
+            name: "FleetActivity",
+            dependencies: [.product(name: "CarrierCore", package: "apple"), .product(name: "CarrierUI", package: "apple")],
+            swiftSettings: [.unsafeFlags(["-application-extension"])],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-application_extension", "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain"])]
+        ),
         .testTarget(name: "CarrierTests", dependencies: ["Carrier", .product(name: "CarrierCore", package: "apple"), .product(name: "CarrierUI", package: "apple")], resources: [.copy("Resources/hola-es.wav"), .copy("Resources/hello-en.wav")]),
     ],
     swiftLanguageModes: [.v5]

@@ -333,7 +333,7 @@ jobs:
     name: Native app (${{ matrix.arch }})
     needs: pack
     environment: release # the secrets of this job live in that Environment (docs/releasing.md, "Setting up signing")
-    runs-on: macos-26
+    runs-on: xcode-27
     # 45 was the build of the app; notarization adds Apple's queue (CARRIER_NOTARY_TIMEOUT below is 30 minutes of it)
     timeout-minutes: 75
     strategy:
@@ -356,6 +356,8 @@ jobs:
       CARRIER_ARCH: ${{ matrix.arch == 'x86_64' && 'x86_64' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Xcode
+        run: .github/scripts/select-xcode.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -453,7 +455,7 @@ jobs:
           echo "SIGNING_MODE=developer-id" >> "$GITHUB_ENV"
           echo "SIGNING: Developer ID Application, certificate imported into a keychain of this job"
 
-      # Its own step: sign-app.sh signs the code inside out (every nested Mach-O of the engine, Sparkle's services, Autoupdate and Updater.app, the framework, then the app) with the hardened runtime,
+      # Its own step: sign-app.sh signs the code inside out (every nested Mach-O of the engine, Sparkle's services, Autoupdate and Updater.app, the framework, the widget extension, then the app) with the hardened runtime,
       # a secure timestamp and Carrier.entitlements when CARRIER_SIGN_IDENTITY is set, and ad hoc as before when it is not (ADR 0087). build-app.sh already signed once; this signs again with the identity.
       # The disk image is signed itself by make-dmg.sh in the next steps, from the same environment, then notarized and stapled, and only then signed for Sparkle: that signature covers the stapled file.
       - name: Sign the app
@@ -506,6 +508,8 @@ jobs:
           test "$(readlink mount/Applications)" = /Applications || { echo "the disk image has no link to /Applications" >&2; exit 1; }
           # the signature of the app as it is in the image (--deep only to verify: it is never used to sign)
           codesign --verify --deep --strict mount/Carrier.app
+          # as it ships, the widget extension still has its sandbox: without it macOS draws the Fleet activity empty and nothing says so
+          test "$(codesign -d --entitlements - --xml mount/Carrier.app/Contents/PlugIns/FleetActivity.appex 2>/dev/null | plutil -extract 'com\.apple\.security\.app-sandbox' raw -o - - 2>/dev/null)" = true || { echo "the widget extension in the image has no sandbox" >&2; exit 1; }
           if [ "$SIGNING_MODE" = developer-id ]; then
             # what Gatekeeper decides for the stapled image and for the app in it, and the hardened runtime and the Developer ID in the app's signature
             xcrun stapler validate "out/Carrier-$VERSION$SUFFIX.dmg"
@@ -542,7 +546,7 @@ jobs:
           # the dSYM in its zip is the one of the binary in the app's image
           ditto -x -k "out/Carrier-$VERSION$SUFFIX.dSYM.zip" check
           APP_UUID="$(xcrun dwarfdump --uuid check/Carrier.app/Contents/MacOS/Carrier | awk '{print $2}')"
-          DSYM_UUID="$(xcrun dwarfdump --uuid check/Carrier.dSYM | awk '{print $2}')"
+          DSYM_UUID="$(xcrun dwarfdump --uuid check/Carrier.dSYM/Contents/Resources/DWARF/Carrier | awk '{print $2}')"
           test -n "$APP_UUID" && test "$APP_UUID" = "$DSYM_UUID" || { echo "the dSYM's UUID ($DSYM_UUID) is not the app binary's ($APP_UUID)" >&2; exit 1; }
           # and the binary in the image is the stripped one (the linker's own OPT marker is no debug map)
           STABS="$(nm -a check/Carrier.app/Contents/MacOS/Carrier | awk '$2 == "-" && $5 != "OPT"' | wc -l | tr -d ' ')"

@@ -9,6 +9,8 @@
 # The engine goes inside the app, in Contents/Resources/engine: one executable, `carrier`, that needs no Node.js, and beside it its SQLite addon `sqlite.node` and speech's `sherpa-onnx.node` with its two libraries,
 # built by ../scripts/build-engine-aot.sh with Bun AOT for the app's architecture (ADR 0108). It needs the Bun of ../.bun-version; CARRIER_BUN covers the Intel app built under Rosetta.
 # A release build always has it; a dev build only with CARRIER_EMBED_ENGINE=1, so the build of every day stays fast (and finds `carrier` as before: Homebrew's, or the one chosen in Settings).
+# The widget extension that draws the Fleet activity goes inside too, in Contents/PlugIns/FleetActivity.appex: the package's executable FleetActivity with the plist written here (there is no Xcode project),
+# with the app's architecture and version, and an identifier that starts with the app's.
 # CARRIER_ENGINE_DIR=<folder> bundles a folder build-engine-aot.sh already made instead of building one (check-app.sh and the release build many bundles from one engine).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -88,25 +90,30 @@ terminal/fetch-vt.sh
 # (${ARCH_FLAGS[@]+...}: bash 3.2 of macOS, under set -u, takes an empty array as unset)
 BIN="$(swift build --build-system swiftbuild -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} ${CHANNEL_FLAGS[@]+"${CHANNEL_FLAGS[@]}"} --show-bin-path)"
 if [ "${CARRIER_REUSE_BUILD:-}" = 1 ]; then
-  [ -x "$BIN/Carrier" ] || { echo "error: CARRIER_REUSE_BUILD=1 but $BIN/Carrier does not exist" >&2; exit 1; }
+  for f in Carrier FleetActivity; do [ -x "$BIN/$f" ] || { echo "error: CARRIER_REUSE_BUILD=1 but $BIN/$f does not exist" >&2; exit 1; }; done
 else
   # --build-system swiftbuild: Swift 6.3's default (native) build system copies Localizable.xcstrings instead of compiling it into en.lproj and es.lproj; 6.4 defaults to swiftbuild
   swift build --build-system swiftbuild -c release ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} ${CHANNEL_FLAGS[@]+"${CHANNEL_FLAGS[@]}"}
 fi
 # each app must hold the binary of its own architecture and nothing else, whatever the build directory was left holding
 WANT_ARCH="${CARRIER_ARCH:-arm64}"
-[ "$(lipo -archs "$BIN/Carrier")" = "$WANT_ARCH" ] || { echo "error: $BIN/Carrier is '$(lipo -archs "$BIN/Carrier")', not $WANT_ARCH only" >&2; exit 1; }
+for f in Carrier FleetActivity; do
+  [ "$(lipo -archs "$BIN/$f")" = "$WANT_ARCH" ] || { echo "error: $BIN/$f is '$(lipo -archs "$BIN/$f")', not $WANT_ARCH only" >&2; exit 1; }
+done
 APP=Carrier.app
 rm -rf "$APP" Carrier.dSYM
-mkdir -p "$APP/Contents/MacOS"
+WIDGET="$APP/Contents/PlugIns/FleetActivity.appex"
+mkdir -p "$APP/Contents/MacOS" "$WIDGET/Contents/MacOS" "$WIDGET/Contents/Resources"
 cp "$BIN/Carrier" "$APP/Contents/MacOS/"
+cp "$BIN/FleetActivity" "$WIDGET/Contents/MacOS/"
 # Sparkle: SwiftPM does not give the executable an rpath into the bundle, and without it the app dies at launch. ditto keeps the framework's symlinks.
 install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/Carrier"
 if [ "$GIVEN" = true ]; then
   # a release ships without its debug map (STABs, 30 MB of the binary): it points at .build's .o files, so dsymutil reads it now, before the strip drops it,
   # and crash reports are symbolicated with Carrier.dSYM. Neither install_name_tool nor strip change the LC_UUID, so the dSYM matches the signed binary (check-app.sh).
-  dsymutil "$BIN/Carrier" -o Carrier.dSYM
-  strip -S -x "$APP/Contents/MacOS/Carrier"
+  # The extension's symbols go in the same dSYM, in a file of their own.
+  dsymutil "$BIN/Carrier" "$BIN/FleetActivity" -o Carrier.dSYM
+  strip -S -x "$APP/Contents/MacOS/Carrier" "$WIDGET/Contents/MacOS/FleetActivity"
 fi
 mkdir -p "$APP/Contents/Frameworks"
 ditto .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
@@ -121,6 +128,8 @@ cp AppFixture/*.json "$APP/Contents/Resources/Fixtures/"
 cp "Resources/Compiled/$ICON/Assets.car" "Resources/Compiled/$ICON/$ICON.icns" "$APP/Contents/Resources/"
 # SwiftPM's resource bundle of CarrierCore (the package in ../apple, so `Apple_CarrierCore`): the file icons and the licence text that goes with them, and the factory backgrounds
 cp -R "$BIN/Apple_CarrierCore.bundle" "$APP/Contents/Resources/"
+# the extension has a copy of its own, because it runs in the sandbox: of the whole bundle (18 MB) only the words, en.lproj and es.lproj, and the mark of Carrier, Brand
+(cd "$BIN" && find Apple_CarrierCore.bundle -type f \( -name Info.plist -o -path '*/en.lproj/*' -o -path '*/es.lproj/*' -o -path '*/Brand/*' \) -print0 | xargs -0 tar -cf -) | tar -xf - -C "$WIDGET/Contents/Resources"
 # the licences of what is linked in: FluidAudio (Apache-2.0) with the notices of what it vendors (NemoTextProcessing, fastcluster, ...),
 # argmax-oss-swift (MIT) with its NOTICES (swift-transformers, Apache-2.0), MermaidKit (MIT), libghostty-vt (Ghostty, MIT; the download carries no licence file, so the package keeps its copy), and the repository's own notices file
 LICENSES="$APP/Contents/Resources/Licenses"
@@ -133,6 +142,7 @@ cp terminal/LICENSE-libghostty-vt "$LICENSES/libghostty-vt/LICENSE"
 cp ../THIRD-PARTY-NOTICES.md "$LICENSES/THIRD-PARTY-NOTICES.md"
 # ditto copies the folder as it is, so the signature below seals it whole (sign-app.sh signs the executable and the addon inside it)
 if [ "$EMBED" = true ]; then ditto "$ENGINE_SRC" "$APP/Contents/Resources/engine"; fi
+# CFBundleURLTypes: the app answers to the addresses whose scheme is its own identifier (FleetAddress), so Carrier and Carrier Dev never open each other's
 # CFBundleLocalizations declares en and es: the app follows the language macOS gives it (no language setting of its own), and macOS's own texts turn Spanish with it
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -152,10 +162,30 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSSupportsLiveActivities</key><true/>
+<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>$BUNDLE_ID</string><key>CFBundleTypeRole</key><string>Viewer</string><key>CFBundleURLSchemes</key><array><string>$BUNDLE_ID</string></array></dict></array>
 <key>NSMicrophoneUsageDescription</key><string>$MIC_USAGE</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
 <key>NSHumanReadableCopyright</key><string>Copyright © 2026 AshuLab</string>
 $UPDATER
+</dict></plist>
+PLIST
+# the extension's own minimum is the first macOS that lets a Mac app have a Live Activity, so an older one never loads it; the app's stays 26
+cat > "$WIDGET/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>$BUNDLE_ID.fleet-activity</string>
+<key>CFBundleExecutable</key><string>FleetActivity</string>
+<key>CFBundleName</key><string>$NAME</string>
+<key>CFBundleDisplayName</key><string>$NAME</string>
+<key>CFBundlePackageType</key><string>XPC!</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$BUILD</string>
+<key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+<key>LSMinimumSystemVersion</key><string>27.3</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
+<key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>
 </dict></plist>
 PLIST
 # dictation asks macOS for the microphone, and without a usage description the app is killed on the first click

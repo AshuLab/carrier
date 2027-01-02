@@ -23,7 +23,8 @@ private func firstEpic(_ json: inout [String: Any], _ change: (inout [String: An
 
 private let agents = PanelSnapshot.Agents(
     author: .init(harness: "claude", model: "claude-sonnet-5-5", provider: nil),
-    reviewer: .init(harness: "codex", model: "gpt-5", provider: "ollama"))
+    reviewer: .init(harness: "codex", model: "gpt-5", provider: "ollama"),
+    lead: .init(harness: "claude", model: "claude-opus-5", provider: nil))
 
 @Test func decodesTheEngineWatchedSessionsAndEpicExtras() throws {
     let s = try decodeSnapshot(fixtureData())

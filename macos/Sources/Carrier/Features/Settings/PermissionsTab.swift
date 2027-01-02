@@ -100,15 +100,16 @@ struct PermissionChip: View {
     }
 }
 
-/// What Dictation and Notifications say while a permission is in the way: what it costs and a button to the Permissions page, where it is changed. `detail` is the cost.
+/// What Dictation and Notifications say while a permission is in the way: what it costs and a button to the Permissions page, where it is changed. `detail` is the cost; `button` says where else it leads.
 struct PermissionNotice: View {
     let title: String
     let detail: String
+    var button = Copy.permissionsOpen()
     let open: () -> Void
 
     var body: some View {
         SettingsGroup(title: "", card: false) {
-            AlertView(.warning, title: title, line: detail, action: (Copy.permissionsOpen(), open))
+            AlertView(.warning, title: title, line: detail, action: (button, open))
         }
     }
 }

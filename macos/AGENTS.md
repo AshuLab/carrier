@@ -5,7 +5,7 @@ How to build, test and run it is in [README.md](README.md); what each area does 
 
 ## Packages and the tree
 
-A SwiftPM package for macOS 26+: `Carrier` (AppKit shell) and `CarrierTests` (Swift Testing), on top of `CarrierCore` (library) and `CarrierUI` (library, the pieces), which live in the package [`../apple`](../apple/AGENTS.md) with `CarrierCoreTests` and `CarrierUITests`.
+A SwiftPM package for macOS 26+: `Carrier` (AppKit shell), `FleetActivity` (the widget extension) and `CarrierTests` (Swift Testing), on top of `CarrierCore` (library) and `CarrierUI` (library, the pieces), which live in the package [`../apple`](../apple/AGENTS.md) with `CarrierCoreTests` and `CarrierUITests`.
 A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-is-split-into-three-targets-by-layer-and-each-target-by-area.md)); the areas are Lifecycle, Sessions, Chat, Epics, Fleet, Projects, Terminal, Dictation, Call, Audio, Usage, KeepAwake, Updates and Settings.
 
 - `apple/Sources/CarrierCore/<Area>/`: clients, rules, what a view shows, with no SwiftUI or AppKit; `Platform/` has the protocols for what only the machine does, `Connection/` the sockets, `Server/` the transports and the connection to a service of a server ([ADR 0069](../docs/adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md); nothing outside it opens a socket for a new request), and `Projects/` asks the host a project is on and never reads this Mac's disk ([ADR 0071](../docs/adr/server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md)), `Theme/`, `Copy/` and `Settings/` the generated tokens, words and preference keys (`pnpm design`), `Support/` and `Fixtures/` what is shared.
@@ -13,6 +13,8 @@ A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-
 - `Carrier/Features/<Area>/`: thin views and the models only they use.
 - `Carrier/Platform/`: the implementations of `CarrierCore/Platform/` and every framework import.
 - `apple/Sources/CarrierUI/`: the pieces of [ui](../docs/ui.md); a piece cannot name a type of `Carrier/`, the compiler refuses it ([detail](../apple/AGENTS.md#carrierui)).
+- `Sources/FleetActivity/`: the widget extension, which `build-app.sh` puts in an `.appex`.
+  It draws the Fleet activity the app sends (`CarrierCore/Fleet/`) with the views of `CarrierUI/Epics/FleetActivityViews.swift` and decides nothing ([fleet-activity](../docs/macos/fleet-activity.md)), and needs macOS 27.3 and the sandbox of `FleetActivity.entitlements`.
 - `terminal/`: Carrier's own terminal, a separate Swift package on libghostty-vt (not committed: `terminal/fetch-vt.sh` downloads it); only `Carrier/Platform` imports it. Its own `AGENTS.md`, build and CI steps: [detail](terminal/AGENTS.md); decision: [ADR 0064](../docs/adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md).
 
 Where a file goes: a Settings page that changes one area lives in that area, one about Carrier's config or the app as a whole in `Features/Settings/`; a file that needs a platform framework and also draws is split in two; a test goes to the folder of what it tests.

@@ -63,3 +63,4 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [skill-discovery-per-harness](skill-discovery-per-harness.md): where each harness finds a skill, and what it does with a missing one.
 - [engine-review-2026-11](engine-review-2026-11.md): review of the engine's flow, November 2026.
 - [macos-app-structure-map](macos-app-structure-map.md): the macOS app today, and where each file goes.
+- [mac-live-activity-spike](mac-live-activity-spike.md): a Live Activity of a Mac app on a real Mac: when it may start, the room it has, its signing and what another app does to it (2027-01-01).

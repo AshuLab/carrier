@@ -3,6 +3,7 @@
 What the app shows of Fleet, the epic automation (the engine), and how it sets Fleet up when there is no `engine.json`: the words, the states and the setup wizard.
 The name and the decision to make the file through the host are [ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md); nothing in code is renamed, so the sockets, `engine.json` and `carrier start` keep saying engine.
 Where the pages are: [Settings](settings.md) (the Fleet group: Watching, Roles, Identities, Behavior; [settings-carrier](settings-carrier.md)); its epics and their agents' sessions are in [epics](epics.md); starting it is in [lifecycle](lifecycle.md#start-carrier).
+What it shows outside the window, in the Dynamic Island or the menu bar, is the [Fleet activity](fleet-activity.md).
 
 ## Where it stands
 

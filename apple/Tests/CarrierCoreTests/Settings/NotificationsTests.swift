@@ -124,6 +124,18 @@ private let banners = NotificationDelivery(style: .banners, soundOn: true)
     #expect(AppPreferences(defaults: defaults).showsDockBadge == false)
 }
 
+@Test func theFleetActivityIsOnUntilTurnedOffAndTheResetOfThePagePutsItBack() {
+    let suite = "carrier-test-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let preferences = AppPreferences(defaults: defaults)
+    #expect(preferences.showsFleetActivity)
+    defaults.set(false, forKey: Preference.notifyFleetActivity.name)
+    #expect(preferences.showsFleetActivity == false)
+    preferences.reset(.notifications)
+    #expect(preferences.showsFleetActivity)
+}
+
 private let start = Date(timeIntervalSince1970: 1_000_000)
 private func after(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
 

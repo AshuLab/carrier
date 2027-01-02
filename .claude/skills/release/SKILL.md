@@ -31,7 +31,7 @@ ARM=/tmp/carrier-arm64; INTEL=/tmp/carrier-x86_64                  # one checkou
 
 Check all of this first and tell the person everything that is missing at once:
 
-- Xcode, Node 26, pnpm, Homebrew, and `gh` with push access to `AshuLab/carrier` and `AshuLab/homebrew-tap`.
+- Xcode 27.3, the one the workflow builds with (`xcodebuild -version` says it; choose it with `DEVELOPER_DIR`), Node 26, pnpm, Homebrew, and `gh` with push access to `AshuLab/carrier` and `AshuLab/homebrew-tap`.
 - 25 GB free.
 - The Bun of `.bun-version` in `~/.bun/bin/bun`, and the x64 one of the same version in `~/.bun/x64/bun` (`bun-darwin-x64.zip` of the Bun release, checked against its `SHASUMS256.txt`).
 - A valid `Developer ID Application` in `security find-identity -v -p codesigning`, and `xcrun notarytool history --keychain-profile carrier-notary` answers.
@@ -83,6 +83,7 @@ export ARCH=arm64
 $STEP app "Check the app's bundle" && $STEP app "Build the app"
 
 # only from here, as in the workflow; the SHA-1 of the Developer ID Application
+# it signs the widget extension too (Contents/PlugIns/FleetActivity.appex), with its own entitlements
 export CARRIER_SIGN_IDENTITY=<sha-1> CARRIER_NOTARY_PROFILE=carrier-notary
 $STEP app "Sign the app" && $STEP app "Disk image"
 macos/notarize.sh out/Carrier-$VERSION.dmg                 # Carrier-$VERSION-intel.dmg in $INTEL
@@ -142,6 +143,7 @@ Each one is PUBLIC and safe to repeat:
 - `curl -sL https://github.com/AshuLab/carrier/releases/latest/download/appcast.xml | grep $VERSION` answers (allow ten seconds), and the same for `appcast-intel.xml`.
 - The person's app offers the update.
   It is probably the app this session runs in, so the person accepts it: never quit, replace or `brew upgrade` it.
+- The first time a release is signed with the widget extension inside, check it by hand: the box "The widget extension, signed for real" of [the first real release](../../../docs/releasing.md#5-the-first-real-release-what-only-a-real-tag-proves).
 - Clean up: `git worktree remove --force $ARM $INTEL` and delete `/tmp/carrier-files` and `/tmp/ci-carrier-*`.
 
 ## When something fails

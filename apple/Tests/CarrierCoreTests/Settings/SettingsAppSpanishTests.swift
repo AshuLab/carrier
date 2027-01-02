@@ -43,6 +43,15 @@ private let l = spanish.locale
     #expect(page.checking == "Checking…" && page.openSystemSettings == "Open System Settings")
 }
 
+@Test func theSwitchOfTheFleetActivityIsSaidInBothLanguages() {
+    #expect(
+        notificationsPage(bundle: b, locale: l).fleetActivity
+            == PageRowText(title: "Actividad en vivo", detail: "El paso de los epics en marcha, en la Dynamic Island o en la barra de menús"))
+    #expect(
+        notificationsPage(bundle: english.bundle, locale: english.locale).fleetActivity
+            == PageRowText(title: "Live Activity", detail: "The step of the epics under way, in the Dynamic Island or the menu bar"))
+}
+
 @Test func thePermissionAndTheReminderAreSaidInSpanish() {
     let banners = NotificationDelivery(style: .banners, soundOn: true)
     #expect(NotificationPermission.allowed(banners).deliveryText(bundle: b, locale: l) == "Banners · sonido activado")

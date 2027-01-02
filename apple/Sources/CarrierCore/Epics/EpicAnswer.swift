@@ -42,12 +42,26 @@ public let positionLines = 4
 
 public func answerStop(_ epic: PanelEpic) -> String { String(epic.finishedAt ?? epic.stageSince) }
 
+/// The stage an epic stopped in, as the engine names it, with the preparations and the lead's.
+func stoppedStage(_ epic: PanelEpic) -> String { epic.preparing ?? (epic.lead == true ? "lead" : epic.stage?.rawValue ?? "ship") }
+
+/// "The reviewer needs your answer".
+func askerLine(stage: String, bundle: Bundle?, locale: Locale) -> String {
+    let asker: Copy.EpicsAnswerTitle = switch stage {
+    case "triage", "refine": .triage
+    case "review": .review
+    case "lead": .lead
+    default: .other
+    }
+    return Copy.epicsAnswerTitle(stage: asker, bundle: bundle, locale: locale)
+}
+
 /// nil unless an agent waits for the person's words and the running engine can be told them.
 public func answerPiece(
     _ epic: PanelEpic, sessions: SessionsReply?, canAnswer: Bool, running: Bool, bundle: Bundle? = nil, locale: Locale = .current
 ) -> AnswerPiece? {
     guard canAnswer, running, epic.status == .needsHuman else { return nil }
-    let stage = epic.preparing ?? (epic.lead == true ? "lead" : epic.stage?.rawValue ?? "ship")
+    let stage = stoppedStage(epic)
     let askedAt = sessions?.sessions.map(\.startedAt).max() ?? 0
     if ["review_limit", "lead_limit"].contains(epic.needsHumanKind) {
         // with nothing to choose between, the card's Resume is the way on
@@ -55,12 +69,6 @@ public func answerPiece(
         return disagreement(epic, positions, sessions: sessions?.sessions ?? [], stage: stage, askedAt: askedAt, bundle: bundle, locale: locale)
     }
     guard ["agent_needs_human", "triage_human"].contains(epic.needsHumanKind) else { return nil }
-    let asker: Copy.EpicsAnswerTitle = switch stage {
-    case "triage", "refine": .triage
-    case "review": .review
-    case "lead": .lead
-    default: .other
-    }
     // a triage that left it to a person says why in its session; the engine's reason tells them to go to GitHub
     let words = epic.needsHumanKind == "triage_human"
         ? sessions?.sessions.first { $0.stage == "triage" || $0.stage == "refine" }?.result?.summary ?? Copy.epicsAnswerTriageWords(bundle: bundle, locale: locale)
@@ -83,7 +91,7 @@ public func answerPiece(
     }
     return AnswerPiece(
         stop: answerStop(epic), stage: stage, round: epic.round,
-        title: short ? words : Copy.epicsAnswerTitle(stage: asker, bundle: bundle, locale: locale),
+        title: short ? words : askerLine(stage: stage, bundle: bundle, locale: locale),
         subtitle: options.isEmpty ? Copy.epicsAnswerStopped(stage: stopped, bundle: bundle, locale: locale) : Copy.epicsAnswerAsks(stage: asks, bundle: bundle, locale: locale),
         words: short || words.isEmpty ? nil : words, options: options, askedAt: askedAt
     )

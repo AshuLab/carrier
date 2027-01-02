@@ -59,16 +59,13 @@ public func quotaPiece(
     else { return nil }
     let ranOut = epic.stopParam("option")
     let account = ranOut.map(name) ?? Copy.epicsQuotaProvider(bundle: bundle, locale: locale)
-    let back = epic.quotaBackAt.map { $0 <= now } ?? false
     var choices: [QuotaPiece.Choice] = []
-    var title = Copy.epicsQuotaTitleNoTime(name: account, bundle: bundle, locale: locale)
+    let title = quotaTitle(epic, account: account, now: now, time: time, bundle: bundle, locale: locale)
     if let at = epic.quotaBackAt {
-        if back {
-            title = Copy.epicsQuotaTitleBack(name: account, bundle: bundle, locale: locale)
+        if at <= now {
             choices.append(.init(title: Copy.epicsQuotaGoOnSame(name: account, bundle: bundle, locale: locale), detail: Copy.epicsQuotaGoOnSameDetail(bundle: bundle, locale: locale), action: .wait))
         } else {
             let until = quotaUntil(at, now: now, time: time, bundle: bundle, locale: locale)
-            title = Copy.epicsQuotaTitle(name: account, until: until, bundle: bundle, locale: locale)
             choices.append(.init(title: Copy.epicsQuotaWait(until: until, bundle: bundle, locale: locale), detail: Copy.epicsQuotaWaitDetail(bundle: bundle, locale: locale), action: .wait))
         }
     }
@@ -84,6 +81,13 @@ public func quotaPiece(
     }
     guard choices.isEmpty == false else { return nil }
     return QuotaPiece(stop: answerStop(epic), title: title, choices: choices)
+}
+
+/// "Claude work has no quota until 18:40", or that it is back.
+func quotaTitle(_ epic: PanelEpic, account: String, now: Int, time: TimeFormat, bundle: Bundle?, locale: Locale) -> String {
+    guard let at = epic.quotaBackAt else { return Copy.epicsQuotaTitleNoTime(name: account, bundle: bundle, locale: locale) }
+    if at <= now { return Copy.epicsQuotaTitleBack(name: account, bundle: bundle, locale: locale) }
+    return Copy.epicsQuotaTitle(name: account, until: quotaUntil(at, now: now, time: time, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
 }
 
 private func quotaMove(roles: [String], to option: String, epic: PanelEpic, can: QuotaCan) -> QuotaMove? {

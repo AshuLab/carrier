@@ -1,7 +1,7 @@
 #!/bin/bash
 # Compiles the app icons (Resources/AppIcon.icon, Resources/AppIconDev.icon: Icon Composer files) into Resources/Compiled/<name>/ with actool:
 # Assets.car (the layered icon of macOS 26) and an .icns, plus the hash of the .icon that made them (check-app.sh compares it, so a changed .icon with no new build is caught).
-# Run it from macos/ after changing a .icon, and commit what it writes. build-app.sh only copies the result: the runner's Xcode (26.x) cannot open an .icon saved by a newer Icon Composer, so CI does not compile.
+# Run it from macos/ after changing a .icon, and commit what it writes. build-app.sh only copies the result, so a build does not depend on an Xcode that can open the .icon: an older one cannot open what a newer Icon Composer saved.
 set -euo pipefail
 cd "$(dirname "$0")/../Resources"
 icon_hash() { find "$1.icon" -type f ! -name .DS_Store -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1; }

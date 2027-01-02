@@ -58,6 +58,7 @@
   "notify.needsYou": { "type": "bool", "default": true, "page": "notifications" },
   "notify.readyForTest": { "type": "bool", "default": true, "page": "notifications" },
   "notify.problem": { "type": "bool", "default": true, "page": "notifications" },
+  "notify.fleetActivity": { "type": "bool", "default": true, "page": "notifications" },
   "notify.chatNeedsAttention": { "type": "bool", "default": true, "page": "notifications" },
   "notify.chatDone": { "type": "bool", "default": true, "page": "notifications" },
   "notify.chatFailed": { "type": "bool", "default": true, "page": "notifications" },

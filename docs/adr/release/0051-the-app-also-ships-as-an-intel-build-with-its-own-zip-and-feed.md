@@ -14,7 +14,7 @@ An Intel Mac cannot run macOS 27 (Sparkle's own source says so), and the app nee
 
 ## Decision
 
-The release builds the app twice, side by side, on the same `macos-26` runner: Apple Silicon natively, and Intel cross-compiled with `CARRIER_ARCH=x86_64` (`swift build --arch x86_64`).
+The release builds the app twice, side by side, on the same Apple Silicon runner: Apple Silicon natively, and Intel cross-compiled with `CARRIER_ARCH=x86_64` (`swift build --arch x86_64`).
 The Intel app is an x86_64-only binary.
 A universal binary is not shipped: it would double the download for everyone, and an Apple Silicon person would carry code that never runs.
 

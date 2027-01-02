@@ -484,6 +484,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.notifyNeedsYou, "notify.needsYou", true, .notifications),
     row(Preference.notifyReadyForTest, "notify.readyForTest", true, .notifications),
     row(Preference.notifyProblem, "notify.problem", true, .notifications),
+    row(Preference.notifyFleetActivity, "notify.fleetActivity", true, .notifications),
     row(Preference.notifyChatNeedsAttention, "notify.chatNeedsAttention", true, .notifications),
     row(Preference.notifyChatDone, "notify.chatDone", true, .notifications),
     row(Preference.notifyOnlyWhenAway, "notify.onlyWhenAway", true, .notifications),

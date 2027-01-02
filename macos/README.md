@@ -18,8 +18,10 @@ The rest of this file is for developing the app.
 
 Xcode is required, not just the Command Line Tools.
 With the macOS 27 SDK SwiftUI's `@State` is a macro whose plugin ships only with Xcode, so with only the Command Line Tools selected `swift build` fails with `external macro implementation type 'SwiftUIMacros.StateMacro' could not be found`.
-Install Xcode and select it.
-The app builds with the macOS 26 SDK too (the release workflow builds it on `macos-26` with Xcode 26.6; the macOS 27 menu item API is set by key, not by name, so no SDK is needed for it):
+Install Xcode 27.3 or later.
+CI and the release build and test it with Xcode 27.3 on GitHub's `xcode-27` runner, chosen by name in `.github/scripts/select-xcode.sh`, because that runner's default is an older one; a job stops when that version is not there.
+The oldest macOS the app opens on is still 26, whatever the SDK: `scripts/check-app.sh` checks it in the plist and in the binary, and the bundle workflow opens both apps on macOS 26.
+Select it:
 
 ```sh
 sudo xcode-select -s /Applications/Xcode.app/Contents/Developer   # or: export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
@@ -45,6 +47,9 @@ open Carrier.app
 ```
 
 `build-app.sh` also embeds Sparkle (`Contents/Frameworks/Sparkle.framework`, with an rpath so the app finds it) and, for a release build only, writes `SUFeedURL`, `SUPublicEDKey` (the content of `update-key.pub`) and `SUEnableAutomaticChecks` into the plist. A dev build gets `CarrierChannel=dev` instead (`isDevBuild` in the app).
+The widget extension that draws the Fleet activity is inside both builds, in `Contents/PlugIns/FleetActivity.appex`: the package's executable `FleetActivity` with a plist that `build-app.sh` writes, the app's version and architecture, and the app's identifier plus `.fleet-activity`.
+It has the words and the mark of `CarrierCore` in a copy of its own, and its minimum is macOS 27.3 while the app's stays 26.
+macOS can go on drawing with the extension of the build before: end the `FleetActivity` process of your own build, by its PID, to see a change.
 `CFBundleVersion`, the number Sparkle compares, is `X*10000 + Y*100 + Z` for the version given (1 when none is given); a minor or patch of 100 or more is refused.
 A release build always puts the engine inside the app, in `Contents/Resources/engine`: `carrier`, one executable that needs no Node.js, and beside it, where it loads them from, `sqlite.node` (its SQLite addon) and `sherpa-onnx.node` with `libsherpa-onnx-c-api.dylib` and `libonnxruntime.dylib` (speech) ([ADR 0108](../docs/adr/release/0108-the-app-and-the-formula-ship-the-aot-executable-and-carrier-needs-no-node.md), [lifecycle](../docs/macos/lifecycle.md)).
 It calls `../scripts/build-engine-aot.sh` before the compile, so a broken engine build fails in seconds, with the Bun of `.bun-version` (the Intel app needs `CARRIER_BUN="arch -x86_64 /path/to/x64/bun"` on an Apple Silicon Mac, and `pnpm install --cpu arm64 --cpu x64` for the Intel speech addon), refuses an executable or an addon of another architecture than the app's, and copies them in before the signature, which seals them with the rest (`sign-app.sh` signs each with the app's identity).
@@ -109,6 +114,11 @@ Fifteen "Preparing" sessions in `AppFixture` show a session being prepared (`cha
 The fixture service says `offers` from its own `providers.json` and answers `harnessModels` with the golden models (`chat-harness-models.json`) when that file has an `agy` account. Under `--fixture-hosts` Mac Studio says its own account (`AppFixture/hosts.json`, `offers`: `studio-work`, briefcase, purple, and an Antigravity account found) and its own Antigravity models (`harnessModels`: Gemini 4 Argon at three levels and GPT-OSS 120B), while build-box says none of it ([ADR 0079](../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)).
 `--fixture-engine-off` (with `--fixture`) leaves nothing listening on the engine's socket, as when Carrier is stopped: the fixture host still answers, and its writes of Watching, Behavior and Roles, and the skills requests (a role's skills, the list of an account and a skill made in the app), are answered, the writes saying that the engine is not running.
 Fleet's states that need no click: `--fixture-fleet` selects Fleet two seconds after the launch, `--fixture-stop-engine` closes the engine's socket eight seconds after it (Fleet stopped with what was kept) and `--fixture-start starting` or `failed` draws a start under way or failed with nothing started.
+`--fixture-live-activity [seconds]` (with `--fixture`) is how to ask for a real Fleet activity of macOS, which a fixture never starts by itself: the one epic of `fleet-activity.json` goes to its next moment every so many seconds (10 when none is given), from its triage to its stops, ends with only a queue, and begins again.
+With `--fixture-several-epics` too, it goes through the moments of that file with one to five epics, one of which asks something.
+Start it with `open -n Carrier.app --args --fixture --fixture-live-activity 10`: macOS refuses an activity to the binary run by hand.
+The app has to be where LaunchServices registers it, so not under `/tmp`, and its window on screen, with the screen unlocked, when the activity starts.
+Quit the app to end the activity; one left by a killed app goes at the next launch with the same flag, or of Carrier Dev without `--fixture`.
 `--fixture-old-engine` serves an engine that predates answering, waiting for a quota and stopping when the agents finish (`snapshot-old-engine.json`; with `--fixture-epic`, its epic 12 or 4).
 `--fixture-stopping` makes the fixture's engine say it stops when its agents finish, and `--fixture-stop-choice` presses Stop four seconds after the launch, to look at the question.
 The golden files with epics are given as `--fixture apple/Tests/Fixtures`.
@@ -198,6 +208,8 @@ How the app looks is in [ui](../docs/ui.md); what it does, area by area, is in `
 - [Chat](../docs/macos/chat.md): the conversation, changing the agent, and the context and limits beside the microphone.
 - [Files](../docs/macos/files.md): the panel beside a conversation that shows the folder the session works in.
 - [Epics](../docs/macos/epics.md): the timeline, the resume card, slices and findings, and the agents' sessions.
+- [Fleet](../docs/macos/fleet.md): where the epic automation stands and its setup wizard.
+- [Fleet activity](../docs/macos/fleet-activity.md): the epics' step in the Dynamic Island or the menu bar.
 - [Projects](../docs/macos/projects.md): the Projects page, a new project and a project's defaults.
 - [New session](../docs/macos/new-session.md): the plan, the workspace and the preparation.
 - [Terminal](../docs/macos/terminal.md): standalone terminals, tabs and splits, the session drawer and Settings › Terminal.

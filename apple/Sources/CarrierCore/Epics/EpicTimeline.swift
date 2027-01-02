@@ -12,6 +12,31 @@ public func epicTimeline(
     ).steps()
 }
 
+/// The step an epic is in, as far as the snapshot says; `last`: the one before it, whose number a review has when the snapshot gives none.
+func timelineKind(of epic: PanelEpic, after last: TimelineStep.Kind? = nil) -> TimelineStep.Kind {
+    if epic.preparing == "triage" { return .triage }
+    if epic.preparing == "refine" { return .refine }
+    if epic.lead == true { return .final }
+    switch epic.stage {
+    case .ship?, nil: return .build
+    case .review?, .fix?:
+        if let round = epic.round { return .review(round) }
+        if case .review(let round)? = last { return .review(round) }
+        return .review(1)
+    }
+}
+
+/// The steps an epic has left after one, in order; a review with no number yet is 0. `again`: another review looks at what this one asked for.
+func timelineKinds(after kind: TimelineStep.Kind, lead: Bool, again: Bool) -> [TimelineStep.Kind] {
+    let end: [TimelineStep.Kind] = (lead ? [.final] : []) + [.ready]
+    return switch kind {
+    case .triage, .refine: [.build, .review(0)] + end
+    case .build: [.review(0)] + end
+    case .review(let number): (again ? [.review(number + 1)] : []) + end
+    default: [.ready]
+    }
+}
+
 struct TimelineBuilder {
     let subject: EpicSubject
     /// Oldest first.
@@ -50,7 +75,7 @@ struct TimelineBuilder {
         var groups = grouped(history)
         var current: Int?
         if let epic {
-            let kind = currentKind(epic, groups)
+            let kind = timelineKind(of: epic, after: groups.last?.kind)
             let matches = groups.last.map { $0.kind == kind || ($0.kind == .final && epic.stage == .fix) } ?? false
             if matches == false { groups.append(Group(kind: kind)) }
             current = groups.count - 1
@@ -118,19 +143,6 @@ struct TimelineBuilder {
         switch last {
         case .review?, .final?: last!
         default: .review(session.round ?? 1)
-        }
-    }
-
-    private func currentKind(_ epic: PanelEpic, _ groups: [Group]) -> TimelineStep.Kind {
-        if epic.preparing == "triage" { return .triage }
-        if epic.preparing == "refine" { return .refine }
-        if epic.lead == true { return .final }
-        switch epic.stage {
-        case .ship?, nil: return .build
-        case .review?, .fix?:
-            if let round = epic.round { return .review(round) }
-            if case .review(let round)? = groups.last?.kind { return .review(round) }
-            return .review(1)
         }
     }
 
@@ -243,35 +255,28 @@ struct TimelineBuilder {
     }
 
     private func toCome(after group: Group, stopped: Bool, from: Int) -> [TimelineStep] {
-        let end: [TimelineStep.Kind] = (hasLead ? [.final] : []) + [.ready]
-        var kinds: [TimelineStep.Kind]
+        var again = false
         var then: String
         switch group.kind {
         case .triage:
-            kinds = [.build, .review(0)] + end
             then = Copy.epicsTimelineThenTriaged(bundle: bundle, locale: locale)
         case .refine:
-            kinds = [.build, .review(0)] + end
             then = Copy.epicsTimelineThenRefined(bundle: bundle, locale: locale)
         case .build:
-            kinds = [.review(0)] + end
             then = epic?.slices.flatMap { $0.total > 1 ? Copy.epicsTimelineThenSlices(count: $0.total, bundle: bundle, locale: locale) : nil }
                 ?? Copy.epicsTimelineThenBuilt(bundle: bundle, locale: locale)
         case .review(let number):
             let fixing = group.sessions.contains { $0.status == "running" && $0.stage == "fix" } || epic?.stage == .fix
             let asked = standing(group).contains { $0.result?.outcome == "changes_requested" }
             if fixing, asked, number < maxReviews {
-                kinds = [.review(number + 1)] + end
+                again = true
                 then = Copy.epicsTimelineThenFixed(bundle: bundle, locale: locale)
             } else if fixing {
-                kinds = end
                 then = hasLead ? Copy.epicsTimelineThenFinal(bundle: bundle, locale: locale) : Copy.epicsTimelineThenReady(bundle: bundle, locale: locale)
             } else {
-                kinds = end
                 then = afterReview(number, reviewers: Set(group.sessions.filter { $0.stage == "review" }.map { $0.reviewer ?? "" }).count)
             }
         default:
-            kinds = [.ready]
             then = Copy.epicsTimelineThenLead(bundle: bundle, locale: locale)
         }
         if stopped {
@@ -285,7 +290,7 @@ struct TimelineBuilder {
             then = stopped ? Copy.fleetStoppingAnswer(bundle: bundle, locale: locale) : Copy.fleetStoppingStep(bundle: bundle, locale: locale)
         }
         if off, stopped { then = Copy.fleetOffNeedsYou(bundle: bundle, locale: locale) }
-        var steps = kinds.enumerated().map { coming($0.element, id: from + $0.offset) }
+        var steps = timelineKinds(after: group.kind, lead: hasLead, again: again).enumerated().map { coming($0.element, id: from + $0.offset) }
         steps[0].line = then
         return steps
     }

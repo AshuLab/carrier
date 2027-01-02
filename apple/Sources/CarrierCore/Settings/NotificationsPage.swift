@@ -10,6 +10,8 @@ public struct NotificationsPage: Equatable, Sendable {
     public let needsAttention: PageRowText
     public let ready: PageRowText
     public let problem: PageRowText
+    /// The switch of the Fleet activity, drawn only where the system has activities.
+    public let fleetActivity: PageRowText
     public let chatNeedsAttention: PageRowText
     public let chatNeedsAttentionLabel: String
     public let chatDone: PageRowText
@@ -55,6 +57,7 @@ public func notificationsPage(bundle: Bundle? = nil, locale: Locale = .current) 
         groupTerminal: Copy.notificationsGroupTerminal(bundle: bundle, locale: locale),
         groupDelivery: Copy.notificationsGroupDelivery(bundle: bundle, locale: locale),
         needsAttention: carrier.0, ready: carrier.1, problem: carrier.2,
+        fleetActivity: row(Copy.notificationsFleetActivity(bundle: bundle, locale: locale), Copy.notificationsFleetActivityDetail(bundle: bundle, locale: locale)),
         chatNeedsAttention: chat.0, chatNeedsAttentionLabel: Copy.notificationsChatNeedsAttentionLabel(bundle: bundle, locale: locale),
         chatDone: chat.1, chatDoneLabel: Copy.notificationsChatDoneLabel(bundle: bundle, locale: locale),
         chatFailed: chat.2, chatFailedLabel: Copy.notificationsChatFailedLabel(bundle: bundle, locale: locale),

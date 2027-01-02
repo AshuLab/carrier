@@ -10255,8 +10255,8 @@ export function epicsTimelineCheckingFixes(locale: string, args: { count: number
 
 export function epicsTimelineAttending(locale: string, args: { count: number }): string {
   switch (languageOf(locale)) {
-    case 'en': return pluralOf(locale, args.count, { "one": "Working on the suggestion", "other": "Working on the " + formatNumber(locale, args.count) + " suggestions" });
-    case 'es': return pluralOf(locale, args.count, { "one": "Atiende la sugerencia", "other": "Atiende las " + formatNumber(locale, args.count) + " sugerencias" });
+    case 'en': return pluralOf(locale, args.count, { "=0": "Working on the suggestions", "one": "Working on the suggestion", "other": "Working on the " + formatNumber(locale, args.count) + " suggestions" });
+    case 'es': return pluralOf(locale, args.count, { "=0": "Atiende las sugerencias", "one": "Atiende la sugerencia", "other": "Atiende las " + formatNumber(locale, args.count) + " sugerencias" });
   }
 }
 
@@ -10425,6 +10425,90 @@ export function epicsTimelineThenResume(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "It goes on when you resume it.";
     case 'es': return "Sigue cuando lo reanudes.";
+  }
+}
+
+export function fleetActivityBuildSlices(locale: string, args: { done: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Build " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
+    case 'es': return "Constr. " + formatNumber(locale, args.done) + "/" + formatNumber(locale, args.total);
+  }
+}
+
+export function fleetActivityEpics(locale: string, args: { count: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic", "other": formatNumber(locale, args.count) + " epics" });
+    case 'es': return pluralOf(locale, args.count, { "one": formatNumber(locale, args.count) + " epic", "other": formatNumber(locale, args.count) + " epics" });
+  }
+}
+
+export function fleetActivityFinal(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Final";
+    case 'es': return "Final";
+  }
+}
+
+export function fleetActivityReady(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Ready";
+    case 'es': return "Listo";
+  }
+}
+
+export function fleetActivityAnswer(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Answer in Carrier";
+    case 'es': return "Responder en Carrier";
+  }
+}
+
+export function fleetActivityOpen(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Open in Carrier";
+    case 'es': return "Abrir en Carrier";
+  }
+}
+
+export function fleetActivityStepsDone(locale: string, args: { done: number; total: number }): string {
+  switch (languageOf(locale)) {
+    case 'en': return formatNumber(locale, args.done) + " of " + formatNumber(locale, args.total) + " steps done";
+    case 'es': return formatNumber(locale, args.done) + " de " + formatNumber(locale, args.total) + " pasos hechos";
+  }
+}
+
+export function fleetActivityCause(locale: string, args: { kind: 'retries' | 'timeout' | 'identity' | 'account' | 'signIn' | 'workspace' | 'pullRequest' | 'skill' | 'reviewers' | 'other' }): string {
+  switch (languageOf(locale)) {
+    case 'en': return ({ "retries": "The agent failed every time", "timeout": "The agent ran out of time", "identity": "Its GitHub identity does not work", "account": "The agent’s account was refused", "signIn": "The agent could not sign in", "workspace": "Its folder could not be set up", "pullRequest": "The pull request cannot be used", "skill": "A skill it needs is missing", "reviewers": "A reviewer gave no verdict", "other": "Fleet hit an unexpected error" })[args.kind];
+    case 'es': return ({ "retries": "El agente falló todas las veces", "timeout": "El agente se quedó sin tiempo", "identity": "Su identidad de GitHub no sirve", "account": "Rechazaron la cuenta del agente", "signIn": "El agente no pudo iniciar sesión", "workspace": "No se pudo preparar su carpeta", "pullRequest": "El pull request no se puede usar", "skill": "Falta un skill que necesita", "reviewers": "Faltó el veredicto de un revisor", "other": "Fleet tuvo un error inesperado" })[args.kind];
+  }
+}
+
+export function fleetActivityWaits(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Waiting";
+    case 'es': return "En espera";
+  }
+}
+
+export function fleetActivityNoNews(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "No recent news";
+    case 'es': return "Sin noticias recientes";
+  }
+}
+
+export function fleetActivityDeniedTitle(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Live Activities are not allowed";
+    case 'es': return "Las actividades en vivo no están permitidas";
+  }
+}
+
+export function fleetActivityDeniedDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "macOS is not letting Carrier show them, so the step of your epics is not in sight.";
+    case 'es': return "macOS no deja que Carrier las muestre, así que el paso de tus epics no está a la vista.";
   }
 }
 
@@ -28646,6 +28730,20 @@ export function notificationsProblemDetail(locale: string): string {
   switch (languageOf(locale)) {
     case 'en': return "GitHub refuses a repo, or Fleet stops by itself";
     case 'es': return "GitHub rechaza un repo, o Fleet se detiene solo";
+  }
+}
+
+export function notificationsFleetActivity(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "Live Activity";
+    case 'es': return "Actividad en vivo";
+  }
+}
+
+export function notificationsFleetActivityDetail(locale: string): string {
+  switch (languageOf(locale)) {
+    case 'en': return "The step of the epics under way, in the Dynamic Island or the menu bar";
+    case 'es': return "El paso de los epics en marcha, en la Dynamic Island o en la barra de menús";
   }
 }
 

@@ -71,7 +71,10 @@ An engine with a problem says it in the block.
 ## The Fleet activity
 
 On macOS 27.3 or later the step of this Mac's epic under way shows as a Live Activity, in the Dynamic Island or in the menu bar of a Mac without one, while Carrier is behind other windows ([spec](../specs/fleet-live-activity.md)).
-With several it is one: first an epic that needs the person, then one that failed, then whichever changed last (entered its step, stopped on its quota or became ready).
+With several it is one: first an epic that needs the person, then one that failed, then whichever changed last (its step, its round or its slices, stopped on its quota or became ready).
+The engine does not say which changed last, so the app compares each of its news with the one before; of the first news it is the epic that entered its step last.
+Two that change in the same news go by the time the engine gives their step, and with the same time by their name, so the answer is steady.
+A break with the engine changes nothing of this, and slices that an engine just started has not read yet are no change.
 
 What it shows, in the words of the epic's timeline:
 
@@ -87,6 +90,10 @@ What it shows, in the words of the epic's timeline:
 | No quota, and it goes on by itself | the time it goes on, or its date when that is a day away or more, or "No quota" once that time has passed or while Fleet is paused; grey | the mark and an hourglass | no quota, and when it goes on |
 
 Open, it also has the repository and the epic's title, which is cut when it is too long for the system; closed it names neither.
+With several, closed has their count beside the mark ("3", then the step of the one that leads), and the narrow form is the one of that epic, with no count.
+The count is of every epic the activity could show: the ones that run, wait or are ready, and the ones that need the person or failed while their hour lasts.
+Open, they are a list in the same order: the count in the place of the repository, then a row for each with its title, cut when long, and its step, whole; three at most, and "… and 2 more".
+When the one that leads needs the person or failed, the first row names its repository instead of the count, as with one epic, since a question does not say whose it is; its step is beside the camera and it takes two lines of the whole width, its question or its title and why it stopped; with more than three epics the list then has two, so it stays under the 160 points that macOS gives.
 Each state has a symbol of its own, so the colour is never the only clue, whatever "Tell states apart by shape" says.
 A retry that Fleet makes by itself is still the step it retries.
 
@@ -99,6 +106,7 @@ When it is there:
 - It starts with the first epic under way, is told of a change only when what it shows differs, and ends after the last. A queue with nothing running shows nothing.
 - An epic that needs the person or failed leaves an hour after it stopped, also when it had stopped before the app opened, and one that is ready after five minutes; the next one under way takes its place.
   The hour of a quota stop that waited by itself and then needs the person counts from the moment the app hears of that change, which is a stop of its own; if the app was not open, from the first stop.
+  The change counts once it has held for 45 seconds, and until then the epic is still shown as waiting: one resumed by hand loses its time at once too, and runs up to half a minute later.
   None of this needs news from the engine or a window, and an hour that passed while the Mac slept ends when it wakes.
 - macOS lets it start only while a window of Carrier is on screen, covered by others or not. With the window closed or minimized, Carrier hidden or the screen locked, it starts when a window is next on screen; that is not an error and nothing is tried on a timer. macOS learns of a window a moment after the app opens it, so each change of the windows is looked at twice, the second time a second later. Once started it needs no window.
 - Quitting Carrier ends it at once, and so does stopping Fleet from the app, now or when its agents finish. While that stop waits for an agent at work, a silence of the engine is a break like any other.
@@ -113,11 +121,11 @@ When it is there:
 - `CarrierCore/Fleet/`: `FleetState` (the sidebar row, the Start item), `FleetSetupFlow` (steps), `FleetDraft` (choices, defaults, the request), `FleetFacts` (what `getEngineSetup` says), `FleetSetupText` (the words each step shows), `FleetCreate` (what Finish came to). Pure values, tested in `apple/Tests/CarrierCoreTests/Fleet/`.
 - `Carrier/Features/Fleet/`: `FleetSetupView` holds the flow and the draft; `FleetModel` reads the facts; one view per step (`Fleet*Step`), `FleetSetupParts` and `FleetNotices` the shared pieces, from the Onboarding's.
 - The sidebar row is `CarrierRow`, the detail pane `PanelView` and `FleetHomeView`, the Start item `MenuControls`; the Settings empty state is in `SettingsPages`.
-- The Fleet activity: `FleetActivity` says what shows from a snapshot and a time, `FleetActivityKeeper` starts, updates and ends it over the port `CarrierCore/Platform/FleetActivitySystem.swift` (`FleetActivityTests`, `FleetActivityKeeperTests` with a fake). `SystemFleetActivity` is the port over ActivityKit and `FleetActivityKeeper+App` follows the windows and the switch, both in `Carrier/Platform/`; the views are `CarrierUI/Epics/FleetActivityViews.swift`, put in place by the extension (`macos/Sources/FleetActivity`). `AppDelegate` feeds it the engine's states.
+- The Fleet activity: `FleetActivity` says what shows from a snapshot, a time and what was heard before (`FleetActivityPast`), `FleetActivityKeeper` starts, updates and ends it over the port `CarrierCore/Platform/FleetActivitySystem.swift` (`FleetActivityTests`, `FleetActivityKeeperTests` with a fake). `SystemFleetActivity` is the port over ActivityKit and `FleetActivityKeeper+App` follows the windows and the switch, both in `Carrier/Platform/`; the views are `CarrierUI/Epics/FleetActivityViews.swift`, put in place by the extension (`macos/Sources/FleetActivity`). `AppDelegate` feeds it the engine's states.
 - The host side: `createEngineConfig` and `getEngineSetup` in `src/sessions/engine-requests.ts`, the file in `src/config/engine-create.ts` ([ADR 0088](../adr/app/0088-the-epic-automation-is-called-fleet-and-the-app-creates-engine-json-through-the-host.md)).
 
 ## Testing it
 
-`--fixture-live-activity` (with `--fixture`) starts the real Fleet activity over a made-up epic that goes through its steps and its stops ([README](../../macos/README.md#fixture-mode)); no other fixture starts one.
+`--fixture-live-activity` (with `--fixture`) starts the real Fleet activity over a made-up epic that goes through its steps and its stops, or over several with `--fixture-several-epics` ([README](../../macos/README.md#fixture-mode)); no other fixture starts one.
 `--fixture-no-engine-config` (with `--fixture`) starts a fixture with no `engine.json` ([README](../../macos/README.md)): the setup answers the login `diegog` and two bots, and `createEngineConfig` makes the file in the scratch home and refuses with `alreadySetUp` when it is there.
 `FleetFixtureTests` runs the wizard's requests against it; the views have no unit tests, and the smoke check covers them.

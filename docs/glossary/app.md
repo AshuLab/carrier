@@ -137,5 +137,5 @@ _Avoid_: composer, input, chat box.
 **Message box dock** - The place that floats over the Message box, above the conversation, for what is about the session and is not part of the message: the queued message, notices and the waiting Approval.
 _Avoid_: dock on its own (the macOS Dock), tray.
 
-**Fleet activity** - The one Live Activity of the Mac app: the step of this Mac's epics under way, in the Dynamic Island or the menu bar, drawn by macOS while Carrier is behind other windows. It exists only while an epic is under way. So far it shows an epic that runs, not one that stopped or is ready ([spec](../specs/fleet-live-activity.md)).
+**Fleet activity** - The one Live Activity of the Mac app: the step of this Mac's epics under way, in the Dynamic Island or the menu bar, drawn by macOS while Carrier is behind other windows. It exists only while an epic is under way. With several it says how many and the step of one, the one that needs the person or the one that changed last ([spec](../specs/fleet-live-activity.md)).
 _Avoid_: widget (that is the dictation one), notification, menu bar icon (Carrier's own, which stays).
